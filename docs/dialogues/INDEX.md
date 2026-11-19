@@ -324,3 +324,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-19-session-08.md`。
 
 下一步：等用户按读数表验收 R152；**不 push**（用户明确要求）。
+
+### R153 · 验收 R152：三条知识点逐条复算
+
+- 改动：只动文档——新增 `2026-11-19-session-09.md`、本段、`docs/rounds.md` 一行；`src/` 一行未动。
+- 证据：`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；152 tag（验收前）；六档读数用 `computeKnowledgePoint` 独立复算与交回的表逐条一致；真页 `kp=6-spec` / `kp=6-eq` 点失效后 `course-conclusion failed`，老入口 `?no=6&preset=b` 仍 1.24 / 0.193 / 0。
+- 记下不改：`6-pr` 反例读数标签「理论峰值」实为直流增益（结论已解释）；6-eq 抽头数说明只讲到 3 个抽头；面板脚注「章行下面那行」偏口语。
+- 提交 tag `R153`（仅文档）；**未 push**，线上冻结在 R149。
