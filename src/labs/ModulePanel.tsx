@@ -5,9 +5,11 @@
 // 三色圆点按章聚合：任一档有正文依据就是绿点，只有标题依据是黄点，
 // 两档都没涉及才是灰点；依据（命中的词与页码）仍在圆点的 title 里。
 // 面板标题下那句「26 个入口里 N 个有正文依据」保留。
+import { Fragment } from 'react'
 import type { ShelfBook } from '../course/shelf.ts'
 import { coverageOf } from '../course/shelf.ts'
 import { COURSE_PRESETS } from '../course/presets.ts'
+import { KNOWLEDGE_READY, KNOWLEDGE_TOTAL, knowledgeForChapter } from '../course/knowledge.ts'
 
 const DOT_LABEL = { body: '正文命中', title: '仅标题', none: '未涉及' } as const
 
@@ -49,6 +51,7 @@ export function ModulePanel({ book }: { book: ShelfBook | null }) {
           const detail = [rowA?.title, rowB?.title].filter(Boolean).join(' ／ ')
 
           return (
+            <Fragment key={no}>
             <li key={no} className={off ? 'module-row off' : 'module-row'}>
               <span className="module-no">{String(no).padStart(2, '0')}</span>
               <span
@@ -77,6 +80,22 @@ export function ModulePanel({ book }: { book: ShelfBook | null }) {
                 <span className={`module-badge ${basis}`}>{DOT_LABEL[basis]}</span>
               )}
             </li>
+            {knowledgeForChapter(no).length > 0 ? (
+              <li className="module-kp-row">
+                {knowledgeForChapter(no).map((item) => (
+                  <a
+                    key={item.id}
+                    className="course-preset"
+                    href={`#/course?no=${no}&kp=${item.id}`}
+                    title={item.question}
+                  >
+                    <span className="course-preset-id">知识点</span>
+                    {item.title}
+                  </a>
+                ))}
+              </li>
+            ) : null}
+            </Fragment>
           )
         })}
       </ol>
@@ -84,6 +103,9 @@ export function ModulePanel({ book }: { book: ShelfBook | null }) {
         26 个档位（13 章 × 2 档）：本书对上 {coverage.covered} 个（正文 {coverage.fromBody} 个、仅标题{' '}
         {coverage.fromTitle} 个）
         {coverage.missing > 0 ? `、未涉及 ${coverage.missing} 个` : ''}。
+        {KNOWLEDGE_TOTAL > 0
+          ? `另有 ${KNOWLEDGE_TOTAL} 条知识点登记、${KNOWLEDGE_READY} 条已能点开（章行下面那行）。`
+          : ''}
       </p>
     </section>
   )

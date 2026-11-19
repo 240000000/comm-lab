@@ -2782,6 +2782,39 @@ a.card {
   font-size: 10px;
 }
 
+/* 知识点那一行：挂在章行下面，缩到功能名那一列起，换行也不挤到圆点上。 */
+.module-kp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px 6px 46px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.module-kp-row .course-preset {
+  padding: 2px 8px 2px 5px;
+  font-size: 12px;
+}
+
+.module-kp-row .course-preset-id {
+  min-width: 16px;
+  height: 16px;
+  font-size: 10px;
+  background: none;
+  color: var(--accent);
+}
+
+/* 课程视图里知识点那行：比档位行更靠上，字号与药丸形状跟着档位走。 */
+.course-knowledge .course-preset {
+  font-size: 12px;
+}
+
+.course-knowledge .course-preset-id {
+  background: none;
+  color: var(--accent);
+}
+
 .module-badge.body {
   color: var(--accent);
 }

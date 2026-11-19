@@ -23,6 +23,13 @@ import {
   readPresetId,
   type CoursePresetId,
 } from '../course/presets.ts'
+import {
+  knowledgeById,
+  knowledgeForChapter,
+  pointParams,
+  readKnowledgeId,
+  type KnowledgePoint,
+} from '../course/knowledge.ts'
 import { chartLabel } from './chartLabel.ts'
 import { CourseChart } from './CourseChart.tsx'
 import { CourseLegend } from './CourseLegend.tsx'
@@ -127,6 +134,34 @@ function writeTierToHash(no: number, tier: CoursePresetId) {
 function isEmbed(): boolean {
   const query = window.location.hash.split('?')[1] ?? ''
   return new URLSearchParams(query).get('embed') === '1'
+}
+
+/**
+ * 地址里的 `kp=6-isi`：认得出、且属于当前章，才算打开某个知识点。
+ *
+ * 认不出就当没传（老链接 `?no=6&preset=b` 一个字节都不用改，照旧按档位走）。
+ */
+function initialPoint(no: number): KnowledgePoint | null {
+  const query = window.location.hash.split('?')[1] ?? ''
+  const point = knowledgeById(readKnowledgeId(new URLSearchParams(query).get('kp')))
+  return point && point.no === no ? point : null
+}
+
+/** 点知识点时把地址换成 `kp=` 形态；不写 preset，档位高亮回到 a。 */
+function writePointToHash(no: number, id: string) {
+  const next = `#/course?no=${no}&kp=${id}`
+  if (window.location.hash === next) return
+  window.history.replaceState(null, '', next)
+}
+
+/** 知识点那一屏的参数：章默认值打底，盖上知识点自己那几键，再叠答题模式带来的那组。 */
+function pointScreenParams(
+  chapter: CourseChapter,
+  point: KnowledgePoint | null,
+  spec: PresetSpec | null,
+): Record<string, number> | null {
+  if (!point) return null
+  return applyPreset(pointParams(chapter.no, point), spec, chapter.no, paramKeys(chapter))
 }
 
 /** 目录一行：默认教材与导入教材共用这一种画法。 */
@@ -254,6 +289,9 @@ const ChapterScreen = memo(function ChapterScreen({
   onJumpPage,
   tier,
   onTier,
+  points,
+  point,
+  onPoint,
 }: {
   chapter: CourseChapter
   params: Record<string, number>
@@ -271,11 +309,34 @@ const ChapterScreen = memo(function ChapterScreen({
   /** 当前档位：参数条上方那两个小按钮里高亮的那个。 */
   tier: CoursePresetId
   onTier: (id: CoursePresetId) => void
+  /** 本章能点开的知识点；空数组时这一行整块不渲染。 */
+  points: KnowledgePoint[]
+  /** 当前停在哪个知识点上：没点过是 null，走档位那条老路。 */
+  point: KnowledgePoint | null
+  onPoint: (point: KnowledgePoint) => void
 }) {
   const presets = presetsForChapter(chapter.no)
   return (
     <>
-      <p className="course-question">{chapter.question}</p>
+      <p className="course-question">{point ? point.question : chapter.question}</p>
+
+      {points.length > 0 ? (
+        <div className="course-presets course-knowledge" role="group" aria-label="本章知识点">
+          {points.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`course-preset${item.id === point?.id ? ' is-active' : ''}`}
+              aria-pressed={item.id === point?.id}
+              title={`第 ${chapter.no} 章 · ${item.title}｜让它失效：${item.failNote}`}
+              onClick={() => onPoint(item)}
+            >
+              <span className="course-preset-id">知识点</span>
+              {item.title}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="course-presets" role="group" aria-label="本章档位">
         {presets.map((preset) => (
@@ -405,9 +466,12 @@ export function CoursePage() {
   const chapter = chapterByNo(no) ?? chapterByNo(START_CHAPTER)!
   // preset 只读一次：之后用户拖滑杆就是用户自己的事，不再被地址栏覆盖。
   const [presetSpec] = useState<PresetSpec | null>(readPreset)
+  // 知识点也只在进来时读一次：`?no=6&kp=6-eye` 打开第 6 章的眼图那一屏。
+  const [point, setPoint] = useState<KnowledgePoint | null>(() => initialPoint(no))
   // 档位同样只读一次；点档位按钮时这一份就是「当前高亮哪个」。
   const [tier, setTier] = useState<CoursePresetId>(initialTier)
-  const initialParams = () => tierParams(chapter, tier, presetSpec)
+  const initialParams = () =>
+    pointScreenParams(chapter, point, presetSpec) ?? tierParams(chapter, tier, presetSpec)
   const [params, setParams] = useState<Record<string, number>>(initialParams)
   const [committed, setCommitted] = useState<Record<string, number>>(initialParams)
   const dragRef = useRef(createDragCoalescer<Record<string, number>>())
@@ -624,6 +688,7 @@ export function CoursePage() {
     if (!target) return
     // 切章回该章的 a 档：b 档是「这一章的另一组参数」，跨章带着没意义。
     const nextParams = tierParams(target, 'a', presetSpec)
+    setPoint(null)
     setTier('a')
     setNo(next)
     setParams(nextParams)
@@ -634,12 +699,31 @@ export function CoursePage() {
   /** 点参数条上方那两个档名按钮：换成本档的整组参数，地址栏也跟着改成 preset=a|b。 */
   const chooseTier = useCallback((id: CoursePresetId) => {
     const next = tierParams(chapter, id, presetSpec)
+    // 档位和知识点是两条路：点了档位就不再声称「正停在某个知识点上」。
+    setPoint(null)
     setTier(id)
     setParams(next)
     paramsRef.current = next
     setCommitted(next)
     writeTierToHash(chapter.no, id)
   }, [chapter, presetSpec])
+
+  /**
+   * 点知识点按钮：换成这一屏的整组参数，地址栏改成 `kp=`。
+   *
+   * 与档位不同，知识点自带一句疑问句与一个反例，所以「让它失效」跳的是
+   * 知识点自己的 failParams，而不是整章那一组。
+   */
+  const choosePoint = useCallback((next: KnowledgePoint) => {
+    const params = pointScreenParams(chapter, next, presetSpec) ?? { ...chapter.defaults }
+    setPoint(next)
+    setTier('a')
+    setParams(params)
+    paramsRef.current = params
+    setCommitted(params)
+    writePointToHash(chapter.no, next.id)
+  }, [chapter, presetSpec])
+
 
   const setParam = useCallback((key: string, value: number) => {
     const next = { ...paramsRef.current, [key]: value }
@@ -658,21 +742,22 @@ export function CoursePage() {
   const onDragEnd = useCallback(() => dragRef.current.end(setCommitted), [])
 
   const onFail = useCallback(() => {
-    const preset = chapter.failPreset
+    // 停在某个知识点上时跳它自己的反例档：那一组参数才是这一屏的「让它失效」。
+    const preset = point ? { ...chapter.defaults, ...point.failParams } : chapter.failPreset
     // 演示失败的那组参数不属于任何一档：把高亮退回 a 档，别让按钮指着假的「当前档」。
     setTier('a')
     paramsRef.current = preset
     setParams(preset)
     setCommitted(preset)
-  }, [chapter])
+  }, [chapter, point])
 
   const onReset = useCallback(() => {
-    const base = tierParams(chapter, 'a', presetSpec)
+    const base = pointScreenParams(chapter, point, presetSpec) ?? tierParams(chapter, 'a', presetSpec)
     setTier('a')
     paramsRef.current = base
     setParams(base)
     setCommitted(base)
-  }, [chapter, presetSpec])
+  }, [chapter, point, presetSpec])
 
   const stopSlowTimer = useCallback(() => {
     if (slowTimer.current !== null) {
@@ -1267,6 +1352,9 @@ export function CoursePage() {
               }}
               tier={tier}
               onTier={chooseTier}
+              points={knowledgeForChapter(no)}
+              point={point}
+              onPoint={choosePoint}
             />
           ) : (
             <TodoScreen chapter={chapter} />

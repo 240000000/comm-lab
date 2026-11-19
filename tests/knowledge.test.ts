@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { chapterByNo } from '../src/core/course.ts'
+import {
+  KNOWLEDGE_POINTS,
+  KNOWLEDGE_READY,
+  KNOWLEDGE_TOTAL,
+  knowledgeById,
+  knowledgeForChapter,
+  pointParams,
+  readKnowledgeId,
+} from '../src/course/knowledge.ts'
+
+/** 注册表的 id 是地址栏参数，重复就是两条路由撞在一起，用户点哪个都一样。 */
+test('知识点 id 不重复，且都是「章号-短名」形态', () => {
+  const ids = KNOWLEDGE_POINTS.map((item) => item.id)
+  assert.equal(new Set(ids).size, ids.length)
+  for (const id of ids) assert.match(id, /^[0-9]+-[a-z]+$/)
+})
+
+/** 参数键必须真名：多写一个键不会报错，只会静默落回默认档（第 5、10、13 章都栽过）。 */
+test('每条知识点的参数键都在该章参数表里', () => {
+  for (const item of KNOWLEDGE_POINTS) {
+    const chapter = chapterByNo(item.no)
+    assert.ok(chapter, `第 ${item.no} 章不存在`)
+    const keys = new Set(chapter.params.map((param) => param.key))
+    for (const key of Object.keys(item.params)) {
+      assert.ok(keys.has(key), `${item.id} 的 params 里 ${key} 不是第 ${item.no} 章的真参数`)
+    }
+    for (const key of Object.keys(item.failParams)) {
+      assert.ok(keys.has(key), `${item.id} 的 failParams 里 ${key} 不是第 ${item.no} 章的真参数`)
+    }
+  }
+})
+
+/** 反例档必须真的和默认档不同，否则「让它失效」按下去什么也不会发生。 */
+test('每条知识点的反例档至少改一个键', () => {
+  for (const item of KNOWLEDGE_POINTS) {
+    const differing = Object.keys(item.failParams).filter(
+      (key) => item.failParams[key] !== item.params[key],
+    )
+    assert.ok(differing.length > 0, `${item.id} 的 failParams 与 params 一模一样`)
+  }
+})
+
+/** 四样齐备里的一句话就是这句：疑问句要有问号，反例要说清哪个读数怎么变。 */
+test('每条知识点都有疑问句与反例说明', () => {
+  for (const item of KNOWLEDGE_POINTS) {
+    assert.ok(item.title.length > 0, `${item.id} 没有标题`)
+    assert.match(item.question, /？$/, `${item.id} 的 question 不是疑问句`)
+    assert.ok(item.failNote.length >= 8, `${item.id} 的 failNote 太短，说不清反例`)
+  }
+})
+
+/**
+ * 判据落在测试里：能点开的知识点必须「打开是站得住的、点失效是红的」。
+ *
+ * 这一条正是「只能看就是动画」那条质量线的机器版本——执行对话把 model 翻成
+ * ready 之后，过不了这条就翻不回来。
+ */
+test('ready 的知识点：默认档不 failed，反例档 failed', () => {
+  const ready = KNOWLEDGE_POINTS.filter((item) => item.status === 'ready')
+  assert.ok(ready.length > 0)
+  assert.equal(ready.length, KNOWLEDGE_READY)
+  for (const item of ready) {
+    const chapter = chapterByNo(item.no)
+    assert.ok(chapter?.compute, `第 ${item.no} 章没有 compute`)
+    const ok = chapter.compute(pointParams(item.no, item))
+    assert.equal(ok.failed, false, `${item.id} 打开就红了：${item.title}`)
+    const bad = chapter.compute({ ...chapter.defaults, ...item.failParams })
+    assert.equal(bad.failed, true, `${item.id} 点「让它失效」没变红：${item.title}`)
+  }
+})
+
+/** `model` 那几条是待办清单，不是能点的按钮：入口函数一律不返回它们。 */
+test('model 的知识点不进任何入口', () => {
+  const pending = KNOWLEDGE_POINTS.filter((item) => item.status === 'model')
+  assert.ok(pending.length > 0)
+  for (const item of pending) {
+    assert.equal(knowledgeById(item.id), null)
+    assert.ok(!knowledgeForChapter(item.no).some((row) => row.id === item.id))
+  }
+  assert.equal(KNOWLEDGE_TOTAL, KNOWLEDGE_POINTS.length)
+})
+
+test('knowledgeForChapter 只返回本章、且都能点开', () => {
+  for (const no of [1, 6, 13]) {
+    for (const item of knowledgeForChapter(no)) {
+      assert.equal(item.no, no)
+      assert.equal(item.status, 'ready')
+    }
+  }
+  assert.deepEqual(knowledgeForChapter(99), [])
+})
+
+/** 老链接不能坏：`preset=b` 那种没有 kp，读出来必须是 null 而不是抛错。 */
+test('readKnowledgeId 只认合法 id，其余一律 null', () => {
+  assert.equal(readKnowledgeId('6-isi'), '6-isi')
+  assert.equal(readKnowledgeId(' 6-eye '), '6-eye')
+  assert.equal(readKnowledgeId('b'), null)
+  assert.equal(readKnowledgeId('6-ISI'), null)
+  assert.equal(readKnowledgeId(''), null)
+  assert.equal(readKnowledgeId(null), null)
+  assert.equal(knowledgeById('6-isi')?.title, '码间串扰')
+})
