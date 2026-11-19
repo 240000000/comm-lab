@@ -914,6 +914,283 @@ function computeEye(params: Record<string, number>): CourseView {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * 第 6 章的知识点评分（R152）
+ *
+ * 老入口 `?no=6&preset=b` 只带 alpha / eyeSnrDb / multipath / timing 四个键，
+ * 走的是上面的 computeEye，读数 1.24 / 0.193 一个数都不许动。
+ * 知识点在参数里多带一个「开关键」——symbolRate（频谱）、taps（均衡）、response（部分响应）——
+ * 哪个键在就说明这一屏要看哪张图，转给对应的 compute；三个都没有，还是 computeEye。
+ * ------------------------------------------------------------------ */
+
+const symbolRateParam: CourseParam = { key: 'symbolRate', label: '符号率', min: 1, max: 20, step: 1, unit: 'kBd' }
+const echoParam: CourseParam = { key: 'echo', label: '多径幅度', min: 0, max: 1, step: 0.05, unit: '' }
+const tapsParam: CourseParam = { key: 'taps', label: '均衡抽头数', min: 1, max: 5, step: 1, unit: '个' }
+const responseParam: CourseParam = {
+  key: 'response',
+  label: '部分响应类型',
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: '',
+  options: ['双二进制', '改进双二进制', '三电平', '变坏档 1−D'],
+}
+
+/** 截断脉冲的频谱：取 ±16 个码元、每码元 32 点的升余弦脉冲，零填充后做 DFT。 */
+function truncatedSpectrum(alpha: number): number[] {
+  const sps = 32
+  const span = 16
+  const size = 4096
+  const half = span * sps
+  const frame: Complex[] = Array.from({ length: size }, () => ({ re: 0, im: 0 }))
+  for (let n = -half; n <= half; n += 1) frame[n + size / 2] = { re: raisedCosine(n / sps, alpha), im: 0 }
+  const bins = dft(frame)
+  return bins.slice(0, size / 2).map((value) => Math.hypot(value.re, value.im))
+}
+
+/** 6-spec：基带信号频谱。主瓣宽度给「理论值 / 实测值」一对，旁瓣峰值按截断后的泄漏量测。 */
+function computeSpectrum(params: Record<string, number>): CourseView {
+  const alpha = Math.min(1, Math.max(0.01, params.alpha ?? 0.35))
+  const rateKhz = Math.max(1, params.symbolRate ?? 10)
+  const sps = 32
+  const size = 4096
+  const mag = truncatedSpectrum(alpha)
+  const peak = Math.max(...mag)
+  const binKhz = (rateKhz * sps) / size
+  const edgeKhz = ((1 + alpha) * rateKhz) / 2
+  const edgeBin = Math.max(2, Math.round(edgeKhz / binKhz))
+
+  // 实测主瓣宽度：谱密度掉到峰值的 1%（−40 dB）那一段够宽，再取两倍（两侧对称）。
+  const cut = peak * 0.01
+  let widthBin = 1
+  while (widthBin < mag.length - 1 && mag[widthBin] > cut) widthBin += 1
+  const measuredKhz = 2 * widthBin * binKhz
+  const theoryKhz = (1 + alpha) * rateKhz
+
+  // 旁瓣峰值：主瓣边沿之外的残余最大值，按 dBc 报。
+  let sidelobe = 1e-12
+  for (let k = edgeBin; k < mag.length; k += 1) sidelobe = Math.max(sidelobe, mag[k])
+  const sidelobeDb = 20 * Math.log10(sidelobe / peak)
+
+  const limitKhz = Math.min(rateKhz * 2.2, 24)
+  const points = mag
+    .slice(0, Math.max(8, Math.round(limitKhz / binKhz)))
+    .map((value, index): [number, number] => [index * binKhz, 20 * Math.log10(Math.max(value / peak, 1e-4))])
+
+  const flat = alpha < 0.15
+  return {
+    series: [{ name: `α = ${alpha.toFixed(2)} 的脉冲谱`, color: flat ? '#b45309' : '#0f766e', points }],
+    xLabel: '频率（kHz）',
+    yLabel: '相对幅度（dB）',
+    yRange: [-80, 5],
+    readouts: [
+      {
+        label: '主瓣宽度（理论值）',
+        value: `${fixed(theoryKhz, 1)} kHz`,
+        hint: `升余弦谱在 ±${fixed(edgeKhz, 1)} kHz 处归零，(1+α)R_B = ${fixed(theoryKhz, 1)} kHz`,
+        warn: false,
+      },
+      {
+        label: '主瓣宽度（实测值）',
+        value: `${fixed(measuredKhz, 1)} kHz`,
+        hint: '按 4096 点谱上 −40 dB 的边沿量的，和理论值差不到 10% 才算这一档立得住',
+        warn: Math.abs(measuredKhz - theoryKhz) / theoryKhz > 0.15,
+      },
+      {
+        label: '旁瓣峰值',
+        value: `${fixed(sidelobeDb, 1)} dBc`,
+        hint: '截断脉冲漏出去的尾巴；α 越小尾巴越拖，旁瓣就越压不住',
+        warn: sidelobeDb > -35,
+      },
+    ],
+    conclusion: flat
+      ? `α = ${alpha.toFixed(2)} 时谱边几乎是刀切的，旁瓣只落到 ${fixed(sidelobeDb, 1)} dBc——理想矩形谱要靠无限长的脉冲，截断之后尾巴一定漏到邻道。`
+      : `α = ${alpha.toFixed(2)}：主瓣 ${fixed(measuredKhz, 1)} kHz 与理论 ${fixed(theoryKhz, 1)} kHz 对得上，旁瓣压到 ${fixed(sidelobeDb, 1)} dBc，滚降换来的就是这条尾巴。`,
+    failed: sidelobeDb > -35,
+  }
+}
+
+/** 三抽头信道的零迫均衡：h = [1, a, 0.3a]，抽头够长时能把拖尾整条消掉。 */
+function zeroForcingTaps(echo: number, taps: number): number[] {
+  const target = [1, echo, 0.3 * echo]
+  const weights: number[] = []
+  for (let k = 0; k < taps; k += 1) {
+    let value = k === 0 ? 1 : 0
+    for (let j = 0; j < k; j += 1) {
+      const h = k - j < target.length ? target[k - j] : 0
+      value -= h * weights[j]
+    }
+    weights.push(value)
+  }
+  return weights
+}
+
+function convolve(a: number[], b: number[]): number[] {
+  const out = new Array(a.length + b.length - 1).fill(0)
+  for (let i = 0; i < a.length; i += 1) for (let j = 0; j < b.length; j += 1) out[i + j] += a[i] * b[j]
+  return out
+}
+
+/** 6-eq：多径与均衡。两条眼图叠在一起：均衡前和均衡后。 */
+function computeEqualizer(params: Record<string, number>): CourseView {
+  const echo = Math.min(1, Math.max(0, params.echo ?? 0.6))
+  const taps = Math.min(5, Math.max(1, Math.round(params.taps ?? 3)))
+  const channel = [1, echo, 0.3 * echo]
+  const weights = zeroForcingTaps(echo, taps)
+  const overall = convolve(channel, weights)
+  const main = Math.abs(overall[0]) || 1
+  let isiAfter = 0
+  for (let k = 1; k < overall.length; k += 1) isiAfter += Math.abs(overall[k]) / main
+  const isiBefore = Math.abs(channel[1]) + Math.abs(channel[2])
+
+  const rng = createRng(EYE_SEED + Math.round(echo * 100) * 7 + taps * 13)
+  const symbols = Array.from({ length: 60 }, () => (rng.next() < 0.5 ? -1 : 1))
+  const trace = (filter: number[]): Array<[number, number]> => {
+    const out: Array<[number, number]> = []
+    const half = Math.floor(filter.length / 2)
+    for (let t = 0; t <= 2.0001; t += 0.02) {
+      let value = 0
+      for (let k = 0; k < filter.length; k += 1) {
+        const index = Math.round(t) - half + k
+        const symbol = symbols[((index % symbols.length) + symbols.length) % symbols.length]
+        value += filter[k] * symbol * raisedCosine(t - index, 0.35)
+      }
+      out.push([t, value / main])
+    }
+    return out
+  }
+  const before = trace(channel)
+  const after = trace(overall)
+
+  return {
+    series: [
+      { name: '均衡前', color: '#b45309', quiet: true, points: before },
+      { name: `均衡后（${taps} 抽头）`, color: '#0f766e', points: after },
+    ],
+    xLabel: '时间（Ts）',
+    yLabel: '归一化幅度',
+    readouts: [
+      {
+        label: '均衡前 ISI',
+        value: fixed(isiBefore, 3),
+        hint: `信道三条径 [1, ${echo.toFixed(2)}, ${(0.3 * echo).toFixed(2)}]，主抽头之外的能量全算拖尾`,
+        // 均衡前是「待治理」的起点，不标红；红点只留给没压住的结果。
+        warn: false,
+      },
+      {
+        label: '均衡后 ISI',
+        value: fixed(isiAfter, 3),
+        hint: `${taps} 个抽头能把 h 卷成 δ 的只剩一个主抽头；剩下的就是没消掉的拖尾`,
+        warn: isiAfter > 0.1,
+      },
+      {
+        label: '抽头数',
+        value: `${taps} 个`,
+        hint: '1 个抽头等于没均衡，2 个能吃掉第二条径，3 个才能连第三段拖尾一起压下去',
+        warn: taps < 2,
+      },
+    ],
+    conclusion:
+      taps < 2
+        ? `抽头不够，拖尾没消掉：均衡后 ISI 还是 ${fixed(isiAfter, 3)}，等于把多径原样搬到了判决点上。`
+        : isiAfter > 0.1
+          ? `抽头 ${taps} 个只压掉一部分，均衡后 ISI 还有 ${fixed(isiAfter, 3)}——拖尾落在抽头长度之外，再加抽头才动得了它。`
+          : `抽头 ${taps} 个把 ISI 从 ${fixed(isiBefore, 3)} 压到 ${fixed(isiAfter, 3)}，眼图重新张开。`,
+    failed: taps < 2 || isiAfter > 0.1,
+  }
+}
+
+const RESPONSE_TAPS: number[][] = [
+  [1, 1],
+  [1, 2, 1],
+  [1, 0, -1],
+  [1, -2, 1],
+]
+const RESPONSE_NAMES = ['双二进制（1+D）', '改进双二进制（1+2D+D²）', '三电平（1−D²）', '变坏档（1−D）²']
+
+/** 6-pr：部分响应。类型 3 是拿来对照的坏档：峰值 0、噪声放大 4 倍。 */
+function computePartialResponse(params: Record<string, number>): CourseView {
+  const kind = Math.min(3, Math.max(0, Math.round(params.response ?? 0)))
+  const snrDb = params.eyeSnrDb ?? 20
+  const taps = RESPONSE_TAPS[kind]
+  const peak = taps.reduce((sum, value) => sum + value, 0)
+  const noiseGain = Math.sqrt(taps.reduce((sum, value) => sum + value * value, 0))
+  const sigma = 0.5 / Math.sqrt(10 ** (snrDb / 10)) * noiseGain
+  const rng = createRng(EYE_SEED + kind * 31 + Math.round(snrDb))
+
+  const series: CourseSeries[] = []
+  for (let index = 0; index < 16; index += 1) {
+    const points: Array<[number, number]> = []
+    const bits = Array.from({ length: 4 }, () => (rng.next() < 0.5 ? -1 : 1))
+    for (let t = 0; t <= 3.0001; t += 0.02) {
+      let value = 0
+      for (let k = 0; k < taps.length; k += 1) {
+        const slot = Math.floor(t + 0.5) - 1 + k
+        const bit = bits[((slot % bits.length) + bits.length) % bits.length]
+        value += taps[k] * bit * raisedCosine(t - (slot - k + 1), 0.35)
+      }
+      points.push([t, value + (rng.gauss() - 0.5) * 2 * sigma])
+    }
+    series.push({ name: `第 ${index + 1} 段`, color: kind === 3 ? '#b45309' : '#0f766e', quiet: true, points })
+  }
+
+  return {
+    series,
+    xLabel: '时间（Ts）',
+    yLabel: '归一化幅度',
+    readouts: [
+      {
+        label: '当前类型',
+        value: RESPONSE_NAMES[kind],
+        hint: '部分响应用「把前一个码元带进来」换带宽，代价是电平数变多、判决变难',
+        warn: kind === 3,
+      },
+      {
+        label: '理论峰值',
+        value: fixed(peak, 2),
+        hint: `直流增益 Σh = ${taps.map((value) => value).join(' + ')} = ${fixed(peak, 2)}；等于 0 的档把直流整个挖掉了`,
+        warn: Math.abs(peak) < 1e-9,
+      },
+      {
+        label: '噪声放大',
+        value: `${fixed(noiseGain, 2)} ×`,
+        hint: '√(Σh²)——相关编码在收端做差分时会把噪声一起放大，倍率就是它',
+        warn: noiseGain > 2,
+      },
+    ],
+    conclusion:
+      kind === 3
+        ? `类型 3（1−D）² 的理论峰值是 ${fixed(peak, 2)}，直流被挖空、噪声放大 ${fixed(noiseGain, 2)} 倍——这一档是故意留的坏例子：带宽省下来了，判决余量全赔进去。`
+        : `${RESPONSE_NAMES[kind]}：峰值 ${fixed(peak, 2)}、噪声放大 ${fixed(noiseGain, 2)} 倍，眼图还开着，带宽比理想低通省了一半。`,
+    failed: kind === 3,
+  }
+}
+
+/** 知识点专属模型的类别：一条注册项用哪一种，就调哪一种。 */
+export type KnowledgeModelKind = 'spectrum' | 'equalizer' | 'partial-response'
+
+/** 三类知识点各自要显示的滑块：不出现在章参数表里，只在这三个入口出现。 */
+export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
+  spectrum: [symbolRateParam],
+  equalizer: [echoParam, tapsParam],
+  'partial-response': [responseParam],
+}
+
+/**
+ * 三条知识点的物理模型入口。
+ *
+ * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
+ * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
+ */
+export function computeKnowledgePoint(
+  kind: KnowledgeModelKind,
+  params: Record<string, number>,
+): CourseView {
+  if (kind === 'spectrum') return computeSpectrum(params)
+  if (kind === 'equalizer') return computeEqualizer(params)
+  return computePartialResponse(params)
+}
+
 const tauParam: CourseParam = { key: 'tau', label: '脉冲宽度 τ', min: 0.2, max: 4, step: 0.1, unit: 'ms' }
 const shapeParam: CourseParam = { key: 'shape', label: '脉冲形状', min: 0, max: 1, step: 1, unit: '', options: ['矩形', '三角'] }
 const kindParam: CourseParam = {

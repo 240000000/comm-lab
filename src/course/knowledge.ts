@@ -12,7 +12,12 @@
  *    躺着的是待办清单，不是假装能点的按钮。执行对话补完 compute 分支后改成 'ready'，
  *    测试会立刻要求它「默认档不 failed、反例档 failed」，过不了就翻不回来。
  */
-import { chapterByNo } from '../core/course.ts'
+import {
+  chapterByNo,
+  KNOWLEDGE_CONTROLS,
+  type CourseParam,
+  type KnowledgeModelKind,
+} from '../core/course.ts'
 
 /** 'ready' 能点开；'model' 只有元数据，等模型补齐。 */
 export type KnowledgeStatus = 'ready' | 'model'
@@ -33,12 +38,16 @@ export type KnowledgePoint = {
   /** 反例该让哪个读数怎么变，一句实话，验收时对着它看。 */
   failNote: string
   status: KnowledgeStatus
+  /** 有专属物理模型的知识点带这一项：没有就走章那层的 compute。 */
+  model?: KnowledgeModelKind
+  /** 专属模型自己的滑块（不出现在章参数表里）。 */
+  controls?: CourseParam[]
 }
 
 /**
- * 第 6 章先拆五条。三条 `model` 是要新写模型的（频谱、均衡抽头、部分响应），
- * 两条 `ready` 用现成的 `computeEye` 就够了——这正是「先接口后填空」的实例：
- * 图、读数、反例三件都由 compute 出，注册表只负责「打开时停在哪组参数」。
+ * 第 6 章先拆五条。其中三条（频谱、均衡抽头、部分响应）在 R152 补上了物理模型：
+ * 它们各自带 `model` 与 `controls`，点开时走 `computeKnowledgePoint`——章那层的
+ * `computeEye` 一字未动，老入口 `?no=6&preset=b` 的 1.24 / 0.193 因此不变。
  */
 const CH6: KnowledgePoint[] = [
   {
@@ -46,10 +55,12 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: '基带信号的频谱',
     question: '滚降压到最小，带宽是省了，可旁瓣还压得住吗？',
-    params: { alpha: 0.35, eyeSnrDb: 20, multipath: 0, timing: 0 },
-    failParams: { alpha: 0.05, eyeSnrDb: 20, multipath: 0, timing: 0 },
+    params: { alpha: 0.35, eyeSnrDb: 20, multipath: 0, timing: 0, symbolRate: 10 },
+    failParams: { alpha: 0.05, eyeSnrDb: 20, multipath: 0, timing: 0, symbolRate: 10 },
     failNote: '滚降趋近 0 时频谱边沿变成刀切，第一旁瓣掉不下去',
-    status: 'model',
+    model: 'spectrum',
+    controls: KNOWLEDGE_CONTROLS.spectrum,
+    status: 'ready',
   },
   {
     id: '6-isi',
@@ -75,21 +86,25 @@ const CH6: KnowledgePoint[] = [
     id: '6-eq',
     no: 6,
     title: '均衡',
-    question: '抽头从 5 加到 15，多径拖尾能压回去多少？',
-    params: { alpha: 0.35, eyeSnrDb: 20, multipath: 1, timing: 0 },
-    failParams: { alpha: 0.35, eyeSnrDb: 20, multipath: 1, timing: 0.2 },
+    question: '抽头只剩 1 个的时候，多径拖尾还压得住吗？',
+    params: { alpha: 0.35, eyeSnrDb: 20, multipath: 1, timing: 0, echo: 0.6, taps: 5 },
+    failParams: { alpha: 0.35, eyeSnrDb: 20, multipath: 1, timing: 0, echo: 0.6, taps: 1 },
     failNote: '抽头不够长，拖尾越过抽头长度后均衡反而不动',
-    status: 'model',
+    model: 'equalizer',
+    controls: KNOWLEDGE_CONTROLS.equalizer,
+    status: 'ready',
   },
   {
     id: '6-pr',
     no: 6,
     title: '部分响应',
     question: '拿带宽换码率，噪声被放大几倍？',
-    params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0 },
-    failParams: { alpha: 0.5, eyeSnrDb: 10, multipath: 0, timing: 0 },
-    failNote: '部分响应的相关编码把噪声放大 4 倍，眼图先撑不住',
-    status: 'model',
+    params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0, response: 0 },
+    failParams: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0, response: 3 },
+    failNote: '变坏档把峰值压到 0、噪声放大 2.45 倍，「不归零」的代价一次全付',
+    model: 'partial-response',
+    controls: KNOWLEDGE_CONTROLS['partial-response'],
+    status: 'ready',
   },
 ]
 

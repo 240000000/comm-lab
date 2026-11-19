@@ -15,6 +15,7 @@ import {
   type CourseChapter,
   type CourseParam,
   type CourseView,
+  computeKnowledgePoint,
 } from '../core/course.ts'
 import { applyPreset, decodePreset, type PresetSpec } from '../answer/presets.ts'
 import {
@@ -161,7 +162,9 @@ function pointScreenParams(
   spec: PresetSpec | null,
 ): Record<string, number> | null {
   if (!point) return null
-  return applyPreset(pointParams(chapter.no, point), spec, chapter.no, paramKeys(chapter))
+  const base = applyPreset(pointParams(chapter.no, point), spec, chapter.no, paramKeys(chapter))
+  // 知识点自带的那几键（symbolRate/echo/taps/response）不在章参数表里，applyPreset 会滤掉，这里补回来。
+  return { ...base, ...point.params }
 }
 
 /** 目录一行：默认教材与导入教材共用这一种画法。 */
@@ -355,18 +358,20 @@ const ChapterScreen = memo(function ChapterScreen({
       </div>
 
       <div className="course-params">
-        {chapter.params.map((param) => (
-          <Control
-            key={param.key}
-            paramKey={param.key}
-            param={param}
-            value={params[param.key]}
-            params={params}
-            onChange={onChange}
-            onDragStart={onDragStart}
-            onDragEnd={onDragEnd}
-          />
-        ))}
+        {(point?.controls ?? chapter.params).map((param) =>
+          Number.isFinite(params[param.key]) ? (
+            <Control
+              key={param.key}
+              paramKey={param.key}
+              param={param}
+              value={params[param.key]}
+              params={params}
+              onChange={onChange}
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+            />
+          ) : null,
+        )}
       </div>
 
       <div className="course-chart">
@@ -679,7 +684,12 @@ export function CoursePage() {
   const billStat = bill ? billOf(bill.book) : null
 
   const view = useMemo(
-    () => (chapter.compute ? chapter.compute(committed) : null),
+    () =>
+      point?.model
+        ? computeKnowledgePoint(point.model, committed)
+        : chapter.compute
+          ? chapter.compute(committed)
+          : null,
     [chapter, committed],
   )
 

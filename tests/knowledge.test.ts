@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { chapterByNo } from '../src/core/course.ts'
+import { chapterByNo, computeKnowledgePoint } from '../src/core/course.ts'
 import {
   KNOWLEDGE_POINTS,
   KNOWLEDGE_READY,
@@ -24,7 +24,11 @@ test('每条知识点的参数键都在该章参数表里', () => {
   for (const item of KNOWLEDGE_POINTS) {
     const chapter = chapterByNo(item.no)
     assert.ok(chapter, `第 ${item.no} 章不存在`)
-    const keys = new Set(chapter.params.map((param) => param.key))
+    const keys = new Set([
+      ...chapter.params.map((param) => param.key),
+      // 知识点自带的滑块（symbolRate/echo/taps/response）不在章参数表里，也算真参数。
+      ...(item.controls ?? []).map((param) => param.key),
+    ])
     for (const key of Object.keys(item.params)) {
       assert.ok(keys.has(key), `${item.id} 的 params 里 ${key} 不是第 ${item.no} 章的真参数`)
     }
@@ -66,17 +70,19 @@ test('ready 的知识点：默认档不 failed，反例档 failed', () => {
   for (const item of ready) {
     const chapter = chapterByNo(item.no)
     assert.ok(chapter?.compute, `第 ${item.no} 章没有 compute`)
-    const ok = chapter.compute(pointParams(item.no, item))
+    const run = (params: Record<string, number>) =>
+      item.model ? computeKnowledgePoint(item.model, params) : chapter.compute(params)
+    const ok = run(pointParams(item.no, item))
     assert.equal(ok.failed, false, `${item.id} 打开就红了：${item.title}`)
-    const bad = chapter.compute({ ...chapter.defaults, ...item.failParams })
+    const bad = run({ ...chapter.defaults, ...item.failParams })
     assert.equal(bad.failed, true, `${item.id} 点「让它失效」没变红：${item.title}`)
   }
 })
 
 /** `model` 那几条是待办清单，不是能点的按钮：入口函数一律不返回它们。 */
 test('model 的知识点不进任何入口', () => {
+  // R152 起第 6 章那三条都补完了模型，这里允许 0 条；有 model 就一律不许进入口。
   const pending = KNOWLEDGE_POINTS.filter((item) => item.status === 'model')
-  assert.ok(pending.length > 0)
   for (const item of pending) {
     assert.equal(knowledgeById(item.id), null)
     assert.ok(!knowledgeForChapter(item.no).some((row) => row.id === item.id))
