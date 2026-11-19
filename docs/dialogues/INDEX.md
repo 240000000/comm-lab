@@ -305,3 +305,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 提交 `d71d643`（amend 1 次）+ annotated tag R140，先推 tag 再推 main。
 
 下一步：主视频重录（新脚本、旧 `BV1Xrxq6FEhp` 作废）；网盘上传 R140 包替换旧包（等用户给平台 / 链接 / 旧包名）；11/18 省赛提交截止。
+
+### R150 · 知识点骨架：把 26 个档位改成按知识点出行
+
+- 改动：新增 `src/course/knowledge.ts`（知识点模型 + 第 6 章 5 条登记，2 条 `ready`、3 条 `model`）；`CoursePage.tsx` 认 `?no=6&kp=6-isi`，疑问句/参数/失效/复位全按知识点走；`ModulePanel.tsx` 章行下补知识点药丸；`App.css` 两处样式；新增 `tests/knowledge.test.ts` 八条。
+- 证据：`npm test` 461 pass / 0 fail（原 453）；`check:docs` 185 条 0 不符；真页三态（`kp=6-eye` 读数 1.70/0.000、`preset=b` 读数 1.24/0.193 一字未变、`kp=6-isi` 点失效后眼高 0.00 / ISI 0.824 / 结论变红）。
+- 两个坑：`knowledge.ts` 的 import 少了 `.ts` 后缀，`node --test` 报 `ERR_MODULE_NOT_FOUND`；测试条数 453→461 让 `check:docs` 一次报 13 处不符，改文档不改脚本。
+- 产物：提交 `486125f`（本轮未 push 的 amend 1 次）+ annotated tag `R150`；详细记录见 `2026-11-19-session-07.md`。
+- 边界：线上冻结在 R149，本轮只到本地。
