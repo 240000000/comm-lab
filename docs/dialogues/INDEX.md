@@ -304,6 +304,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 产物：报告 29 页 / 1,218,969 B / `8953853dcd3fdf67`；介绍 10 页 / 857,542 B / `2c56ffd0fc028ee3`；包 322 条目（文件 299 个）/ 17,733,267 B / `d9e15b2319e31a1d`，包内含 `public/sample-textbook.pdf` 与 `src/course/` 19 个条目。
 - 提交 `d71d643`（amend 1 次）+ annotated tag R140，先推 tag 再推 main。
 
+
 下一步：主视频重录（新脚本、旧 `BV1Xrxq6FEhp` 作废）；网盘上传 R140 包替换旧包（等用户给平台 / 链接 / 旧包名）；11/18 省赛提交截止。
 
 ### R150 · 知识点骨架：把 26 个档位改成按知识点出行
@@ -313,3 +314,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 两个坑：`knowledge.ts` 的 import 少了 `.ts` 后缀，`node --test` 报 `ERR_MODULE_NOT_FOUND`；测试条数 453→461 让 `check:docs` 一次报 13 处不符，改文档不改脚本。
 - 产物：提交 `486125f`（本轮未 push 的 amend 1 次）+ annotated tag `R150`；详细记录见 `2026-11-19-session-07.md`。
 - 边界：线上冻结在 R149，本轮只到本地。
+
+### R152 · 第 6 章最后三条知识点从「只登记」变成「能点开」
+
+- 改动：`src/core/course.ts` 新增 `symbolRate/echo/taps/response` 四个参数与 `computeSpectrum` / `computeEqualizer` / `computePartialResponse`，导出 `computeKnowledgePoint`；`src/course/knowledge.ts` 三条目补 `model`/`controls`、`status` 转 `ready`；`src/labs/CoursePage.tsx` 参数条按 `point.controls` 出、`view` 分流到知识点模型；`tests/knowledge.test.ts` 判据跟着 `model` 走。
+- 证据：`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；152 tag = 轮次表行数；真页六档读数见 `2026-11-19-session-08.md`，老入口 `?no=6&preset=b` 仍 1.24 / 0.193 / BER 0。
+- 坑：新参数塞进章参数表会撞「每屏参数 2 到 4 个」；`createRng()` 要 `rng.next()`；主瓣实测要按 −40 dB 边沿量；hash-only 导航不重载 SPA，vite dev 只听 `[::1]`。
+- 提交 `b69f3d3`（amend 1 次）+ annotated tag R152；截图 `D:/harness/tmp/r152shots/`（spec/eq/pr × 默认/反例 + old-b 共 7 张）。
+- 归档：`docs/dialogues/2026-11-19-session-08.md`。
+
+下一步：等用户按读数表验收 R152；**不 push**（用户明确要求）。
