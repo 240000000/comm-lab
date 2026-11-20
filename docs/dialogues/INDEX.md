@@ -393,6 +393,17 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 两个坑：`model` 条目在 `knowledgeForChapter` 就被滤掉，面板必须同时报「登记几条 / 能点几条」；第 9 章的 `failed` 是「采样偏了」，与第 8 章「星座撑不住」不是同一判据，补 `9-wave`/`9-ber` 不能沿用 `loss > 3`。
 - 提交 tag `R158`；**未 push**，线上冻结在 R149。
 
+### R163 · 第 11 章差错控制：纠一位转正，桶/误纠/静默留模型
+
+- 改动：`src/course/knowledge.ts` 新增 `CH11` 四条并接进注册表——`11-single` 转 `ready`，`11-bucket`／`11-miscorrect`／`11-silent` 登记 `model`；`computeHamming` 与两个章参数一字未改。
+- 证据：`11-single` 默认 e=1 时 100.0% 不红，反例 e=2 时 0.0% 判红；`?no=11&preset=b` 仍是 `3 | 1 | 0.0%`；注册表 29 条、`ready` 22 条、第 11 章 4 条；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 关键判断：判据只按误纠数算，静默放行不进判红；读数只有 `d`/`t`/正确率，拿不到桶分布与误纠/静默计数——三条 model 各自缺的物理量已在 failNote 写明。
+- 反例全部避开 e=0。
+- 提交：见 `git log`。
+- 归档：`docs/dialogues/2026-11-20-session-19.md`。
+
+下一步：第 12 章先摸章层 compute 与读数；**不 push**（线上冻结在 R149）。
+
 ### R162 · 验收 R161：第 10 章五条只立住一条
 
 - 改动：只动文档（R161 的代码沿用），`src/core/course.ts` 未被改。

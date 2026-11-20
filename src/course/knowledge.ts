@@ -354,7 +354,50 @@ const CH10: KnowledgePoint[] = [
     status: 'model',
   },
 ]
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10]
+const CH11: KnowledgePoint[] = [
+  {
+    id: '11-single',
+    no: 11,
+    title: '纠一位的边界',
+    question: '多传 3 个校验位，为什么只能纠 1 位错？',
+    params: { level: 0, errors: 1 },
+    failParams: { level: 0, errors: 2 },
+    failNote: 'e = 2 时正确率掉到 0.0%：21 个双错模式一个也没落在零校正子上，全被纠成别的码字，纠完离原码字还差 3 位',
+    status: 'ready',
+  },
+  {
+    id: '11-bucket',
+    no: 11,
+    title: '校正子桶怎么装下 2^k 个模式',
+    question: '8 个校正子，凭什么装得下 64 个错误模式？',
+    params: { level: 0, errors: 1 },
+    failParams: { level: 0, errors: 3 },
+    failNote: '章层只有「正确率」一个读数，拿不到桶占用分布，也没有「桶满」一类能变红的判据——要立住得新增校正子桶直方图：横轴校正子、纵轴每桶模式数，(7,4) 每个桶应恰好 16 个模式',
+    status: 'model',
+  },
+  {
+    id: '11-miscorrect',
+    no: 11,
+    title: '错两位比不纠还糟',
+    question: '错两位为什么会被「救」到更远的地方？',
+    params: { level: 0, errors: 2 },
+    failParams: { level: 0, errors: 3 },
+    failNote: 'e = 2 已能把正确率压到 0.0% 并判红，但读数里没有误纠模式数（(7,4) 是 49 个）与静默放行数（7 个）——要讲清「纠完离原码字差 3 位」得新增这两类计数读数，而不是只报正确率',
+    status: 'model',
+  },
+  {
+    id: '11-silent',
+    no: 11,
+    title: '静默放行的边界',
+    question: '错三位时，解码器为什么可能一声不吭？',
+    params: { level: 0, errors: 3 },
+    failParams: { level: 0, errors: 2 },
+    failNote: '静默放行只画在三条 series 里、不参与判红；章层 failed 只按误纠数算，e = 3 时那 7 个「本身就是合法码字」的模式不会被算成失败——要立住得给静默放行独立读数与判据',
+    status: 'model',
+  },
+]
+
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length
