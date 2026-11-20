@@ -393,6 +393,17 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 两个坑：`model` 条目在 `knowledgeForChapter` 就被滤掉，面板必须同时报「登记几条 / 能点几条」；第 9 章的 `failed` 是「采样偏了」，与第 8 章「星座撑不住」不是同一判据，补 `9-wave`/`9-ber` 不能沿用 `loss > 3`。
 - 提交 tag `R158`；**未 push**，线上冻结在 R149。
 
+### R166 · 验收 R165：第 12 章四条，三条立住
+
+- 改动：只动文档（R165 的代码沿用），`src/core/course.ts` 未被改。
+- 证据：`12-auto` 127 / −0.0079 / 平衡性 1 不红 → 6 / 0.3333 / 2 判红；`12-period` 127 → 35 / 0.2000 判红；`12-balance` 63 → 9 / 0.5556 / 平衡性 3 判红；老入口 `?no=12&preset=b` 仍是 35 / 0.2000 + 红；注册表 33 登记 / 25 可点；三屏真页截图 `D:/harness/work/_rec/r165-12-{auto,period,balance}.png`；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 关键判断：`12-auto` 反例必须同时 `level 3→0` 与 `taps 0→1`——不降级数只会落到 `12-period` 的 n=7 周期 35，两条反例就重复了。
+- 坑：`level` 是 `MSEO_LEVELS=[4,5,6,7]` 的下标，写 6 会被夹到 3。
+- 提交：见 `git log`（本条提交）。
+- 归档：`docs/dialogues/2026-11-20-session-22.md`。
+
+下一步：第 13 章同步原理的知识点批次；**不 push**（线上冻结在 R149）。
+
 ### R165 · 第 12 章正交编码与伪随机：自相关/周期/平衡性转正，Walsh 留模型
 
 - 改动：`src/course/knowledge.ts` 新增 `CH12` 四条——`12-auto`／`12-period`／`12-balance` 转 `ready`，`12-walsh` 登记 `model`；`computeMseq` 与 level/tau/taps 三个章参数一字未改。
