@@ -397,7 +397,50 @@ const CH11: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11]
+const CH12: KnowledgePoint[] = [
+  {
+    id: '12-auto',
+    no: 12,
+    title: '自相关为什么只有两个值',
+    question: 'm 序列的自相关，为什么只取 1 和 −1/N 两个值？',
+    params: { level: 3, tau: 0, taps: 0 },
+    failParams: { level: 0, tau: 0, taps: 1 },
+    failNote: '换成非本原抽头，周期掉到 6，自相关立刻摊成 1 / 0.3333 / −0.3333 三个台阶——两值性质不是序列「长得随机」给的，是最大长度线性反馈给的',
+    status: 'ready',
+  },
+  {
+    id: '12-period',
+    no: 12,
+    title: '抽头选错，周期就短一截',
+    question: '反馈多项式换一个，周期凭什么从 127 掉到 35？',
+    params: { level: 3, tau: 0, taps: 0 },
+    failParams: { level: 3, tau: 0, taps: 1 },
+    failNote: '1+x+x³+x⁴+x⁷ 不可约却不是本原多项式：周期只有 35，自相关摊成 6 个台阶（−0.6 到 1），最大旁瓣 0.2000 对照理论 −0.0286 直接判红',
+    status: 'ready',
+  },
+  {
+    id: '12-balance',
+    no: 12,
+    title: '一个周期里 1 比 0 多一个',
+    question: '为什么每个周期里 1 的个数恰好比 0 多一个？',
+    params: { level: 2, tau: 0, taps: 0 },
+    failParams: { level: 2, tau: 0, taps: 1 },
+    failNote: 'n=6 非本原抽头下周期只剩 9，1 比 0 多 3 个（平衡性 3）——「多一个」只在最大长度序列上成立',
+    status: 'ready',
+  },
+  {
+    id: '12-walsh',
+    no: 12,
+    title: '正交码凭什么互不干扰',
+    question: 'Walsh 码靠什么做到两两正交、相关为零？',
+    params: { level: 3, tau: 0, taps: 0 },
+    failParams: { level: 3, tau: 1, taps: 0 },
+    failNote: '章层只算了单个 m 序列的循环自相关，没有 Walsh 函数与码字互相关的模型——要立住得新增 Walsh 矩阵与两码字互相关曲线（不同码字在任意延迟上相关都应为 0）',
+    status: 'model',
+  },
+]
+
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11, ...CH12]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length
