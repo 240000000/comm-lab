@@ -490,3 +490,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-26.md`。
 
 下一步：R171 收口；**不 push**（线上冻结在 R149）。
+
+### R171 · 收口：限制页写清助教的边界
+
+- 改动：`src/labs/LimitsPage.tsx` 加「助教与语音」节（本地知识点检索 / 端点兜底 / 浏览器中文嗓 / 只是快捷入口；三条「还在完善」）；`README.md` 摘要句、四件事、路由表口径同步。
+- 证据：`npm test` 480 pass / 0 fail，`check:docs` 185 条 0 不符；限制页为纯数据节，`?part=assistant` 可锚定。
+- 坑：README 与限制页的数字措辞受 `check:docs` 固定正则约束，改文先跑断言。
+- 归档：`docs/dialogues/2026-11-21-session-27.md`。
+
+下一步：R172 报告与演示脚本补数字人；**不 push**（线上冻结在 R149）。
