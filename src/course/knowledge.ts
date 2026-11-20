@@ -440,7 +440,60 @@ const CH12: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11, ...CH12]
+const CH13: KnowledgePoint[] = [
+  {
+    id: '13-gain',
+    no: 13,
+    title: '增益超过 2 就散架',
+    question: '环路增益给到 2 以上，相位为什么反而越追越远？',
+    params: { k: 0.6, theta0: 2, sigma: 0 },
+    failParams: { k: 2.4, theta0: 2, sigma: 0 },
+    failNote: 'K = 2.4 时 |1 − K| = 1.40 > 1，每走一步误差就被放大 1.4 倍：60 步走完残余 1.027，判定「发散，无稳态」——稳定条件是 0 < K < 2，不是「增益越大追得越快」',
+    status: 'ready',
+  },
+  {
+    id: '13-speed',
+    no: 13,
+    title: '增益太小，稳却追不上',
+    question: '增益压到 0.05，为什么 60 步还进不了判定带？',
+    params: { k: 0.2, theta0: 2, sigma: 0 },
+    failParams: { k: 0.05, theta0: 2, sigma: 0 },
+    failNote: 'K = 0.05 时每步只缩 5%，60 步后|θ| 还剩 0.188，连 ±0.02 的判定带都没进，收敛步数报「—」——稳（不发散）和快（追得上）是两件事，K = 0.2 能在 24 步锁住，再小就来不及',
+    status: 'ready',
+  },
+  {
+    id: '13-noise',
+    no: 13,
+    title: '噪声把残余顶起来',
+    question: '噪声一直灌进来，末段残余为什么收不到 0？',
+    params: { k: 0.6, theta0: 2, sigma: 0.1 },
+    failParams: { k: 0.6, theta0: 2, sigma: 0.3 },
+    failNote: '章层的判定带跟着理论值走（max(3σ/√(2K−K²), 0.02)），σ 抬到 0.3 时理论 0.327、带就撑到 0.98，实测 0.178 仍在带内——所以这条知识点要立住，得先把「带固定、看实测涨多少」做成独立模型，不能靠现成判据凑红',
+    status: 'model',
+  },
+  {
+    id: '13-detect',
+    no: 13,
+    title: '「锁住」是怎么判的',
+    question: '屏幕上那句「锁住」，凭什么说它锁住了？',
+    params: { k: 0.6, theta0: 2, sigma: 0 },
+    failParams: { k: 0.6, theta0: 2, sigma: 0.3 },
+    failNote: '现成 compute 只报「收敛步数」与末段残余均值，没有把 ±0.02 判定带画在相位轨迹上——要讲清「进带且之后不再出带才算锁」需要新增判定带的可视化模型',
+    status: 'model',
+  },
+  {
+    id: '13-costas',
+    no: 13,
+    title: '科斯塔斯环的相位模糊',
+    question: '科斯塔斯环锁住了，为什么还可能整圈反相？',
+    params: { k: 0.6, theta0: 2, sigma: 0 },
+    failParams: { k: 0.6, theta0: 3, sigma: 0 },
+    failNote: '一阶数字锁相环只跟相位差，不含正交两支路与 0/π 判决，没有「锁定后整圈反相」这个物理量——要立住得新增 I/Q 鉴相与 ±π 模糊模型',
+    status: 'model',
+  },
+]
+
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11, ...CH12, ...CH13]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length

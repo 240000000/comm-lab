@@ -233,7 +233,15 @@ add(
   [EXACT, EXACT, EXACT],
 );
 add('docs/works-intro.md', 'OFDM 子载波数', /([\d,]+) 个子载波/, [SUBCARRIERS], [EXACT]);
-add('docs/works-intro.md', '锁相环反例读数', /读数变成「([\d.]+) \/ 0\.000」/, [pllResidual], [PRINTED]);
+add(
+  'docs/works-intro.md',
+  '锁相环反例读数',
+  // 第 13 章 K = 2.4 是发散，理论那一栏写的是「发散，无稳态」而不是 0.000：
+  // 断言跟着页面口径走，顺带把「发散」这个词也钉住。
+  /读数变成「([\d.]+) \/ 发散，无稳态」，收敛步数「—」，锁定一栏改口写「发散」/,
+  [pllResidual],
+  [PRINTED],
+);
 add(
   'docs/works-intro.md',
   '四条耗时',

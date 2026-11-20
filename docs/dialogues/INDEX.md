@@ -454,3 +454,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-20-session-17.md`。
 
 下一步：等用户按读数表验收 R161；**不 push**（线上冻结在 R149）。
+
+### R167 · 第 13 章知识点登记，顺手修两处挤压
+
+- 改动：`src/course/knowledge.ts` 新增 `CH13` 五条——`13-gain`（增益 > 2 发散）与 `13-speed`（增益 0.05 追不上）转 `ready`，`13-noise`／`13-detect`／`13-costas` 登记 `model`；`docs/works-intro.md:51` 把失效档读数改成页面真值「1.027 / 发散，无稳态」、锁定「发散」、「每步放大 1.4 倍」；`scripts/check-docs.mjs` 同步该断言；`src/App.css` 修「知识点」药丸溢出与 `.course-params` 列间距 10→28 px。
+- 证据：`13-gain` 默认 0.000/0.000、7 步、锁住，反例 1.027 / 发散，无稳态；`13-speed` 默认 24 步锁住，反例 0.188 未收敛；`?no=13&preset=b` 仍是 1.027 / 发散，无稳态；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符；知识点 38 条、`ready` 27 条。
+- 证伪：噪声档判定带随理论值放大（σ=0.3 时带 0.98，残余 0.178 进不去）；捕获带与科斯塔斯环相位模糊在现成模型里没有对应物理量。
+- 归档：`docs/dialogues/2026-11-20-session-23.md`。
+
+下一步：数字人检索层；**不 push**（线上冻结在 R149）。
