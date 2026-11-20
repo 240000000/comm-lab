@@ -10,6 +10,8 @@ type Props = {
   size?: number
   /** 收起时只画头肩，口型动画也省掉。 */
   compact?: boolean
+  /** 0–1 的张嘴幅度：说话时由 speechSynthesis 的 boundary 事件推着走。 */
+  mouth?: number
 }
 
 const MOUTH: Record<AssistantState, string> = {
@@ -20,8 +22,11 @@ const MOUTH: Record<AssistantState, string> = {
   offline: 'M78 130 Q88 130 98 130',
 }
 
-export function AssistantAvatar({ state, size = 160, compact = false }: Props) {
+export function AssistantAvatar({ state, size = 160, compact = false, mouth = 0 }: Props) {
   const eyeR = state === 'listening' ? 5.2 : 4.6
+  // 说话时嘴真的会张开：0 是闭嘴，1 是张到最大；不传就退回固定表情。
+  const open = state === 'speaking' ? Math.max(0, Math.min(1, mouth)) : 0
+  const mouthRy = state === 'speaking' ? 1.6 + open * 5.4 : 0
   return (
     <svg
       className={`assistant-avatar is-${state}${compact ? ' is-compact' : ''}`}
@@ -50,6 +55,16 @@ export function AssistantAvatar({ state, size = 160, compact = false }: Props) {
         <circle cx="107.6" cy="100.4" r="1.4" fill="#fff" />
       </g>
       {/* 嘴 */}
+      {state === 'speaking' ? (
+        <ellipse
+          cx="88"
+          cy="130"
+          rx={9 + open * 1.5}
+          ry={mouthRy}
+          fill="#7c2d12"
+          className="assistant-mouth"
+        />
+      ) : null}
       <path d={MOUTH[state]} stroke="#8b3a3a" strokeWidth="2.6" fill={state === 'speaking' ? '#8b3a3a' : 'none'} strokeLinecap="round" />
       {/* 思考的三点 */}
       {state === 'thinking' ? (

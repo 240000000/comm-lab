@@ -481,3 +481,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-25.md`。
 
 下一步：R170 语音层；**不 push**（线上冻结在 R149）。
+
+### R170 · 数字人第三层：声音
+
+- 改动：`src/course/assistantSpeech.ts`（`pickVoice` / `speechSupported` / `speakText`，boundary 驱动口型、无嗓退节拍器、700 ms 看门狗）、`AssistantDock` 声音开关、`AssistantAvatar` 嘴巴改成按幅度张开的椭圆、`tests/assistantSpeech.test.ts` 四条。
+- 证据：无头 Edge `getVoices()` 为 0，正好压到降级路线——点「问」后进 `is-speaking`、`ry` 1.6，700 ms 回 `is-idle`；点「声音 关」立刻回 idle。`npm test` 480 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 已知边界：真浏览器里中文嗓的 `boundary` 事件在无头环境听不到，只能验状态机与口型，不能验音色。
+- 归档：`docs/dialogues/2026-11-21-session-26.md`。
+
+下一步：R171 收口；**不 push**（线上冻结在 R149）。

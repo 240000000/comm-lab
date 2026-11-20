@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { answerFor } from '../course/assistant.ts'
+import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
 
 type Line = { who: 'me' | 'ai'; text: string; href?: string }
@@ -15,6 +16,11 @@ export function AssistantDock() {
   const [state, setState] = useState<AssistantState>('idle')
   const [lines, setLines] = useState<Line[]>(OPENING)
   const [draft, setDraft] = useState('')
+  // 声音默认开着；关掉只影响之后说的，已经在念的会立刻停。
+  const [voiceOn, setVoiceOn] = useState(true)
+  const [mouth, setMouth] = useState(0)
+  const stopSpeak = useRef<() => void>(() => {})
+  useEffect(() => () => stopSpeak.current(), [])
 
   const ask = (raw: string) => {
     const q = raw.trim()
@@ -28,7 +34,20 @@ export function AssistantDock() {
       if (answer.kind === 'hit') {
         setLines((prev) => [...prev, { who: 'ai', text: answer.text, href: answer.href }])
         setState('speaking')
-        window.setTimeout(() => setState('idle'), 1200)
+        if (voiceOn && speechSupported()) {
+          // 有声：口型跟着 boundary 事件走，念完才回 idle。
+          stopSpeak.current = speakText(answer.text, {
+            onStart: () => setState('speaking'),
+            onWord: (open) => setMouth(open),
+            onEnd: () => {
+              setMouth(0)
+              setState('idle')
+            },
+          })
+        } else {
+          // 没声（或用户关了声音）：只做一段口型，1.2 秒后收。
+          window.setTimeout(() => setState('idle'), 1200)
+        }
       } else {
         setLines((prev) => [...prev, { who: 'ai', text: answer.text }])
         setState('offline')
@@ -55,13 +74,30 @@ export function AssistantDock() {
   return (
     <aside className="assistant-dock" aria-label="助教小窗">
       <header className="assistant-dock-head">
-        <AssistantAvatar state={state} size={40} compact />
+        <AssistantAvatar state={state} size={40} compact mouth={mouth} />
         <div>
           <strong>通信原理助教</strong>
           <span className="assistant-dock-sub">
             {state === 'offline' ? '离线：只答 38 个知识点' : '本地检索 · 不联网也能答'}
           </span>
         </div>
+        <button
+          type="button"
+          className={`assistant-voice${voiceOn ? ' is-on' : ''}`}
+          aria-pressed={voiceOn}
+          title={speechSupported() ? '开关助教的声音（浏览器本地合成，不联网）' : '这台设备没有语音合成，只能看字'}
+          onClick={() => {
+            const next = !voiceOn
+            setVoiceOn(next)
+            if (!next) {
+              stopSpeak.current()
+              setMouth(0)
+              setState('idle')
+            }
+          }}
+        >
+          {voiceOn ? '声音 开' : '声音 关'}
+        </button>
         <button
           type="button"
           className="assistant-dock-close"

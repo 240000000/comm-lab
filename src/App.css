@@ -3908,3 +3908,25 @@ video::-webkit-media-controls-overlay-play-button {
     animation: none !important;
   }
 }
+
+/* 助教小窗里的声音开关：默认开，关掉只影响之后要说的那句。 */
+.assistant-voice {
+  margin-left: auto;
+  margin-right: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.assistant-voice.is-on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+.assistant-voice:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
