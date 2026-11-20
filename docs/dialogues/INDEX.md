@@ -331,3 +331,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 证据：`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；152 tag（验收前）；六档读数用 `computeKnowledgePoint` 独立复算与交回的表逐条一致；真页 `kp=6-spec` / `kp=6-eq` 点失效后 `course-conclusion failed`，老入口 `?no=6&preset=b` 仍 1.24 / 0.193 / 0。
 - 记下不改：`6-pr` 反例读数标签「理论峰值」实为直流增益（结论已解释）；6-eq 抽头数说明只讲到 3 个抽头；面板脚注「章行下面那行」偏口语。
 - 提交 tag `R153`（仅文档）；**未 push**，线上冻结在 R149。
+
+### R154 · 第 7 章知识点登记：一条直接立住
+
+- 改动：`src/course/knowledge.ts` 增 `CH7` 五条（`7-band` / `7-ask` / `7-gain` / `7-phase` / `7-dpsk`），`KNOWLEDGE_POINTS` 合并；`7-phase` 用现成 `computeBandpass` 立住并转 `ready`，其余四条 `model`。面板脚注变「10 条登记、6 条能点开」。
+- 证据：`npx tsc --noEmit` 无输出；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页 `kp=7-phase` 默认 1.91e-4 / 1.00e-4 / 3.0 dB 不红，失效后 6.00e-3 / 5.85e-3 / 0.0 dB 且 `course-conclusion failed`；`?no=6&preset=b` 仍 1.24 / 0.193 / 0。
+- 两个坑：`check:docs` 的 QAM 耗时是时间断言，机器被 dev 服务器抢 CPU 时会从 52 ms 飘到 691 ms，重跑即回；过夜后 vite 与 CDP 都断，重起即可，脚本不用改。
+- 提交 tag `R154`；**未 push**，线上冻结在 R149。

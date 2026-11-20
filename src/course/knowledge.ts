@@ -108,7 +108,68 @@ const CH6: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6]
+/**
+ * 第 7 章（数字带通传输）的登记表。
+ *
+ * 只有「相位误差的代价」这条能直接用章里现成的 `computeBandpass` 立住：
+ * 它的 failed 判据是 `scheme !== 1 && phaseDeg >= 40 && |gainDb| < 0.5`，
+ * 所以默认档不红、相位偏到 45° 必红。其余四条要带宽/频带利用率、单极性代价、
+ * 差分译码这类现成读数里没有的量，先登记 `model`，补完 compute 再翻 `ready`。
+ */
+const CH7: KnowledgePoint[] = [
+  {
+    id: '7-band',
+    no: 7,
+    title: '带宽与频带利用率',
+    question: '同样的比特率，2FSK 为什么占两倍带宽？',
+    params: { scheme: 0, ebn0Db: 8, phaseDeg: 0 },
+    failParams: { scheme: 1, ebn0Db: 8, phaseDeg: 0 },
+    failNote: 'FSK 两条支路各占 2Rb，频带利用率直接砍半',
+    status: 'model',
+  },
+  {
+    id: '7-ask',
+    no: 7,
+    title: '单极性的 3 dB',
+    question: '同样的 Eb/N0，2ASK 为什么比 2PSK 差 3 dB？',
+    params: { scheme: 0, ebn0Db: 8, phaseDeg: 0 },
+    failParams: { scheme: 0, ebn0Db: 6, phaseDeg: 0 },
+    failNote: '单极性判决门限吊在 A/2，噪声方差减半的便宜占不到，3 dB 白丢',
+    status: 'model',
+  },
+  {
+    id: '7-gain',
+    no: 7,
+    title: '相对 2FSK 的增益',
+    question: '2PSK 省下的 3.01 dB 是怎么算出来的？',
+    params: { scheme: 2, ebn0Db: 8, phaseDeg: 0 },
+    failParams: { scheme: 1, ebn0Db: 8, phaseDeg: 0 },
+    failNote: '切到 FSK 基准，增益归零：两条曲线落在同一条 Q(√γ) 上',
+    status: 'model',
+  },
+  {
+    id: '7-phase',
+    no: 7,
+    title: '相位误差的代价',
+    question: '相位参考错了 40°，那 3 dB 还剩多少？',
+    params: { scheme: 2, ebn0Db: 8, phaseDeg: 0 },
+    failParams: { scheme: 2, ebn0Db: 8, phaseDeg: 45 },
+    failNote: 'cos 45° 的平方只剩 0.5，3 dB 优势被吃光、曲线和 2FSK 打平',
+    status: 'ready',
+  },
+  {
+    id: '7-dpsk',
+    no: 7,
+    title: '差分的代价',
+    question: '省掉相干载波，2DPSK 要多付几 dB？',
+    params: { scheme: 3, ebn0Db: 8, phaseDeg: 0 },
+    failParams: { scheme: 3, ebn0Db: 2, phaseDeg: 0 },
+    failNote: '差分译码把错误成对扩散，低信噪比下实测点整条偏离理论曲线',
+    status: 'model',
+  },
+]
+
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length
