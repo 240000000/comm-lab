@@ -509,3 +509,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-28.md`。
 
 下一步：R173 第 11 章三条（分桶大小、误纠、静默放行）；**不 push**（线上冻结在 R149）。
+
+### R173 · 第 11 章三条知识点转正
+
+- 改动：`src/core/course.ts` 新增 `hammingScan` / `hammingBucketCounts` 与 `computeHamBucket` / `computeHamMiscorrect` / `computeHamSilent`，三个 kind 走章参数 `level`、`errors`；`src/course/knowledge.ts` 三条改 `ready`。
+- 读数：`11-bucket` 8 个校正子 / 每桶 16 个模式（`2^k` 不是 `2^(n−k)`）/ 重量 ≤1 时最满桶 1、≤2 时 4；`11-miscorrect` e=1 零误纠、e=2 是 21/21 全被推到离原码字 3 位；`11-silent` e=3 有 7/35 个模式本身就是合法码字，收端一声不吭。
+- 顺手：`tests/knowledge.test.ts` 加一条把「桶容量 2^k」与三个物理计数钉死；`computeHamBucket` 删掉无意义的 `markerX: 0`。
+- 证据：三条真页各截默认/反例两张（`_rec/r173-*.png`）；`npm test` 481 pass、`check:docs` 185 条 0 不符。
+- 归档：`docs/dialogues/2026-11-21-session-29.md`。
+
+下一步：R174 第 12 章 `12-walsh`（沃尔什码正交性）；**不 push**（线上冻结在 R149）。

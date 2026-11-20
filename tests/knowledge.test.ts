@@ -110,3 +110,27 @@ test('readKnowledgeId 只认合法 id，其余一律 null', () => {
   assert.equal(readKnowledgeId(null), null)
   assert.equal(knowledgeById('6-isi')?.title, '码间串扰')
 })
+
+/**
+ * 桶容量是 2^k 不是 2^(n−k)：这两个数在 (7,4) 上正好是 16 与 8，
+ * 概念一滑就把「每桶装几个」说成「有几个桶」，所以钉在读数里。
+ */
+test('第 11 章三条的读数与物理计数对得上', () => {
+  const bucket = computeKnowledgePoint('ham-bucket', { level: 0, errors: 0 })
+  assert.equal(bucket.readouts[0].value, '8')
+  assert.equal(bucket.readouts[1].value, '16 个模式')
+  assert.equal(bucket.failed, false)
+
+  const dirty = computeKnowledgePoint('ham-bucket', { level: 0, errors: 2 })
+  assert.equal(dirty.failed, true)
+  assert.equal(dirty.readouts[3].value, '4 个')
+
+  const miscorrect = computeKnowledgePoint('ham-miscorrect', { level: 0, errors: 2 })
+  assert.equal(miscorrect.readouts[0].value, '21 / 21')
+  assert.equal(miscorrect.readouts[1].value, '3 位')
+  assert.match(miscorrect.conclusion, /比不纠（2 位）还远/)
+
+  const silent = computeKnowledgePoint('ham-silent', { level: 0, errors: 3 })
+  assert.equal(silent.readouts[0].value, '7 / 35')
+  assert.equal(silent.failed, true)
+})

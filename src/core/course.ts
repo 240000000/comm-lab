@@ -4112,6 +4112,183 @@ function computeDpcmGain(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 11 章三个知识点：桶占用、误纠距离、静默放行 ---------- */
+
+interface HammingScan {
+  corrected: number
+  miscorrected: number
+  silent: number
+  total: number
+  /** 解码后离原码字还差几位：纠对记 0，误纠记翻完后剩下的重量，静默记 e。 */
+  distances: number[]
+}
+
+/** 逐个数重量恰好为 errors 的错误模式，记下解码器的结局。 */
+function hammingScan(n: number, m: number, errors: number): HammingScan {
+  const out: HammingScan = { corrected: 0, miscorrected: 0, silent: 0, total: 0, distances: [] }
+  for (const pattern of combinations([...Array(n).keys()], errors)) {
+    const bits = new Array<number>(n).fill(0)
+    for (const index of pattern) bits[index] = 1
+    out.total += 1
+    const syndrome = hammingSyndrome(bits, m)
+    if (syndrome === 0) {
+      if (errors === 0) {
+        out.corrected += 1
+        out.distances.push(0)
+      } else {
+        // 校正子是 0 等于「没算错」——收端原封不动交出去，离原码字还是 e 位。
+        out.silent += 1
+        out.distances.push(errors)
+      }
+      continue
+    }
+    const flipped = [...bits]
+    flipped[syndrome - 1] ^= 1
+    const weight = flipped.reduce((acc, bit) => acc + bit, 0)
+    if (weight === 0) {
+      out.corrected += 1
+      out.distances.push(0)
+    } else {
+      out.miscorrected += 1
+      out.distances.push(weight)
+    }
+  }
+  return out
+}
+
+/** 重量不超过 errors 的模式，按校正子分桶后的占用数。 */
+function hammingBucketCounts(n: number, m: number, errors: number): number[] {
+  const counts = new Array<number>(2 ** m).fill(0)
+  for (let weight = 0; weight <= errors; weight += 1) {
+    for (const pattern of combinations([...Array(n).keys()], weight)) {
+      const bits = new Array<number>(n).fill(0)
+      for (const index of pattern) bits[index] = 1
+      counts[hammingSyndrome(bits, m)] += 1
+    }
+  }
+  return counts
+}
+
+/** 11-bucket：桶均分 2^k 个模式，但解码器只认桶里最轻的那个候选。 */
+function computeHamBucket(params: Record<string, number>): CourseView {
+  const level = Math.min(2, Math.max(0, Math.round(params.level ?? 0)))
+  const errors = Math.min(3, Math.max(0, Math.round(params.errors ?? 1)))
+  const { n, k } = HAMMING_CODES[level]
+  const m = n - k
+  const syndromes = 2 ** m
+  const capacity = 2 ** k
+  const counts = hammingBucketCounts(n, m, errors)
+  const busiest = Math.max(...counts)
+  const emptiest = Math.min(...counts)
+  const candidates = counts.reduce((acc, value) => acc + value, 0)
+  const failed = busiest > 1
+
+  return {
+    series: [
+      {
+        name: `重量 ≤ ${errors} 的候选`,
+        color: '#5ad1a5',
+        points: counts.map((value, index) => [index, value] as [number, number]),
+      },
+    ],
+    xLabel: '校正子（按列号读出的整数）',
+    yLabel: '桶里的候选个数',
+    bars: true,
+    xTicks: Array.from({ length: syndromes }, (_, index) => index),
+    readouts: [
+      { label: '校正子个数', value: String(syndromes), hint: `2^(n−k) = 2^${m}，每个校正子就是一个桶` },
+      { label: '每桶均分', value: `${capacity} 个模式`, hint: `全部 2^${n} 个模式平摊到 ${syndromes} 个桶，每桶 2^k = ${capacity}` },
+      { label: '当前候选数', value: String(candidates), hint: `重量不超过 ${errors} 的模式加起来，装进桶里当候选` },
+      {
+        label: '最满的桶',
+        value: `${busiest} 个`,
+        hint: `最空的桶 ${emptiest} 个；桶里超过 1 个候选，解码器就得自己挑`,
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `重量 ≤ ${errors} 时，最满的桶里挤了 ${busiest} 个候选：解码器只认翻一位的那个最近邻，其余候选真发生时会把它推到更远的地方——桶装得下，不等于挑得对。`
+      : `${syndromes} 个校正子把 2^${n} 个模式平摊成每桶 ${capacity} 个，一个不落；而重量 ≤ ${errors} 时每个桶里只站着唯一一个候选，解码器根本不用挑，按校正子翻一位就是真错位。`,
+    failed,
+  }
+}
+
+/** 11-miscorrect：错得比纠一位多时，校正子会把码字推向哪里。 */
+function computeHamMiscorrect(params: Record<string, number>): CourseView {
+  const level = Math.min(2, Math.max(0, Math.round(params.level ?? 0)))
+  const errors = Math.min(3, Math.max(0, Math.round(params.errors ?? 1)))
+  const { n, k } = HAMMING_CODES[level]
+  const m = n - k
+  const scan = hammingScan(n, m, errors)
+  const perWeight = [0, 1, 2, 3].map((weight) => hammingScan(n, m, weight).miscorrected)
+  const failed = scan.miscorrected > 0
+  const reach = scan.distances.length === 0 ? 0 : Math.max(...scan.distances)
+  const share = scan.total === 0 ? 0 : (scan.miscorrected / scan.total) * 100
+
+  return {
+    series: [
+      {
+        name: '误纠模式数',
+        color: '#e0a45c',
+        points: perWeight.map((value, weight) => [weight, value] as [number, number]),
+      },
+    ],
+    xLabel: '错误个数 e',
+    yLabel: '被纠到别处的模式数',
+    bars: true,
+    xTicks: [0, 1, 2, 3],
+    markerX: errors,
+    readouts: [
+      { label: '误纠模式数', value: `${scan.miscorrected} / ${scan.total}`, hint: `e = ${errors} 的模式里，解码器给出错答案的个数`, warn: failed },
+      { label: '纠完离原码字', value: `${reach} 位`, hint: '翻完之后离原来的合法码字还差几位；不纠本来只差 e 位', warn: failed },
+      { label: '误纠占比', value: `${fixed(share, 1)}%`, hint: '这一档错误里被改坏的比例', warn: failed },
+      { label: '本轮判据', value: failed ? '误纠 > 0' : '误纠 = 0', hint: `可纠位数是 ${Math.floor((hammingMinDistance(n, m) - 1) / 2)}，超了就只能被最近的邻居抢走` },
+    ],
+    conclusion: failed
+      ? `e = ${errors} 的 ${scan.total} 个模式一个也没纠回原样：校正子指向的是「桶里最轻的那个」，不是真错位；翻完之后离原码字 ${reach} 位，比不纠（${errors} 位）还远。`
+      : `e = ${errors}：${scan.corrected} 个模式全部纠回原样，一个也没被推远——每个桶里只有真错这一个候选，最近邻就是真错位。`,
+    failed,
+  }
+}
+
+/** 11-silent：错成别的合法码字时，校正子是 0，解码器一声不吭。 */
+function computeHamSilent(params: Record<string, number>): CourseView {
+  const level = Math.min(2, Math.max(0, Math.round(params.level ?? 0)))
+  const errors = Math.min(3, Math.max(0, Math.round(params.errors ?? 1)))
+  const { n, k } = HAMMING_CODES[level]
+  const m = n - k
+  const scan = hammingScan(n, m, errors)
+  const perWeightTotal = [0, 1, 2, 3].map((weight) => combinations([...Array(n).keys()], weight).length)
+  const perWeightSilent = [0, 1, 2, 3].map((weight) => hammingScan(n, m, weight).silent)
+  const failed = scan.silent > 0
+  const share = scan.total === 0 ? 0 : (scan.silent / scan.total) * 100
+
+  return {
+    series: [
+      {
+        name: '静默放行模式数',
+        color: '#c58bf0',
+        points: perWeightSilent.map((value, weight) => [weight, value] as [number, number]),
+      },
+    ],
+    xLabel: '错误个数 e',
+    yLabel: '校正子为 0 的模式数',
+    bars: true,
+    xTicks: [0, 1, 2, 3],
+    markerX: errors,
+    readouts: [
+      { label: '静默放行', value: `${scan.silent} / ${scan.total}`, hint: `e = ${errors} 的模式里，收端认为「没错」的个数`, warn: failed },
+      { label: '该重的模式总数', value: String(perWeightTotal[errors]), hint: `C(${n}, ${errors})，分母` },
+      { label: '静默占比', value: `${fixed(share, 1)}%`, hint: '这一档里收端完全没察觉的比例', warn: failed },
+      { label: '本轮判据', value: failed ? '静默 > 0' : '静默 = 0', hint: `最小距离是 ${hammingMinDistance(n, m)}：错到 ${hammingMinDistance(n, m)} 位就可能正好落回码字的形状` },
+    ],
+    conclusion: failed
+      ? `e = ${errors} 里有 ${scan.silent} 个模式本身就是合法码字，校正子算出来是 0：收端认为「没有错」，一声不吭地交出去，实际离真码字还差 ${errors} 位。`
+      : `e = ${errors} 时 ${scan.total} 个模式没有一个是合法码字，校正子全不为 0，收端一定会动手——静默放行要到错够 ${hammingMinDistance(n, m)} 位才会出现。`,
+    failed,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'spectrum'
   | 'equalizer'
@@ -4131,6 +4308,9 @@ export type KnowledgeModelKind =
   | 'compand-gain'
   | 'pcm-rate'
   | 'dpcm-gain'
+  | 'ham-bucket'
+  | 'ham-miscorrect'
+  | 'ham-silent'
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -4152,6 +4332,9 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'compand-gain': [compandParam, bitsParam],
   'pcm-rate': [fsParam, bitsParam],
   'dpcm-gain': [spcParam, bitsParam],
+  'ham-bucket': [hamLevelParam, hamErrorsParam],
+  'ham-miscorrect': [hamLevelParam, hamErrorsParam],
+  'ham-silent': [hamLevelParam, hamErrorsParam],
 }
 
 /**
@@ -4181,5 +4364,8 @@ export function computeKnowledgePoint(
   if (kind === 'quant-step') return computeQuantStep(params)
   if (kind === 'compand-gain') return computeCompandGain(params)
   if (kind === 'pcm-rate') return computePcmRate(params)
-  return computeDpcmGain(params)
+  if (kind === 'dpcm-gain') return computeDpcmGain(params)
+  if (kind === 'ham-bucket') return computeHamBucket(params)
+  if (kind === 'ham-miscorrect') return computeHamMiscorrect(params)
+  return computeHamSilent(params)
 }
