@@ -463,3 +463,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-20-session-23.md`。
 
 下一步：数字人检索层；**不 push**（线上冻结在 R149）。
+
+### R168 · 数字人第一层：本地知识点检索
+
+- 改动：新增 `src/course/knowledgeSearch.ts`（`searchKnowledge` / `hitReason`，字段权重 `title 3 / question 2 / failNote 1`，`MIN_SCORE = 3`、`AMBIGUOUS_RATIO = 1.25`）与 `tests/knowledgeSearch.test.ts` 十条。
+- 证据：九个问句逐条实测（`6-eye` 3、`9-mf` 12、`11-single` 12、`10-alias` 9、`13-gain` 6、`12-auto` 24、`8-rolloff` 3、`增益` → null、`今天中午吃什么` → null）；`npm test` 471 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 证伪：第一版被虚词二元组带偏（`11-miscorrect` 6 分压过 `6-eye` 3 分）；`AMBIGUOUS_RATIO = 1.6` 会把 `9-mf`（12 对 9）误判成没命中，改 1.25 才两全。
+- 归档：`docs/dialogues/2026-11-21-session-24.md`。
+
+下一步：R169 形象与小窗（SVG 自绘、五状态机）；**不 push**（线上冻结在 R149）。
