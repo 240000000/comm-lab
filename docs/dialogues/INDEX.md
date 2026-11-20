@@ -361,7 +361,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`src/core/course.ts` 增 `rolloffBandwidth`／`computeRolloffBw`（占用带宽理论值与 −60 dB 实测值，超 1.15 倍模板判红）、`computeQamPenalty`（同 BER=1e-5 下 16 vs QPSK 3.85 dB、64 vs 16 4.35 dB，超 4 dB 预算判红）、`computeQamMonteCarlo`（20000 符号实测点、偏离倍数、3σ 抽样带）；`KnowledgeModelKind` 扩到 10 类；`src/course/knowledge.ts` 的 `8-rolloff`／`8-penalty`／`8-mc` 补 `model`/`controls`/反例参数并转 `ready`。
 - 证据：`npx tsc --noEmit` 无输出；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页三条默认档无红点、反例档标红（13.5/13.4→10.5/14.1 kHz、3.85→4.35 dB、1.08→1.52 倍）；`?no=8&preset=b` 仍 64QAM / 12 dB（4.44 bit/s/Hz、9.72e-3、1.37e-2）。
 - 坑：20 档 α 各跑一次 O(N²) 的 4096 点 DFT，`npm test` 四个 worker `VirtualAlloc failed` 崩掉 → 按 α 缓存截断谱并只扫七档；8-mc 在 12 dB 的 3σ 抽样带确实宽到 ±86.6%，判红改用 1.4 倍；任务书写的 `preset=b` 是 16QAM，实际是 64QAM。
-- 提交 `TBD`（amend 0 次）+ annotated tag `R157`；截图 `D:/harness/tmp/r157shots/`。
+- 提交 `df3cc59`（amend 0 次）+ annotated tag `R157`；截图 `D:/harness/tmp/r157shots/`。
 - 归档：`docs/dialogues/2026-11-20-session-13.md`。
 
 下一步：等用户按读数表验收 R157；**不 push**（用户明确要求，线上冻结在 R149）。
