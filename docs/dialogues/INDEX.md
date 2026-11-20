@@ -344,7 +344,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`src/core/course.ts` 增「带宽量宽（`edgeIndex`/`measureOccupiedBw`/`computeBandWidth`）、单极性门限代价（`computeAskGain`）、相对 2FSK 增益（`computeBandGain`）、2DPSK 误码曲线（`shootDpsk`/`computeDpsk`）」与两个滑块参数；`KnowledgeModelKind` 扩到 7 类，`KNOWLEDGE_CONTROLS`/派发链同步；`src/course/knowledge.ts` 的 `7-band`/`7-ask`/`7-gain`/`7-dpsk` 补 `model`/`controls`/反例参数并转 `ready`。
 - 证据：`npx tsc --noEmit` 无输出；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页四条默认档无红点、反例档标红（`7-band` 0.25 bit/s/Hz、`7-ask` 5.6 倍、`7-gain` 0.00 dB、`7-dpsk` 1.3 倍）；老入口 `?no=7` 仍 1.91e-4 / 1.00e-4 / 3.0 dB，三个章参数未动。
 - 坑：带宽量宽三次迭代（`firstNullIndex` 在 2FSK 中心是谷 → 「先过峰再找谷」被 1% 纹波骗过 → 最终按峰值 1% 边沿量，且中心是峰时初始即算过峰）；`7-dpsk` 的 3 倍偏离物理上到不了，阈值取 1.25 倍（默认 0.88 绿、反例 1.33 红）；`KNOWLEDGE_CONTROLS` 前向引用参数触发 TDZ，整块移到文件末尾。
-- 提交 `TBD`（amend 0 次）+ annotated tag `R155`；截图 `D:/harness/tmp/r155shots/`（9 张）。
+- 提交 `ee5dcc3`（amend 0 次）+ annotated tag `R155`；截图 `D:/harness/tmp/r155shots/`（9 张）。
 - 归档：`docs/dialogues/2026-11-20-session-11.md`。
 
 下一步：等用户按读数表验收 R155；**不 push**（用户明确要求，线上冻结在 R149）。
