@@ -241,7 +241,60 @@ const CH8: KnowledgePoint[] = [
     status: 'ready',
   },
 ]
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8]
+const CH9: KnowledgePoint[] = [
+  {
+    id: '9-sample',
+    no: 9,
+    title: '采样时刻的代价',
+    question: '采样点偏了 0.2 个码元，白丢多少 dB？',
+    params: { wave: 0, dt: 0.2, ebn0Db: 8 },
+    failParams: { wave: 0, dt: 0.4, ebn0Db: 8 },
+    failNote: '偏到 0.4 个码元，ρ 掉到 0.60，4.44 dB 白送掉，采样点信噪比只剩 6.6 dB',
+    status: 'ready',
+  },
+  {
+    id: '9-wave',
+    no: 9,
+    title: '换波形不变的是什么',
+    question: '换一种波形，峰值信噪比为什么一点不动？',
+    params: { wave: 0, dt: 0, ebn0Db: 8 },
+    failParams: { wave: 2, dt: 0, ebn0Db: 8 },
+    failNote: '波形换了、峰顶高低不一样，但峰值信噪比仍是 11.0 dB——它只认能量',
+    status: 'model',
+  },
+  {
+    id: '9-rho',
+    no: 9,
+    title: '归一化相关与失配损失',
+    question: '滤波器没错，凭什么采样一偏就丢 dB？',
+    params: { wave: 0, dt: 0.1, ebn0Db: 8 },
+    failParams: { wave: 0, dt: 0.45, ebn0Db: 8 },
+    failNote: 'ρ 掉到 0.55 以下，−20·log10ρ 就是白送掉的那几 dB',
+    status: 'model',
+  },
+  {
+    id: '9-mf',
+    no: 9,
+    title: '匹配滤波器的形状',
+    question: '滤波器的形状凭什么由发送波形自己决定？',
+    params: { wave: 1, dt: 0, ebn0Db: 8 },
+    failParams: { wave: 1, dt: 0.3, ebn0Db: 8 },
+    failNote: '换成不匹配的滤波器，峰顶还在，峰高就掉下来了',
+    status: 'model',
+  },
+  {
+    id: '9-ber',
+    no: 9,
+    title: 'Eb/N0 与误码率',
+    question: 'Eb/N0 抬 3 dB，误码率能降几个数量级？',
+    params: { wave: 0, dt: 0, ebn0Db: 8 },
+    failParams: { wave: 0, dt: 0, ebn0Db: 4 },
+    failNote: '掉回 4 dB，同一套滤波器、同一个采样点，误码率从 3.69e-4 涨到 1.25e-2',
+    status: 'model',
+  },
+]
+
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length

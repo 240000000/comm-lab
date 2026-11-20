@@ -365,3 +365,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-20-session-13.md`。
 
 下一步：等用户按读数表验收 R157；**不 push**（用户明确要求，线上冻结在 R149）。
+
+### R158 · 验收 R157，登记第 9 章五个知识点
+
+- 改动：`src/course/knowledge.ts` 新增 `CH9` 五条并接进 `KNOWLEDGE_POINTS`——`9-sample`（采样时刻的代价）为 `ready`，`9-wave`／`9-rho`／`9-mf`／`9-ber` 四条登记 `model` 待补模型。
+- 证据：R157 六档读数用 node 逐条复算一致（13.5/13.4 kHz、3.85→4.35 dB、1.08→1.52 倍）；`computeQam` 的 `failed = mod === 3 && theoryBer > 0.01` 一字未改；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页 `#/course?no=9&kp=9-sample` 默认 1.94 dB 不红、反例 4.44 dB 判红。
+- 两个坑：`model` 条目在 `knowledgeForChapter` 就被滤掉，面板必须同时报「登记几条 / 能点几条」；第 9 章的 `failed` 是「采样偏了」，与第 8 章「星座撑不住」不是同一判据，补 `9-wave`/`9-ber` 不能沿用 `loss > 3`。
+- 提交 tag `R158`；**未 push**，线上冻结在 R149。
