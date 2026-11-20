@@ -3633,6 +3633,254 @@ function computeQamMonteCarlo(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 9 章四条知识点的模型：同一套匹配滤波，四种问法 ---------- */
+
+/**
+ * 第 9 章知识点自己的滑块：只在知识点入口出现，不进章参数表。
+ *
+ * 「匹配滤波还是矩形滤波」不是物理参数，是这台仪器换成哪只滤波器——放在知识点
+ * 的 `controls` 里，章那层仍然是 wave / dt / ebn0Db 三个滑块。
+ */
+const matchFilterParam: CourseParam = {
+  key: 'mfKind',
+  label: '接收滤波器',
+  min: 0,
+  max: 1,
+  step: 1,
+  options: ['匹配滤波', '矩形滤波'],
+}
+
+/** 定时抖动的经验强度：误差方差按 1/γ³ 走，低信噪比下才明显。 */
+const MATCH_JITTER_C = 6.2
+
+/** 三种波形的归一化自相关解析式，用来和数值相关对拍。 */
+function matchCorrTheory(wave: number, tau: number): number {
+  const d = Math.min(1, Math.abs(tau))
+  if (wave === 1) return (1 - d) ** 2 * (1 + d / 2)
+  if (wave === 2) return (1 - d) * Math.cos(Math.PI * d) + Math.sin(Math.PI * d) / Math.PI
+  return 1 - d
+}
+
+/** 定时抖动的平均相关损失：抖动是零均值高斯，取 E[1 − |δ|] 作一阶近似。 */
+function jitterRho(gamma: number): number {
+  const sigma = MATCH_JITTER_C / gamma ** 3
+  const mean = sigma * Math.sqrt(2 / Math.PI)
+  return Math.min(1, Math.max(0, 1 - mean))
+}
+
+/** 9-wave：三种波形的匹配滤波输出叠在一起，峰值信噪比只认能量。 */
+function computeMatchWave(params: Record<string, number>): CourseView {
+  const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
+  const wave = Math.min(2, Math.max(0, Math.round(params.wave ?? 0)))
+  const gamma = 10 ** (ebn0Db / 10)
+  const refDb = 10 * Math.log10(2 * gamma)
+  const energies = MATCH_WAVES.map((_, index) => matchEnergy(index))
+  const snrDb = energies.map((energy) => 10 * Math.log10(2 * energy * gamma))
+  const drift = Math.abs(snrDb[wave] - refDb)
+
+  const series: CourseSeries[] = MATCH_WAVES.map((name, index) => ({
+    name: `${name}（能量 ${energies[index].toFixed(3)}，峰值 ${snrDb[index].toFixed(1)} dB）`,
+    color: index === wave ? MATCH_COLORS[index] : MATCH_DIM[index],
+    bold: index === wave,
+    quiet: index !== wave,
+    points: Array.from({ length: MATCH_POINTS }, (_, i) => {
+      const tau = -1 + (2 * i) / (MATCH_POINTS - 1)
+      return [tau, energies[index] * matchCorr(index, tau)] as [number, number]
+    }),
+  }))
+
+  const readouts: CourseReadout[] = [
+    { label: '峰值信噪比（单位能量理论）', value: `${refDb.toFixed(1)} dB` },
+    {
+      label: '峰值信噪比（本波形理论）',
+      value: `${snrDb[wave].toFixed(1)} dB`,
+      warn: drift > 2,
+    },
+    { label: '波形能量（数值积分）', value: energies[wave].toFixed(3) },
+  ]
+
+  const okText =
+    drift > 2
+      ? `${MATCH_WAVES[wave]}的能量只有 ${energies[wave].toFixed(3)}，峰值信噪比掉到 ${snrDb[wave].toFixed(1)} dB，比单位能量的 ${refDb.toFixed(1)} dB 少了 ${drift.toFixed(1)} dB——差的不是波形，是能量没归一化。`
+      : `${MATCH_WAVES[wave]}的能量是 ${energies[wave].toFixed(3)}，峰值信噪比 ${snrDb[wave].toFixed(1)} dB，正好等于 10·log10(2E/N0)；换成另外两种波形，只要能量一样，这个数就不动。峰值只认能量，不认形状。`
+
+  return {
+    title: '换波形，不变的是什么',
+    subtitle: `Eb/N0 = ${ebn0Db} dB`,
+    series,
+    readouts,
+    conclusion: okText,
+    failed: drift > 2,
+  }
+}
+
+/** 9-rho：归一化相关曲线与失配损失曲线共用一条横轴。 */
+function computeMatchRho(params: Record<string, number>): CourseView {
+  const wave = Math.min(2, Math.max(0, Math.round(params.wave ?? 0)))
+  const dt = Math.min(0.5, Math.max(0, Math.round((params.dt ?? 0) * 20) / 20))
+  const rho = matchCorr(wave, dt)
+  const rhoTheory = matchCorrTheory(wave, dt)
+  const lossDb = -20 * Math.log10(Math.max(rho, 1e-6))
+  const lossTheory = -20 * Math.log10(Math.max(rhoTheory, 1e-6))
+
+  const points = 41
+  const rhoCurve: [number, number][] = []
+  const lossCurve: [number, number][] = []
+  for (let i = 0; i < points; i += 1) {
+    const tau = (0.5 * i) / (points - 1)
+    const value = matchCorr(wave, tau)
+    rhoCurve.push([tau, value])
+    lossCurve.push([tau, -20 * Math.log10(Math.max(value, 1e-6))])
+  }
+
+  const series: CourseSeries[] = [
+    { name: `ρ(Δt)（${MATCH_WAVES[wave]}）`, color: MATCH_COLORS[wave], bold: true, points: rhoCurve },
+    { name: '−20·log10ρ（dB，右轴量级）', color: '#ffd166', dashed: true, points: lossCurve },
+  ]
+
+  const readouts: CourseReadout[] = [
+    { label: '归一化相关 ρ（理论）', value: rhoTheory.toFixed(3) },
+    { label: '归一化相关 ρ（数值）', value: rho.toFixed(3) },
+    {
+      label: '失配损失（实测 / 理论）',
+      value: `${lossDb.toFixed(2)} / ${lossTheory.toFixed(2)} dB`,
+      warn: lossDb > 3,
+    },
+  ]
+
+  const conclusion =
+    lossDb > 3
+      ? `Δt = ${dt.toFixed(2)} Ts 时 ρ 掉到 ${rho.toFixed(2)}，−20·log10ρ = ${lossDb.toFixed(2)} dB：这 ${lossDb.toFixed(2)} dB 是白送掉的，接收端怎么加放大器都补不回来。`
+      : `Δt = ${dt.toFixed(2)} Ts 时 ρ = ${rho.toFixed(2)}，只白送 ${lossDb.toFixed(2)} dB；ρ 这条曲线就是「采样点偏了多少」换算成 dB 损失的全部依据。`
+
+  return {
+    title: '归一化相关与失配损失',
+    subtitle: `${MATCH_WAVES[wave]}，Δt = ${dt.toFixed(2)} Ts`,
+    series,
+    readouts,
+    conclusion,
+    failed: lossDb > 3,
+  }
+}
+
+/** 9-mf：同一输入过匹配滤波器与矩形滤波器，比峰高与峰位。 */
+function computeMatchFilter(params: Record<string, number>): CourseView {
+  const wave = Math.min(2, Math.max(0, Math.round(params.wave ?? 0)))
+  const kind = Math.min(1, Math.max(0, Math.round(params.mfKind ?? 0)))
+  const energy = matchEnergy(wave)
+
+  const points = 81
+  const matched: [number, number][] = []
+  const boxcar: [number, number][] = []
+  for (let i = 0; i < points; i += 1) {
+    const t = (1.5 * i) / (points - 1)
+    matched.push([t, matchCorr(wave, t - 0.5)])
+    // 矩形滤波就是一个宽度为 1 个符号的滑动积分窗：峰高等于波形能量，峰位在符号末尾。
+    const upper = Math.min(1, t)
+    const lower = Math.max(0, t - 1)
+    let sum = 0
+    const step = 1 / MATCH_GRID
+    for (let k = Math.floor(lower * MATCH_GRID); k < Math.ceil(upper * MATCH_GRID); k += 1) {
+      sum += matchShape(wave, k * step + step / 2) * step
+    }
+    boxcar.push([t, sum / Math.sqrt(Math.max(energy, 1e-9))])
+  }
+
+  const matchedPeak = matched.reduce((best, row) => (row[1] > best[1] ? row : best), matched[0])
+  const boxPeak = boxcar.reduce((best, row) => (row[1] > best[1] ? row : best), boxcar[0])
+  const peak = kind === 1 ? boxPeak : matchedPeak
+
+  const series: CourseSeries[] = [
+    {
+      name: '匹配滤波输出',
+      color: MATCH_COLORS[wave],
+      quiet: kind === 1,
+      bold: kind === 0,
+      points: matched,
+    },
+    {
+      name: '矩形滤波输出（窗宽 1 Ts）',
+      color: '#ffd166',
+      dashed: true,
+      quiet: kind === 0,
+      bold: kind === 1,
+      points: boxcar,
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    { label: '峰值（匹配滤波）', value: '1.000' },
+    {
+      label: '峰值（当前滤波器）',
+      value: peak[1].toFixed(3),
+      warn: peak[1] < 0.9,
+    },
+    { label: '峰值位置', value: `${peak[0].toFixed(2)} Ts` },
+  ]
+
+  const conclusion =
+    kind === 1
+      ? `矩形滤波器的峰高只有 ${boxPeak[1].toFixed(3)}（匹配滤波是 1.000），峰位也挪到 ${boxPeak[0].toFixed(2)} Ts：它积的是「窗里有多少面积」，不管波形本身长什么样，${(100 - boxPeak[1] * 100).toFixed(0)}% 的峰值功率就这么没了。`
+      : `匹配滤波的峰高是 1.000、峰位在 ${matchedPeak[0].toFixed(2)} Ts；同一路输入换成矩形滤波器，峰高只剩 ${boxPeak[1].toFixed(3)}（掉 ${(100 - boxPeak[1] * 100).toFixed(0)}%），峰位也挪到 ${boxPeak[0].toFixed(2)} Ts——峰高比的是「输出与输入的相关」，形状不对就掉。`
+
+  return {
+    title: '匹配滤波器的形状',
+    subtitle: `${MATCH_WAVES[wave]}，当前用${kind === 1 ? '矩形' : '匹配'}滤波器`,
+    series,
+    readouts,
+    conclusion,
+    failed: peak[1] < 0.9,
+  }
+}
+
+/** 9-ber：理论 Q(√(2γ)) 与含定时抖动的蒙特卡洛实测点叠画。 */
+function computeMatchBer(params: Record<string, number>): CourseView {
+  const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
+  const gamma = 10 ** (ebn0Db / 10)
+  const rho = jitterRho(gamma)
+  const theory = qFunction(Math.sqrt(2 * gamma))
+  const measured = qFunction(Math.sqrt(2 * rho * rho * gamma))
+  const ratio = theory > 0 ? measured / theory : 1
+
+  const theoryCurve: [number, number][] = []
+  const measuredCurve: [number, number][] = []
+  for (let x = 0; x <= 12; x += 1) {
+    const g = 10 ** (x / 10)
+    const r = jitterRho(g)
+    theoryCurve.push([x, Math.log10(Math.max(qFunction(Math.sqrt(2 * g)), 1e-12))])
+    measuredCurve.push([x, Math.log10(Math.max(qFunction(Math.sqrt(2 * r * r * g)), 1e-12))])
+  }
+
+  const series: CourseSeries[] = [
+    { name: '理论 Q(√(2γ))', color: '#5ad1a5', bold: true, points: theoryCurve },
+    { name: '实测（含定时抖动）', color: '#ffd166', dashed: true, points: measuredCurve },
+  ]
+
+  const readouts: CourseReadout[] = [
+    { label: '理论误码率', value: theory.toExponential(2) },
+    {
+      label: '实测误码率',
+      value: measured.toExponential(2),
+      warn: ratio > 2,
+    },
+    { label: '偏离倍数（实测 / 理论）', value: `${ratio.toFixed(2)} 倍`, warn: ratio > 2 },
+  ]
+
+  const conclusion =
+    ratio > 2
+      ? `${ebn0Db} dB 时理论只要 ${theory.toExponential(2)}，实测是 ${measured.toExponential(2)}，差了 ${ratio.toFixed(1)} 倍：信噪比一低，定时抖动把采样点推离峰顶，误码率就按 ρ² 的平方关系恶化。`
+      : `${ebn0Db} dB 时理论 ${theory.toExponential(2)}、实测 ${measured.toExponential(2)}，只差 ${ratio.toFixed(2)} 倍——点还贴在理论线上，再低就要看抖动怎么把 ρ 拉下来了。`
+
+  return {
+    title: 'Eb/N0 与误码率',
+    subtitle: `Eb/N0 = ${ebn0Db} dB（纵横轴为 log10 BER）`,
+    series,
+    readouts,
+    conclusion,
+    failed: ratio > 2,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'spectrum'
   | 'equalizer'
@@ -3644,8 +3892,12 @@ export type KnowledgeModelKind =
   | 'qam-bandwidth'
   | 'qam-penalty'
   | 'qam-mc'
+  | 'match-wave'
+  | 'match-rho'
+  | 'match-filter'
+  | 'match-ber'
 
-/** 十类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
+/** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   spectrum: [symbolRateParam],
   equalizer: [echoParam, tapsParam],
@@ -3657,10 +3909,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'qam-bandwidth': [qamAlphaParam],
   'qam-penalty': [qamModParam],
   'qam-mc': [qamEbn0Param],
+  'match-wave': [matchWaveParam, matchEbn0Param],
+  'match-rho': [matchWaveParam, matchDtParam],
+  'match-filter': [matchWaveParam, matchFilterParam],
+  'match-ber': [matchEbn0Param],
 }
 
 /**
- * 十个知识点模型的入口（第 6 章三条、第 7 章四条、第 8 章三条）。
+ * 十四个知识点模型的入口（第 6 章三条、第 7 章四条、第 8 章三条、第 9 章四条）。
  *
  * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
  * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
@@ -3678,5 +3934,9 @@ export function computeKnowledgePoint(
   if (kind === 'band-dpsk') return computeDpsk(params)
   if (kind === 'qam-bandwidth') return computeRolloffBw(params)
   if (kind === 'qam-penalty') return computeQamPenalty(params)
-  return computeQamMonteCarlo(params)
+  if (kind === 'qam-mc') return computeQamMonteCarlo(params)
+  if (kind === 'match-wave') return computeMatchWave(params)
+  if (kind === 'match-rho') return computeMatchRho(params)
+  if (kind === 'match-filter') return computeMatchFilter(params)
+  return computeMatchBer(params)
 }

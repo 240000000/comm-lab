@@ -364,7 +364,17 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 提交 `df3cc59`（amend 0 次）+ annotated tag `R157`；截图 `D:/harness/tmp/r157shots/`。
 - 归档：`docs/dialogues/2026-11-20-session-13.md`。
 
-下一步：等用户按读数表验收 R157；**不 push**（用户明确要求，线上冻结在 R149）。
+下一步：等用户按读数表验收 R158；**不 push**（线上冻结在 R149）。
+
+### R159 · 第 9 章四条知识点补模型：波形 / 相关 / 滤波器 / 误码
+
+- 改动：`src/core/course.ts` 新增 `matchFilterParam` 与 `computeMatchWave`／`computeMatchRho`／`computeMatchFilter`／`computeMatchBer`，`KnowledgeModelKind` 扩到十四类；`src/course/knowledge.ts` 把 `9-wave`／`9-rho`／`9-mf`／`9-ber` 转 `ready`。
+- 证据：默认档 11.0/11.0 dB、ρ 0.900、峰高 1.000、1.30 倍；反例档 8.0 dB 红、5.19 dB 红、0.866 红、4.92 倍红；`9-sample` 与 `?no=9&preset=b` 读数未变；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 两处口径：矩形滤波对三角波只掉 13%（阈值定 0.9）；`9-ber` 的定时抖动是 γ⁻³ 经验模型。
+- 提交：见 `git log`（本条提交）；截图 `D:/harness/tmp/r159shots/`。
+- 归档：`docs/dialogues/2026-11-20-session-15.md`。
+
+下一步：等用户按读数表验收 R159；**不 push**（线上冻结在 R149）。
 
 ### R158 · 验收 R157，登记第 9 章五个知识点
 
