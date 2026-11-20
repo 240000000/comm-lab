@@ -519,3 +519,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-29.md`。
 
 下一步：R174 第 12 章 `12-walsh`（沃尔什码正交性）；**不 push**（线上冻结在 R149）。
+
+### R174 · 第 12 章 Walsh 码正交
+
+- 改动：`src/core/course.ts` 新增 `hadamardRows` / `computeWalshOrth` 与两个知识点参数 `worder`（码长 4/8/16/32）、`wcode`（用户 2 的码字序号），`kind` 为 `walsh-orth`；`src/course/knowledge.ts` 的 `12-walsh` 改 `ready`，参数与反例都换成本条自己的。
+- 读数：默认 N=8、用户 2 用 1 号码字 → 内积 `0`、`+1 有 4 个 · −1 有 4 个`；反例同码（`wcode:0`）→ 内积 `8`、`+1 有 8 个 · −1 有 0 个`，结论改口成「两路信号长得一模一样」。N=16/32 分别是 8/8、16/16。
+- 顺手推翻一句旧说法：结论里原本写「错一位对齐这个 0 就立不住」，实测用户 1 是 0 号（全 +1）时任何其他码字在任意循环移位下内积都是 0，该句已删，`failNote` 改成如实记录「失步不能当反例」。
+- 证据：真页截默认/反例两张（`r174-12-walsh-ok.png` / `-fail.png`）；`npm test` 482 pass、`check:docs` 185 条 0 不符。
+- 归档：`docs/dialogues/2026-11-21-session-30.md`。
+
+下一步：R175 第 13 章三条（`13-noise`/`13-detect`/`13-costas`）；**不 push**（线上冻结在 R149）。

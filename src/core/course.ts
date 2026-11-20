@@ -1207,6 +1207,16 @@ const fsParam: CourseParam = { key: 'fs', label: '抽样率 fs / f_H', min: 1, m
 const bitsParam: CourseParam = { key: 'bits', label: '量化位数 n', min: 3, max: 12, step: 1, unit: 'bit' }
 const compandParam: CourseParam = { key: 'compand', label: 'A 律压扩', min: 0, max: 1, step: 1, unit: '', options: ['关', '开'] }
 const spcParam: CourseParam = { key: 'spc', label: '每周期采样点数', min: 8, max: 64, step: 8, unit: '' }
+const worderParam: CourseParam = {
+  key: 'worder',
+  label: '码长 N',
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: '',
+  options: ['4', '8', '16', '32'],
+}
+const wcodeParam: CourseParam = { key: 'wcode', label: '用户 2 的码字', min: 0, max: 31, step: 1, unit: '号' }
 
 /** 13 章目录。顺序与教材一致，未实现的原因写清楚，不藏。 */
 
@@ -4289,7 +4299,82 @@ function computeHamSilent(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 12 章知识点：Walsh 码凭什么两两正交 ---------- */
+
+const WALSH_ORDERS = [4, 8, 16, 32]
+
+/** Sylvester 递归：H(2N) = [[H, H], [H, −H]]，矩阵的每一行就是一个码字。 */
+function hadamardRows(order: number): number[][] {
+  if (order <= 1) return [[1]]
+  const half = hadamardRows(order / 2)
+  const top = half.map((row) => [...row, ...row])
+  const bottom = half.map((row) => [...row, ...row.map((value) => -value)])
+  return [...top, ...bottom]
+}
+
+function computeWalshOrth(params: Record<string, number>): CourseView {
+  const orderIndex = Math.min(WALSH_ORDERS.length - 1, Math.max(0, Math.round(params.worder ?? 1)))
+  const order = WALSH_ORDERS[orderIndex]
+  const code = Math.min(order - 1, Math.max(0, Math.round(params.wcode ?? 1)))
+  const rows = hadamardRows(order)
+  const first = rows[0]
+  const second = rows[code]
+  const inner = first.reduce((sum, value, i) => sum + value * second[i], 0)
+  const products = first.map((value, i) => value * second[i])
+  const plus = products.filter((value) => value > 0).length
+  const minus = products.filter((value) => value < 0).length
+  const failed = inner !== 0
+  const tickStep = order <= 8 ? 1 : order / 8
+  // 码片是「持续一个码片宽」的方波，所以每个码片送两个点，连线才是台阶而不是斜线。
+  const stepPoints = (row: number[]): Array<[number, number]> => {
+    const points: Array<[number, number]> = []
+    row.forEach((value, i) => {
+      points.push([i, value])
+      points.push([i + 1, value])
+    })
+    return points
+  }
+
+  return {
+    series: [
+      { name: '用户 1 的码字（0 号）', color: '#5ad1a5', points: stepPoints(first) },
+      { name: `用户 2 的码字（${code} 号）`, color: '#e0a45c', points: stepPoints(second) },
+    ],
+    xLabel: '码片序号',
+    yLabel: '码片取值（±1）',
+    yRange: [-1.7, 1.7],
+    xRange: [0, order],
+    xTicks: Array.from({ length: 9 }, (_, i) => i * tickStep),
+    readouts: [
+      { label: '码长', value: `${order} 个码片`, hint: 'Walsh 码长取 2 的幂，每个码片一个 ±1', warn: false },
+      {
+        label: '对齐内积',
+        value: String(inner),
+        hint: '逐项相乘再相加；「正交」的定义就是这个和等于 0',
+        warn: failed,
+      },
+      {
+        label: '相乘的结果',
+        value: `+1 有 ${plus} 个 · −1 有 ${minus} 个`,
+        hint: '同号相乘得 +1，异号得 −1，最后看正负是否成对',
+        warn: false,
+      },
+      {
+        label: '本轮判据',
+        value: failed ? `内积 = ${inner} ≠ 0` : '内积 = 0',
+        hint: failed ? '两个用户拿到同一个码字，内积变成了自相关' : `${code} 号码字与 0 号码字逐项相乘后正负成对，加起来正好是 0`,
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `用户 2 拿到的是 0 号码字本身：${order} 个码片逐项相乘全是 +1，加起来 ${inner}，等于这个码字自己的自相关。收端拿相关器一算，两路信号长得一模一样，怎么分都分不开——正交的第一步是「不同用户给不同码字」。`
+      : `用户 1 用 0 号码字（全是 +1，等于直流）、用户 2 用 ${code} 号码字：${order} 个码片里 ${plus} 次同号、${minus} 次异号，相乘再相加正好抵消成 0。0 号码字全是 +1，所以这里「内积为零」就等价于「另一个码字自己正负各半」——正交不是谁比谁能量大，而是加号与减号刚好成对，一个也不能多。`,
+    failed,
+  }
+}
+
 export type KnowledgeModelKind =
+  | 'walsh-orth'
   | 'spectrum'
   | 'equalizer'
   | 'partial-response'
@@ -4335,6 +4420,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'ham-bucket': [hamLevelParam, hamErrorsParam],
   'ham-miscorrect': [hamLevelParam, hamErrorsParam],
   'ham-silent': [hamLevelParam, hamErrorsParam],
+  'walsh-orth': [worderParam, wcodeParam],
 }
 
 /**
@@ -4367,5 +4453,6 @@ export function computeKnowledgePoint(
   if (kind === 'dpcm-gain') return computeDpcmGain(params)
   if (kind === 'ham-bucket') return computeHamBucket(params)
   if (kind === 'ham-miscorrect') return computeHamMiscorrect(params)
-  return computeHamSilent(params)
+  if (kind === 'ham-silent') return computeHamSilent(params)
+  return computeWalshOrth(params)
 }

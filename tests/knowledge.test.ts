@@ -134,3 +134,27 @@ test('第 11 章三条的读数与物理计数对得上', () => {
   assert.equal(silent.readouts[0].value, '7 / 35')
   assert.equal(silent.failed, true)
 })
+
+/**
+ * 0 号码字全是 +1：内积就退化成「另一个码字自己正负是否各半」。
+ * 两个用户拿同一个码字时内积是自相关 N——这才是这条知识点能红的反例。
+ */
+test('第 12 章 Walsh 码：默认正交、同码必红', () => {
+  const ok = computeKnowledgePoint('walsh-orth', { worder: 1, wcode: 1 })
+  assert.equal(ok.failed, false)
+  assert.equal(ok.readouts[0].value, '8 个码片')
+  assert.equal(ok.readouts[1].value, '0')
+  assert.equal(ok.readouts[2].value, '+1 有 4 个 · −1 有 4 个')
+  assert.equal(ok.series.length, 2)
+  assert.equal(ok.series[0].points.length, 16)
+
+  const same = computeKnowledgePoint('walsh-orth', { worder: 1, wcode: 0 })
+  assert.equal(same.failed, true)
+  assert.equal(same.readouts[1].value, '8')
+  assert.match(same.conclusion, /不同用户给不同码字/)
+
+  const wide = computeKnowledgePoint('walsh-orth', { worder: 3, wcode: 5 })
+  assert.equal(wide.failed, false)
+  assert.equal(wide.readouts[0].value, '32 个码片')
+  assert.equal(wide.readouts[2].value, '+1 有 16 个 · −1 有 16 个')
+})

@@ -447,10 +447,13 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: '正交码凭什么互不干扰',
     question: 'Walsh 码靠什么做到两两正交、相关为零？',
-    params: { level: 3, tau: 0, taps: 0 },
-    failParams: { level: 3, tau: 1, taps: 0 },
-    failNote: '章层只算了单个 m 序列的循环自相关，没有 Walsh 函数与码字互相关的模型——要立住得新增 Walsh 矩阵与两码字互相关曲线（不同码字在任意延迟上相关都应为 0）',
-    status: 'model',
+    params: { worder: 1, wcode: 1 },
+    failParams: { worder: 1, wcode: 0 },
+    failNote:
+      '两个用户都拿 0 号码字时逐项相乘全是 +1、内积等于自相关 8，相关器分不开这两路——反例抽掉的是「不同用户不同码字」这条前提（记一笔：两个非零码字之间，循环移位下互相关并非全零，所以「失步」不能当反例；0 号码字是全 +1，对它怎么移位都还是 0）',
+    status: 'ready',
+    model: 'walsh-orth',
+    controls: KNOWLEDGE_CONTROLS['walsh-orth'],
   },
 ]
 
