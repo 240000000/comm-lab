@@ -158,3 +158,43 @@ test('第 12 章 Walsh 码：默认正交、同码必红', () => {
   assert.equal(wide.readouts[0].value, '32 个码片')
   assert.equal(wide.readouts[2].value, '+1 有 16 个 · −1 有 16 个')
 })
+
+/**
+ * 第 13 章三条：噪声把残余顶起来、判定带怎么算「锁住」、Costas 的 π 模糊。
+ * 读数一律钉到数，避免「能变红但报的数不对」这种半绿半红。
+ */
+test('第 13 章：噪声残余、锁住判法、Costas 相位模糊', () => {
+  const noise = computeKnowledgePoint('pll-noise', { k: 0.6, theta0: 2, sigma: 0.1 })
+  assert.equal(noise.failed, false)
+  assert.equal(noise.readouts[0].value, '0.088 弧度')
+  assert.equal(noise.readouts[1].value, '0.109')
+  assert.equal(noise.readouts[2].value, '0.81')
+  assert.equal(noise.series[0].points.length, 601)
+
+  const noisy = computeKnowledgePoint('pll-noise', { k: 0.6, theta0: 2, sigma: 0.6 })
+  assert.equal(noisy.failed, true)
+  assert.equal(noisy.readouts[0].value, '0.576 弧度')
+  assert.equal(noisy.readouts[1].value, '0.655')
+  assert.match(noisy.conclusion, /小角近似/)
+
+  const locked = computeKnowledgePoint('pll-detect', { k: 0.6, theta0: 2, sigma: 0 })
+  assert.equal(locked.failed, false)
+  assert.equal(locked.readouts[0].value, '第 7 步')
+  assert.equal(locked.readouts[1].value, '0 次')
+  assert.equal(locked.readouts[3].value, '两种判法一致')
+
+  const wobbly = computeKnowledgePoint('pll-detect', { k: 0.6, theta0: 2, sigma: 0.3 })
+  assert.equal(wobbly.failed, true)
+  assert.equal(wobbly.readouts[1].value, '2 次')
+  assert.equal(wobbly.readouts[3].value, '两种判法打架')
+
+  const costas = computeKnowledgePoint('costas-ambiguity', { k: 0.4, theta0: 1 })
+  assert.equal(costas.failed, false)
+  assert.equal(costas.readouts[1].value, '0.0°')
+  assert.equal(costas.readouts[2].value, '同相（0°）')
+
+  const flipped = computeKnowledgePoint('costas-ambiguity', { k: 0.4, theta0: 2 })
+  assert.equal(flipped.failed, true)
+  assert.equal(flipped.readouts[1].value, '180.0°')
+  assert.equal(flipped.readouts[2].value, '整圈反相（180°）')
+})

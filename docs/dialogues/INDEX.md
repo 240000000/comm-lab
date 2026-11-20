@@ -529,3 +529,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-30.md`。
 
 下一步：R175 第 13 章三条（`13-noise`/`13-detect`/`13-costas`）；**不 push**（线上冻结在 R149）。
+
+### R175
+
+- 存档：`docs/dialogues/2026-11-21-session-31.md`
+- 第 13 章 `13-noise` / `13-detect` / `13-costas` 三条转正，新增 `pll-noise` / `pll-detect` / `costas-ambiguity` 三个模型；38 条知识点全部可点开。
+- 坑：60 步带着暂态（改 600 步）；比值 0.81 是 `√(2/π)` 的均值—标准差之比而非公式错；固定带与自适应带在噪声下会打架。
+- 下一步：38 条齐了，进入上线前收口（双浏览器 + 测试 + 断言 + 逐章点一遍），推后重导 PDF 与重打作品包。

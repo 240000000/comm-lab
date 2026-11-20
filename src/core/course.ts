@@ -4373,8 +4373,230 @@ function computeWalshOrth(params: Record<string, number>): CourseView {
   }
 }
 
+
+/** 知识点用：第一次进 ±band 是哪一步。最后一步不算——得留一步在后面确认。 */
+function pllFirstInside(trace: number[], band: number): number | null {
+  for (let i = 1; i < trace.length - 1; i += 1) {
+    if (Math.abs(trace[i]) <= band) return i
+  }
+  return null
+}
+
+/** 从 from 起，进带之后又出去过几次。 */
+function pllExitsAfter(trace: number[], band: number, from: number): number {
+  let exits = 0
+  let inside = true
+  for (let i = from + 1; i < trace.length; i += 1) {
+    const now = Math.abs(trace[i]) <= band
+    if (inside && !now) {
+      exits += 1
+      inside = false
+    } else if (!inside && now) {
+      inside = true
+    }
+  }
+  return exits
+}
+
+/** 高斯抖动下 |θ| 的均值与标准差之比：√(2/π) ≈ 0.798。 */
+const GAUSSIAN_MEAN_RATIO = Math.sqrt(2 / Math.PI)
+
+/** Costas 环的增益要单独一个：鉴相是 sin(2θ)，线性化后乘数是 1−2K，K ≥ 1 就发散。 */
+const costasKParam: CourseParam = {
+  key: 'k',
+  label: '环路增益 K',
+  min: 0.05,
+  max: 0.9,
+  step: 0.05,
+  unit: '',
+}
+
+/** 知识点用的宽噪声档：章里 σ 到 0.3 就够看抖动了，这里要能看到小角近似破掉。 */
+const noiseWideParam: CourseParam = {
+  key: 'sigma',
+  label: '每步相位噪声 σ',
+  min: 0,
+  max: 0.9,
+  step: 0.05,
+  unit: '弧度',
+}
+
+/** 噪声把残余顶到多高：实测末段 |θ| 均值对理论 σ/√(2K−K²)。 */
+function computePllNoise(params: Record<string, number>): CourseView {
+  const gain = Math.min(pllGainParam.max, Math.max(pllGainParam.min, params.k ?? 0.6))
+  const sigma = Math.min(noiseWideParam.max, Math.max(noiseWideParam.min, params.sigma ?? 0.1))
+  // 60 步还带着初始 2 弧度的暂态，均值会被拉偏；跑到 600 步、取末 40 步才是稳态。
+  const trace = pllTrace(gain, 2, sigma, PLL_SEED, 600)
+  const measured = pllResidual(trace, 40)
+  const theory = pllTheoryResidual(gain, sigma)
+  const theoryValue = theory ?? 0
+  const ratio = theoryValue > 0 ? measured / theoryValue : 0
+  const failed = theory === null || theoryValue > 0.5
+
+  return {
+    series: [{ name: '相位误差 θ(n)', color: '#5ad1a5', points: trace.map((v, i) => [i, v] as [number, number]) }],
+    xLabel: '环路步数 n',
+    yLabel: '相位误差 θ（弧度）',
+    xRange: [0, 600],
+    guides: [
+      { y: 0.5, label: '小角近似界线 +0.5' },
+      { y: -0.5, label: '−0.5' },
+    ],
+    readouts: [
+      {
+        label: '末段残余（实测）',
+        value: `${measured.toFixed(3)} 弧度`,
+        hint: '最后 40 步 |θ| 的平均',
+        warn: false,
+      },
+      {
+        label: '理论 σ/√(2K−K²)',
+        value: theory === null ? '发散，无稳态' : theoryValue.toFixed(3),
+        hint: '环路每步拉回 1−K、噪声每步灌 σ，两边平衡的位置',
+        warn: theory === null,
+      },
+      {
+        label: '实测 ÷ 理论',
+        value: theoryValue > 0 ? ratio.toFixed(2) : '—',
+        hint: `高斯抖动下 |θ| 均值是标准差的 √(2/π) = ${GAUSSIAN_MEAN_RATIO.toFixed(3)}`,
+        warn: false,
+      },
+      {
+        label: '本轮判据',
+        value: failed ? '理论残余 > 0.5 弧度' : '理论残余 ≤ 0.5 弧度',
+        hint: '超过 0.5 弧度，sin θ ≈ θ 这一步就不成立了',
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `σ 抬到 ${sigma.toFixed(2)}，理论稳态残余 ${theory === null ? '发散' : `${theoryValue.toFixed(3)} 弧度`}，实测也到了 ${measured.toFixed(3)}——两头都越过 0.5，小角近似 sin θ ≈ θ 这一步已经不成立，环路随时会在几个周期里滑掉一整圈。判「残余多大」可以，判「还能不能按线性模型算」不行：这条线本身就不该再信。`
+      : `${sigma === 0 ? 'σ = 0：没有任何东西推它，θ 就一路按 1−K 的乘数往 0 收。' : `噪声不会把 θ 推回 0，它把 θ 变成一个绕着 0 抖的随机过程：环路每步往回拉 1−K，噪声每步又推一下，两边平衡在 σ/√(2K−K²) = ${theoryValue.toFixed(3)} 弧度。`}实测末段残余 ${measured.toFixed(3)}，是理论的 ${ratio.toFixed(2)} 倍——正好是 |θ| 均值与标准差之比 √(2/π) = ${GAUSSIAN_MEAN_RATIO.toFixed(3)}，说明它确实在按这个公式抖，不是没锁住。`,
+    failed,
+  }
+}
+
+/** 「锁住」到底怎么判：固定 0.02 的窄带，还是跟着噪声长的带。 */
+function computePllDetect(params: Record<string, number>): CourseView {
+  const gain = Math.min(pllGainParam.max, Math.max(pllGainParam.min, params.k ?? 0.6))
+  const sigma = Math.min(pllNoiseParam.max, Math.max(pllNoiseParam.min, params.sigma ?? 0))
+  const trace = pllTrace(gain, 2, sigma, PLL_SEED)
+  const theory = pllTheoryResidual(gain, sigma) ?? 0
+  const adaptive = Math.max(3 * theory, PLL_BAND)
+  const fixedFirst = pllFirstInside(trace, PLL_BAND)
+  const fixedExits = fixedFirst === null ? 0 : pllExitsAfter(trace, PLL_BAND, fixedFirst)
+  const adaptiveFirst = pllFirstInside(trace, adaptive)
+  const adaptiveExits = adaptiveFirst === null ? 0 : pllExitsAfter(trace, adaptive, adaptiveFirst)
+  const naiveLocked = fixedFirst !== null && fixedExits === 0
+  const realLocked = adaptiveFirst !== null && adaptiveExits === 0
+  const failed = naiveLocked !== realLocked
+
+  return {
+    series: [{ name: '相位误差 θ(n)', color: '#5ad1a5', points: trace.map((v, i) => [i, v] as [number, number]) }],
+    xLabel: '环路步数 n',
+    yLabel: '相位误差 θ（弧度）',
+    xRange: [0, PLL_STEPS],
+    guides: [
+      { y: PLL_BAND, label: `固定带 +${PLL_BAND}` },
+      { y: -PLL_BAND, label: `−${PLL_BAND}` },
+      { y: adaptive, label: `自适应带 +${adaptive.toFixed(3)}` },
+      { y: -adaptive, label: `−${adaptive.toFixed(3)}` },
+    ],
+    readouts: [
+      {
+        label: '首次进 ±0.02 带',
+        value: fixedFirst === null ? '没有进去过' : `第 ${fixedFirst} 步`,
+        hint: '固定带就是章里那句「±0.02 就算锁住」用的线',
+        warn: false,
+      },
+      {
+        label: '进带后又出带',
+        value: `${fixedExits} 次`,
+        hint: '按「进去就不再出来」判，出过一次就算没锁住',
+        warn: fixedExits > 0,
+      },
+      {
+        label: '自适应带',
+        value: `±${adaptive.toFixed(3)}，出带 ${adaptiveExits} 次`,
+        hint: 'max(3×理论残余, 0.02)：带跟着噪声一起长',
+        warn: false,
+      },
+      {
+        label: '本轮判据',
+        value: failed ? '两种判法打架' : '两种判法一致',
+        hint: `固定带说${naiveLocked ? '锁住' : '没锁住'}，自适应带说${realLocked ? '锁住' : '没锁住'}`,
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `σ = ${sigma.toFixed(2)} 一开，θ 就在 0 附近抖：第 ${fixedFirst ?? '—'} 步进 ±0.02 带，之后又出去 ${fixedExits} 次——按「进带不再出带」的窄带判法，这就叫没锁住。但它其实锁得好好的，只是抖动幅度过了 0.02。屏幕上那句「锁住」用的是跟着噪声一起长的带 max(3×理论, 0.02) = ±${adaptive.toFixed(3)}，在这个带里它一次都没出去。判锁定，带必须先跟噪声对齐；固定 0.02 只在无噪声时才算数。`
+      : `σ = 0 时没有噪声顶它，θ 一路按 1−K 的乘数往 0 收：第 ${fixedFirst ?? '—'} 步进 ±0.02 带，之后一步都没出来——固定窄带和自适应带（±${adaptive.toFixed(3)}）给出同一个答案。判「锁住」用的不是「θ 很小」，而是「进带之后不再出来」：一次都不出去，才叫稳。`,
+    failed,
+  }
+}
+
+/** Costas 环的相位模糊：sin(2θ) 让它停在 0 和 π 两处，从哪边出发决定落哪边。 */
+function computeCostasAmbiguity(params: Record<string, number>): CourseView {
+  const gain = Math.min(costasKParam.max, Math.max(costasKParam.min, params.k ?? 0.4))
+  const theta0 = Math.min(pllThetaParam.max, Math.max(pllThetaParam.min, params.theta0 ?? 1))
+  const trace: number[] = [theta0]
+  let theta = theta0
+  for (let i = 0; i < PLL_STEPS; i += 1) {
+    theta -= gain * Math.sin(2 * theta)
+    trace.push(theta)
+  }
+  const final = trace[trace.length - 1]
+  const lockedPi = Math.abs(Math.abs(final) - Math.PI) < 0.2
+  const deg = (final * 180) / Math.PI
+
+  return {
+    series: [{ name: '相位误差 θ(n)', color: '#5ad1a5', points: trace.map((v, i) => [i, v] as [number, number]) }],
+    xLabel: '环路步数 n',
+    yLabel: '相位误差 θ（弧度）',
+    xRange: [0, PLL_STEPS],
+    yRange: [-0.4, 3.6],
+    guides: [
+      { y: 0, label: '同相 0' },
+      { y: Math.PI / 2, label: '分界 π/2' },
+      { y: Math.PI, label: '反相 π' },
+    ],
+    readouts: [
+      {
+        label: '起始相位 θ₀',
+        value: `${theta0.toFixed(2)} 弧度`,
+        hint: '本地载波和收到的载波差多少',
+        warn: false,
+      },
+      {
+        label: '收敛相位',
+        value: `${deg.toFixed(1)}°`,
+        hint: '一阶环停下来之后 θ 的值',
+        warn: lockedPi,
+      },
+      {
+        label: 'I 路判决',
+        value: lockedPi ? '整圈反相（180°）' : '同相（0°）',
+        hint: '相位反 180°，I 路的符号全部取反',
+        warn: lockedPi,
+      },
+      {
+        label: '本轮判据',
+        value: lockedPi ? '收敛到 π，有模糊' : '收敛到 0，无模糊',
+        hint: 'π 也是稳定点，环自己分不清 0 和 π',
+        warn: lockedPi,
+      },
+    ],
+    conclusion: lockedPi
+      ? `从 ${theta0.toFixed(2)} 弧度出发，θ 已经越过 π/2 这个不稳定点，环就顺势滑到 π 才停：本地载波和收到的一整圈反了 180°，I 路的判决全部取反。同一路数据，锁得住和锁得对是两回事——这就是相位模糊，Costas 环自己解决不了，要靠差分编码或插入独特码来认方向。`
+      : `从 ${theta0.toFixed(2)} 弧度出发，θ 一路收向 0，收敛到 ${deg.toFixed(1)}°：本地载波和收到的对上了，I 路判决符号正确。Costas 环的鉴相器是 sin(2θ)，0 和 π 都让它停下来，π/2 是中间那个不稳定的分界——从哪一侧出发，它就落到哪一侧。这次出发点在分界左边，所以没出模糊。`,
+    failed: lockedPi,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'walsh-orth'
+  | 'pll-noise'
+  | 'pll-detect'
+  | 'costas-ambiguity'
   | 'spectrum'
   | 'equalizer'
   | 'partial-response'
@@ -4421,6 +4643,9 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'ham-miscorrect': [hamLevelParam, hamErrorsParam],
   'ham-silent': [hamLevelParam, hamErrorsParam],
   'walsh-orth': [worderParam, wcodeParam],
+  'pll-noise': [pllGainParam, noiseWideParam],
+  'pll-detect': [pllGainParam, pllNoiseParam],
+  'costas-ambiguity': [costasKParam, pllThetaParam],
 }
 
 /**
@@ -4454,5 +4679,8 @@ export function computeKnowledgePoint(
   if (kind === 'ham-bucket') return computeHamBucket(params)
   if (kind === 'ham-miscorrect') return computeHamMiscorrect(params)
   if (kind === 'ham-silent') return computeHamSilent(params)
+  if (kind === 'pll-noise') return computePllNoise(params)
+  if (kind === 'pll-detect') return computePllDetect(params)
+  if (kind === 'costas-ambiguity') return computeCostasAmbiguity(params)
   return computeWalshOrth(params)
 }
