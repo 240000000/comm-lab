@@ -392,3 +392,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 证据：R157 六档读数用 node 逐条复算一致（13.5/13.4 kHz、3.85→4.35 dB、1.08→1.52 倍）；`computeQam` 的 `failed = mod === 3 && theoryBer > 0.01` 一字未改；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页 `#/course?no=9&kp=9-sample` 默认 1.94 dB 不红、反例 4.44 dB 判红。
 - 两个坑：`model` 条目在 `knowledgeForChapter` 就被滤掉，面板必须同时报「登记几条 / 能点几条」；第 9 章的 `failed` 是「采样偏了」，与第 8 章「星座撑不住」不是同一判据，补 `9-wave`/`9-ber` 不能沿用 `loss > 3`。
 - 提交 tag `R158`；**未 push**，线上冻结在 R149。
+
+### R161 · 第 10 章五条知识点登记：混叠转正，四条留模型
+
+- 改动：`src/course/knowledge.ts` 新增 `CH10` 五条并接进 `KNOWLEDGE_POINTS`——`10-alias`（抽样率与混叠）为 `ready`，`10-quant`／`10-compand`／`10-pcm`／`10-dpcm` 登记 `model` 待补模型；`computeSource` 与三个章参数一字未改。
+- 证据：`10-alias` 默认 0.00e+0 混叠 / 49.99 dB / 32.0 kb/s 不红，反例 `fs=1.2` 混叠 142.1% 判红；`?no=10&preset=b` 仍是 62.38 dB（A 律）/ 48.0 kb/s；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符；知识点 25 条、`ready` 21 条。
+- 证伪：量化档 `bits` 3–12 的信噪比偏差最大 1.4%（章判据 2%，永不触发）；压扩档满量程恒为净损失，`compandDelta >= 0` 物理上不可能；码率有读数无判据；差分/预测无现成模型。
+- 归档：`docs/dialogues/2026-11-20-session-17.md`。
+
+下一步：等用户按读数表验收 R161；**不 push**（线上冻结在 R149）。

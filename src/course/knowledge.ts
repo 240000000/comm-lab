@@ -302,7 +302,59 @@ const CH9: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9]
+const CH10: KnowledgePoint[] = [
+  {
+    id: '10-alias',
+    no: 10,
+    title: '抽样率与混叠',
+    question: '抽样率降到 2 倍最高频率以下，多出来的那些频率是哪来的？',
+    params: { fs: 4, bits: 8, compand: 0 },
+    failParams: { fs: 1.2, bits: 8, compand: 0 },
+    failNote: 'fs 掉到 1.2 倍时混叠误差 142.1%——重建波形和原波形已经不是一条线',
+    status: 'ready',
+  },
+  {
+    id: '10-quant',
+    no: 10,
+    title: '量化位数与 6.02n + 1.76',
+    question: '每多一位量化，信噪比为什么刚好涨 6 dB？',
+    params: { fs: 4, bits: 8, compand: 0 },
+    failParams: { fs: 4, bits: 3, compand: 0 },
+    failNote: '3 位量化实测 19.55 dB 仍贴着 6.02n+1.76 = 19.82 dB，章里 2% 的判据抓不住——要把过载概率和台阶高度分开算才立得住',
+    status: 'model',
+  },
+  {
+    id: '10-compand',
+    no: 10,
+    title: 'A 律压扩的代价',
+    question: '压扩明明是为小信号好，为什么满量程时反而更差？',
+    params: { fs: 4, bits: 12, compand: 1 },
+    failParams: { fs: 4, bits: 12, compand: 0 },
+    failNote: '12 位 A 律 62.38 dB、同位数均匀量化 74.11 dB——满量程正弦上压扩是净损失，章里的红档要求它反过来，永远触发不了',
+    status: 'model',
+  },
+  {
+    id: '10-pcm',
+    no: 10,
+    title: 'PCM 码率与信道预算',
+    question: '把抽样率和位数一起拉满，码率会涨到多少？',
+    params: { fs: 4, bits: 8, compand: 0 },
+    failParams: { fs: 8, bits: 12, compand: 0 },
+    failNote: 'fs 8 倍、12 位时码率 96.0 kb/s，可章里只报码率、没有带宽预算，超没超没人判',
+    status: 'model',
+  },
+  {
+    id: '10-dpcm',
+    no: 10,
+    title: '差分与预测编码',
+    question: '相邻样点那么像，为什么还要每个都传 8 位？',
+    params: { fs: 4, bits: 8, compand: 0 },
+    failParams: { fs: 4, bits: 4, compand: 0 },
+    failNote: '差分/预测编码没有现成模型——降到 4 位只有码率读数跟着变，说不出「相关性越高省得越多」',
+    status: 'model',
+  },
+]
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length
