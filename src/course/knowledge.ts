@@ -7,7 +7,8 @@
  *
  * 两条硬规矩：
  * 1. `params` 与 `failParams` 必须是该章真有的参数键（多一个字就是静默落回默认档，
- *    这是第 5、10、13 章都栽过的坑），测试里逐条比对 `chapter.params`。
+ *    这是第 5、10、13 章都栽过的坑），测试里逐条比对 `chapter.params`；知识点自己的
+ *    滑块走 `controls`，不进章参数表，这样「每屏 2 到 4 个参数」那条断言才不会被撑破。
  * 2. `status: 'model'` 表示「配置齐了、模型还没写」，此时不进任何入口——注册表里
  *    躺着的是待办清单，不是假装能点的按钮。执行对话补完 compute 分支后改成 'ready'，
  *    测试会立刻要求它「默认档不 failed、反例档 failed」，过不了就翻不回来。
@@ -207,11 +208,13 @@ const CH8: KnowledgePoint[] = [
     id: '8-rolloff',
     no: 8,
     title: '滚降换带宽',
-    question: '滚降系数从 0.35 压到 0.05，多出来的谱效率是从哪借的？',
-    params: { mod: 1, ebn0Db: 12, alpha: 0.05 },
-    failParams: { mod: 1, ebn0Db: 12, alpha: 1 },
-    failNote: '滚降拉满到 1，谱效率从 3.81 掉回 2.00——带宽是拿滚降换的',
-    status: 'model',
+    question: '滚降系数从 0.35 压到 0.05，省下来的带宽真能省下来吗？',
+    params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
+    failParams: { mod: 1, ebn0Db: 12, alpha: 0.05 },
+    failNote: 'α 压到 0.05：理论只要 10.5 kHz，实做出来 14.1 kHz，超出 15% 的频谱模板',
+    model: 'qam-bandwidth',
+    controls: KNOWLEDGE_CONTROLS['qam-bandwidth'],
+    status: 'ready',
   },
   {
     id: '8-penalty',
@@ -220,8 +223,10 @@ const CH8: KnowledgePoint[] = [
     question: '16QAM 换 64QAM，同一条误码率要多花几 dB？',
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 2, ebn0Db: 12, alpha: 0.35 },
-    failNote: '64QAM 在同一条误码率上要多花 4.3 dB，不是教材粗估的 6 dB',
-    status: 'model',
+    failNote: '64QAM 每上一阶要 4.35 dB，超过 4 dB 的工程预算',
+    model: 'qam-penalty',
+    controls: KNOWLEDGE_CONTROLS['qam-penalty'],
+    status: 'ready',
   },
   {
     id: '8-mc',
@@ -230,8 +235,10 @@ const CH8: KnowledgePoint[] = [
     question: '两万个符号的实测点，凭什么说它是照着理论曲线走的？',
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 1, ebn0Db: 6, alpha: 0.35 },
-    failNote: '信噪比一低，实测点就被抽样噪声顶离理论线，看的是偏离量而不是绝对值',
-    status: 'model',
+    failNote: '6 dB 下实测 4.24e-2 比理论 2.79e-2 高 52%，点掉出了 3σ 抽样带',
+    model: 'qam-mc',
+    controls: KNOWLEDGE_CONTROLS['qam-mc'],
+    status: 'ready',
   },
 ]
 export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8]

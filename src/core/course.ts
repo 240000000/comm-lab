@@ -937,6 +937,18 @@ const responseParam: CourseParam = {
 }
 
 /** 截断脉冲的频谱：取 ±16 个码元、每码元 32 点的升余弦脉冲，零填充后做 DFT。 */
+const spectrumCache = new Map<number, number[]>()
+
+/** 截断谱按 α 缓存：这份 DFT 是 O(N²)，一条曲线扫七档 alpha 就是七次全量变换。 */
+function cachedSpectrum(alpha: number): number[] {
+  const key = Math.round(alpha * 100)
+  const hit = spectrumCache.get(key)
+  if (hit) return hit
+  const mag = truncatedSpectrum(alpha)
+  spectrumCache.set(key, mag)
+  return mag
+}
+
 function truncatedSpectrum(alpha: number): number[] {
   const sps = 32
   const span = 16
@@ -954,7 +966,7 @@ function computeSpectrum(params: Record<string, number>): CourseView {
   const rateKhz = Math.max(1, params.symbolRate ?? 10)
   const sps = 32
   const size = 4096
-  const mag = truncatedSpectrum(alpha)
+  const mag = cachedSpectrum(alpha)
   const peak = Math.max(...mag)
   const binKhz = (rateKhz * sps) / size
   const edgeKhz = ((1 + alpha) * rateKhz) / 2
@@ -3404,6 +3416,223 @@ export function chapterByNo(no: number): CourseChapter | undefined {
 }
 
 /** 知识点专属模型的类别：一条注册项用哪一种，就调哪一种。 */
+/* ---------- 第 8 章三条知识点：滚降换带宽、每上一阶的代价、实测点漂不漂 ---------- */
+
+/** 8-rolloff 的符号率固定 10 kBd：只让滚降一个变量动，带宽的变化才归因得清。 */
+const ROLLOFF_RATE_KHZ = 10
+/** 实做滤波器的频谱模板：−60 dB 占用带宽不得超过理论值的 15%。 */
+const ROLLOFF_BUDGET = 1.15
+/** 每上一阶的工程预算：同一条误码率上多花的 dB 不该超过它。 */
+const QAM_STEP_BUDGET_DB = 4
+
+/**
+ * 理论占用带宽是 (1+α)·Rs，实做的滤波器抽头有限（这里截断到 ±16 符号），
+ * 滚降压得越狠，截断造成的旁瓣越压不下去，−60 dB 边沿反而撑得越远。
+ */
+function rolloffBandwidth(alpha: number, rateKhz: number): { theory: number; measured: number } {
+  const sps = 32
+  const size = 4096
+  const mag = cachedSpectrum(alpha)
+  const peak = Math.max(...mag)
+  const binKhz = (rateKhz * sps) / size
+  const cut = peak * 1e-3
+  let edge = 1
+  while (edge < mag.length - 1 && mag[edge] > cut) edge += 1
+  return { theory: (1 + alpha) * rateKhz, measured: 2 * edge * binKhz }
+}
+
+/** 8-rolloff：占用带宽（kHz）随 α 的走势 + 「理论 / 实测 / 余量」三个读数。 */
+function computeRolloffBw(params: Record<string, number>): CourseView {
+  const alpha = Math.min(1, Math.max(0.05, Math.round((params.alpha ?? 0.35) * 20) / 20))
+  const now = rolloffBandwidth(alpha, ROLLOFF_RATE_KHZ)
+  const budget = now.theory * ROLLOFF_BUDGET
+  const overRatio = now.measured / now.theory
+  const overBudget = now.measured > budget
+  const marginPct = ((budget - now.measured) / budget) * 100
+
+  // 曲线：α 从 0.05 到 1 扫一遍，理论一条、实测一条，滑块落点就是两条线的间距。
+  // 七档够画出趋势：DFT 是 O(N²)，再细就是拿全量变换换像素。
+  const grid = [0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1]
+  const theoryLine: [number, number][] = grid.map((value) => [value, rolloffBandwidth(value, ROLLOFF_RATE_KHZ).theory])
+  const measuredLine: [number, number][] = grid.map((value) => [value, rolloffBandwidth(value, ROLLOFF_RATE_KHZ).measured])
+  const series: CourseSeries[] = [
+    { name: '理论占用带宽 (1+α)·Rs', color: '#7fb3d5', points: theoryLine },
+    { name: '实测占用带宽（−60 dB 边沿）', color: '#e0a45c', points: measuredLine },
+    { name: '当前档', color: '#c58bf0', marker: true, points: [[alpha, now.measured]] },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '占用带宽（理论值）',
+      value: `${now.theory.toFixed(1)} kHz`,
+      hint: `(1+α)·Rs = ${(1 + alpha).toFixed(2)} × ${ROLLOFF_RATE_KHZ} kBd；这就是滚降要付的那笔带宽。`,
+      warn: false,
+    },
+    {
+      label: '占用带宽（实测值）',
+      value: `${now.measured.toFixed(1)} kHz`,
+      hint: `截断到 ±16 符号后按 −60 dB 边沿量，比理论多 ${((overRatio - 1) * 100).toFixed(0)}%。`,
+      warn: overBudget,
+    },
+    {
+      label: '带宽预算余量',
+      value: `${marginPct >= 0 ? '' : '超 '}${Math.abs(marginPct).toFixed(0)}%`,
+      hint: `把占用带宽顶到理论值的 ${ROLLOFF_BUDGET} 倍以内算过；现在实测 ${now.measured.toFixed(1)} kHz、上限 ${budget.toFixed(1)} kHz。`,
+      warn: overBudget,
+    },
+  ]
+
+  let conclusion: string
+  if (overBudget) {
+    conclusion = `α 压到 ${alpha.toFixed(2)}，理论只要 ${now.theory.toFixed(1)} kHz，实做出来的边沿却撑到 ${now.measured.toFixed(1)} kHz（超预算 ${Math.abs(marginPct).toFixed(0)}%）：滚降不是白压的，抽头一有限，旁瓣就把带宽还回去了。`
+  } else {
+    conclusion = `α=${alpha.toFixed(2)} 时理论 ${now.theory.toFixed(1)} kHz、实测 ${now.measured.toFixed(1)} kHz，落在 ${ROLLOFF_BUDGET} 倍的模板里。滚降换的是带宽，α 越大占得越宽、旁瓣越低，两头都得付账。`
+  }
+
+  return {
+    series,
+    xLabel: '滚降系数 α',
+    yLabel: '占用带宽（kHz）',
+    readouts,
+    conclusion,
+    failed: overBudget,
+  }
+}
+
+/** 8-penalty：同一条误码率上，16QAM 比 QPSK、64QAM 比 16QAM 各多要几 dB。 */
+function computeQamPenalty(params: Record<string, number>): CourseView {
+  const mod = Math.min(3, Math.max(0, Math.round(params.mod ?? 1)))
+  const targetBer = 1e-5
+  const gamma4 = qamGammaFor(4, targetBer)
+  const gamma16 = qamGammaFor(16, targetBer)
+  const gamma64 = qamGammaFor(64, targetBer)
+  const gamma256 = qamGammaFor(256, targetBer)
+  const step16 = 10 * Math.log10(gamma16 / gamma4)
+  const step64 = 10 * Math.log10(gamma64 / gamma16)
+  const step256 = 10 * Math.log10(gamma256 / gamma64)
+  const stepNow = mod === 1 ? step16 : mod === 2 ? step64 : mod === 3 ? step256 : 0
+  const overBudget = stepNow > QAM_STEP_BUDGET_DB
+
+  // 曲线：目标误码率从 1e-6 到 1e-2，横轴取 10 的幂，两条「每上一阶多要几 dB」。
+  const berGrid = Array.from({ length: 21 }, (_, i) => -6 + i * 0.2)
+  const line16: [number, number][] = berGrid.map((lg) => {
+    const ber = 10 ** lg
+    return [lg, 10 * Math.log10(qamGammaFor(16, ber) / qamGammaFor(4, ber))]
+  })
+  const line64: [number, number][] = berGrid.map((lg) => {
+    const ber = 10 ** lg
+    return [lg, 10 * Math.log10(qamGammaFor(64, ber) / qamGammaFor(16, ber))]
+  })
+  const series: CourseSeries[] = [
+    { name: '16QAM 比 QPSK', color: '#7fb3d5', points: line16 },
+    { name: '64QAM 比 16QAM', color: '#e0a45c', points: line64 },
+    { name: '当前档', color: '#c58bf0', marker: true, points: [[Math.log10(targetBer), stepNow]] },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '16QAM 比 QPSK（同 BER=1e-5）',
+      value: `${step16.toFixed(2)} dB`,
+      hint: `QPSK 要的 Eb/N0 ×${(gamma16 / gamma4).toFixed(2)}；每赫兹多传一倍比特，代价就这 ${step16.toFixed(2)} dB。`,
+      warn: false,
+    },
+    {
+      label: '64QAM 比 16QAM（同 BER=1e-5）',
+      value: `${step64.toFixed(2)} dB`,
+      hint: `教材按每比特 3 dB 粗估成 6 dB，方形星座精确算是 ${step64.toFixed(2)} dB——粗估高了一截。`,
+      warn: false,
+    },
+    {
+      label: '当前档比上一档',
+      value: `${stepNow.toFixed(2)} dB`,
+      hint: `工程预算每上一阶 ${QAM_STEP_BUDGET_DB} dB；超了就说明这一阶在这个链路预算里买不起。`,
+      warn: overBudget,
+    },
+  ]
+
+  let conclusion: string
+  if (overBudget) {
+    conclusion = `从 ${QAM_LABELS[mod - 1]} 升到 ${QAM_LABELS[mod]}，同一条 1e-5 要多花 ${stepNow.toFixed(2)} dB，超过每上一阶 ${QAM_STEP_BUDGET_DB} dB 的预算：多传的那些比特是拿信噪比硬换的，链路没余量就撑不住。`
+  } else {
+    conclusion = `16QAM 只比 QPSK 多要 ${step16.toFixed(2)} dB，64QAM 再往上一阶是 ${step64.toFixed(2)} dB——都不是教材粗估的 6 dB，但每上一阶都要真金白银。`
+  }
+
+  return {
+    series,
+    xLabel: '目标误码率（log₁₀）',
+    yLabel: '同误码率下多要的 dB',
+    readouts,
+    conclusion,
+    failed: overBudget,
+  }
+}
+
+/** 8-mc：20000 个符号的实测点，按「偏离理论线多少倍」判它还在不在线上。 */
+function computeQamMonteCarlo(params: Record<string, number>): CourseView {
+  const mod = Math.min(3, Math.max(0, Math.round(params.mod ?? 1)))
+  const ebn0Db = Math.min(20, Math.max(0, Math.round(params.ebn0Db ?? 12)))
+  const order = QAM_ORDERS[mod]
+  const theory = qamTheory(order, ebn0Db)
+  const shot = shootQam(order, ebn0Db)
+  const ratio = theory > 0 ? shot.ber / theory : 1
+  const drifted = shot.ber > 0 && (ratio > 1.4 || ratio < 0.7)
+  // 伯努利抽样的相对标准差：1/sqrt(错数)，给「这个偏离量算不算大」一个尺子。
+  const relSigma = shot.ber > 0 ? 1 / Math.sqrt(shot.ber * shot.bits) : 0
+  const band3 = 3 * relSigma * 100
+
+  const series: CourseSeries[] = [
+    {
+      name: `${QAM_LABELS[mod]} 理论`,
+      color: QAM_COLORS[mod],
+      points: Array.from({ length: QAM_POINTS }, (_, i) => [i, qamTheory(order, i)] as [number, number]),
+    },
+    {
+      name: `${QAM_LABELS[mod]} 实测（${QAM_SAMPLES} 符号）`,
+      color: '#c58bf0',
+      marker: true,
+      points: [[ebn0Db, shot.ber]],
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '理论误码率',
+      value: exponent(theory),
+      hint: `方形星座近似式在 ${ebn0Db} dB 给出的期望值；曲线就是它画的。`,
+      warn: false,
+    },
+    {
+      label: '实测误码率（20000 符号）',
+      value: shot.ber === 0 ? '0（本批没出错）' : exponent(shot.ber),
+      hint: `${shot.errors} / ${shot.bits} 比特判错；本批种子固定，同一档重跑逐位相同。`,
+      warn: drifted,
+    },
+    {
+      label: '偏离倍数（实测 / 理论）',
+      value: shot.ber === 0 ? '无错可除' : `${ratio.toFixed(2)} 倍`,
+      hint: `3σ 抽样带 ±${band3.toFixed(1)}%；倍数是看「点还在不在线上」，不是看绝对值对不对。`,
+      warn: drifted,
+    },
+  ]
+
+  let conclusion: string
+  if (drifted) {
+    conclusion = `${ebn0Db} dB 下实测 ${exponent(shot.ber)}，比理论 ${exponent(theory)} 高 ${((ratio - 1) * 100).toFixed(0)}%，早就出了 ±${band3.toFixed(1)}% 的抽样带：低信噪比时最近邻近似不再贴脸，实测点就这么被顶离理论线。`
+  } else {
+    conclusion = `${ebn0Db} dB 下实测 ${exponent(shot.ber)} 对理论 ${exponent(theory)}，偏离 ${ratio.toFixed(2)} 倍，落在 ±${band3.toFixed(1)}% 的抽样带里——两万个符号的实测点，是拿偏离量而不是绝对值在给理论线背书。`
+  }
+
+  return {
+    series,
+    xLabel: 'Eb/N0（dB）',
+    yLabel: '误码率 Pb',
+    logY: true,
+    readouts,
+    conclusion,
+    failed: drifted,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'spectrum'
   | 'equalizer'
@@ -3412,8 +3641,11 @@ export type KnowledgeModelKind =
   | 'band-ask'
   | 'band-gain'
   | 'band-dpsk'
+  | 'qam-bandwidth'
+  | 'qam-penalty'
+  | 'qam-mc'
 
-/** 七类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
+/** 十类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   spectrum: [symbolRateParam],
   equalizer: [echoParam, tapsParam],
@@ -3422,10 +3654,13 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'band-ask': [bandEbn0Param, bandThresholdParam],
   'band-gain': [bandSchemeParam, bandEbn0Param],
   'band-dpsk': [bandEbn0Param],
+  'qam-bandwidth': [qamAlphaParam],
+  'qam-penalty': [qamModParam],
+  'qam-mc': [qamEbn0Param],
 }
 
 /**
- * 七个知识点模型的入口（第 6 章三条、第 7 章四条）。
+ * 十个知识点模型的入口（第 6 章三条、第 7 章四条、第 8 章三条）。
  *
  * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
  * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
@@ -3440,5 +3675,8 @@ export function computeKnowledgePoint(
   if (kind === 'band-width') return computeBandWidth(params)
   if (kind === 'band-ask') return computeAskGain(params)
   if (kind === 'band-gain') return computeBandGain(params)
-  return computeDpsk(params)
+  if (kind === 'band-dpsk') return computeDpsk(params)
+  if (kind === 'qam-bandwidth') return computeRolloffBw(params)
+  if (kind === 'qam-penalty') return computeQamPenalty(params)
+  return computeQamMonteCarlo(params)
 }
