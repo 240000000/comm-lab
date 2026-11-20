@@ -32,6 +32,7 @@ import {
   type KnowledgePoint,
 } from '../course/knowledge.ts'
 import { chartLabel } from './chartLabel.ts'
+import { AssistantDock } from './AssistantDock.tsx'
 import { CourseChart } from './CourseChart.tsx'
 import { CourseLegend } from './CourseLegend.tsx'
 import { ParamSlider } from './ParamSlider.tsx'
@@ -481,6 +482,34 @@ export function CoursePage() {
   const [committed, setCommitted] = useState<Record<string, number>>(initialParams)
   const dragRef = useRef(createDragCoalescer<Record<string, number>>())
   const paramsRef = useRef(params)
+
+  /**
+   * 助教小窗的「打开这一屏 →」是普通链接，走的是真 hashchange；而页内的档位/知识点
+   * 按钮用 replaceState，不触发事件。所以这里只处理外部跳转：按地址里的 no/kp/preset
+   * 整屏重开一次。没有这一段，点链接只会改地址栏，画面停在原来那一屏。
+   */
+  useEffect(() => {
+    const onHashChange = () => {
+      if (!window.location.hash.startsWith('#/course')) return
+      const nextNo = initialChapter()
+      const nextChapter = chapterByNo(nextNo)
+      if (!nextChapter) return
+      const nextSpec = readPreset()
+      const nextPoint = initialPoint(nextNo)
+      const nextTier = initialTier()
+      const nextParams =
+        pointScreenParams(nextChapter, nextPoint, nextSpec) ??
+        tierParams(nextChapter, nextPoint ? 'a' : nextTier, nextSpec)
+      setNo(nextNo)
+      setPoint(nextPoint)
+      setTier(nextPoint ? 'a' : nextTier)
+      setParams(nextParams)
+      paramsRef.current = nextParams
+      setCommitted(nextParams)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
   const [importState, setImportState] = useState<ImportState>({ status: 'idle' })
   // 书架提到模块级（shelfStore）：首页和这里读同一份，落盘在本机 IndexedDB（刷新后还在）。
   const { books, activeId, pdfBytes } = useShelf()
@@ -1428,6 +1457,8 @@ export function CoursePage() {
           </aside>
         ) : null}
       </div>
+      {/* 助教小窗固定在右下角：演示时给评委一个「随口问一句」的入口，不进 iframe。 */}
+      {embed ? null : <AssistantDock />}
     </main>
   )
 }

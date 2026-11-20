@@ -472,3 +472,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-24.md`。
 
 下一步：R169 形象与小窗（SVG 自绘、五状态机）；**不 push**（线上冻结在 R149）。
+
+### R169 · 数字人第二层：小窗与形象
+
+- 改动：`src/course/assistant.ts`（`answerFor` / `ASSISTANT_MISS`）、`src/labs/AssistantAvatar.tsx`（SVG 176×200、五状态）、`src/labs/AssistantDock.tsx`（64 px 圆钮 / 320×420 展开、thinking 380 ms）、`tests/assistant.test.ts` 五条。
+- 证据：真页问答命中「匹配滤波器的形状（第 9 章）」并给出 `#/course?no=9&kp=9-mf`；`npm test` 476 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 证伪：第一版跳屏只改地址不换画面——`App.tsx` 的 route 只认路径段，同路由换查询串不重挂；改成 `CoursePage` 监听 `hashchange` 重读 `no/kp/preset` 才一致。
+- 归档：`docs/dialogues/2026-11-21-session-25.md`。
+
+下一步：R170 语音层；**不 push**（线上冻结在 R149）。
