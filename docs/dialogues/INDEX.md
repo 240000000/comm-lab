@@ -393,6 +393,16 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 两个坑：`model` 条目在 `knowledgeForChapter` 就被滤掉，面板必须同时报「登记几条 / 能点几条」；第 9 章的 `failed` 是「采样偏了」，与第 8 章「星座撑不住」不是同一判据，补 `9-wave`/`9-ber` 不能沿用 `loss > 3`。
 - 提交 tag `R158`；**未 push**，线上冻结在 R149。
 
+### R162 · 验收 R161：第 10 章五条只立住一条
+
+- 改动：只动文档（R161 的代码沿用），`src/core/course.ts` 未被改。
+- 证据：`10-alias` 默认 0.00e+0 / 49.99 dB / 32.0 kb/s 不红，反例 `fs=1.2` 混叠 142.1% 判红；老入口 `?no=10&preset=b` 62.38 dB / 48.0 kb/s 未变；注册表 25 条登记 / 21 条能点开；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 关键判断：量化偏差最大 1.36%（章判据 2% 永不触发）、A 律满量程恒为净损失（−11.73 dB）、`fs` 取 2.0/2.2/2.4 混叠都是 0 —— 三条都是复算出来的事实，不是「做不出来」的托词；要红只能改判据，不做。
+- 提交：见 `git log`（本条提交）；截图 `D:/harness/work/_rec/r161-alias-{def,fail}.png`。
+- 归档：`docs/dialogues/2026-11-20-session-18.md`。
+
+下一步：第 11 章先摸 `computeHamming` 的读数与判据；**不 push**（线上冻结在 R149）。
+
 ### R161 · 第 10 章五条知识点登记：混叠转正，四条留模型
 
 - 改动：`src/course/knowledge.ts` 新增 `CH10` 五条并接进 `KNOWLEDGE_POINTS`——`10-alias`（抽样率与混叠）为 `ready`，`10-quant`／`10-compand`／`10-pcm`／`10-dpcm` 登记 `model` 待补模型；`computeSource` 与三个章参数一字未改。
