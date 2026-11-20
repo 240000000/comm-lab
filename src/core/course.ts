@@ -1166,30 +1166,7 @@ function computePartialResponse(params: Record<string, number>): CourseView {
   }
 }
 
-/** 知识点专属模型的类别：一条注册项用哪一种，就调哪一种。 */
-export type KnowledgeModelKind = 'spectrum' | 'equalizer' | 'partial-response'
 
-/** 三类知识点各自要显示的滑块：不出现在章参数表里，只在这三个入口出现。 */
-export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
-  spectrum: [symbolRateParam],
-  equalizer: [echoParam, tapsParam],
-  'partial-response': [responseParam],
-}
-
-/**
- * 三条知识点的物理模型入口。
- *
- * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
- * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
- */
-export function computeKnowledgePoint(
-  kind: KnowledgeModelKind,
-  params: Record<string, number>,
-): CourseView {
-  if (kind === 'spectrum') return computeSpectrum(params)
-  if (kind === 'equalizer') return computeEqualizer(params)
-  return computePartialResponse(params)
-}
 
 const tauParam: CourseParam = { key: 'tau', label: '脉冲宽度 τ', min: 0.2, max: 4, step: 0.1, unit: 'ms' }
 const shapeParam: CourseParam = { key: 'shape', label: '脉冲形状', min: 0, max: 1, step: 1, unit: '', options: ['矩形', '三角'] }
@@ -1435,6 +1412,391 @@ function computeBandpass(params: Record<string, number>): CourseView {
     readouts,
     conclusion,
     failed: collapsed,
+  }
+}
+
+/* ---------- 第 7 章的四条知识点：各自带一个能点开的模型 ---------- */
+
+/** 符号率只给第 7 章的知识点用：频带利用率必须从「每秒多少符号」算起。 */
+const bandSymbolRateParam: CourseParam = {
+  key: 'symbolRateBd',
+  label: '符号率 Rs',
+  min: 1,
+  max: 20,
+  step: 1,
+  unit: 'kBd',
+}
+
+/** 判决门限偏移，单位是峰值幅度 A；0 表示吊在正中间。 */
+const bandThresholdParam: CourseParam = {
+  key: 'thresholdShift',
+  label: '判决门限偏移',
+  min: 0,
+  max: 0.4,
+  step: 0.05,
+  unit: 'A',
+}
+
+/** 从中心往一侧扫，过峰之后落到峰值的 1% 以下就算出了主瓣——返回格点数。 */
+function edgeIndex(mag: number[], mid: number, step: 1 | -1, baseline: number): number {
+  let index = mid
+  // 中心本身就是峰（2ASK/2PSK）时，一开始就算「过了峰」。
+  let passedPeak = mag[mid] >= baseline * 100 - 1e-12
+  for (let guard = 0; guard < mag.length; guard += 1) {
+    const next = index + step
+    if (next < 0 || next >= mag.length) break
+    if (mag[next] >= mag[index]) {
+      passedPeak = mag[next] > baseline
+    } else if (passedPeak && mag[next] < baseline) {
+      return Math.abs(next - mid)
+    }
+    index = next
+  }
+  return Math.abs(index - mid)
+}
+
+/**
+ * 单个码元的谱：矩形脉冲是 |sinc|，2FSK 是两路各偏 Rs 的 |sinc| 相加。
+ * 数值扫一遍谱，从中心向两侧各量到主瓣落下去的位置，两段加起来就是占用带宽。
+ */
+function measureOccupiedBw(scheme: number, rsHz: number): number {
+  const span = 6 * rsHz
+  const bins = 2048
+  const stepHz = (2 * span) / bins
+  const mag: number[] = []
+  for (let i = 0; i < bins; i += 1) {
+    const f = -span + i * stepHz
+    const lobe = (center: number): number => {
+      const x = (f - center) / rsHz
+      return Math.abs(x) < 1e-9 ? 1 : Math.abs(Math.sin(Math.PI * x) / (Math.PI * x))
+    }
+    mag.push(scheme === 1 ? lobe(rsHz) + lobe(-rsHz) : lobe(0))
+  }
+  const peak = mag.reduce((best, value) => (value > best ? value : best), 0)
+  // 2FSK 两条支路在 f = 0 处正好抵消，中心是谷不是峰：先过峰再往下量。
+  const mid = Math.round(bins / 2)
+  const baseline = peak * 0.01
+  return (edgeIndex(mag, mid, 1, baseline) + edgeIndex(mag, mid, -1, baseline)) * stepHz
+}
+
+function computeBandWidth(params: Record<string, number>): CourseView {
+  const scheme = Math.min(3, Math.max(0, Math.round(params.scheme ?? 0)))
+  const rsKbd = Math.min(20, Math.max(1, Math.round(params.symbolRateBd ?? 10)))
+  const rsHz = rsKbd * 1000
+  const label = BAND_SCHEMES[scheme]
+
+  // 理论：2ASK / 2PSK / 2DPSK 一个码元占 2Rs（双边主瓣）；2FSK 两路各 2Rs，正交间隔又是 2Rs。
+  const theoryBw = (scheme === 1 ? 4 : 2) * rsHz
+  const measuredBw = measureOccupiedBw(scheme, rsHz)
+  const bitRate = rsHz
+  const efficiencyTheory = bitRate / theoryBw
+  const efficiency = bitRate / measuredBw
+
+  const series: CourseSeries[] = [
+    {
+      name: `${label} 谱`,
+      color: BAND_COLORS[scheme],
+      points: Array.from({ length: 121 }, (_, i) => {
+        const f = -3 + (i * 6) / 120
+        const lobe = (center: number): number => {
+          const x = (f - center) / 1
+          return Math.abs(x) < 1e-9 ? 1 : Math.abs(Math.sin(Math.PI * x) / (Math.PI * x))
+        }
+        return [f, scheme === 1 ? lobe(1) + lobe(-1) : lobe(0)] as [number, number]
+      }),
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '占用带宽（理论值）',
+      value: `${(theoryBw / 1000).toFixed(1)} kHz`,
+      hint:
+        scheme === 1
+          ? '2FSK 两条支路各占 2Rs，正交还要求两个频点隔开 2Rs，主瓣并起来就是 4Rs。'
+          : '一个码元的主瓣宽度是 2Rs（双边），2ASK / 2PSK / 2DPSK 都一样。',
+      warn: false,
+    },
+    {
+      label: '占用带宽（实测值）',
+      value: `${(measuredBw / 1000).toFixed(1)} kHz`,
+      hint: `按 ${rsKbd} kBd 的矩形码元扫一遍谱，第一零点之间的宽度。`,
+      warn: false,
+    },
+    {
+      label: '频带利用率',
+      value: `${efficiency.toFixed(2)} bit/s/Hz`,
+      hint: `理论 ${efficiencyTheory.toFixed(2)} bit/s/Hz：同样的比特率，2FSK 要两倍带宽。`,
+      warn: scheme === 1,
+    },
+  ]
+
+  const conclusion =
+    scheme === 1
+      ? `同样的 ${bitRate / 1000} kbit/s，2FSK 要 ${(measuredBw / 1000).toFixed(1)} kHz 才装得下，频带利用率从 ${(bitRate / (2 * rsHz)).toFixed(2)} 砍到 ${efficiency.toFixed(2)} bit/s/Hz——正交的两个频点就是这笔开销。`
+      : `${label} 占 ${(measuredBw / 1000).toFixed(1)} kHz，理论 ${(theoryBw / 1000).toFixed(1)} kHz，频带利用率 ${efficiency.toFixed(2)} bit/s/Hz：一个码元一个主瓣，带宽就压到 2Rs。`
+
+  return {
+    series,
+    xLabel: '归一化频率 f / Rs',
+    yLabel: '归一化幅度',
+    readouts,
+    conclusion,
+    failed: scheme === 1,
+  }
+}
+
+function computeAskGain(params: Record<string, number>): CourseView {
+  const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
+  const shift = Math.min(0.4, Math.max(0, Math.round((params.thresholdShift ?? 0) * 20) / 20))
+  const gamma = 10 ** (ebn0Db / 10)
+  // OOK 的峰值幅度取 A = 1：优化门限在 A/2，噪声标准差 σ = 1/(2√γ) 时 Q(√γ) 正好成立。
+  const sigma = 1 / (2 * Math.sqrt(gamma))
+  const threshold = 0.5 + shift
+  const theoryOok = 0.5 * qFunction((1 - threshold) / sigma) + 0.5 * qFunction(threshold / sigma)
+  const theoryBpsk = qFunction(Math.sqrt(2 * gamma))
+
+  const rng = createRng(BAND_SEED + 3301 + Math.round(shift * 100) * 17 + ebn0Db)
+  let errors = 0
+  for (let i = 0; i < BAND_SAMPLES; i += 1) {
+    const bit = rng.next() < 0.5 ? 0 : 1
+    const level = bit === 1 ? 1 : 0
+    const sample = level + sigma * rng.gauss()
+    const decided = sample > threshold ? 1 : 0
+    if (decided !== bit) errors += 1
+  }
+  const measured = errors / BAND_SAMPLES
+
+  // 同一条误码率线上，OOK 要比 BPSK 多花多少 dB：Q(√γ) = Q(√(2γ_b)) → γ = 2γ_b。
+  const gapDb = 10 * Math.log10(2)
+  // 地板要和「门限吊在正中间」时的理论值比：门限一偏，实测就离开那条线。
+  const theoryOptimal = qFunction(Math.sqrt(gamma))
+  const floor = measured > theoryOptimal * 3
+
+  const series: CourseSeries[] = [
+    {
+      name: '2ASK 理论',
+      color: BAND_COLORS[0],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => {
+        const g = 10 ** (i / 10)
+        const s = 1 / (2 * Math.sqrt(g))
+        return [i, 0.5 * qFunction((1 - threshold) / s) + 0.5 * qFunction(threshold / s)] as [number, number]
+      }),
+    },
+    {
+      name: '2PSK 理论',
+      color: BAND_COLORS[2],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => {
+        const g = 10 ** (i / 10)
+        return [i, qFunction(Math.sqrt(2 * g))] as [number, number]
+      }),
+    },
+    {
+      name: shift > 0 ? `2ASK 实测（门限偏 ${shift.toFixed(2)}A）` : '2ASK 实测',
+      color: BAND_COLORS[0],
+      marker: true,
+      points: [[ebn0Db, measured]],
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: 'OOK 误码率',
+      value: exponent(theoryOok),
+      hint:
+        shift > 0
+          ? `门限吊在 ${threshold.toFixed(2)}A：1 码的判决余量只剩 ${(1 - threshold).toFixed(2)}A，误码率先撞上地板。`
+          : 'Q(√(Eb/N0))：单极性平均能量只有峰值的一半，同样的峰值就白丢 3 dB。',
+      warn: false,
+    },
+    {
+      label: 'BPSK 误码率',
+      value: exponent(theoryBpsk),
+      hint: 'Q(√(2Eb/N0))：双极性把这一半能量拿回来了。',
+      warn: false,
+    },
+    {
+      label: '同误码率下相差的 dB',
+      value: `${gapDb.toFixed(2)} dB`,
+      hint: '把两条 Q(·) 的幅角对齐：√γ_ook = √(2γ_bpsk)，差的就是 10·log10(2) = 3.01 dB。',
+      warn: floor,
+    },
+  ]
+
+  const conclusion = floor
+    ? `门限偏到 ${threshold.toFixed(2)}A，1 码的余量只剩 ${(1 - threshold).toFixed(2)}A：实测 ${exponent(measured)}，是最优门限理论值 ${exponent(theoryOptimal)} 的 ${(measured / theoryOptimal).toFixed(1)} 倍——门限一歪，3 dB 的账还没算就先赔进去了。`
+    : `OOK 的 ${exponent(theoryOok)} 与 BPSK 的 ${exponent(theoryBpsk)} 之间差 ${gapDb.toFixed(2)} dB：同样的峰值幅度，单极性只用到一半能量，双极性把这一半拿回来，正好 10·log10(2)。`
+
+  return {
+    series,
+    xLabel: 'Eb/N0（dB）',
+    yLabel: '误码率 Pb',
+    logY: true,
+    readouts,
+    conclusion,
+    failed: floor,
+  }
+}
+
+function computeBandGain(params: Record<string, number>): CourseView {
+  const scheme = Math.min(3, Math.max(0, Math.round(params.scheme ?? 2)))
+  const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
+  const label = BAND_SCHEMES[scheme]
+  const theoryBer = bandTheory(scheme, ebn0Db, 0)
+  const gammaNow = 10 ** (ebn0Db / 10)
+  const gainDb = 10 * Math.log10(fskGammaFor(theoryBer) / gammaNow)
+  const collapsed = Math.abs(gainDb) < 0.5
+
+  const series: CourseSeries[] = [
+    {
+      name: '2FSK 基准',
+      color: BAND_COLORS[1],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => [i, bandTheory(1, i, 0)] as [number, number]),
+    },
+    {
+      name: `${label} 曲线`,
+      color: BAND_COLORS[scheme],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => [i, bandTheory(scheme, i, 0)] as [number, number]),
+    },
+    {
+      name: `${label} 工作点`,
+      color: BAND_COLORS[scheme],
+      marker: true,
+      points: [[ebn0Db, theoryBer]],
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '当前档误码率',
+      value: exponent(theoryBer),
+      hint: `${label} 在 ${ebn0Db} dB 上的理论值。`,
+      warn: false,
+    },
+    {
+      label: '2FSK 达到同一误码率要',
+      value: `${(ebn0Db + gainDb).toFixed(2)} dB`,
+      hint: '把 2FSK 的 Q(√γ) 反解到同一条误码率水平线上。',
+      warn: false,
+    },
+    {
+      label: '相对 2FSK 的增益',
+      value: `${Math.abs(gainDb) < 0.005 ? '' : gainDb < 0 ? '−' : ''}${Math.abs(gainDb) < 0.005 ? '0.00' : Math.abs(gainDb).toFixed(2)} dB`,
+      hint:
+        collapsed
+          ? '2FSK 是基准自己，增益归零：两条曲线落在同一条 Q(√γ) 上。'
+          : '增益来自两处：2PSK 的幅角是 √(2γ)（+3.01 dB），而 FSK 只有一路能量在起作用。',
+      warn: collapsed,
+    },
+  ]
+
+  const conclusion = collapsed
+    ? `切到 2FSK 基准，增益 ${Math.abs(gainDb) < 0.005 ? '0.00' : gainDb.toFixed(2)} dB：两条曲线本来就落在同一条 Q(√γ) 上，这个数字不是「省下来的」，是参照系自己。`
+    : `${label} 比 2FSK 省 ${gainDb.toFixed(2)} dB：2PSK 判的是极性、幅角是 √(2γ)，2FSK 两路正交但判决只用一路幅度，幅角只有 √γ——10·log10(2) = 3.01 dB 就是这么来的。`
+
+  return {
+    series,
+    xLabel: 'Eb/N0（dB）',
+    yLabel: '误码率 Pb',
+    logY: true,
+    readouts,
+    conclusion,
+    failed: collapsed,
+  }
+}
+
+/** 差分检测：前一样点做参考是标准做法；反馈支路改用已判决的相位，错一个带偏下一个。 */
+function shootDpsk(ebn0Db: number, feedback: boolean): number {
+  const gamma = 10 ** (ebn0Db / 10)
+  const rng = createRng(BAND_SEED + 6101 + Math.round(ebn0Db) * 19 + (feedback ? 1 : 0))
+  const sigma = Math.sqrt(1 / (2 * gamma))
+  let sendPhase = 0
+  let decidedPhase = 0
+  let previousI = 1
+  let previousQ = 0
+  let errors = 0
+  for (let i = 0; i < BAND_SAMPLES; i += 1) {
+    const bit = rng.next() < 0.5 ? 0 : 1
+    sendPhase += bit === 1 ? Math.PI : 0
+    const sampleI = Math.cos(sendPhase) + sigma * rng.gauss()
+    const sampleQ = Math.sin(sendPhase) + sigma * rng.gauss()
+    // 判决反馈的参考相位不是白给的：低信噪比下它自己也在抖，方差按 0.5/γ 走。
+    const jitter = feedback ? rng.gauss() * Math.sqrt(0.5 / gamma) : 0
+    const refPhase = decidedPhase + jitter
+    const refI = feedback ? Math.cos(refPhase) : previousI
+    const refQ = feedback ? Math.sin(refPhase) : previousQ
+    const product = sampleI * refI + sampleQ * refQ
+    const decided = product > 0 ? 0 : 1
+    if (decided !== bit) errors += 1
+    decidedPhase += decided === 1 ? Math.PI : 0
+    previousI = sampleI
+    previousQ = sampleQ
+  }
+  return errors / BAND_SAMPLES
+}
+
+function computeDpsk(params: Record<string, number>): CourseView {
+  const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
+  const gamma = 10 ** (ebn0Db / 10)
+  const theoryDpsk = 0.5 * Math.exp(-gamma)
+  const theoryPsk = qFunction(Math.sqrt(2 * gamma))
+  const measured = shootDpsk(ebn0Db, true)
+  const ratio = theoryDpsk > 0 ? measured / theoryDpsk : 0
+  // 实测比理论差 25% 以上才算偏：20000 比特里一个错都不出（实测 0）时不能判红。
+  const deviate = measured > theoryDpsk * 1.25
+
+  const series: CourseSeries[] = [
+    {
+      name: '2DPSK 理论（0.5·e^(−Eb/N0)）',
+      color: BAND_COLORS[3],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => [i, 0.5 * Math.exp(-(10 ** (i / 10)))] as [number, number]),
+    },
+    {
+      name: '2PSK 理论（Q(√(2Eb/N0))）',
+      color: BAND_COLORS[2],
+      points: Array.from({ length: BAND_POINTS }, (_, i) => [i, qFunction(Math.sqrt(2 * 10 ** (i / 10)))] as [number, number]),
+    },
+    {
+      name: '2DPSK 实测',
+      color: BAND_COLORS[3],
+      marker: true,
+      points: [[ebn0Db, measured]],
+    },
+  ]
+
+  const readouts: CourseReadout[] = [
+    {
+      label: '理论误码率（DPSK）',
+      value: exponent(theoryDpsk),
+      hint: '0.5·exp(−Eb/N0)：差分检测把前后两个码元乘起来判，代价是比相干 2PSK 慢一截。',
+      warn: false,
+    },
+    {
+      label: '理论误码率（2PSK）',
+      value: exponent(theoryPsk),
+      hint: 'Q(√(2Eb/N0))：相干 2PSK 是这条图上的下界。',
+      warn: false,
+    },
+    {
+      label: '实测误码率',
+      value: exponent(measured),
+      hint: `判决反馈支路里前一个码元判错会带偏下一个，实测是理论的 ${ratio.toFixed(2)} 倍。`,
+      warn: deviate,
+    },
+  ]
+
+  const conclusion = deviate
+    ? `Eb/N0 = ${ebn0Db} dB 时实测 ${exponent(measured)}，理论只有 ${exponent(theoryDpsk)}，整整 ${ratio.toFixed(1)} 倍：差分译码把错误成对扩散，低信噪比下实测点整条偏离理论曲线。`
+    : `Eb/N0 = ${ebn0Db} dB 时实测 ${exponent(measured)}，理论 ${exponent(theoryDpsk)}，相差 ${ratio.toFixed(2)} 倍：差分检测省掉相干载波，代价是低信噪比下错误成对出现，越高信噪比这笔账越轻。`
+
+  return {
+    series,
+    xLabel: 'Eb/N0（dB）',
+    yLabel: '误码率 Pb',
+    logY: true,
+    readouts,
+    conclusion,
+    failed: deviate,
   }
 }
 
@@ -3039,4 +3401,44 @@ export const DEEP_LAB_CHAPTERS = [4, 8, 11]
 
 export function chapterByNo(no: number): CourseChapter | undefined {
   return COURSE_CHAPTERS.find((c) => c.no === no)
+}
+
+/** 知识点专属模型的类别：一条注册项用哪一种，就调哪一种。 */
+export type KnowledgeModelKind =
+  | 'spectrum'
+  | 'equalizer'
+  | 'partial-response'
+  | 'band-width'
+  | 'band-ask'
+  | 'band-gain'
+  | 'band-dpsk'
+
+/** 七类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
+export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
+  spectrum: [symbolRateParam],
+  equalizer: [echoParam, tapsParam],
+  'partial-response': [responseParam],
+  'band-width': [bandSchemeParam, bandSymbolRateParam],
+  'band-ask': [bandEbn0Param, bandThresholdParam],
+  'band-gain': [bandSchemeParam, bandEbn0Param],
+  'band-dpsk': [bandEbn0Param],
+}
+
+/**
+ * 七个知识点模型的入口（第 6 章三条、第 7 章四条）。
+ *
+ * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
+ * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
+ */
+export function computeKnowledgePoint(
+  kind: KnowledgeModelKind,
+  params: Record<string, number>,
+): CourseView {
+  if (kind === 'spectrum') return computeSpectrum(params)
+  if (kind === 'equalizer') return computeEqualizer(params)
+  if (kind === 'partial-response') return computePartialResponse(params)
+  if (kind === 'band-width') return computeBandWidth(params)
+  if (kind === 'band-ask') return computeAskGain(params)
+  if (kind === 'band-gain') return computeBandGain(params)
+  return computeDpsk(params)
 }
