@@ -177,7 +177,64 @@ const CH7: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7]
+/**
+ * 第 8 章拆五条。`computeQam` 的判红条件是 `mod === 3 && theoryBer > 0.01`，
+ * 所以能直接用现成 compute 立住的只有「阶数越高越脆」与「256QAM 的余量」两条；
+ * 滚降、每阶代价、抽样偏离三条各缺一个读数，先登记 `model` 等补模型。
+ */
+const CH8: KnowledgePoint[] = [
+  {
+    id: '8-fragile',
+    no: 8,
+    title: '阶数越高越脆',
+    question: '同样的 12 dB，16QAM 还行，256QAM 为什么就崩了？',
+    params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
+    failParams: { mod: 3, ebn0Db: 12, alpha: 0.35 },
+    failNote: '同样的 C/N 摊到 256 个点上，每个点只分到 1/16 的判决距离',
+    status: 'ready',
+  },
+  {
+    id: '8-headroom',
+    no: 8,
+    title: '256QAM 的余量',
+    question: '256QAM 要把 Eb/N0 抬到多少才撑得住？',
+    params: { mod: 3, ebn0Db: 20, alpha: 0.35 },
+    failParams: { mod: 3, ebn0Db: 12, alpha: 0.35 },
+    failNote: '抬回 12 dB，误码率从 5.05e-4 掉到 5.20e-2，星座点开始互相串门',
+    status: 'ready',
+  },
+  {
+    id: '8-rolloff',
+    no: 8,
+    title: '滚降换带宽',
+    question: '滚降系数从 0.35 压到 0.05，多出来的谱效率是从哪借的？',
+    params: { mod: 1, ebn0Db: 12, alpha: 0.05 },
+    failParams: { mod: 1, ebn0Db: 12, alpha: 1 },
+    failNote: '滚降拉满到 1，谱效率从 3.81 掉回 2.00——带宽是拿滚降换的',
+    status: 'model',
+  },
+  {
+    id: '8-penalty',
+    no: 8,
+    title: '每上一阶要几 dB',
+    question: '16QAM 换 64QAM，同一条误码率要多花几 dB？',
+    params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
+    failParams: { mod: 2, ebn0Db: 12, alpha: 0.35 },
+    failNote: '64QAM 在同一条误码率上要多花 4.3 dB，不是教材粗估的 6 dB',
+    status: 'model',
+  },
+  {
+    id: '8-mc',
+    no: 8,
+    title: '实测点落在理论线上',
+    question: '两万个符号的实测点，凭什么说它是照着理论曲线走的？',
+    params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
+    failParams: { mod: 1, ebn0Db: 6, alpha: 0.35 },
+    failNote: '信噪比一低，实测点就被抽样噪声顶离理论线，看的是偏离量而不是绝对值',
+    status: 'model',
+  },
+]
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length

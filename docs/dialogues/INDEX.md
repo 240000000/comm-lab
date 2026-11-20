@@ -348,3 +348,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-20-session-11.md`。
 
 下一步：等用户按读数表验收 R155；**不 push**（用户明确要求，线上冻结在 R149）。
+
+### R156 · 验收 R155，第 8 章登记五个知识点
+
+- 改动：`src/course/knowledge.ts` 增 `CH8` 五条（`8-fragile` / `8-headroom` / `8-rolloff` / `8-penalty` / `8-mc`），`KNOWLEDGE_POINTS` 合并 `CH6 + CH7 + CH8`；`8-fragile` 与 `8-headroom` 借现成 `computeQam` 立住并转 `ready`，另三条 `model`。代码只动了这一处注册表。
+- 证据：`npx tsc --noEmit` 无输出；`npm test` 461 pass / 0 fail；`check:docs` 185 条 0 不符；真页第 8 章两颗药丸，默认不红、失效后 `course-conclusion failed` 且结论换成「同样这 12 dB，256QAM 每传 20 个符号就错一个」；`?no=6&preset=b` 仍 1.24 / 0.193 / 0。注册表 15 条登记 / 12 条能点开。
+- 两个坑：探针把 `undefined` 当 `model` 会落进别的分支，读出别章的数（产品分派是对的）；第 8 章 `failed` 写死 `mod === 3`，语义是「星座撑不住」不是「误码率高」，补 `8-mc` 时不能复用。
+- 提交 tag `R156`；**未 push**，线上冻结在 R149。
