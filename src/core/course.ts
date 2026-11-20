@@ -1206,6 +1206,7 @@ const snrParam: CourseParam = { key: 'snrIn', label: '输入信噪比', min: 0, 
 const fsParam: CourseParam = { key: 'fs', label: '抽样率 fs / f_H', min: 1, max: 8, step: 0.2, unit: '' }
 const bitsParam: CourseParam = { key: 'bits', label: '量化位数 n', min: 3, max: 12, step: 1, unit: 'bit' }
 const compandParam: CourseParam = { key: 'compand', label: 'A 律压扩', min: 0, max: 1, step: 1, unit: '', options: ['关', '开'] }
+const spcParam: CourseParam = { key: 'spc', label: '每周期采样点数', min: 8, max: 64, step: 8, unit: '' }
 
 /** 13 章目录。顺序与教材一致，未实现的原因写清楚，不藏。 */
 
@@ -3872,6 +3873,245 @@ function computeMatchBer(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 10 章的知识点模型：量化台阶、压扩增益、PCM 码率、差分预测 ---------- */
+
+const SN_QGRID = 8192
+
+/** 均匀量化（中平型）：把 [-1,1] 均分 levels 档，取每档中点。 */
+function quantUniform(value: number, levels: number): number {
+  const step = 2 / levels
+  const clipped = Math.max(-1, Math.min(1, value))
+  const index = Math.min(levels - 1, Math.floor((clipped + 1) / step))
+  return (index + 0.5) * step - 1
+}
+
+function snrOf(signal: number[], noise: number[]): number {
+  let ps = 0
+  let pn = 0
+  for (let i = 0; i < signal.length; i += 1) {
+    ps += signal[i] * signal[i]
+    pn += noise[i] * noise[i]
+  }
+  if (pn <= 0) return 120
+  return 10 * Math.log10(ps / pn)
+}
+
+/** 量化台阶：位数决定台阶粗细，台阶决定噪声地板。 */
+function computeQuantStep(params: Record<string, number>): CourseView {
+  const bits = Math.round(params.bits ?? 8)
+  const levels = 2 ** bits
+  const step = 2 / levels
+  const sine: number[] = []
+  const quant: number[] = []
+  for (let i = 0; i < SN_QGRID; i += 1) {
+    const value = Math.sin((2 * Math.PI * i) / 32)
+    sine.push(value)
+    quant.push(quantUniform(value, levels))
+  }
+  const error = sine.map((value, i) => value - quant[i])
+  const measured = snrOf(sine, error)
+  const theory = 6.02 * bits + 1.76
+  const stepIsCoarse = step / 2 > 0.01
+
+  const series: CourseSeries[] = [
+    {
+      name: '原正弦',
+      color: '#0f766e',
+      points: Array.from({ length: 65 }, (_, i) => [(i / 64) * 2, Math.sin(2 * Math.PI * (i / 32))] as [number, number]),
+    },
+    {
+      name: '量化后（台阶值）',
+      color: '#b45309',
+      points: Array.from({ length: 65 }, (_, i) => {
+        const t = (i / 64) * 2
+        return [t, quantUniform(Math.sin(2 * Math.PI * (i / 32)), levels)] as [number, number]
+      }),
+    },
+  ]
+
+  return {
+    series,
+    xLabel: '时间（周期）',
+    yLabel: '归一化幅度',
+    readouts: [
+      { label: '台阶高度', value: fixed(step, 4), hint: `2/2^${bits}——满量程 2 被切成 ${levels} 档，每档这么高` },
+      { label: '实测 SQNR', value: `${fixed(measured, 1)} dB`, hint: '满量程正弦的量化误差功率比（8192 点统计）' },
+      { label: '理论 6.02n+1.76', value: `${fixed(theory, 1)} dB`, hint: '每多 1 bit 抬 6.02 dB，1.76 是正弦的峰均比' },
+      { label: '实测 − 理论', value: `${fixed(measured - theory, 2)} dB`, hint: '靠得越近说明量化误差越接近白、越像公式假设', warn: Math.abs(measured - theory) > 3 },
+      {
+        label: '半个台阶',
+        value: fixed(step / 2, 4),
+        hint: '判决时最多差半个台阶；超过满量程 1% 时，小信号会被整个台阶吃掉',
+        warn: stepIsCoarse,
+      },
+    ],
+    conclusion: stepIsCoarse
+      ? `半个台阶 ${fixed(step / 2, 3)} 已经超过满量程的 1%：弱信号那一段整块落进同一个台阶，SQNR 数字虽然还贴着 ${fixed(theory, 1)} dB 的公式，绝对质量已经不够用——加位数不是为了对公式，是为了把这个台阶压下去。`
+      : `半个台阶 ${fixed(step / 2, 4)}，远小于满量程 1%：量化误差近似均匀分布，实测 ${fixed(measured, 1)} dB 与理论 ${fixed(theory, 1)} dB 对得上。`,
+    failed: stepIsCoarse,
+  }
+}
+
+/** 压扩：A 律对小信号更细，代价是大信号被压平。 */
+function computeCompandGain(params: Record<string, number>): CourseView {
+  const bits = Math.round(params.bits ?? 8)
+  const levels = 2 ** bits
+  const amplitude = 0.1
+  const sine: number[] = []
+  const uniformOut: number[] = []
+  const compandOut: number[] = []
+  for (let i = 0; i < SN_QGRID; i += 1) {
+    const value = amplitude * Math.sin((2 * Math.PI * i) / 32)
+    sine.push(value)
+    uniformOut.push(quantUniform(value, levels))
+    compandOut.push(aLawExpand(quantUniform(aLawCompress(value), levels)))
+  }
+  const uniform = snrOf(sine, sine.map((value, i) => value - uniformOut[i]))
+  const companded = snrOf(sine, sine.map((value, i) => value - compandOut[i]))
+  const gain = companded - uniform
+  const companding = Math.round(params.compand ?? 1) === 1
+
+  const series: CourseSeries[] = [
+    {
+      name: '线性（不压扩）',
+      color: '#94a3b8',
+      points: Array.from({ length: 65 }, (_, i) => {
+        const x = -1 + (i / 64) * 2
+        return [x, x] as [number, number]
+      }),
+    },
+    {
+      name: 'A 律压缩曲线（A=87.6）',
+      color: '#0f766e',
+      points: Array.from({ length: 65 }, (_, i) => {
+        const x = -1 + (i / 64) * 2
+        return [x, aLawCompress(x)] as [number, number]
+      }),
+    },
+    {
+      name: '输入信号所在的一段',
+      color: '#b45309',
+      points: Array.from({ length: 33 }, (_, i) => {
+        const x = -amplitude + (i / 32) * 2 * amplitude
+        return [x, aLawCompress(x)] as [number, number]
+      }),
+    },
+  ]
+
+  return {
+    series,
+    xLabel: '输入幅度',
+    yLabel: '压缩后幅度',
+    readouts: [
+      { label: '输入幅度', value: fixed(amplitude, 2), hint: '这里固定用小信号（1/10 满量程）——压扩就是为它准备的' },
+      { label: '均匀量化 SQNR', value: `${fixed(uniform, 1)} dB`, hint: '小信号只用到几个台阶，噪声占比大' },
+      { label: 'A 律压扩 SQNR', value: `${fixed(companded, 1)} dB`, hint: '压缩后小信号落进更细的台阶' },
+      { label: '压扩增益', value: `${fixed(gain, 1)} dB`, hint: '同一套编码位数下，只改压扩得到的改善；关掉时这一栏不算数', warn: !companding || gain < 6 },
+    ],
+    conclusion:
+      !companding
+        ? `压扩关掉了，小信号只剩均匀量化那 ${fixed(uniform, 1)} dB：同样的位数下，小信号比满量程信号少了近 ${fixed(48.5 - uniform, 0)} dB 的信噪比，这就是 8 bit PCM 必须配 A 律的原因。`
+        : gain < 6
+          ? `压扩开是开了，可这套位数下小信号只抬了 ${fixed(gain, 1)} dB，压扩的细分台阶已经不够用——要么加位数，要么就别指望它救小信号。`
+          : `压扩把 ${fixed(amplitude, 2)} 的小信号抬到 ${fixed(companded, 1)} dB，比均匀量化高 ${fixed(gain, 1)} dB——不是白捡的，代价是大信号被压平、动态范围往下让。`,
+    failed: !companding || gain < 6,
+  }
+}
+
+/** PCM 码率：抽样率 × 位数，带宽是它的一半。 */
+function computePcmRate(params: Record<string, number>): CourseView {
+  const fs = params.fs ?? 4
+  const bits = Math.round(params.bits ?? 8)
+  const bitrate = fs * 1000 * bits
+  const band = bitrate / 2
+  const budget = 64000
+  const over = bitrate > budget
+
+  const series: CourseSeries[] = [
+    {
+      name: `比特率（${bits} bit/样值）`,
+      color: '#0f766e',
+      points: Array.from({ length: 36 }, (_, i) => {
+        const f = 1 + (i / 35) * 7
+        return [f, f * 1000 * bits] as [number, number]
+      }),
+    },
+    {
+      name: '当前档',
+      color: '#b45309',
+      quiet: true,
+      points: [[fs, bitrate]] as Array<[number, number]>,
+    },
+  ]
+
+  return {
+    series,
+    xLabel: '抽样率 fs / f_H',
+    yLabel: '比特率（bit/s）',
+    guides: [{ y: budget, label: '64 kb/s 的一条话音信道' }],
+    readouts: [
+      { label: '比特率', value: `${fixed(bitrate / 1000, 1)} kb/s`, hint: `fs × n = ${fixed(fs, 1)} kHz × ${bits} bit`, warn: over },
+      { label: '最小带宽', value: `${fixed(band / 1000, 2)} kHz`, hint: '奈奎斯特意义上，码元率 = 比特率时占带宽的一半' },
+      { label: '每赫兹比特', value: `${fixed(bitrate / band, 2)} bit/s/Hz`, hint: '二进制 PCM 恒为 2：码元率等于比特率，占用带宽是它的一半' },
+      { label: '离 64 kb/s', value: `${fixed((bitrate - budget) / 1000, 1)} kb/s`, hint: '正数就是超了', warn: over },
+    ],
+    conclusion: over
+      ? `${fixed(bitrate / 1000, 1)} kb/s 已经压过 64 kb/s：要么降抽样率、要么降位数，或者换 A 律 PCM 把位数省下来。`
+      : `${fixed(bitrate / 1000, 1)} kb/s，离 64 kb/s 还有 ${fixed((budget - bitrate) / 1000, 1)} kb/s。位数和抽样率一动，码率是乘法涨的。`,
+    failed: over,
+  }
+}
+
+/** 差分预测：相邻样点越像，残差越小，同样的位数就更准。 */
+function computeDpcmGain(params: Record<string, number>): CourseView {
+  const bits = Math.round(params.bits ?? 8)
+  const levels = 2 ** bits
+  const spc = Math.round(params.spc ?? 32)
+  const n = 1024
+  /** 一阶差分残差的上界：|x[n]−x[n−1]| ≤ 2·sin(π/spc)，量化器按这个量程设计。 */
+  const residualBound = 2 * Math.sin(Math.PI / spc)
+  const signal: number[] = []
+  const pcmOut: number[] = []
+  const dpcmOut: number[] = []
+  let recon = 0
+  for (let i = 0; i < n; i += 1) {
+    const value = Math.sin((2 * Math.PI * i) / spc)
+    signal.push(value)
+    pcmOut.push(quantUniform(value, levels))
+    const residual = value - recon
+    const quantized = quantUniform(residual / residualBound, levels) * residualBound
+    recon += quantized
+    dpcmOut.push(recon)
+  }
+  const pcmNoise = Math.sqrt(signal.reduce((sum, value, i) => sum + (value - pcmOut[i]) ** 2, 0) / n)
+  const dpcmNoise = Math.sqrt(signal.reduce((sum, value, i) => sum + (value - dpcmOut[i]) ** 2, 0) / n)
+  const gain = 20 * Math.log10(pcmNoise / Math.max(dpcmNoise, 1e-12))
+  const pcmStep = 2 / levels
+  const dpcmStep = (2 * residualBound) / levels
+  const tooSlow = gain < 6
+
+  const series: CourseSeries[] = [
+    { name: '原正弦', color: '#0f766e', points: Array.from({ length: 65 }, (_, i) => [(i / 64) * 2, Math.sin(2 * Math.PI * (i / 64) * 2)] as [number, number]) },
+    { name: 'DPCM 重建', color: '#b45309', points: Array.from({ length: 65 }, (_, i) => [(i / 64) * 2, dpcmOut[Math.round((i / 64) * 2 * spc)] ?? 0] as [number, number]) },
+    { name: 'PCM 重建', color: '#94a3b8', quiet: true, points: Array.from({ length: 65 }, (_, i) => [(i / 64) * 2, pcmOut[Math.round((i / 64) * 2 * spc)] ?? 0] as [number, number]) },
+  ]
+
+  return {
+    series,
+    xLabel: '时间（周期）',
+    yLabel: '归一化幅度',
+    readouts: [
+      { label: '每周期采样点数', value: String(spc), hint: '点数越少，相邻样点差得越多，残差上界越大，差分就越不划算' },
+      { label: '残差上界 / 量化台阶', value: fixed(dpcmStep, 4), hint: `2·sin(π/${spc})/2^${bits}；PCM 的台阶是 ${fixed(pcmStep, 4)}` },
+      { label: '噪声改善', value: `${fixed(gain, 1)} dB`, hint: '同样位数下，重建误差比 PCM 好多少', warn: tooSlow },
+    ],
+    conclusion: tooSlow
+      ? `每周期只采 ${spc} 点，相邻样点差得太多，残差上界 ${fixed(residualBound, 3)} 已经接近满量程：差分只省下 ${fixed(gain, 1)} dB，不如老老实实提高位数。`
+      : `每周期 ${spc} 点，相邻样点高度相关，残差上界只有 ${fixed(residualBound, 3)}；同样 ${bits} bit，重建误差比 PCM 低 ${fixed(gain, 1)} dB——这就是 DPCM 省位数的来路。`,
+    failed: tooSlow,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'spectrum'
   | 'equalizer'
@@ -3887,6 +4127,10 @@ export type KnowledgeModelKind =
   | 'match-rho'
   | 'match-filter'
   | 'match-ber'
+  | 'quant-step'
+  | 'compand-gain'
+  | 'pcm-rate'
+  | 'dpcm-gain'
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -3904,6 +4148,10 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'match-rho': [matchWaveParam, matchDtParam],
   'match-filter': [matchWaveParam, matchFilterParam],
   'match-ber': [matchEbn0Param],
+  'quant-step': [bitsParam],
+  'compand-gain': [compandParam, bitsParam],
+  'pcm-rate': [fsParam, bitsParam],
+  'dpcm-gain': [spcParam, bitsParam],
 }
 
 /**
@@ -3929,5 +4177,9 @@ export function computeKnowledgePoint(
   if (kind === 'match-wave') return computeMatchWave(params)
   if (kind === 'match-rho') return computeMatchRho(params)
   if (kind === 'match-filter') return computeMatchFilter(params)
-  return computeMatchBer(params)
+  if (kind === 'match-ber') return computeMatchBer(params)
+  if (kind === 'quant-step') return computeQuantStep(params)
+  if (kind === 'compand-gain') return computeCompandGain(params)
+  if (kind === 'pcm-rate') return computePcmRate(params)
+  return computeDpcmGain(params)
 }

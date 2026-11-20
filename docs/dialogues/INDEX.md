@@ -499,3 +499,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 归档：`docs/dialogues/2026-11-21-session-27.md`。
 
 下一步：R172 报告与演示脚本补数字人；**不 push**（线上冻结在 R149）。
+
+### R172 · 第 10 章四条知识点转正
+
+- 改动：`src/core/course.ts` 新增 `computeQuantStep` / `computeCompandGain` / `computePcmRate` / `computeDpcmGain` 与各自 controls（`bits`、`compand`、`fs`、`spc`）；`src/course/knowledge.ts` 四条改 `ready`。
+- 判据：半个台阶 > 满量程 1%（6 bit 红）；压扩关掉或增益 < 6 dB 红；码率压过 64 kb/s 红；DPCM 噪声改善 < 6 dB 红。
+- 坑：DPCM 用「预测系数 a」做滑块时，a≠1 会让重建成为泄漏积分器（a=0.9 → −14.6 dB、a=1.2 → −1601.7 dB），那不是物理反例而是坏实现，改用「每周期采样点数」。
+- 证据：四条真页各截默认/反例两张；`npm test` 480 pass、`check:docs` 185 条 0 不符；注册表 ready 27 → 31。
+- 归档：`docs/dialogues/2026-11-21-session-28.md`。
+
+下一步：R173 第 11 章三条（分桶大小、误纠、静默放行）；**不 push**（线上冻结在 R149）。
