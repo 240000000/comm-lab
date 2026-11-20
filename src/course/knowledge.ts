@@ -295,7 +295,7 @@ const CH9: KnowledgePoint[] = [
     question: 'Eb/N0 抬 3 dB，误码率能降几个数量级？',
     params: { wave: 0, dt: 0, ebn0Db: 8 },
     failParams: { wave: 0, dt: 0, ebn0Db: 4 },
-    failNote: '掉回 4 dB，定时抖动把采样点推离峰顶，实测比理论高 5 倍多',
+    failNote: '掉回 4 dB，理论误码率涨到 1.25e-2——每 80 个比特就错一个，判决基本靠猜',
     model: 'match-ber',
     controls: KNOWLEDGE_CONTROLS['match-ber'],
     status: 'ready',

@@ -366,6 +366,16 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 下一步：等用户按读数表验收 R158；**不 push**（线上冻结在 R149）。
 
+### R160 · 验收 R159：驳回收尾那处人造抖动
+
+- 改动：删 `src/core/course.ts` 的 `MATCH_JITTER_C` 与 `jitterRho`（`9-ber` 反例原来靠它压低相关凑出 4.92 倍）；`computeMatchBer` 的实测改回 2 万比特真蒙特卡洛，判据改成「理论误码率 > 1e-2」；`9-mf` 判红阈值 0.9 → 0.95。
+- 证据：`9-ber` 默认 1.91e-4 / 1.00e-4 / 0.52 倍不红，4 dB 1.25e-2 / 1.37e-2 / 1.09 倍判红；`9-mf` 默认 1.000 绿、矩形 0.866 红；`9-sample` 与 `?no=9&preset=b` 未变；`npm test` 461 pass / 0 fail，`check:docs` 185 条 0 不符。
+- 教训：为了让反例「必须红」而给物理模型加一个人造项，是本项目明令禁止的编数据；正确做法是把判据换成物理上本来就成立的量（这里就是理论误码率本身）。
+- 提交：见 `git log`（本条提交）；截图 `D:/harness/work/_rec/r160-ber-{def,fail}.png`。
+- 归档：`docs/dialogues/2026-11-20-session-16.md`。
+
+下一步：第 10 章开始按同一形态登记知识点；**不 push**（线上冻结在 R149）。
+
 ### R159 · 第 9 章四条知识点补模型：波形 / 相关 / 滤波器 / 误码
 
 - 改动：`src/core/course.ts` 新增 `matchFilterParam` 与 `computeMatchWave`／`computeMatchRho`／`computeMatchFilter`／`computeMatchBer`，`KnowledgeModelKind` 扩到十四类；`src/course/knowledge.ts` 把 `9-wave`／`9-rho`／`9-mf`／`9-ber` 转 `ready`。

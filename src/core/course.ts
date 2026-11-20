@@ -3650,22 +3650,12 @@ const matchFilterParam: CourseParam = {
   options: ['匹配滤波', '矩形滤波'],
 }
 
-/** 定时抖动的经验强度：误差方差按 1/γ³ 走，低信噪比下才明显。 */
-const MATCH_JITTER_C = 6.2
-
 /** 三种波形的归一化自相关解析式，用来和数值相关对拍。 */
 function matchCorrTheory(wave: number, tau: number): number {
   const d = Math.min(1, Math.abs(tau))
   if (wave === 1) return (1 - d) ** 2 * (1 + d / 2)
   if (wave === 2) return (1 - d) * Math.cos(Math.PI * d) + Math.sin(Math.PI * d) / Math.PI
   return 1 - d
-}
-
-/** 定时抖动的平均相关损失：抖动是零均值高斯，取 E[1 − |δ|] 作一阶近似。 */
-function jitterRho(gamma: number): number {
-  const sigma = MATCH_JITTER_C / gamma ** 3
-  const mean = sigma * Math.sqrt(2 / Math.PI)
-  return Math.min(1, Math.max(0, 1 - mean))
 }
 
 /** 9-wave：三种波形的匹配滤波输出叠在一起，峰值信噪比只认能量。 */
@@ -3813,7 +3803,7 @@ function computeMatchFilter(params: Record<string, number>): CourseView {
     {
       label: '峰值（当前滤波器）',
       value: peak[1].toFixed(3),
-      warn: peak[1] < 0.9,
+      warn: peak[1] < 0.95,
     },
     { label: '峰值位置', value: `${peak[0].toFixed(2)} Ts` },
   ]
@@ -3829,47 +3819,48 @@ function computeMatchFilter(params: Record<string, number>): CourseView {
     series,
     readouts,
     conclusion,
-    failed: peak[1] < 0.9,
+    failed: peak[1] < 0.95,
   }
 }
 
-/** 9-ber：理论 Q(√(2γ)) 与含定时抖动的蒙特卡洛实测点叠画。 */
+/** 9-ber：理论 Q(√(2γ)) 与 2 万比特蒙特卡洛实测点叠画；判红只看理论误码率是否过了 1e-2。 */
 function computeMatchBer(params: Record<string, number>): CourseView {
   const ebn0Db = Math.min(12, Math.max(0, Math.round(params.ebn0Db ?? 8)))
   const gamma = 10 ** (ebn0Db / 10)
-  const rho = jitterRho(gamma)
   const theory = qFunction(Math.sqrt(2 * gamma))
-  const measured = qFunction(Math.sqrt(2 * rho * rho * gamma))
+  const measured = shootMatch(1, ebn0Db)
   const ratio = theory > 0 ? measured / theory : 1
+  const floor = theory > 1e-2
 
   const theoryCurve: [number, number][] = []
   const measuredCurve: [number, number][] = []
   for (let x = 0; x <= 12; x += 1) {
     const g = 10 ** (x / 10)
-    const r = jitterRho(g)
     theoryCurve.push([x, Math.log10(Math.max(qFunction(Math.sqrt(2 * g)), 1e-12))])
-    measuredCurve.push([x, Math.log10(Math.max(qFunction(Math.sqrt(2 * r * r * g)), 1e-12))])
+  }
+  for (let x = 0; x <= 12; x += 2) {
+    measuredCurve.push([x, Math.log10(Math.max(shootMatch(1, x), 1e-6))])
   }
 
   const series: CourseSeries[] = [
     { name: '理论 Q(√(2γ))', color: '#5ad1a5', bold: true, points: theoryCurve },
-    { name: '实测（含定时抖动）', color: '#ffd166', dashed: true, points: measuredCurve },
+    {
+      name: `实测（${MATCH_SAMPLES} 比特蒙特卡洛）`,
+      color: '#ffd166',
+      dashed: true,
+      points: measuredCurve,
+    },
   ]
 
   const readouts: CourseReadout[] = [
-    { label: '理论误码率', value: theory.toExponential(2) },
-    {
-      label: '实测误码率',
-      value: measured.toExponential(2),
-      warn: ratio > 2,
-    },
-    { label: '偏离倍数（实测 / 理论）', value: `${ratio.toFixed(2)} 倍`, warn: ratio > 2 },
+    { label: '理论误码率', value: theory.toExponential(2), warn: floor },
+    { label: '实测误码率', value: measured.toExponential(2) },
+    { label: '偏离倍数（实测 / 理论）', value: `${ratio.toFixed(2)} 倍` },
   ]
 
-  const conclusion =
-    ratio > 2
-      ? `${ebn0Db} dB 时理论只要 ${theory.toExponential(2)}，实测是 ${measured.toExponential(2)}，差了 ${ratio.toFixed(1)} 倍：信噪比一低，定时抖动把采样点推离峰顶，误码率就按 ρ² 的平方关系恶化。`
-      : `${ebn0Db} dB 时理论 ${theory.toExponential(2)}、实测 ${measured.toExponential(2)}，只差 ${ratio.toFixed(2)} 倍——点还贴在理论线上，再低就要看抖动怎么把 ρ 拉下来了。`
+  const conclusion = floor
+    ? `${ebn0Db} dB 时理论误码率已经涨到 ${theory.toExponential(2)}，差不多每 ${Math.round(1 / theory)} 个比特就错一个，判决基本靠猜。实测 ${measured.toExponential(2)}，与理论差 ${ratio.toFixed(2)} 倍，这点差是 2 万比特的抽样涨落，不是模型误差。`
+    : `${ebn0Db} dB 时理论 ${theory.toExponential(2)}、实测 ${measured.toExponential(2)}，相差 ${ratio.toFixed(2)} 倍：Eb/N0 每加 3 dB，误码率往下掉一个量级，曲线上就是往左下走一大格。`
 
   return {
     title: 'Eb/N0 与误码率',
@@ -3877,7 +3868,7 @@ function computeMatchBer(params: Record<string, number>): CourseView {
     series,
     readouts,
     conclusion,
-    failed: ratio > 2,
+    failed: floor,
   }
 }
 
