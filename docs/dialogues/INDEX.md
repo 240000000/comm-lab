@@ -919,3 +919,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：round-checklist 重写为五条门禁 + 存档三件套 + 打 tag 后复验 + 不推送；新增三条断言钉住。
 - 坑：单子还写着「跑三样」和 `git push --tags`，照做会漏 `tsc -b`/`check:docs` 并推错仓库。
 - 下一步：提交信息格式要不要也搬进清单。
+
+### R232
+
+- 存档：docs/dialogues/2026-11-21-session-88.md
+- 做了什么：README 提交约定去掉 [R轮次] 与推 tag 的说法，收尾清单同步；commit-format 三条断言（格式、无轮次号、一轮一提交可核）。
+- 坑：提交条数断言在打 tag 前必红，正好逼着按 commit → tag → 复跑的顺序走；存档脚本里的正则反斜杠把脚本写坏，R232 tag 一度打在上一轮提交上，删掉重打。
+- 下一步：rounds.md 前两列重复（轮次 / tag），看要不要合并。

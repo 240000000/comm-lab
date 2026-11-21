@@ -6,7 +6,7 @@
 2. **对数字**：`check:docs` 点名「文档写多少、实际多少」时，按它给的行号逐行改，不整批替换；`docs/tech-report.md` 里的体积句是散文，它不核对，要照这一轮 `dist/assets/index-*.js` 的字节手改。
 3. **真页抽查**：`npx vite preview --base=/comm-lab/ --port 4175`，用无头 Edge 打 `#/course?no=<章>&kp=<知识点>`，读数与结论要和单测算出来的一致。图是 canvas 画的，图上标注只能靠截图看，代码侧由 `scripts/gen-marker-audit.ts` 断言。
 4. **存档三件套**：`docs/dialogues/<日期>-session-NN.md` 七节、`docs/rounds.md` 追加一行（显示宽度与上一行对齐，CJK 记 2）、`docs/dialogues/INDEX.md` 加 `### R轮次` 四行。
-5. **只提交一次**：一个轮次一个 commit，说明写 `type(scope): 说明`，正文列改动与门禁数字。
+5. **只提交一次**：一个轮次一个 commit，说明写 `type(scope): 说明`（轮次由 tag 标记，不写进标题），正文列改动与门禁数字。
 6. **补 INDEX 与打标**：`docs/dialogues/INDEX.md` 那一行必须和 commit 一起进；然后 `git tag -a R轮次 -m "…"`。**这条漏过两次，不再靠记性。**
 7. **复跑 `check:docs`**：它断言「轮次表行数 = `git tag -l` 行数」，所以必须打完 tag 再跑，顺序反过来会假绿——R29 就因为先校验后打 tag 绿过一回。
 8. **记一笔**：今日日志、白板进度、交接账本按需更新。
