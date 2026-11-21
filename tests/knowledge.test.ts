@@ -943,3 +943,71 @@ test("第 10、11 章补的三条：量化噪声、复用、保持；交织、�
   assert.equal(parity2.failed, true);
   assert.equal(parity2.readouts[2].value, "查不出");
 });
+
+test("第 11、12、13 章补的八条：CRC、初态、本原、Gold、码分、帧同步、位定时、载波环", () => {
+  const crc = computeKnowledgePoint("crc-burst", {
+    crcbits: 2,
+    crcburst: 12,
+  });
+  assert.equal(crc.failed, false);
+  assert.equal(crc.readouts[0].value, "16 位");
+  assert.equal(crc.readouts[2].value, "全部检出");
+  const crc8 = computeKnowledgePoint("crc-burst", { crcbits: 1, crcburst: 12 });
+  assert.equal(crc8.failed, true);
+  assert.equal(crc8.readouts[3].value, "0.391%");
+
+  const init = computeKnowledgePoint("seq-init", { seqinit: 0 });
+  assert.equal(init.failed, false);
+  assert.equal(init.readouts[1].value, "15 拍");
+  const init0 = computeKnowledgePoint("seq-init", { seqinit: 1 });
+  assert.equal(init0.failed, true);
+  assert.equal(init0.readouts[1].value, "0 拍");
+
+  const prim = computeKnowledgePoint("seq-primitive", { seqpoly: 0 });
+  assert.equal(prim.failed, false);
+  assert.equal(prim.readouts[1].value, "15 拍");
+  const primBad = computeKnowledgePoint("seq-primitive", { seqpoly: 1 });
+  assert.equal(primBad.failed, true);
+  assert.equal(primBad.readouts[1].value, "5 拍");
+
+  const gold = computeKnowledgePoint("gold-family", { gorder: 2 });
+  assert.equal(gold.failed, false);
+  assert.equal(gold.readouts[1].value, "513 条");
+  assert.equal(gold.readouts[3].value, "6.5%");
+  const gold5 = computeKnowledgePoint("gold-family", { gorder: 0 });
+  assert.equal(gold5.failed, true);
+  assert.equal(gold5.readouts[1].value, "33 条");
+  assert.equal(gold5.readouts[3].value, "29.0%");
+
+  const cdma = computeKnowledgePoint("cdma-capacity", { sf: 1, users: 64 });
+  assert.equal(cdma.failed, false);
+  assert.equal(cdma.readouts[1].value, "128 个");
+  assert.equal(cdma.readouts[3].value, "0.49 倍");
+  const cdmaBig = computeKnowledgePoint("cdma-capacity", {
+    sf: 1,
+    users: 256,
+  });
+  assert.equal(cdmaBig.failed, true);
+  assert.equal(cdmaBig.readouts[3].value, "1.99 倍");
+
+  const frame = computeKnowledgePoint("frame-sync", { syncbits: 16 });
+  assert.equal(frame.failed, false);
+  assert.equal(frame.readouts[1].value, "1.53e-5");
+  const frame8 = computeKnowledgePoint("frame-sync", { syncbits: 8 });
+  assert.equal(frame8.failed, true);
+  assert.equal(frame8.readouts[1].value, "3.91e-3");
+
+  const timing = computeKnowledgePoint("timing-loss", { bterr: 0.02 });
+  assert.equal(timing.failed, false);
+  assert.equal(timing.readouts[2].value, "0.35 dB");
+  const timingBad = computeKnowledgePoint("timing-loss", { bterr: 0.2 });
+  assert.equal(timingBad.failed, true);
+  assert.equal(timingBad.readouts[2].value, "4.44 dB");
+
+  const carrier = computeKnowledgePoint("carrier-loop", { loopkind: 1 });
+  assert.equal(carrier.failed, false);
+  assert.equal(carrier.readouts[1].value, "1.00 倍");
+  const carrierSq = computeKnowledgePoint("carrier-loop", { loopkind: 0 });
+  assert.equal(carrierSq.failed, true);
+  assert.equal(carrierSq.readouts[2].value, "π 的整数倍");
+});

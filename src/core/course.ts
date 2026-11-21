@@ -9161,6 +9161,463 @@ function computeParityCheck(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 11 章补的一条：CRC 的突发长度上限 ---------- */
+const kCrcBitsParam: CourseParam = {
+  key: "crcbits",
+  label: "校验位数 r",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["4", "8", "16"],
+};
+const kCrcBurstParam: CourseParam = {
+  key: "crcburst",
+  label: "突发长度 L",
+  min: 1,
+  max: 16,
+  step: 1,
+  unit: "位",
+};
+const CRC_BITS = [4, 8, 16];
+
+function computeCrcBurst(params: Record<string, number>): CourseView {
+  const rIdx = Math.min(2, Math.max(0, Math.round(params.crcbits ?? 2)));
+  const burst = Math.min(16, Math.max(1, Math.round(params.crcburst ?? 12)));
+  const r = CRC_BITS[rIdx] ?? 16;
+  const covered = burst <= r;
+  const missRate = covered ? 0 : Math.pow(2, -r);
+  const failed = !covered;
+  const curve: [number, number][] = [];
+  for (let len = 1; len <= 16; len += 1) {
+    curve.push([len, len <= r ? 1 : Math.pow(2, -r)]);
+  }
+  return {
+    series: [
+      { name: "检出概率", color: "#5ad1a5", points: curve },
+      {
+        name: "当前突发",
+        color: "#e0a45c",
+        points: [
+          [burst, 0],
+          [burst, 1],
+        ],
+      },
+    ],
+    xLabel: "突发错误长度（位）",
+    yLabel: "检出概率",
+    logY: true,
+    guides: [{ y: 0.5, label: "半数检出" }],
+    readouts: [
+      { label: "校验位数", value: `${r} 位`, hint: "生成多项式的次数" },
+      {
+        label: "当前突发长度",
+        value: `${burst} 位`,
+        hint: "连续出错的那一段",
+      },
+      {
+        label: "能否检出",
+        value: covered ? "全部检出" : "漏掉一部分",
+        hint: "长度不超过 r 的突发一定能检出",
+        warn: failed,
+      },
+      {
+        label: "漏检概率",
+        value: covered ? "0" : `${(missRate * 100).toFixed(3)}%`,
+        hint: "长度超过 r 之后漏检率约 2⁻ʳ",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `校验位只有 ${r} 位，而突发连着错了 ${burst} 位：长度超过 r 的突发不再有整除保证，漏检率虽然还压在 2⁻ʳ = ${(missRate * 100).toFixed(3)}%，但它已经不是零了——想兜住 ${burst} 位的突发，校验位至少要加到 ${burst} 位。`
+      : `校验位 ${r} 位，突发连着错 ${burst} 位：只要长度不超过 r，生成多项式就整除不了一个这么短的突发，所以一个都漏不掉。CRC 的检错能力是按「突发长度」标定的，不是按「错了几个比特」标定的——错得再密，只要连成一段且不超过 r 位，全在网里。`,
+    failed,
+  };
+}
+
+/* ---------- 第 12 章补的四条：初态、本原多项式、Gold 族、码分容量 ---------- */
+const kSeqInitParam: CourseParam = {
+  key: "seqinit",
+  label: "寄存器初态",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["非零（0001）", "全零"],
+};
+const kSeqPolyParam: CourseParam = {
+  key: "seqpoly",
+  label: "反馈抽头",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["[4, 1]（本原）", "[4, 3, 2, 1]（非本原）"],
+};
+const kGoldOrderParam: CourseParam = {
+  key: "gorder",
+  label: "阶数 m",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["5", "7", "9"],
+};
+const kSfParam: CourseParam = {
+  key: "sf",
+  label: "扩频因子 N",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["64", "128", "256"],
+};
+const kUsersParam: CourseParam = {
+  key: "users",
+  label: "同时在线用户数",
+  min: 1,
+  max: 512,
+  step: 1,
+  unit: "个",
+};
+const GOLD_ORDERS = [5, 7, 9];
+const SF_ORDERS = [64, 128, 256];
+
+function seqPeriod(taps: number[], init: number[], maxSteps: number): number {
+  const m = taps[0] ?? 4;
+  let state = init.slice();
+  const zero = state.every((b) => b === 0);
+  if (zero) return 0;
+  for (let step = 1; step <= maxSteps; step += 1) {
+    let fb = 0;
+    for (const tap of taps) {
+      fb ^= state[(m - tap + m) % m] ?? 0;
+    }
+    state = [fb, ...state.slice(0, m - 1)];
+    if (state.every((b, i) => b === (init[i] ?? 0))) return step;
+  }
+  return maxSteps;
+}
+
+function computeSeqInit(params: Record<string, number>): CourseView {
+  const zero = Math.round(params.seqinit ?? 0) === 1;
+  const init = zero ? [0, 0, 0, 0] : [0, 0, 0, 1];
+  const period = seqPeriod([4, 1], init, 15);
+  const failed = period === 0;
+  const points: [number, number][] = [];
+  let state = init.slice();
+  for (let i = 0; i < 16; i += 1) {
+    points.push([i, state[3] ?? 0]);
+    const fb = (state[3] ?? 0) ^ (state[0] ?? 0);
+    state = [fb, ...state.slice(0, 3)];
+  }
+  return {
+    series: [{ name: "寄存器最低位输出", color: "#5ad1a5", points }],
+    xLabel: "时钟节拍",
+    yLabel: "输出比特",
+    yRange: [-0.2, 1.2],
+    readouts: [
+      { label: "寄存器初态", value: zero ? "0000" : "0001", hint: "四级移位寄存器的初始值" },
+      { label: "实测周期", value: `${period} 拍`, hint: "回到初态需要的节拍数", warn: failed },
+      { label: "满周期", value: "15 拍", hint: "四级 m 序列的最大可能周期 2⁴−1" },
+      {
+        label: "本轮判据",
+        value: failed ? "周期为 0，输出恒为 0" : "跑满 15 拍",
+        hint: "全零初态会把寄存器锁死",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? "寄存器初态全零：反馈是异或，零异或零还是零，状态永远停在 0000，输出恒为 0，周期是 0 而不是 15。m 序列发生器最怕的初态就是全零——它不是「跑得慢」，是根本不动。"
+      : `初态非零（0001），四级寄存器在 15 个节拍里把除全零之外的 15 个状态各走一遍，然后回到 0001——这就是满周期 15 = 2⁴−1。m 序列的周期由寄存器级数决定，前提是初态非零、抽头是本原的。`,
+    failed,
+  };
+}
+
+function computeSeqPrimitive(params: Record<string, number>): CourseView {
+  const poly = Math.round(params.seqpoly ?? 0) === 1;
+  const taps = poly ? [4, 3, 2, 1] : [4, 1];
+  const period = seqPeriod(taps, [0, 0, 0, 1], 15);
+  const failed = period !== 15;
+  const series = [0, 1].map((idx) => {
+    const t = idx === 1 ? [4, 3, 2, 1] : [4, 1];
+    const pts: [number, number][] = [];
+    let state = [0, 0, 0, 1];
+    for (let i = 0; i < 16; i += 1) {
+      pts.push([i, state[3] ?? 0]);
+      let fb = 0;
+      for (const tap of t) fb ^= state[(4 - tap + 4) % 4] ?? 0;
+      state = [fb, ...state.slice(0, 3)];
+    }
+    return {
+      name: idx === 1 ? "[4,3,2,1]" : "[4,1]",
+      color: idx === 1 ? "#e0a45c" : "#5ad1a5",
+      points: pts,
+    };
+  });
+  return {
+    series,
+    xLabel: "时钟节拍",
+    yLabel: "输出比特",
+    yRange: [-0.2, 1.2],
+    readouts: [
+      { label: "当前抽头", value: poly ? "[4, 3, 2, 1]" : "[4, 1]", hint: "反馈取自哪几级" },
+      { label: "实测周期", value: `${period} 拍`, hint: "回到初态需要的节拍数", warn: failed },
+      { label: "满周期", value: "15 拍", hint: "四级寄存器的理论上限 2⁴−1" },
+      {
+        label: "本轮判据",
+        value: failed ? `周期 ${period}，不满` : "跑满 15 拍",
+        hint: "抽头不本原就会提前回到初态",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `抽头取 [4, 3, 2, 1]，四个状态全参与异或，看似「更随机」，实测周期只有 ${period} 拍：对应的多项式不是本原的，它能把 x⁴+1 整除，状态空间被切成几段更短的循环。抽头不是随便挑的，必须落在本原多项式上。`
+      : "抽头取 [4, 1]，对应本原多项式 x⁴+x+1：15 个非零状态被排成一个环，一个不重复地走完再回来。满周期的条件有两条——初态非零、抽头本原，缺一条都跑不满。",
+    failed,
+  };
+}
+
+function computeGoldFamily(params: Record<string, number>): CourseView {
+  const orderIdx = Math.min(2, Math.max(0, Math.round(params.gorder ?? 2)));
+  const m = GOLD_ORDERS[orderIdx] ?? 9;
+  const familySize = Math.pow(2, m) + 1;
+  const peak = 1 + Math.pow(2, Math.ceil((m + 1) / 2));
+  const ratio = peak / (Math.pow(2, m) - 1);
+  const failed = ratio > 0.1;
+  const curve: [number, number][] = GOLD_ORDERS.map((order) => {
+    const p = 1 + Math.pow(2, Math.ceil((order + 1) / 2));
+    return [order, p / (Math.pow(2, order) - 1)];
+  });
+  return {
+    series: [
+      { name: "互相关相对峰值", color: "#5ad1a5", points: curve },
+      {
+        name: "当前阶数",
+        color: "#e0a45c",
+        points: [
+          [m, 0],
+          [m, ratio],
+        ],
+      },
+    ],
+    xLabel: "阶数 m",
+    yLabel: "相对互相关峰值",
+    guides: [{ y: 0.1, label: "10% 判据线" }],
+    readouts: [
+      { label: "阶数", value: `m = ${m}`, hint: "两个 m 序列发生器的级数" },
+      { label: "族大小", value: `${familySize} 条`, hint: "2^m+1，一对优选序列生成的条数" },
+      { label: "互相关峰值", value: `${peak}`, hint: "三条取值里最大的那一档" },
+      {
+        label: "相对峰值",
+        value: `${(ratio * 100).toFixed(1)}%`,
+        hint: "峰值 ÷ 序列长度，越小越好",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `阶数只有 ${m}，Gold 族 ${familySize} 条，互相关峰值 ${peak}、相对长度 ${(ratio * 100).toFixed(1)}%——峰值占序列长度的一成以上，多用户之间互相干扰太显眼，码分多址用起来很吃力。`
+      : `阶数 ${m} 时 Gold 族有 ${familySize} 条序列，互相关峰值 ${peak}，相对长度只有 ${(ratio * 100).toFixed(1)}%：三条取值、可枚举、可分配，这才是码分多址要的「正交得差不多」。阶数越高，峰值相对长度越小。`,
+    failed,
+  };
+}
+
+function computeCdmaCapacity(params: Record<string, number>): CourseView {
+  const sfIdx = Math.min(2, Math.max(0, Math.round(params.sf ?? 1)));
+  const sf = SF_ORDERS[sfIdx] ?? 128;
+  const users = Math.min(512, Math.max(1, Math.round(params.users ?? 64)));
+  const interference = (users - 1) / sf;
+  const failed = users > sf;
+  const curve: [number, number][] = [];
+  for (let n = 1; n <= 512; n += 4) curve.push([n, (n - 1) / sf]);
+  return {
+    series: [
+      { name: "多址干扰相对强度", color: "#5ad1a5", points: curve },
+      {
+        name: "当前用户数",
+        color: "#e0a45c",
+        points: [
+          [users, 0],
+          [users, interference],
+        ],
+      },
+    ],
+    xLabel: "同时在线用户数",
+    yLabel: "干扰 / 信号",
+    guides: [{ y: 1, label: "干扰等于信号" }],
+    readouts: [
+      { label: "扩频因子", value: `${sf}`, hint: "一个码片序列的长度，也是正交码的条数" },
+      { label: "可容用户", value: `${sf} 个`, hint: "正交码最多有 N 条" },
+      { label: "当前用户数", value: `${users} 个`, hint: "同时占用信道的用户" },
+      {
+        label: "多址干扰",
+        value: `${interference.toFixed(2)} 倍`,
+        hint: "其余用户漏进来的相对强度",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `${users} 个用户挤在扩频因子 ${sf} 的信道里：正交码只有 ${sf} 条，多出来的人没有码可用，只能复用码字，互相关不再是零，漏进来的干扰达到信号的 ${interference.toFixed(2)} 倍。码分多址的容量上限就是扩频因子，不是「想塞多少塞多少」。`
+      : `${users} 个用户、扩频因子 ${sf}：每人分一条正交码，${users} 条互不重叠，接收端一相关就把别人滤成零，残余干扰 ${interference.toFixed(2)} 倍还在容忍范围内。容量上限是 ${sf} 个用户，也就是扩频因子本身。`,
+    failed,
+  };
+}
+
+/* ---------- 第 13 章补的三条：帧同步、位同步损失、载波环 ---------- */
+const kSyncBitsParam: CourseParam = {
+  key: "syncbits",
+  label: "同步码长",
+  min: 8,
+  max: 16,
+  step: 1,
+  unit: "位",
+};
+const kBitErrParam: CourseParam = {
+  key: "bterr",
+  label: "位定时误差",
+  min: 0,
+  max: 0.3,
+  step: 0.01,
+  unit: "Ts",
+};
+const kLoopKindParam: CourseParam = {
+  key: "loopkind",
+  label: "载波环方案",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["平方环", "科斯塔斯环"],
+};
+
+function computeFrameSync(params: Record<string, number>): CourseView {
+  const bits = Math.min(16, Math.max(8, Math.round(params.syncbits ?? 16)));
+  const falseAlarm = Math.pow(2, -bits);
+  const failed = falseAlarm > 1e-4;
+  const curve: [number, number][] = [];
+  for (let n = 8; n <= 16; n += 1) curve.push([n, Math.pow(2, -n)]);
+  return {
+    series: [
+      { name: "虚警概率", color: "#5ad1a5", points: curve },
+      {
+        name: "当前码长",
+        color: "#e0a45c",
+        points: [
+          [bits, 1e-8],
+          [bits, 1],
+        ],
+      },
+    ],
+    xLabel: "同步码长（位）",
+    yLabel: "虚警概率",
+    logY: true,
+    guides: [{ y: 1e-4, label: "10⁻⁴ 判据线" }],
+    readouts: [
+      { label: "同步码长", value: `${bits} 位`, hint: "帧头里那段已知码" },
+      { label: "虚警概率", value: `${falseAlarm.toExponential(2)}`, hint: "随机数据撞上帧头，2⁻ⁿ", warn: failed },
+      {
+        label: "平均建帧时间",
+        value: `${(Math.pow(2, bits) / 2).toLocaleString("en-US")} 帧`,
+        hint: "虚警的倒数的一半，越小越稳",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "虚警高于 10⁻⁴" : "虚警低于 10⁻⁴",
+        hint: "帧头太短，随机数据容易冒充",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `同步码只有 ${bits} 位：随机数据撞上这 ${bits} 位的概率是 2⁻${bits} = ${falseAlarm.toExponential(2)}，每一千来帧就会误判一次帧头，接收机被假同步带着跑。帧同步码的长度是拿开销换虚警率，短一位虚警翻一倍。`
+      : `同步码 ${bits} 位：随机数据撞上它的概率只有 2⁻${bits} = ${falseAlarm.toExponential(2)}，平均要等 ${(Math.pow(2, bits) / 2).toLocaleString("en-US")} 帧才碰上一次性虚警，可以忽略。帧同步的可靠度是拿帧头开销换来的。`,
+    failed,
+  };
+}
+
+function computeTimingLoss(params: Record<string, number>): CourseView {
+  const err = Math.min(0.3, Math.max(0, params.bterr ?? 0.02));
+  const factor = Math.max(0.01, 1 - 2 * err);
+  const lossDb = -20 * Math.log10(factor);
+  const failed = lossDb > 2;
+  const curve: [number, number][] = [];
+  for (let e = 0; e <= 0.3 + 1e-9; e += 0.01) {
+    const f = Math.max(0.01, 1 - 2 * e);
+    curve.push([Number(e.toFixed(2)), -20 * Math.log10(f)]);
+  }
+  return {
+    series: [
+      { name: "定时误差造成的损失", color: "#5ad1a5", points: curve },
+      {
+        name: "当前误差",
+        color: "#e0a45c",
+        points: [
+          [Number(err.toFixed(2)), 0],
+          [Number(err.toFixed(2)), lossDb],
+        ],
+      },
+    ],
+    xLabel: "位定时误差（Ts）",
+    yLabel: "信噪比损失（dB）",
+    guides: [{ y: 2, label: "2 dB 判据线" }],
+    readouts: [
+      { label: "定时误差", value: `${err.toFixed(2)} Ts`, hint: "采样点偏离码元中心的比例" },
+      { label: "积分窗交叠", value: `${(factor * 100).toFixed(1)}%`, hint: "1 − 2ε，匹配滤波还剩多少能量" },
+      { label: "信噪比损失", value: `${lossDb.toFixed(2)} dB`, hint: "−20lg(1 − 2ε)", warn: failed },
+      {
+        label: "本轮判据",
+        value: failed ? "损失超过 2 dB" : "损失不到 2 dB",
+        hint: "位同步的精度要求就藏在这条曲线上",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `位定时偏了 ${err.toFixed(2)} 个码元：积分窗只有 ${(factor * 100).toFixed(1)}% 还压在信号上，其余部分收的是噪声，信噪比白丢 ${lossDb.toFixed(2)} dB。位同步要做的就是把 ε 压到几个百分点以内，否则再好的调制也白搭。`
+      : `位定时偏 ${err.toFixed(2)} 个码元：积分窗还有 ${(factor * 100).toFixed(1)}% 压在信号上，只损失 ${lossDb.toFixed(2)} dB。这条曲线在 ε 小的时候几乎是平的，一旦超过 0.1 Ts 就陡起来——位同步的精度要求就是这么定出来的。`,
+    failed,
+  };
+}
+
+function computeCarrierLoop(params: Record<string, number>): CourseView {
+  const square = Math.round(params.loopkind ?? 1) === 0;
+  const noiseGain = square ? 2 : 1;
+  const failed = square;
+  const base: [number, number][] = [];
+  const doubled: [number, number][] = [];
+  for (let i = 0; i <= 20; i += 1) {
+    const ph = (i / 20) * Math.PI * 2;
+    base.push([i, Math.cos(ph)]);
+    doubled.push([i, Math.cos(ph * (square ? 2 : 1))]);
+  }
+  return {
+    series: [
+      { name: "鉴相特性", color: "#5ad1a5", points: base },
+      {
+        name: "平方环里的相位",
+        color: "#e0a45c",
+        points: doubled,
+      },
+    ],
+    xLabel: "相位（2π 归一）",
+    yLabel: "鉴相输出",
+    yRange: [-1.4, 1.4],
+    readouts: [
+      { label: "载波环方案", value: square ? "平方环" : "科斯塔斯环", hint: "从已调信号里直接取相位，还是先平方" },
+      { label: "相位噪声放大", value: `${noiseGain.toFixed(2)} 倍`, hint: "平方一次，相位抖动跟着翻倍", warn: failed },
+      { label: "相位模糊", value: square ? "π 的整数倍" : "由差分编码解决", hint: "平方把 ±θ 折到一起，丢了一半信息", warn: failed },
+      {
+        label: "本轮判据",
+        value: failed ? "噪声翻倍且有 π 模糊" : "不放大、无模糊",
+        hint: "能不能直接给出正确相位",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `平方环先把信号平方再取相位：平方等于相位乘二，噪声抖动跟着翻倍，而且 φ 与 φ+π 平方后长得一模一样——相位模糊 π，解调出来的比特可能整串反相，还得靠差分编码兜底。`
+      : "科斯塔斯环用两路正交相乘直接估相位，不平方，相位噪声不放大，也没有 π 模糊——代价是要两路支路、结构比平方环复杂。载波恢复的方案选择就是在这两者之间换。",
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -9244,7 +9701,15 @@ export type KnowledgeModelKind =
   | "sig-narrow"
   | "sig-sidelobe"
   | "sig-line"
-  | "sig-conv";
+  | "sig-conv"
+  | "crc-burst"
+  | "seq-init"
+  | "seq-primitive"
+  | "gold-family"
+  | "cdma-capacity"
+  | "frame-sync"
+  | "timing-loss"
+  | "carrier-loop";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -9331,6 +9796,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "proc-rayleigh": [rayleighBasisParam],
   "proc-white": [procKindParam, procTimeParam],
   "proc-filter": [filterBasisParam, procTimeParam],
+  "crc-burst": [kCrcBitsParam, kCrcBurstParam],
+  "seq-init": [kSeqInitParam],
+  "seq-primitive": [kSeqPolyParam],
+  "gold-family": [kGoldOrderParam],
+  "cdma-capacity": [kSfParam, kUsersParam],
+  "frame-sync": [kSyncBitsParam],
+  "timing-loss": [kBitErrParam],
+  "carrier-loop": [kLoopKindParam],
 };
 
 /**
@@ -9426,5 +9899,13 @@ export function computeKnowledgePoint(
   if (kind === "equalizer-taps") return computeEqualizerTaps(params);
   if (kind === "diversity-gain") return computeDiversityGain(params);
   if (kind === "thermal-noise") return computeThermalNoise(params);
+  if (kind === "crc-burst") return computeCrcBurst(params);
+  if (kind === "seq-init") return computeSeqInit(params);
+  if (kind === "seq-primitive") return computeSeqPrimitive(params);
+  if (kind === "gold-family") return computeGoldFamily(params);
+  if (kind === "cdma-capacity") return computeCdmaCapacity(params);
+  if (kind === "frame-sync") return computeFrameSync(params);
+  if (kind === "timing-loss") return computeTimingLoss(params);
+  if (kind === "carrier-loop") return computeCarrierLoop(params);
   return computeWalshOrth(params);
 }

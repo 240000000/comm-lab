@@ -899,6 +899,19 @@ const CH11: KnowledgePoint[] = [
     model: "parity-check",
     controls: KNOWLEDGE_CONTROLS["parity-check"],
   },
+  {
+    id: "11-crc",
+    no: 11,
+    title: "CRC 的检错上限是突发长度",
+    question: "错了 12 位，16 位 CRC 为什么还一个不落？",
+    params: { crcbits: 2, crcburst: 12 },
+    failParams: { crcbits: 1, crcburst: 12 },
+    failNote:
+      "校验位只剩 8 位，12 位的突发超过了它的次数：长度超过 r 的突发不再有整除保证，漏检率跳到 2⁻⁸ = 0.391%——检错能力按突发长度标定，不是按错了几个比特",
+    status: "ready",
+    model: "crc-burst",
+    controls: KNOWLEDGE_CONTROLS["crc-burst"],
+  },
 ];
 
 const CH12: KnowledgePoint[] = [
@@ -947,6 +960,58 @@ const CH12: KnowledgePoint[] = [
     status: "ready",
     model: "walsh-orth",
     controls: KNOWLEDGE_CONTROLS["walsh-orth"],
+  },
+  {
+    id: "12-init",
+    no: 12,
+    title: "全零初态会把 m 序列锁死",
+    question: "寄存器初态全零，为什么输出一直是零？",
+    params: { seqinit: 0 },
+    failParams: { seqinit: 1 },
+    failNote:
+      "初态 0000 时反馈是零异或零，状态永远停在 0000，实测周期 0 拍而不是 15 拍——不是跑得慢，是根本不动",
+    status: "ready",
+    model: "seq-init",
+    controls: KNOWLEDGE_CONTROLS["seq-init"],
+  },
+  {
+    id: "12-prim",
+    no: 12,
+    title: "抽头不是随便挑的",
+    question: "四个寄存器全参与反馈，周期为什么只有 5 拍？",
+    params: { seqpoly: 0 },
+    failParams: { seqpoly: 1 },
+    failNote:
+      "抽头 [4,3,2,1] 对应的多项式不是本原的，实测周期只有 5 拍：状态空间被切成几段短循环，跑不满 15",
+    status: "ready",
+    model: "seq-primitive",
+    controls: KNOWLEDGE_CONTROLS["seq-primitive"],
+  },
+  {
+    id: "12-gold",
+    no: 12,
+    title: "Gold 族的互相关峰值随阶数降",
+    question: "阶数越高，多用户之间的干扰为什么越小？",
+    params: { gorder: 2 },
+    failParams: { gorder: 0 },
+    failNote:
+      "阶数只有 5 时 Gold 族 33 条、互相关峰值 9/31 = 29.0%，峰值占到序列长度一成以上，多用户干扰太显眼",
+    status: "ready",
+    model: "gold-family",
+    controls: KNOWLEDGE_CONTROLS["gold-family"],
+  },
+  {
+    id: "12-cdma",
+    no: 12,
+    title: "码分多址的容量就是扩频因子",
+    question: "扩频因子 128，为什么最多只能有 128 个用户？",
+    params: { sf: 1, users: 64 },
+    failParams: { sf: 1, users: 256 },
+    failNote:
+      "256 个用户挤进 128 条正交码的信道：多出来的人只能复用码字，干扰达到信号的 1.99 倍，相关器分不开了",
+    status: "ready",
+    model: "cdma-capacity",
+    controls: KNOWLEDGE_CONTROLS["cdma-capacity"],
   },
 ];
 
@@ -1011,6 +1076,45 @@ const CH13: KnowledgePoint[] = [
     status: "ready",
     model: "costas-ambiguity",
     controls: KNOWLEDGE_CONTROLS["costas-ambiguity"],
+  },
+  {
+    id: "13-frame",
+    no: 13,
+    title: "帧同步码短一位，虚警翻一倍",
+    question: "帧头只有 8 位，为什么接收机老认错帧？",
+    params: { syncbits: 16 },
+    failParams: { syncbits: 8 },
+    failNote:
+      "同步码 8 位时虚警 2⁻⁸ = 3.91e-3，平均一百来帧就撞一次假帧头——帧同步的可靠度是拿帧头开销换的",
+    status: "ready",
+    model: "frame-sync",
+    controls: KNOWLEDGE_CONTROLS["frame-sync"],
+  },
+  {
+    id: "13-timing",
+    no: 13,
+    title: "位定时偏一点，信噪比掉一截",
+    question: "采样偏 0.2 个码元，为什么白丢 4 dB？",
+    params: { bterr: 0.02 },
+    failParams: { bterr: 0.2 },
+    failNote:
+      "偏 0.2 Ts 时积分窗只有 60% 压在信号上，信噪比损失 4.44 dB——超过 0.1 Ts 之后这条曲线就陡了",
+    status: "ready",
+    model: "timing-loss",
+    controls: KNOWLEDGE_CONTROLS["timing-loss"],
+  },
+  {
+    id: "13-carrier",
+    no: 13,
+    title: "平方环把噪声翻倍还留 π 模糊",
+    question: "平方环锁得又快又稳，为什么还要用科斯塔斯环？",
+    params: { loopkind: 1 },
+    failParams: { loopkind: 0 },
+    failNote:
+      "平方环先平方再取相位：相位抖动翻倍，且 φ 与 φ+π 平方后一样——相位模糊 π，解调比特可能整串反相",
+    status: "ready",
+    model: "carrier-loop",
+    controls: KNOWLEDGE_CONTROLS["carrier-loop"],
   },
 ];
 
