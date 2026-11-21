@@ -1136,3 +1136,17 @@ test("码率预算题型：单路、复用、折算与带宽", () => {
   assert.equal(bad.readouts[0].value, "512.0 kHz");
   assert.equal(bad.readouts[3].value, "-256.0 kHz");
 });
+
+/** 题型模块第四例：给 Eb/N0 求误码率、反解所需 Eb/N0。 */
+test("误码率题型：11 dB 达标、8 dB 差 1.59 dB", () => {
+  const ok = computeKnowledgePoint("ber-answer", { kpebn0: 11, kptarget: -5 });
+  assert.equal(ok.failed, false);
+  assert.deepEqual(
+    ok.readouts.map((r) => r.value),
+    ["2.61e-7", "9.59 dB", "11.0 dB", "1.41 dB"],
+  );
+  const bad = computeKnowledgePoint("ber-answer", { kpebn0: 8, kptarget: -5 });
+  assert.equal(bad.failed, true);
+  assert.equal(bad.readouts[0].value, "1.91e-4");
+  assert.equal(bad.readouts[3].value, "-1.59 dB");
+});

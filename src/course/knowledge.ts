@@ -498,6 +498,19 @@ const CH7: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["qpsk-gap"],
     status: "ready",
   },
+  {
+    id: "7-pe",
+    no: 7,
+    title: "给定 Eb/N0，误码率是这么多",
+    question:
+      "Eb/N0 = 11 dB 时 2PSK 的理论误码率是多少？要压到 1e−5 还差几 dB？",
+    params: { kpebn0: 11, kptarget: -5 },
+    failParams: { kpebn0: 8 },
+    failNote: "8 dB 时误码率 1.91e−4，比目标 1e−5 差 1.59 dB 才够。",
+    status: "ready",
+    model: "ber-answer",
+    controls: KNOWLEDGE_CONTROLS["ber-answer"],
+  },
 ];
 
 /**

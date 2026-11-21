@@ -10200,6 +10200,99 @@ function computeRateBudget(params: Record<string, number>): CourseView {
   };
 }
 
+function qFunctionInv(p: number): number {
+  const target = Math.min(Math.max(p, 1e-12), 0.5);
+  let lo = 0;
+  let hi = 40;
+  for (let i = 0; i < 80; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (qFunction(mid) > target) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/* ---------- 题型模块：误码率与所需 Eb/N0（对应 7 章、9 章那一类「给 Eb/N0 求 Pe」） ---------- */
+
+const kpTargetParam: CourseParam = {
+  key: "kptarget",
+  label: "目标误码率（10 的幂）",
+  min: -8,
+  max: -2,
+  step: 1,
+  unit: "",
+};
+
+function computeBerAnswer(params: Record<string, number>): CourseView {
+  const ebn0 = params.kpebn0 ?? 10;
+  const target = Math.pow(10, params.kptarget ?? -5);
+  const gamma = Math.pow(10, ebn0 / 10);
+  const pe = qFunction(Math.sqrt(2 * gamma));
+  const needGamma = Math.pow(qFunctionInv(target), 2) / 2;
+  const needDb = 10 * Math.log10(needGamma);
+  const margin = ebn0 - needDb;
+  const failed = pe > target;
+
+  const curve: [number, number][] = [];
+  for (let db = 0; db <= 12; db += 0.5) {
+    const g = Math.pow(10, db / 10);
+    curve.push([db, Math.log10(Math.max(qFunction(Math.sqrt(2 * g)), 1e-12))]);
+  }
+
+  return {
+    series: [
+      { name: "2PSK 理论误码率", color: "#7fb3d5", points: curve },
+      {
+        name: "当前工作点",
+        color: failed ? "#e0a45c" : "#5ad1a5",
+        points: [[ebn0, Math.log10(Math.max(pe, 1e-12))]],
+      },
+    ],
+    xLabel: "每比特信噪比 Eb/N0（dB）",
+    yLabel: "log10 误码率",
+    guides: [
+      { y: Math.log10(target), label: `目标 ${target.toExponential(0)}` },
+    ],
+    problem: `给定 Eb/N0 = ${fixed(ebn0, 1)} dB，2PSK 的理论误码率是多少？离目标 ${target.toExponential(0)} 还差多少 dB？`,
+    steps: [
+      `γ = 10^(${fixed(ebn0, 1)}/10) = ${fixed(gamma, 2)}`,
+      `Pe = Q(√(2γ)) = Q(${fixed(Math.sqrt(2 * gamma), 3)}) = ${pe.toExponential(2)}`,
+      `反解 Q⁻¹(${target.toExponential(0)}) = ${fixed(qFunctionInv(target), 4)} → γ = ${fixed(needGamma, 2)}`,
+      `所需 Eb/N0 = 10lg γ = ${fixed(needDb, 2)} dB，余量 ${fixed(margin, 2)} dB`,
+    ],
+    readouts: [
+      {
+        label: "理论误码率",
+        value: pe.toExponential(2),
+        hint: "2PSK，Q(√(2γ))",
+        answer: true,
+        warn: failed,
+      },
+      {
+        label: "达到目标所需",
+        value: `${fixed(needDb, 2)} dB`,
+        hint: `反解 Q⁻¹(${target.toExponential(0)})`,
+        answer: true,
+      },
+      {
+        label: "当前 Eb/N0",
+        value: `${fixed(ebn0, 1)} dB`,
+        hint: "题面给的每比特信噪比",
+      },
+      {
+        label: "余量",
+        value: `${fixed(margin, 2)} dB`,
+        hint: "当前减所需",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `实测 ${pe.toExponential(2)} 比目标 ${target.toExponential(0)} 差，还差 ${fixed(-margin, 2)} dB 才能达标——要么加功率，要么换更省比特的方案。`
+      : `${pe.toExponential(2)} 已经压到目标 ${target.toExponential(0)} 之下，还剩 ${fixed(margin, 2)} dB 余量。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -10297,7 +10390,8 @@ export type KnowledgeModelKind =
   | "link-budget"
   | "sample-spec"
   | "code-distance"
-  | "rate-budget";
+  | "rate-budget"
+  | "ber-answer";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -10405,6 +10499,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "sample-spec": [kpFmaxParam, kpFsParam],
   "code-distance": [kpDminParam, kpCodeErrParam],
   "rate-budget": [kpFsParam, bitsParam, kpMuxParam, kpCodeRateParam],
+  "ber-answer": [kpEbn0Param, kpTargetParam],
 };
 
 /**
@@ -10514,5 +10609,6 @@ export function computeKnowledgePoint(
   if (kind === "sample-spec") return computeSampleSpec(params);
   if (kind === "code-distance") return computeCodeDistance(params);
   if (kind === "rate-budget") return computeRateBudget(params);
+  if (kind === "ber-answer") return computeBerAnswer(params);
   return computeWalshOrth(params);
 }
