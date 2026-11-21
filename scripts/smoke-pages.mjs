@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// 真页冒烟：18 个题型逐个打开 → 点「让它失效」→ 断言读数变红、结论换掉 → 再点「回到默认」还原。
-// 用法：先 npm run build && npx vite preview --base=/comm-lab/ --port 4175，再 node scripts/smoke-pages.mjs
+// 真页冒烟：19 个题型逐个打开 → 点「让它失效」→ 断言读数变红、结论换掉 → 再点「回到默认」还原。
+// 自足用法：npm run build 之后直接 node scripts/smoke-pages.mjs。
+// 缺 dist 会明说；base 上没有服务时自己起一个 vite preview，跑完杀掉。
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const ROOT = new URL("../", import.meta.url);
 const { QUESTION_TYPES } = await import(new URL("src/course/questionTypes.ts", ROOT));
@@ -26,6 +28,40 @@ const cases = QUESTION_TYPES.map((type) => {
 });
 
 if (!existsSync(edge)) throw new Error(`找不到 Edge：${edge}`);
+
+const dist = fileURLToPath(new URL("dist/index.html", ROOT));
+if (!existsSync(dist)) throw new Error(`缺少 ${dist}：先跑 npm run build`);
+
+const probe = async (url) => {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(1200) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+};
+
+const baseUrl = new URL(base);
+const pageUrl = new URL("index.html", baseUrl).href;
+let preview;
+if (!(await probe(pageUrl))) {
+  const previewPort = baseUrl.port || (baseUrl.protocol === "https:" ? "443" : "80");
+  preview = spawn(process.execPath, [
+    fileURLToPath(new URL("node_modules/vite/bin/vite.js", ROOT)),
+    "preview",
+    `--base=${baseUrl.pathname}`,
+    "--port", previewPort,
+    "--strictPort",
+  ], { cwd: fileURLToPath(ROOT), stdio: "ignore" });
+  process.on("exit", () => preview?.kill());
+  let up = false;
+  for (let i = 0; i < 60 && !up; i += 1) {
+    up = await probe(pageUrl);
+    if (!up) await wait(300);
+  }
+  if (!up) throw new Error(`起不来 preview（${base}）：先 npm run build，再 npx vite preview --base=${baseUrl.pathname} --port ${previewPort}`);
+}
+
 const child = spawn(edge, [
   "--headless=new",
   "--disable-gpu",
@@ -101,6 +137,7 @@ for (const c of cases) {
 
 ws.close();
 child.kill();
+preview?.kill();
 
 const width = (s) => [...s].reduce((a, ch) => a + (/[\u4e00-\u9fff]/.test(ch) ? 2 : 1), 0);
 const pad = (s, n) => s + " ".repeat(Math.max(0, n - width(s)));

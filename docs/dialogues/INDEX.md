@@ -947,3 +947,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：rounds 与 INDEX 各补一句分工声明（rounds 一句话账 / INDEX 细节账）；`tests/dialogue-index.test.ts` 加两条断言——每个分节在 rounds 里都有行、两处都写到的同一指标从→到必须一致（实测 25 处重叠、0 冲突）。
 - 坑：先试「数字集合相等」「model id 交集」两种机械比对，全被旁支数字与中文标题弄成误报；只有指标箭头对可用。新断言要先量重叠条数，否则可能是永远绿的空断言。
 - 下一步：README「九、验收证据」里五张表的复跑命令，按原样真跑一遍，跑不通就修文档或修脚本。
+### R236
+
+- 存档：`docs/dialogues/2026-11-21-session-92.md`
+- 做了什么：冒烟脚本改成自足（缺 dist 明说先 build、没服务自己起 preview 并收尾杀掉），README 与 R220 表的「怎么跑」同步，新增 `tests/smoke-script.test.ts` 四条断言；571 单测。
+- 坑：`timeout 60 npm run …` 在 Windows 上是 `timeout.exe`；`tech-report.md:439` 一行同时含「68 个文件」与「567 条」，按裸数字替换会撞，要按带单位片段换；脚本必须整份文件改完才写盘。
+- 下一步：第五张表 `node scripts/gen-coverage-ledger.ts` 按字面跑一遍，用 `git status` 看 R227-覆盖总账.md 会不会被改写。
