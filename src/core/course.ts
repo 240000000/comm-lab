@@ -5831,6 +5831,7 @@ function computeShannonLimit(params: Record<string, number>): CourseView {
         label: "容量 C",
         value: `${capacity.toFixed(0)} kb/s`,
         hint: "B·log₂(1 + S/N)",
+        answer: true,
       },
       {
         label: "余量",
