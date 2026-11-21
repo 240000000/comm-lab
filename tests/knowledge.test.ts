@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：125 条逐条对账，一条不漏，`125/125` 写进断言。
+ * R192 总账：127 条逐条对账，一条不漏，`127/127` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「125 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「127 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 125/125：每条知识点默认档不红、反例档红", () => {
+test("总账 127/127：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 125, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 127, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 125/125：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 125, `总账只对上了 ${ok.length}/125`);
+  assert.equal(ok.length, 127, `总账只对上了 ${ok.length}/127`);
 });
 
 /**
@@ -1655,4 +1655,51 @@ test("卷积码模块：11-16 与 11-22 的答案能直接抄", () => {
   });
   assert.equal(deepFail.failed, true);
   assert.match(deepFail.conclusion, /还差 0\.22 dB/);
+});
+
+/**
+ * 6-3 / 6-4 / 6-9 给 H(ω) 与码元间隔求最大无 ISI 速率：
+ * 理想低通 B = 10 kHz → t₀ = 50 μs、R_B = 20 kBd；
+ * 升余弦 B = 10 kHz、α = 0.5 → R_B = 2B/(1+α) = 13.33 kBd。
+ */
+test("基带响应模块：6-3 与 6-9 的答案能直接抄", () => {
+  const ideal = computeKnowledgePoint("baseband-response", {
+    kpbbh: 0,
+    kpbbb: 10,
+    kpbba: 0,
+    kpbbt: 50,
+  });
+  assert.equal(ideal.failed, false);
+  assert.equal(ideal.readouts[0].value, "50.0 μs");
+  assert.equal(ideal.readouts[1].value, "20.00 kBd");
+  assert.match(ideal.conclusion, /无码间串扰/);
+
+  const idealFail = computeKnowledgePoint("baseband-response", {
+    kpbbh: 0,
+    kpbbb: 10,
+    kpbba: 0,
+    kpbbt: 40,
+  });
+  assert.equal(idealFail.failed, true);
+  assert.match(idealFail.conclusion, /25\.00 kBd/);
+  assert.match(idealFail.conclusion, /码间串扰/);
+
+  const rc = computeKnowledgePoint("baseband-response", {
+    kpbbh: 2,
+    kpbbb: 10,
+    kpbba: 0.5,
+    kpbbt: 100,
+  });
+  assert.equal(rc.failed, false);
+  assert.equal(rc.readouts[1].value, "13.33 kBd");
+  assert.equal(rc.readouts[3].value, "3.33 kBd");
+
+  const rcFail = computeKnowledgePoint("baseband-response", {
+    kpbbh: 2,
+    kpbbb: 10,
+    kpbba: 0.5,
+    kpbbt: 70,
+  });
+  assert.equal(rcFail.failed, true);
+  assert.match(rcFail.conclusion, /14\.29 kBd/);
 });

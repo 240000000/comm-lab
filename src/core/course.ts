@@ -11352,6 +11352,127 @@ function computeConvCode(params: Record<string, number>): CourseView {
   };
 }
 
+const kpBbShapeParam: CourseParam = {
+  key: "kpbbh",
+  label: "传输函数 H(ω)",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["理想低通", "三角形", "升余弦"],
+};
+const kpBbBandParam: CourseParam = {
+  key: "kpbbb",
+  label: "截止频率 B",
+  min: 1,
+  max: 20,
+  step: 0.5,
+  unit: "kHz",
+};
+const kpBbAlphaParam: CourseParam = {
+  key: "kpbba",
+  label: "滚降系数 α",
+  min: 0,
+  max: 1,
+  step: 0.05,
+  unit: "",
+};
+const kpBbSymParam: CourseParam = {
+  key: "kpbbt",
+  label: "码元间隔 T",
+  min: 10,
+  max: 200,
+  step: 5,
+  unit: "μs",
+};
+
+function computeBasebandResponse(params: Record<string, number>): CourseView {
+  const shape = Math.max(0, Math.min(2, Math.round(params.kpbbh ?? 0)));
+  const bandKhz = Math.max(1, Math.min(20, Number(params.kpbbb ?? 10)));
+  const alpha = Math.max(0, Math.min(1, Number(params.kpbba ?? 0.5)));
+  const periodUs = Math.max(10, Math.min(200, Number(params.kpbbt ?? 50)));
+
+  const bandHz = bandKhz * 1000;
+  let zeroUs = 0;
+  let maxBaud = 0;
+  let formula = "";
+  if (shape === 0) {
+    zeroUs = 1e6 / (2 * bandHz);
+    maxBaud = 2 * bandHz;
+    formula = "h(t) = 2B·Sa(2πBt)";
+  } else if (shape === 1) {
+    zeroUs = 1e6 / bandHz;
+    maxBaud = bandHz;
+    formula = "h(t) = B·Sa²(πBt)";
+  } else {
+    zeroUs = (1e6 / bandHz) * (1 + alpha);
+    maxBaud = (2 * bandHz) / (1 + alpha);
+    formula = `h(t) = Sa(πt/T)·cos(παt/T)/(1−(2αt/T)²)，α = ${fixed(alpha, 2)}`;
+  }
+
+  const baud = 1e6 / periodUs;
+  const margin = maxBaud - baud;
+  const failed = baud > maxBaud + 1e-9;
+
+  const label = shape === 0 ? "理想低通" : shape === 1 ? "三角形" : "升余弦";
+  const spanUs = zeroUs * 3;
+  const points: [number, number][] = [];
+  for (let i = 0; i <= 120; i += 1) {
+    const t = -spanUs + (2 * spanUs * i) / 120;
+    let value = 0;
+    if (shape === 0) {
+      const x = 2 * Math.PI * bandHz * (t / 1e6);
+      value = x === 0 ? 1 : Math.sin(x) / x;
+    } else if (shape === 1) {
+      const x = Math.PI * bandHz * (t / 1e6);
+      const sa = x === 0 ? 1 : Math.sin(x) / x;
+      value = sa * sa;
+    } else {
+      const ratio = t / zeroUs;
+      const x = Math.PI * ratio;
+      const sa = x === 0 ? 1 : Math.sin(x) / x;
+      const denom = 1 - 4 * alpha * alpha * ratio * ratio;
+      const wave = Math.abs(denom) < 1e-6 ? Math.PI / 4 : Math.cos(Math.PI * alpha * ratio) / denom;
+      value = sa * wave;
+    }
+    points.push([Number((t / 1).toFixed(2)), Number(value.toFixed(4))]);
+  }
+  const zeroPoints: [number, number][] = [];
+  for (let k = -3; k <= 3; k += 1) {
+    if (k === 0) continue;
+    zeroPoints.push([Number((k * zeroUs).toFixed(2)), 0]);
+  }
+
+  return {
+    problem: `${label} H(ω)，B = ${fixed(bandKhz, 1)} kHz${shape === 2 ? `，滚降 α = ${fixed(alpha, 2)}` : ""}；给码元间隔 T = ${fixed(periodUs, 0)} μs，问最大无 ISI 码元速率与第一过零点`,
+    series: [
+      { name: "h(t)", color: "#5ad1a5", points },
+      { name: "过零点", color: "#e0a45c", quiet: true, marker: true, points: zeroPoints },
+    ],
+    markerX: Math.round(zeroUs * 100) / 100,
+    markerLabel: `第一过零点 ${fixed(zeroUs, 1)} μs`,
+    xLabel: "t (μs)",
+    yLabel: "h(t)",
+    yRange: [-0.6, 1.25],
+    steps: [
+      `${formula}，第一过零点 t₀ = ${fixed(zeroUs, 1)} μs`,
+      `无 ISI 的最大码元速率 R_B = ${fixed(maxBaud / 1000, 2)} kBd（过零点间距 2T 刚好卡住）`,
+      `当前 T = ${fixed(periodUs, 0)} μs ⇒ R = 1/T = ${fixed(baud / 1000, 2)} kBd，余量 ${fixed(margin / 1000, 2)} kBd`,
+    ],
+    readouts: [
+      { label: "第一过零点 t₀", value: `${fixed(zeroUs, 1)} μs`, answer: true },
+      { label: "最大无 ISI 速率", value: `${fixed(maxBaud / 1000, 2)} kBd`, answer: true },
+      { label: "当前码元速率", value: `${fixed(baud / 1000, 2)} kBd`, warn: failed },
+      { label: "速率余量", value: `${fixed(margin / 1000, 2)} kBd` },
+      { label: "判决", value: failed ? "过零点对不上，有 ISI" : "过零点恰好卡住，无 ISI" },
+    ],
+    conclusion: failed
+      ? `T = ${fixed(periodUs, 0)} μs 折成 ${fixed(baud / 1000, 2)} kBd，超过这套 ${label} 撑得住的 ${fixed(maxBaud / 1000, 2)} kBd：过零点间距对不上，相邻码元互相压进采样点，这就是码间串扰。`
+      : `T = ${fixed(periodUs, 0)} μs 折成 ${fixed(baud / 1000, 2)} kBd，没超过 ${fixed(maxBaud / 1000, 2)} kBd：采样点正好落在其它码元的过零点上，无码间串扰。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11823,6 +11944,7 @@ export type KnowledgeModelKind =
   | "analog-mod"
   | "barker-sync"
   | "convolutional-code"
+  | "baseband-response"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11834,6 +11956,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "analog-mod": [kpAmTypeParam, kpAmCarrierParam, kpAmIndexParam, kpAmAudioParam, kpAmLoadParam, kpAmFreqParam, kpAmDevParam, kpAmNoiseParam, kpAmChanParam],
   "barker-sync": [kpBarkerLenParam, kpBarkerErrParam, kpBarkerPeParam, kpBarkerThrParam, kpBarkerWinParam],
   "convolutional-code": [kpConvNParam, kpConvBitsParam, kpConvLenParam, kpConvReqParam],
+  "baseband-response": [kpBbShapeParam, kpBbBandParam, kpBbAlphaParam, kpBbSymParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -12057,6 +12180,7 @@ export function computeKnowledgePoint(
   if (kind === "analog-mod") return computeAnalogMod(params);
   if (kind === "barker-sync") return computeBarkerSync(params);
   if (kind === "convolutional-code") return computeConvCode(params);
+  if (kind === "baseband-response") return computeBasebandResponse(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

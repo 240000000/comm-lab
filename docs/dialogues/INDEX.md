@@ -725,3 +725,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：建第十二个题型模块 `convolutional-code`（卷积码与 TCM），接住 11-16、11-21、11-22；知识点 123→125。
 - 坑：`KnowledgeModelKind` 的末项没有分号，按带分号写正则匹配不上、改正则又生成双分号（TS1109）。
 - 下一步：建 `baseband-response`（基带传输与眼图）。
+
+### R203
+- 存档：docs/dialogues/2026-11-21-session-59.md
+- 做了什么：建第十三个题型模块 `baseband-response`（基带响应），接住 6-3、6-4、6-9；知识点 125→127。
+- 坑：联合类型插入分号位置错（TS1109）；id 不许带数字；question 必须以「？」结尾；新标题抢检索词让 8-rolloff 的用例变红。
+- 下一步：`signal-spectrum`（2-9、2-10 周期信号频谱）。

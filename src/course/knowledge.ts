@@ -417,6 +417,30 @@ const CH6: KnowledgePoint[] = [
  */
 const CH7: KnowledgePoint[] = [
   {
+    id: "6-shape",
+    no: 6,
+    title: "过零点间距决定能传多快",
+    question: "理想低通 H(ω) 截止频率 B = 10 kHz，码元间隔 T = 50 μs，问第一过零点在哪、最大无 ISI 码元速率是多少？",
+    params: { kpbbh: 0, kpbbb: 10, kpbba: 0, kpbbt: 50 },
+    failParams: { kpbbt: 40 },
+    failNote: "T 压到 40 μs，速率 25 kBd 超过理想低通撑得住的 20 kBd：过零点间距对不上，相邻码元压进采样点，眼图闭上。",
+    model: "baseband-response",
+    controls: KNOWLEDGE_CONTROLS["baseband-response"],
+    status: "ready",
+  },
+  {
+    id: "6-rolloff",
+    no: 6,
+    title: "无 ISI 速率的上限",
+    question: "升余弦 H(ω)，B = 10 kHz、滚降 α = 0.5，码元间隔 T = 100 μs，问最大无 ISI 速率与当前余量？",
+    params: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 100 },
+    failParams: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 70 },
+    failNote: "T 压到 70 μs，速率 14.29 kBd 超过升余弦的 13.33 kBd（2B/(1+α)）：滚降多花的带宽在这里变成速率上限。",
+    model: "baseband-response",
+    controls: KNOWLEDGE_CONTROLS["baseband-response"],
+    status: "ready",
+  },
+  {
     id: "7-band",
     no: 7,
     title: "带宽与频带利用率",
