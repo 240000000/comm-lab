@@ -859,3 +859,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：block-cyclic / barker-sync / signal-spectrum 三个条形图补 markerX，图上标注 6/18→9/18
 - 坑：条形图的 bars: true 与 xLabel 之间隔着 xTicks/xRange/yRange，锚点不能按相邻写
 - 下一步：还剩 9 个题型按「横轴有没有连续物理量」逐个判能不能标
+### R223
+- 存档：docs/dialogues/2026-11-21-session-79.md
+- 做了什么：9 个未标注题型逐个看横轴，3 个补 markerX（rate-budget / sample-spec / bw-rolloff），6 个写清理由；标注 9/18→12/18。
+- 坑：xLabel 在文件里不唯一，必须按函数切片；cat -A 的 $ 不能当 LF 证据；canvas 图表标签不进 DOM。
+- 下一步：把「标不了」的理由当输入，补缺的中间读数。

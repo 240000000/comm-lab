@@ -20,8 +20,21 @@ const rows = QUESTION_TYPES.map((t) => {
   };
 });
 
+const WHY: Record<string, string> = {
+  "random-process": "横轴是频率，答案（噪声功率）是整条谱线的面积，没有单一横坐标可指",
+  "analog-mod": "条形图横轴按频率排谱线，答案是各谱线功率之和，不在某一根柱上",
+  "linecode-waveform": "横轴是码元序号，答案（最长连零）是一段区间，不是一个点",
+  "power-link": "条形图只有链路四项，余量不在横轴上（在读数里）",
+  "code-distance": "图没有数值横轴（xLabel 为空），纠错位数无落点",
+  "pn-sequence": "横轴是位移 k，答案（周期/是否本原）是整条自相关的性质，不在某个 k 上",
+};
+
 const total = rows.length;
-const marked = rows.filter((r) => r.mark !== "—").length;
+const unmarked = rows.filter((r) => r.mark === "—");
+for (const r of unmarked) {
+  if (!WHY[r.type]) throw new Error(`题型 ${r.type} 没有标注，也没写为什么标不了`);
+}
+const marked = total - unmarked.length;
 const lines = [
   "# R221 · 答案标注表（图上有没有「答案在这」）",
   "",
@@ -33,6 +46,14 @@ const lines = [
   ...rows.map((r) => `| \`${r.type}\` | \`${r.point}\` | ${r.mark} | ${r.label} |`),
   "",
   `合计 ${total} 个题型，${marked} 个在图上标了答案位置，${total - marked} 个未标。`,
+  "",
+  "## 未标的为什么标不了",
+  "",
+  "这些题型的图不是「某个横坐标上就是答案」，硬加一条竖线会骗人：",
+  "",
+  "| 题型 | 为什么标不了 |",
+  "| --- | --- |",
+  ...unmarked.map((r) => `| \`${r.type}\` | ${WHY[r.type]} |`),
   "",
 ];
 writeFileSync(new URL("../docs/criteria/R221-答案标注表.md", import.meta.url), lines.join("\n"), "utf8");

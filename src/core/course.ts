@@ -10037,7 +10037,9 @@ function computeRolloffBandwidth(params: Record<string, number>): CourseView {
   return {
     problem: `比特率 ${fixed(bitRate, 0)} b/s，用 M = ${order} 的 MPSK、滚降系数 α = ${fixed(alpha, 2)}，这路信号要占多宽的频带？`,
     series: [{ name: "功率谱", color: "#7fb3d5", points }],
-    xLabel: "频率 f（Hz）",
+        markerX: edge,
+    markerLabel: `占用带宽 ${usedBw.toFixed(0)} Hz 的边`,
+xLabel: "频率 f（Hz）",
     yLabel: "归一化幅度",
     xRange: [-span, span],
     yRange: [0, 1.12],
@@ -12060,7 +12062,9 @@ function computeSampleSpec(params: Record<string, number>): CourseView {
 
   return {
     series,
-    xLabel: "频率（kHz）",
+        markerX: fmax,
+    markerLabel: `最高频率 ${fixed(fmax, 1)} kHz → 抽样至少 ${fixed(nyquist, 1)} kHz`,
+xLabel: "频率（kHz）",
     yLabel: "相对幅度",
     xRange: [-2.2 * nyquist - 2, 2.2 * nyquist + 2],
     yRange: [0, 1.4],
@@ -12230,6 +12234,7 @@ function computeRateBudget(params: Record<string, number>): CourseView {
   const coded = total / rate;
   const bw = coded / 2000;
   const failed = bw > KP_LINK_BUDGET_KHZ;
+  const maxMux = Math.max(1, Math.floor((KP_LINK_BUDGET_KHZ * 2000 * rate) / perChannel));
 
   const curve: CourseSeries = {
     name: "总码率随路数",
@@ -12249,7 +12254,9 @@ function computeRateBudget(params: Record<string, number>): CourseView {
         points: [[mux, total / 1000 / rate]],
       },
     ],
-    xLabel: "复用路数",
+        markerX: maxMux,
+    markerLabel: `最多 ${maxMux} 路（预算 ${KP_LINK_BUDGET_KHZ} kHz）`,
+xLabel: "复用路数",
     yLabel: "总码率（kb/s）",
     guides: [
       {

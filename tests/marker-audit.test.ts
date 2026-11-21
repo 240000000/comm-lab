@@ -47,6 +47,23 @@ test("答案标注表与代码一致：每个题型一行，markerX / 标签逐�
     assert.equal(got[i].label, w.label, `${w.type} 的图上标签对不上`);
   }
   const marked = want.filter((r) => r.mark !== "—").length;
-  assert.ok(marked >= 9, `标了答案位置的题型太少：${marked}`);
+  assert.ok(marked >= 12, `标了答案位置的题型太少：${marked}`);
   assert.match(doc, new RegExp(`合计 ${want.length} 个题型，${marked} 个在图上标了答案位置`));
+});
+
+test("没标的题型都在表里写了原因：一行一个，不多不少", () => {
+  const unmarked = codeRows()
+    .filter((r) => r.mark === "—")
+    .map((r) => r.type);
+  const tail = doc.split("## 未标的为什么标不了")[1] ?? "";
+  const rows = [...tail.matchAll(/^\| `([a-z-]+)` \| ([^|]+?) \|\r?$/gm)].map((m) => ({
+    type: m[1],
+    why: m[2].trim(),
+  }));
+  assert.deepEqual(
+    rows.map((r) => r.type),
+    unmarked,
+    "未标题型的理由表必须与「markerX 为 —」的题型一一对应",
+  );
+  for (const r of rows) assert.ok(r.why.length >= 8, `${r.type} 的理由太短`);
 });
