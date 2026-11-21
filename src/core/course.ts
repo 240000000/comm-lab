@@ -12675,16 +12675,16 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "equalizer-taps": [kpDelayParam, kpSymRateParam],
   "diversity-gain": [kpBranchParam],
   "thermal-noise": [kpNoiseBandParam, kpTnBasisParam],
-  spectrum: [symbolRateParam],
+  spectrum: [symbolRateParam, alphaParam],
   equalizer: [echoParam, tapsParam],
-  "partial-response": [responseParam],
+  "partial-response": [responseParam, eyeSnrParam],
   "band-width": [bandSchemeParam, bandSymbolRateParam],
   "band-ask": [bandEbn0Param, bandThresholdParam],
   "band-gain": [bandSchemeParam, bandEbn0Param],
   "band-dpsk": [bandEbn0Param],
   "qam-bandwidth": [qamAlphaParam],
   "qam-penalty": [qamModParam],
-  "qam-mc": [qamEbn0Param],
+  "qam-mc": [qamEbn0Param, qamModParam],
   "match-wave": [matchWaveParam, matchEbn0Param],
   "match-rho": [matchWaveParam, matchDtParam],
   "match-filter": [matchWaveParam, matchFilterParam],
@@ -12715,7 +12715,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "ham-rate": [hamLevelParam],
   "parity-check": [kpErrParam],
   "ofdm-papr": [kpSubsParam],
-  "band-efficiency": [],
+  "band-efficiency": [qamModParam, alphaParam],
   "cp-cost": [kpCpParam],
   "decide-threshold": [kpOffParam],
   "rx-bandwidth": [kpRxBandParam],
@@ -12734,14 +12734,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "coherent-gap": [kpEbn0Param, kpDetParam],
   "mfsk-band": [kpMfsmParam, kpBitRateParam],
   "qpsk-gap": [kpEbn0Param, kpQpskBasisParam],
-  "sig-energy": [kpEnergyBasisParam],
-  "sig-power": [kpPowerBasisParam],
-  "sig-psd": [kpPsdBasisParam],
-  "sig-auto": [kpAutoBasisParam],
-  "sig-narrow": [tauParam],
-  "sig-sidelobe": [shapeParam],
-  "sig-line": [kpLineBasisParam],
-  "sig-conv": [kpConvBasisParam],
+  "sig-energy": [kpEnergyBasisParam, tauParam, shapeParam],
+  "sig-power": [kpPowerBasisParam, tauParam, shapeParam],
+  "sig-psd": [kpPsdBasisParam, tauParam, shapeParam],
+  "sig-auto": [kpAutoBasisParam, tauParam, shapeParam],
+  "sig-narrow": [tauParam, shapeParam],
+  "sig-sidelobe": [shapeParam, tauParam],
+  "sig-line": [kpLineBasisParam, tauParam],
+  "sig-conv": [kpConvBasisParam, tauParam, shapeParam],
   "proc-sigma": [procKindParam, procTimeParam, procCountParam],
   "proc-ensemble": [procKindParam, procTimeParam, procCountParam],
   "proc-drift": [procKindParam, procTimeParam],
@@ -12782,6 +12782,17 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
  * 章那层（第 6 章）仍是 4 个参数 + `computeEye`，一条都没动；这里的三个模型是
  * 「同一章里更细的一屏」——参数由知识点自己带（`controls`），读数与反例由这里出。
  */
+function missingModelView(kind: string): CourseView {
+  return {
+    series: [{ name: "没有模型", color: "#94a3b8", points: [[0, 0]] }],
+    xLabel: "—",
+    yLabel: "—",
+    readouts: [{ label: "题型", value: kind, hint: "注册表里有这个 model，但 computeKnowledgePoint 不认识它" }],
+    conclusion: `题型「${kind}」还没有对应的计算模型：这是注册表或分支写错了，不是这一页本来就这样。`,
+    failed: true,
+  };
+}
+
 export function computeKnowledgePoint(
   kind: KnowledgeModelKind,
   params: Record<string, number>,
@@ -12898,5 +12909,6 @@ export function computeKnowledgePoint(
   if (kind === "pn-sequence") return computePnSequence(params);
   if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
-  return computeWalshOrth(params);
+  if (kind === "walsh-orth") return computeWalshOrth(params);
+  return missingModelView(kind);
 }
