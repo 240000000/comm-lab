@@ -42,7 +42,21 @@ test("体检表逐行对得上脚本里的用例", () => {
     assert.equal(row.page, cases[i].page);
     assert.equal(row.click, cases[i].click);
   }
-  assert.match(doc, /共 \d+ 条，\d+\/\d+ 个按钮点完页面有变化/);
+  assert.match(doc, /共 \d+ 条，\d+\/\d+ 条有反应（其中 \d+ 条看的是图）/);
+  assert.match(doc, /\| 页面\s*\| 点的按钮\s*\| 文字\s*\| 能看的图\s*\| 结论\s*\|/, "表头要写清哪一列是图");
+});
+
+test("切档类看的是图，不是字", () => {
+  // 星座阶数换档时文字只差几个字，靠字判会漏；这三条必须按 canvas 判。
+  const canvasCases = [...script.matchAll(/expect:\s*"canvas"/g)].length;
+  assert.ok(canvasCases >= 3, `按 canvas 判的用例只有 ${canvasCases} 条，切档至少三条`);
+  assert.ok(script.includes("toDataURL"), "要真读画布像素，不能只看整页文字");
+  assert.ok(script.includes("CANVAS_HASH"), "指纹要单独算，方便红的时候说清是图没变");
+  const rows = [...doc.matchAll(/^\| (#\/[^|]+?)\s*\| ([^|]+?)\s*\|/gm)];
+  assert.ok(
+    rows.filter((m) => m[1] === "#/qam").length >= 3,
+    "QAM 那三条切档要在表里",
+  );
 });
 
 test("脚本自己会起服务、也会说清楚为什么红", () => {

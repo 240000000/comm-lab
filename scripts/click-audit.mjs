@@ -121,24 +121,60 @@ const clickByText = (text) =>
     return true;
   })()`);
 
+// 切档类：换的是曲线和点云，整页文字可能只差几个字，所以看 canvas。
+CASES.push(
+  { page: "#/qam", click: "64QAM", what: "星座阶数换成 64QAM", expect: "canvas" },
+  { page: "#/qam", click: "BPSK", what: "星座阶数换成 BPSK", expect: "canvas" },
+  { page: "#/qam", click: "QPSK", what: "星座阶数换成 QPSK", expect: "canvas" },
+  // 卷积页翻位只动下面的序列表，不动上面那条误码率曲线——所以这条按文字判。
+  { page: "#/conv", click: "翻 2 位（分开）", what: "卷积页翻 2 位（分开）" },
+);
+
+// canvas 的像素指纹：图重画了就变；图是空白也会稳定成同一个值，所以「空白」不会误判成「变了」。
+const CANVAS_HASH = `(() => {
+  const parts = [...document.querySelectorAll("canvas")].map((c) => {
+    try {
+      const url = c.toDataURL();
+      let h = 0;
+      for (let i = 0; i < url.length; i += 97) h = (h * 31 + url.charCodeAt(i)) | 0;
+      return url.length + ":" + h;
+    } catch {
+      return "x";
+    }
+  });
+  return parts.join("|");
+})()`;
+const snap = async () => ({
+  text: await evaluate("document.body.innerText"),
+  canvas: await evaluate(CANVAS_HASH),
+});
+
 const rows = [];
 const failures = [];
 for (const item of CASES) {
+  const expect = item.expect ?? "text";
   await send("Page.navigate", { url: new URL(item.page, baseUrl).href });
   await wait(3600);
-  const before = await evaluate("document.body.innerText");
+  const before = await snap();
   const found = await clickByText(item.click);
   if (!found) {
     failures.push(`${item.page} 找不到按钮「${item.click}」`);
-    rows.push({ ...item, ok: false, delta: "—", note: "找不到按钮" });
+    rows.push({ ...item, expect, ok: false, textChanged: false, canvasChanged: false, note: "找不到按钮" });
     continue;
   }
   await wait(1400);
-  const after = await evaluate("document.body.innerText");
-  const delta = Math.abs(after.length - before.length);
-  const ok = after !== before;
-  if (!ok) failures.push(`${item.page} 点了「${item.click}」整页文字一点没变`);
-  rows.push({ ...item, ok, delta: String(delta), note: ok ? "文字变了" : "一点没变" });
+  const after = await snap();
+  const textChanged = after.text !== before.text;
+  const canvasChanged = after.canvas !== before.canvas;
+  const ok = expect === "canvas" ? canvasChanged : textChanged;
+  if (!ok) {
+    failures.push(
+      expect === "canvas"
+        ? `${item.page} 点了「${item.click}」图没变（文字${textChanged ? "变了" : "也没变"}）`
+        : `${item.page} 点了「${item.click}」整页文字一点没变`,
+    );
+  }
+  rows.push({ ...item, expect, ok, textChanged, canvasChanged, note: ok ? "有反应" : "没反应" });
 }
 
 ws.close();
@@ -147,21 +183,31 @@ preview?.kill();
 
 const width = (s) => [...s].reduce((a, ch) => a + (/[\u4e00-\u9fff]/.test(ch) ? 2 : 1), 0);
 const pad = (s, n) => s + " ".repeat(Math.max(0, n - width(s)));
-const header = ["页面", "点的按钮", "点完", "文字变化"];
-const body = rows.map((r) => [r.page, r.click, r.ok ? "有反应" : "没反应", r.delta]);
+const header = ["页面", "点的按钮", "文字", "能看的图", "结论"];
+const body = rows.map((r) => [
+  r.page,
+  r.click,
+  r.textChanged ? "变了" : "没变",
+  r.canvasChanged ? "变了" : "没变",
+  r.ok ? "有反应" : "没反应",
+]);
+const cols = [28, 22, 8, 10, 8];
 const table = [header, ...body].map((cells) => {
-  const cells2 = cells.map((c, i) => pad(String(c), [30, 22, 10, 10][i]));
+  const cells2 = cells.map((c, i) => pad(String(c), cols[i]));
   return `| ${cells2.join(" | ")} |`;
 });
 
 const pass = rows.filter((r) => r.ok).length;
-const summary = `${pass}/${rows.length} 个按钮点完页面有变化`;
+const chartCount = rows.filter((r) => r.expect === "canvas").length;
+const summary = `${pass}/${rows.length} 条有反应（其中 ${chartCount} 条看的是图）`;
 const doc = [
-  "# R250 · 真页点击体检",
+  "# R250–R251 · 真页点击体检",
   "",
-  "这张表回答一个问题：**页面上那些按钮，点下去到底有没有反应。** 判据很粗——只看点之前与点之后的整页文字是不是同一个，变了不一定对（对不对由单测管），但一点没变一定是坏的。",
+  "这张表回答一个问题：**页面上那些按钮，点下去到底有没有反应。** 两类判据：按钮类看整页文字变没变；切档类（星座阶数、翻错位）看画布像素变没变——切档换的是点云和曲线，文字可能只差几个字。",
   "",
-  `怎么跑：\`npm run smoke:clicks\`（先 \`npm run build\`；\`localhost:4173\` 上没有服务时脚本自己起一个 \`vite preview\`，收尾杀掉）。默认用 headless Edge + CDP 点，\`--check\` 只比对不开浏览器。`,
+  "变了不一定对（对不对由单测管），但**一点没变一定是坏的**。",
+  "",
+  "怎么跑：`npm run smoke:clicks`（先 `npm run build`；`localhost:4173` 上没有服务时脚本自己起一个 `vite preview`，收尾杀掉）。默认用 headless Edge + CDP 点。",
   "",
   "## 一、用例与结果",
   "",
@@ -175,6 +221,8 @@ const doc = [
   "",
   "按钮背后的数值对不对，单测已经逐条钉住了（`tests/knowledge.test.ts` 等）。这一层要挡的是另一种坏：按钮的 `onClick` 没接上、接错了、或者设了状态但页面没用到——单测跑不到，只有真点一下才看得见。",
   "",
+  "切档那三条更进一步：**文字变了不代表图画对了**。所以直接比 canvas 的 `toDataURL()` 指纹——阶数从 16QAM 切到 64QAM，点云必须重画；图没重画、或者画成空白，都算没接住。",
+  "",
   "## 三、怎么复查",
   "",
   "```bash",
@@ -182,7 +230,7 @@ const doc = [
   "npm run smoke:clicks",
   "```",
   "",
-  "输出里每条用例的「文字变化」是字数差；0 就是一点没变。新增按钮时把用例加进 `scripts/click-audit.mjs` 的 `CASES`，文字必须和页面上的字一模一样。",
+  "新增按钮时把用例加进 `scripts/click-audit.mjs`：按钮类写进 `CASES`，切档类在 `CASES.push(...)` 那段加、并写 `expect: \"canvas\"`，文字必须和页面上的字一模一样。",
   "",
 ].join("\r\n");
 
