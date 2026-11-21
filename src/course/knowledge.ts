@@ -1350,6 +1350,19 @@ const CH13: KnowledgePoint[] = [
     model: "carrier-loop",
     controls: KNOWLEDGE_CONTROLS["carrier-loop"],
   },
+  {
+    id: "13-sync",
+    no: 13,
+    title: "同步没对准，Eb/N0 白丢",
+    question: "Eb/N0 给到 20 dB，相位偏 45 度，为什么等效信噪比只剩 17 dB？",
+    params: { kpsebn: 20, kpseps: 0.5, kpsphi: 5, kpsalp: 0.35 },
+    failParams: { kpsebn: 20, kpseps: 0.5, kpsphi: 45, kpsalp: 0.35 },
+    failNote:
+      "相位偏 45 度，cos φ = 0.707，投影损失 3.01 dB：Eb/N0 标称 20 dB，等效只剩 16.99 dB，误码率差了一个数量级",
+    status: "ready",
+    model: "sync-error",
+    controls: KNOWLEDGE_CONTROLS["sync-error"],
+  },
 ];
 
 /** 第 3 章《随机过程》：八个知识点，每个都从章里那三条观测曲线的统计量出发。 */

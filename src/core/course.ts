@@ -11643,6 +11643,116 @@ function computeSignalSpectrum(params: Record<string, number>): CourseView {
   };
 }
 
+const kpSyncEbn0Param: CourseParam = {
+  key: "kpsebn",
+  label: "Eb/N0",
+  min: 0,
+  max: 20,
+  step: 0.5,
+  unit: "dB",
+};
+
+const kpSyncEpsParam: CourseParam = {
+  key: "kpseps",
+  label: "定时误差 ε",
+  min: 0,
+  max: 20,
+  step: 0.5,
+  unit: "%T",
+};
+
+const kpSyncPhiParam: CourseParam = {
+  key: "kpsphi",
+  label: "相位误差 φ",
+  min: 0,
+  max: 60,
+  step: 1,
+  unit: "度",
+};
+
+const kpSyncAlphaParam: CourseParam = {
+  key: "kpsalp",
+  label: "滚降 α",
+  min: 0,
+  max: 1,
+  step: 0.05,
+  unit: "",
+};
+
+/** 标准正态尾概率 Q(x)，用 Abramowitz–Stegun 7.1.26 近似 erfc。 */
+function syncQ(x: number): number {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const poly =
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+  const erfc = poly * Math.exp(-z * z);
+  return x >= 0 ? 0.5 * erfc : 1 - 0.5 * erfc;
+}
+
+/** 同步误差：采样点偏一点、相位偏一点，眼图开口就小一点，Eb/N0 白丢几 dB。 */
+function computeSyncError(params: Record<string, number>): CourseView {
+  const ebno = params.kpsebn ?? 20;
+  const epsPct = params.kpseps ?? 0.5;
+  const phiDeg = params.kpsphi ?? 5;
+  const alpha = params.kpsalp ?? 0.35;
+  const eps = epsPct / 100;
+  const phi = (phiDeg * Math.PI) / 180;
+  const sinc = Math.abs(eps) < 1e-9 ? 1 : Math.sin(Math.PI * eps) / (Math.PI * eps);
+  const rawDenom = 1 - Math.pow(2 * alpha * eps, 2);
+  const denom = Math.abs(rawDenom) < 1e-4 ? (rawDenom < 0 ? -1e-4 : 1e-4) : rawDenom;
+  const rc = (sinc * Math.cos(Math.PI * alpha * eps)) / denom;
+  const timingFactor = Math.min(1, Math.abs(rc));
+  const phaseFactor = Math.cos(phi);
+  const openEye = timingFactor * phaseFactor;
+  const timingLoss = -20 * Math.log10(Math.max(timingFactor, 1e-6));
+  const phaseLoss = -20 * Math.log10(Math.max(phaseFactor, 1e-6));
+  const totalLoss = timingLoss + phaseLoss;
+  const ebn0Linear = Math.pow(10, ebno / 10);
+  const pe = syncQ(Math.sqrt(2 * ebn0Linear) * openEye);
+  const failed = totalLoss >= 3 || epsPct >= 10;
+
+  const curve: Array<[number, number]> = [];
+  for (let deg = 0; deg <= 60; deg += 2) {
+    const rad = (deg * Math.PI) / 180;
+    const eye = Math.min(1, Math.abs(rc)) * Math.cos(rad);
+    curve.push([deg, syncQ(Math.sqrt(2 * ebn0Linear) * Math.abs(eye))]);
+  }
+
+  return {
+    series: [
+      {
+        name: "误码率随相位误差",
+        color: "#5ad1a5",
+        marker: true,
+        points: curve,
+      },
+    ],
+    logY: true,
+    xRange: [0, 60],
+    xLabel: "相位误差 φ / 度",
+    yLabel: "误码率 Pe",
+    problem: `已知 2PSK 的 Eb/N0 = ${fixed(ebno, 1)} dB、定时误差 ${fixed(epsPct, 1)}%T、相位误差 ${fixed(phiDeg, 0)} 度、滚降 α = ${fixed(alpha, 2)}，求信噪比损失与误码率。`,
+    steps: [
+      `相位误差直接把信号投影乘上 cos φ：cos ${fixed(phiDeg, 0)}° = ${fixed(phaseFactor, 4)}，损失 ${fixed(phaseLoss, 2)} dB。`,
+      `采样点偏 ${fixed(epsPct, 1)}%T，升余弦在本该过零的位置还剩 ${fixed(timingFactor, 4)}，再损失 ${fixed(timingLoss, 2)} dB。`,
+      `两项合成开眼只剩 ${fixed(openEye, 4)}，等效 Eb/N0 从 ${fixed(ebno, 1)} dB 掉到 ${fixed(ebno - totalLoss, 2)} dB。`,
+    ],
+    readouts: [
+      { label: "相位损失", value: `${fixed(phaseLoss, 2)} dB`, answer: true },
+      { label: "定时损失", value: `${fixed(timingLoss, 2)} dB` },
+      { label: "合成信噪比损失", value: `${fixed(totalLoss, 2)} dB`, warn: totalLoss >= 3 },
+      { label: "眼图开度", value: `${fixed(openEye, 4)}`, hint: "1.0000 是完全睁开", warn: openEye < 0.9 },
+      { label: "误码率 Pe", value: pe < 1e-12 ? pe.toExponential(2) : pe.toExponential(2), hint: "Q(√(2Eb/N0)·开眼)" },
+    ],
+    conclusion: !failed
+      ? `相位只偏 ${fixed(phiDeg, 0)} 度、采样只偏 ${fixed(epsPct, 1)}%T，损失 ${fixed(totalLoss, 2)} dB，误码率 ${pe.toExponential(2)}；同步误差在这个量级还能忽略。`
+      : epsPct >= 10
+        ? `采样点偏了 ${fixed(epsPct, 1)}%T，升余弦在采样点只剩 ${fixed(openEye, 3)} 的开度、定时损失 ${fixed(timingLoss, 2)} dB：眼图还没塌，可定时环一旦拉不回来，偏到 25%T 开度就掉到 0.6 以下。`
+        : `相位偏 ${fixed(phiDeg, 0)} 度，cos φ 直接把信号投影削掉 ${fixed(totalLoss, 2)} dB，眼图开度只剩 ${fixed(openEye, 4)}，误码率抬到 ${pe.toExponential(2)}：载波没对准，Eb/N0 再高也补不回来。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -12116,6 +12226,7 @@ export type KnowledgeModelKind =
   | "convolutional-code"
   | "baseband-response"
   | "signal-spectrum"
+  | "sync-error"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -12130,6 +12241,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "baseband-response": [kpBbShapeParam, kpBbBandParam, kpBbAlphaParam, kpBbSymParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "signal-spectrum": [kpSpecWaveParam, kpSpecAmpParam, kpSpecFreqParam, kpSpecTauParam, kpSpecPeriodParam],
+  "sync-error": [kpSyncEbn0Param, kpSyncEpsParam, kpSyncPhiParam, kpSyncAlphaParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
   "doppler-spread": [kpSpeedParam, kpFrameParam],
@@ -12353,6 +12465,7 @@ export function computeKnowledgePoint(
   if (kind === "barker-sync") return computeBarkerSync(params);
   if (kind === "convolutional-code") return computeConvCode(params);
   if (kind === "baseband-response") return computeBasebandResponse(params);
+  if (kind === "sync-error") return computeSyncError(params);
   if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);

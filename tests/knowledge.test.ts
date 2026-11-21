@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：129 条逐条对账，一条不漏，`129/129` 写进断言。
+ * R192 总账：130 条逐条对账，一条不漏，`130/130` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「129 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「130 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 129/129：每条知识点默认档不红、反例档红", () => {
+test("总账 130/130：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 129, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 130, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 129/129：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 129, `总账只对上了 ${ok.length}/129`);
+  assert.equal(ok.length, 130, `总账只对上了 ${ok.length}/130`);
 });
 
 /**
@@ -1733,4 +1733,30 @@ test("确知信号频谱模块：2-9 与 2-10 的答案能直接抄", () => {
   });
   assert.equal(pbad.failed, true);
   assert.match(pbad.conclusion, /占空比 1\.33/);
+});
+
+test("同步误差模块：13-3 的答案能直接抄", () => {
+  const ch13 = chapterByNo(13)!;
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "13-sync")!;
+  const def = computeKnowledgePoint("sync-error", pointParams(13, point));
+  assert.equal(def.failed, false);
+  assert.equal(def.readouts[0].value, "0.03 dB");
+  assert.match(def.conclusion, /同步误差在这个量级还能忽略/);
+
+  const bad = computeKnowledgePoint("sync-error", {
+    ...ch13.defaults,
+    ...point.failParams,
+  });
+  assert.equal(bad.failed, true);
+  assert.equal(bad.readouts[2].value, "3.01 dB");
+  assert.match(bad.conclusion, /3\.01 dB/);
+
+  const late = computeKnowledgePoint("sync-error", {
+    kpsebn: 20,
+    kpseps: 12,
+    kpsphi: 2,
+    kpsalp: 0.35,
+  });
+  assert.equal(late.failed, true);
+  assert.match(late.conclusion, /采样点偏了 12\.0%T/);
 });
