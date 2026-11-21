@@ -898,3 +898,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：README 加「九、验收证据」，指向前五轮的五张表，并加两条防烂链断言。
 - 坑：`indexOf("---")` 会先命中表格分隔行；末尾那句的行号从 :107 挪到 :121。
 - 下一步：命令表补 `npm run smoke:pages`。
+
+### R229
+
+- 存档：docs/dialogues/2026-11-21-session-85.md
+- 做了什么：README 第四节改「命令表」，补 lint、smoke:pages、dev、preview 四行；新增 readme-commands 两条断言。
+- 坑：表里只有 6 行而脚本 7 个，行数断言先红；文件数 64→65 与条数在同一行，要一起改。
+- 下一步：preview.md 与 works-intro.md 里「四条命令」的叙述统一成「命令表」。
