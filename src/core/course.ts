@@ -11220,6 +11220,138 @@ function computeBarkerSync(params: Record<string, number>): CourseView {
   };
 }
 
+const kpConvNParam: CourseParam = {
+  key: "kpcn",
+  label: "约束长度 N",
+  min: 0,
+  max: 4,
+  step: 1,
+  unit: "档",
+  options: ["3", "4", "5", "7", "9"],
+};
+const kpConvBitsParam: CourseParam = {
+  key: "kpcb",
+  label: "输入比特串",
+  min: 0,
+  max: 4095,
+  step: 1,
+  unit: "",
+};
+const kpConvLenParam: CourseParam = {
+  key: "kpcbl",
+  label: "输入长度",
+  min: 4,
+  max: 12,
+  step: 1,
+  unit: "位",
+};
+const kpConvReqParam: CourseParam = {
+  key: "kpcr",
+  label: "要求的编码增益",
+  min: 0,
+  max: 10,
+  step: 0.5,
+  unit: "dB",
+};
+
+type ConvCode = { n: number; k: number; bigN: number; g1: number; g2: number; dfree: number };
+
+const CONV_CODES: ConvCode[] = [
+  { n: 2, k: 1, bigN: 3, g1: 0b111, g2: 0b101, dfree: 5 },
+  { n: 2, k: 1, bigN: 4, g1: 0b1111, g2: 0b1011, dfree: 6 },
+  { n: 2, k: 1, bigN: 5, g1: 0b100011, g2: 0b10111, dfree: 7 },
+  { n: 2, k: 1, bigN: 7, g1: 0b1111001, g2: 0b1011011, dfree: 10 },
+  { n: 2, k: 1, bigN: 9, g1: 0b111101011, g2: 0b100011001, dfree: 12 },
+];
+
+function convParity(value: number): number {
+  let bits = 0;
+  let rest = value;
+  while (rest > 0) {
+    bits += rest & 1;
+    rest >>= 1;
+  }
+  return bits & 1;
+}
+
+function convEncode(bits: number[], code: ConvCode): string[] {
+  const mask = (1 << code.bigN) - 1;
+  const out: string[] = [];
+  let reg = 0;
+  for (const bit of bits) {
+    reg = ((reg << 1) | bit) & mask;
+    out.push(`${convParity(reg & code.g1)}${convParity(reg & code.g2)}`);
+  }
+  return out;
+}
+
+function computeConvCode(params: Record<string, number>): CourseView {
+  const index = Math.max(0, Math.min(CONV_CODES.length - 1, Math.round(params.kpcn ?? 0)));
+  const code = CONV_CODES[index];
+  const len = Math.max(4, Math.min(12, Math.round(params.kpcbl ?? 6)));
+  const value = Math.max(0, Math.min(4095, Math.round(params.kpcb ?? 45)));
+  const required = Math.max(0, Math.min(10, Number(params.kpcr ?? 5)));
+
+  const bits: number[] = [];
+  for (let i = len - 1; i >= 0; i -= 1) {
+    bits.push((value >> i) & 1);
+  }
+  const encoded = convEncode(bits, code);
+  const states = 1 << (code.bigN - 1);
+  const rate = code.k / code.n;
+  const gain = 10 * Math.log10(rate * code.dfree);
+  const failed = gain + 1e-9 < required;
+
+  const points: [number, number][] = CONV_CODES.map((item, at) => [
+    at,
+    10 * Math.log10((item.k / item.n) * item.dfree),
+  ]);
+
+  return {
+    problem: `(${code.n},${code.k},${code.bigN}) 卷积码，生成多项式 g1 = ${code.g1.toString(2)}、g2 = ${code.g2.toString(2)}，输入 ${bits.join("")}，要求编码增益 ≥ ${fixed(required, 1)} dB`,
+    series: [
+      {
+        name: "编码增益",
+        color: "#5ad1a5",
+        points,
+      },
+      {
+        name: "要求",
+        color: "#e0a45c",
+        dashed: true,
+        quiet: true,
+        points: [
+          [0, required],
+          [CONV_CODES.length - 1, required],
+        ],
+      },
+    ],
+    bars: false,
+    markerX: index,
+    markerLabel: `N = ${code.bigN}`,
+    xTicks: [0, 1, 2, 3, 4],
+    xLabel: "约束长度档位（3 / 4 / 5 / 7 / 9）",
+    yLabel: "编码增益 (dB)",
+    yRange: [0, 12],
+    steps: [
+      `状态数 = 2^(N−1) = 2^${code.bigN - 1} = ${states}`,
+      `编码效率 R = k/n = ${code.k}/${code.n} = ${fixed(rate, 3)}`,
+      `自由距离 d_free = ${code.dfree}，编码增益 = 10lg(R·d_free) = 10lg(${fixed(rate * code.dfree, 2)}) = ${fixed(gain, 2)} dB`,
+    ],
+    readouts: [
+      { label: "状态数", value: `${states} 个`, answer: true },
+      { label: "编码效率 R", value: `${code.k}/${code.n}` },
+      { label: "自由距离 d_free", value: `${code.dfree}` },
+      { label: "编码增益", value: `${fixed(gain, 2)} dB`, answer: true, warn: failed },
+      { label: "输出序列", value: encoded.join(" ") },
+    ],
+    conclusion: failed
+      ? `N = ${code.bigN} 的码只赚 ${fixed(gain, 2)} dB，比要求的 ${fixed(required, 1)} dB 还差 ${fixed(required - gain, 2)} dB：再加寄存器也补不上这一截。`
+      : `N = ${code.bigN} 的码赚 ${fixed(gain, 2)} dB，比要求的 ${fixed(required, 1)} dB 多出 ${fixed(gain - required, 2)} dB：状态数 ${states} 个换来这一截增益。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11690,6 +11822,7 @@ export type KnowledgeModelKind =
   | "random-process"
   | "analog-mod"
   | "barker-sync"
+  | "convolutional-code"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11700,6 +11833,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "random-process": [kpRpMuParam, kpRpSigmaParam, kpRpAParam, kpRpBParam, kpRpModeParam, kpRpRcParam, kpRpBandParam, kpRpN0Param, kpRpSParam],
   "analog-mod": [kpAmTypeParam, kpAmCarrierParam, kpAmIndexParam, kpAmAudioParam, kpAmLoadParam, kpAmFreqParam, kpAmDevParam, kpAmNoiseParam, kpAmChanParam],
   "barker-sync": [kpBarkerLenParam, kpBarkerErrParam, kpBarkerPeParam, kpBarkerThrParam, kpBarkerWinParam],
+  "convolutional-code": [kpConvNParam, kpConvBitsParam, kpConvLenParam, kpConvReqParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -11922,6 +12056,7 @@ export function computeKnowledgePoint(
   if (kind === "random-process") return computeRandomProcess(params);
   if (kind === "analog-mod") return computeAnalogMod(params);
   if (kind === "barker-sync") return computeBarkerSync(params);
+  if (kind === "convolutional-code") return computeConvCode(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

@@ -930,6 +930,34 @@ const CH11: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["block-cyclic"],
   },
   {
+    id: "11-conv",
+    no: 11,
+    title: "多一个寄存器只多零点几 dB",
+    question:
+      "(2,1,3) 卷积码的生成多项式 g1 = 111、g2 = 101，输入 1011 的输出序列是什么？状态数和编码增益各是多少？",
+    params: { kpcn: 0, kpcb: 11, kpcbl: 4, kpcr: 3 },
+    failParams: { kpcn: 0, kpcb: 11, kpcbl: 4, kpcr: 5 },
+    failNote:
+      "约束长度只取 3 时，R·d_free = 0.5×5 = 2.5，编码增益 3.98 dB，比要求的 5 dB 差 1.02 dB：寄存器少了，状态数只有 4 个，这一点增益补不上信道缺口。",
+    status: "ready",
+    model: "convolutional-code",
+    controls: KNOWLEDGE_CONTROLS["convolutional-code"],
+  },
+  {
+    id: "11-tcm",
+    no: 11,
+    title: "约束长度拉满还是差一口气",
+    question:
+      "把约束长度从 3 一路加到 9，状态数从 4 涨到 256，编码增益能涨到多少？够不够 8 dB？",
+    params: { kpcn: 4, kpcb: 45, kpcbl: 6, kpcr: 7 },
+    failParams: { kpcn: 4, kpcb: 45, kpcbl: 6, kpcr: 8 },
+    failNote:
+      "N = 9 时 d_free 才 12，R·d_free = 6，编码增益 7.78 dB：状态数是 N = 3 时的 64 倍，增益只多 3.80 dB，离 8 dB 还差 0.22 dB。",
+    status: "ready",
+    model: "convolutional-code",
+    controls: KNOWLEDGE_CONTROLS["convolutional-code"],
+  },
+  {
     id: "11-bucket",
     no: 11,
     title: "校正子桶怎么装下 2^k 个模式",

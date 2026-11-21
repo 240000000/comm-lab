@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：123 条逐条对账，一条不漏，`123/123` 写进断言。
+ * R192 总账：125 条逐条对账，一条不漏，`125/125` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「123 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「125 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 123/123：每条知识点默认档不红、反例档红", () => {
+test("总账 125/125：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 123, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 125, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 123/123：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 123, `总账只对上了 ${ok.length}/123`);
+  assert.equal(ok.length, 125, `总账只对上了 ${ok.length}/125`);
 });
 
 /**
@@ -1615,3 +1615,44 @@ test("巴克码同步模块：13-4 与 13-6 的答案能直接抄", () => {
   assert.match(tooHigh.conclusion, /压不过门限 9/);
 });
 
+test("卷积码模块：11-16 与 11-22 的答案能直接抄", () => {
+  const short = computeKnowledgePoint("convolutional-code", {
+    kpcn: 0,
+    kpcb: 11,
+    kpcbl: 4,
+    kpcr: 3,
+  });
+  assert.equal(short.failed, false);
+  assert.equal(short.readouts[0].value, "4 个");
+  assert.equal(short.readouts[2].value, "5");
+  assert.equal(short.readouts[3].value, "3.98 dB");
+  assert.equal(short.readouts[4].value, "11 10 00 01");
+
+  const shortFail = computeKnowledgePoint("convolutional-code", {
+    kpcn: 0,
+    kpcb: 11,
+    kpcbl: 4,
+    kpcr: 5,
+  });
+  assert.equal(shortFail.failed, true);
+  assert.match(shortFail.conclusion, /还差 1\.02 dB/);
+
+  const deep = computeKnowledgePoint("convolutional-code", {
+    kpcn: 4,
+    kpcb: 45,
+    kpcbl: 6,
+    kpcr: 7,
+  });
+  assert.equal(deep.failed, false);
+  assert.equal(deep.readouts[0].value, "256 个");
+  assert.equal(deep.readouts[3].value, "7.78 dB");
+
+  const deepFail = computeKnowledgePoint("convolutional-code", {
+    kpcn: 4,
+    kpcb: 45,
+    kpcbl: 6,
+    kpcr: 8,
+  });
+  assert.equal(deepFail.failed, true);
+  assert.match(deepFail.conclusion, /还差 0\.22 dB/);
+});
