@@ -993,3 +993,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：`README.md:119` 那句「201 道题」以前没人核。改成 `check:docs` 读 `docs/criteria/R227-覆盖总账.md` 的「题目总数」行跟它比（断言 190→191），新增 `tests/readme-coverage.test.ts` 三条：总账自洽（命中+缺口=总数）、README 与总账一致、断言真读总账。
 - 坑：加 3 条测试把用例数推到 588，check:docs 点名 13 处实为 11 行（两行各占两条）；真源选总账而不是重算 R185，避免分类逻辑抄第二份。
 - 下一步：`docs/tech-report.md` 里 146 MB / 514 毫秒这类实测值不随轮次变，暂不上断言。
+
+### R243
+
+- 存档：docs/dialogues/2026-11-21-session-99.md
+- 做了什么：`docs/tech-report.md` 那张短片表（42/48/59 秒与三条字节、两张海报字节）以前是手改的。改成 `check:docs` 从文件读：mp4 的 `mvhd` 里 timescale 除 duration 得秒数（version 0/1 都处理），字节数 `statSync`；三行各一条断言、合计一条。新增 `tests/shorts-table.test.ts` 四条，含「目录里多一支片子而表里没写就红」。
+- 坑：`mvhd` 不能顺着 box 步进找（moov 里还有子 box，会走歪读成 null），要用 `indexOf` 定位；`statSync` 忘导入时单测全绿、只有 check:docs 会炸。
+- 下一步：`docs/tech-report.md:29` 的 146 MB / 514 毫秒是外部文件与墙钟，不适合上断言。

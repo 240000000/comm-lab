@@ -13,7 +13,7 @@
  * 印刷精度卡（整数严格相等，BER/理论 1%，EVM 0.01 个百分点）。
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -287,6 +287,44 @@ add(
   [singleSim.ms, berSweep.ms, convSweep.ms, ofdm.ms],
   [TIMING, TIMING, TIMING, TIMING],
 );
+
+// ── 3.9 三条原理短片：字节与时长从文件里读 ───────────────────────────────
+// 表里的数以前是打完短片手改的。mp4 的时长写在 mvhd 里（timescale 与 duration 相除），
+// 字节数 statSync 就有；海报是 jpg，字节也是 statSync。改了短片忘了改表，这里会报行号。
+const SHORTS = [
+  { mp4: 'qam-16qam.mp4', poster: 'qam-poster.jpg' },
+  { mp4: 'conv-viterbi.mp4', poster: 'conv-poster.jpg' },
+  { mp4: 'ofdm-cp.mp4', poster: 'ofdm-poster.jpg' },
+];
+
+function shortStats(short) {
+  const mp4Path = join(ROOT, 'public', 'shorts', short.mp4);
+  const posterPath = join(ROOT, 'public', 'shorts', short.poster);
+  if (!existsSync(mp4Path)) throw new Error('找不到短片：' + mp4Path);
+  if (!existsSync(posterPath)) throw new Error('找不到海报：' + posterPath);
+  const buf = readFileSync(mp4Path);
+  const at = buf.indexOf(Buffer.from('mvhd'));
+  if (at < 0) throw new Error(mp4Path + ' 里没有 mvhd，读不到时长');
+  const version = buf[at + 4];
+  const timescale = version === 0 ? buf.readUInt32BE(at + 16) : buf.readUInt32BE(at + 24);
+  const duration = version === 0 ? buf.readUInt32BE(at + 20) : Number(buf.readBigUInt64BE(at + 28));
+  return { seconds: duration / timescale, bytes: statSync(mp4Path).size, poster: statSync(posterPath).size };
+}
+
+let shortsTotal = 0;
+for (const short of SHORTS) {
+  const st = shortStats(short);
+  shortsTotal += st.bytes;
+  const esc = short.mp4.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  add(
+    'docs/tech-report.md',
+    '短片 ' + short.mp4 + ' 的时长与字节',
+    new RegExp('\\| `public/shorts/' + esc + '` \\| ([\\d.]+) 秒 \\| ([\\d,]+) \\| ([\\d,]+) \\|'),
+    [st.seconds, st.bytes, st.poster],
+    [EXACT, EXACT, EXACT],
+  );
+}
+add('docs/tech-report.md', '三条短片的字节合计', /三条合计 ([\d,]+) 字节/, [shortsTotal], [EXACT]);
 
 // ── 4. 逐行比对 ────────────────────────────────────────────────────────────
 const failures = [];
