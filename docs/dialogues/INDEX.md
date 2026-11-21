@@ -959,3 +959,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：给 `scripts/gen-coverage-ledger.ts` 加 `--check`（不写盘、逐行比对、不一致报行号退出 1），README 第五张表的命令改成 `--check` 形式，新增 `tests/coverage-ledger-doc.test.ts` 三条断言；574 单测 / 70 文件。
 - 坑：`node -e` 的双引号里写模板字符串会被 shell 吃掉 `${}`，写成空 `console.log()`；备份 cp 到 `/d/harness/work/tmp/` 失败，最后用不带 `--check` 的重新生成还原。
 - 下一步：把「每条复跑命令按字面跑一遍」写进收尾清单，跑不通就改文档或改脚本。
+
+### R238
+
+- 存档：docs/dialogues/2026-11-21-session-94.md
+- 做了什么：收尾清单加第 10 条（README 第九节的复跑命令逐条按字面敲），清单测试加两条，抽命令只取第三列第一对反引号。
+- 坑：全局抓反引号会把同一格里的测试文件名也当命令；文档里 574 出现在 11 处，只按 check:docs 的行号改。
+- 下一步：核对收尾清单第 3 条「真页抽查」与 smoke:pages 的覆盖范围，能交给脚本的如实标出。
