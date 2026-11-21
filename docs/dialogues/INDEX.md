@@ -1021,3 +1021,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：`docs/images/` 的清单变成按磁盘数一遍的断言（技术报告第 163 行那句括注 + 引用的图必须存在）；用例红了时 `check-docs` 的诊断改成能看见哪条红、为什么红。
 - 坑：`failures` 声明之前就 push 会 `ReferenceError`（改成先攒进 `imageProblems`）；补丁脚本里写模板字面量会 `SyntaxError`（改字符串拼接）；中文数字的 2 必须写「两」。
 - 下一步：`docs/preview.md` 里「会掉到 1e-2 这个量级」这类量级描述，决定是给区间断言还是明写示意。
+
+### R247
+
+- 存档：`docs/dialogues/2026-11-21-session-103.md`
+- 做了什么：把 299 个滑块逐个拨一遍，找出「拨了没反应」的；三个真死（`3-gauss` / `3-filter` 的 `timeIndex`、`11-interleave` 的 `level`）修到真的接进来，体检表与四条断言进仓库。
+- 坑：加读数会挪动 `readouts` 索引（改了一个知识点的读数，`tests/knowledge.test.ts` 按索引断言的两条要同步改）；改样本数会改统计值（`proc-filter` 从 40000 步降到 20000 步，钉死的方差跟着变）。
+- 下一步：11 个「条件有效」的滑块，页面上没写「先动哪个才有效」，读者照样会以为它坏了。

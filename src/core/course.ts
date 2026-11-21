@@ -6777,8 +6777,13 @@ function computeProcAcf(params: Record<string, number>): CourseView {
 /** 3-gauss：高斯过程的取值分布该贴着钟形曲线。 */
 function computeProcGauss(params: Record<string, number>): CourseView {
   const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)));
-  // 直方图要盯分布形状，样本给足 2 万个，免得 1000 个样本的抽样噪声被误读成「不是高斯」。
-  const trace = procKPSeries(kind, 2000, PROC_SEED + 83);
+  // 观测时长 T 在这里就是样本数：时间越长，直方图越顺、最大偏差越小。100 ms 那档是 2000 个样本。
+  const gaussTimeIndex = Math.min(
+    PROC_TIMES_MS.length - 1,
+    Math.max(0, Math.round(params.timeIndex ?? 3)),
+  );
+  const gaussSamples = 20 * PROC_TIMES_MS[gaussTimeIndex];
+  const trace = procKPSeries(kind, gaussSamples, PROC_SEED + 83);
   const bins = 41;
   const hist = procKPHistogram(trace, -4, 4, bins);
   const measured: [number, number][] = [];
@@ -6822,6 +6827,11 @@ function computeProcGauss(params: Record<string, number>): CourseView {
         value: dev.toFixed(3),
         warn: failed,
         hint: "大于 0.05 就不像高斯了",
+      },
+      {
+        label: "观测时长",
+        value: `${PROC_TIMES_MS[gaussTimeIndex]} ms`,
+        hint: `对应 ${gaussSamples} 个样本`,
       },
       {
         label: "本轮判据",
@@ -6975,7 +6985,12 @@ function computeProcFilter(params: Record<string, number>): CourseView {
   // 真正的一阶低通：y[n] = ρ·y[n−1] + w[n]，驱动 w 是方差 1 的白噪声。
   // 稳态方差 = 1/(1−ρ²)；章层那个 AR(1) 把驱动乘了 √(1−ρ²)，方差被钉在 1，不能拿来算放大倍数。
   const rng = createRng(PROC_SEED + 101);
-  const n = 40000;
+  // 观测越长，估出来的方差越稳；10 ms 那档只有 2000 步，读数会抖。
+  const filterTimeIndex = Math.min(
+    PROC_TIMES_MS.length - 1,
+    Math.max(0, Math.round(params.timeIndex ?? 3)),
+  );
+  const n = 400 * PROC_TIMES_MS[filterTimeIndex];
   let prev = rng.gauss();
   let acc = prev * prev;
   for (let i = 1; i < n; i += 1) {
@@ -9069,10 +9084,15 @@ function computeHoldAperture(params: Record<string, number>): CourseView {
 /** 交织：把一条码字里的突发错误分散到多条码字，每条只分到 ceil(b/M) 个。 */
 function computeInterleave(params: Record<string, number>): CourseView {
   const inter = Math.max(1, Math.min(8, Math.round(params.inter ?? 4)));
+  // 码长档不是摆设：交织把突发拆开之后，能不能纠得动取决于码本身有几段冗余。
+  const level = Math.max(0, Math.min(HAMMING_CODES.length - 1, Math.round(params.level ?? 0)));
+  const code = HAMMING_CODES[level];
+  const codeName = `(${code.n},${code.k})`;
   const burst = Math.max(1, Math.min(16, Math.round(params.burst ?? 4)));
   const perWord = Math.ceil(burst / inter);
   const correctable = 1;
   const failed = perWord > correctable;
+  // 结论里带上码型：换个码长档，判据一样但读者要知道自己站在哪一档。
   const curve: [number, number][] = [];
   for (let i = 1; i <= 8; i += 1) {
     curve.push([i, Math.ceil(burst / i)]);
@@ -9091,6 +9111,11 @@ function computeInterleave(params: Record<string, number>): CourseView {
     yLabel: "每条码字分到的错位数",
     readouts: [
       { label: "突发长度", value: `${burst} 位`, hint: "连成一片的那种错" },
+      {
+        label: "码长档对应的码",
+        value: codeName,
+        hint: `n = ${code.n}、k = ${code.k}，冗余 ${code.n - code.k} 位`,
+      },
       { label: "交织深度", value: `${inter} 路`, hint: "轮流搬到不同码字里" },
       { label: "每条码字分到", value: `${perWord} 位`, hint: "ceil(b/M)" },
       {

@@ -1218,14 +1218,14 @@ test("第 10、11 章补的三条：量化噪声、复用、保持；交织、�
     burst: 4,
   });
   assert.equal(inter.failed, false);
-  assert.equal(inter.readouts[2].value, "1 位");
+  assert.equal(inter.readouts[3].value, "1 位");
   const inter1 = computeKnowledgePoint("ham-interleave", {
     level: 0,
     inter: 1,
     burst: 4,
   });
   assert.equal(inter1.failed, true);
-  assert.equal(inter1.readouts[2].value, "4 位");
+  assert.equal(inter1.readouts[3].value, "4 位");
 
   const rate = computeKnowledgePoint("ham-rate", { level: 2 });
   assert.equal(rate.failed, false);
