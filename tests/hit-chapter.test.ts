@@ -57,6 +57,23 @@ test("总账与逐题行对得上：命中数、缺口数、覆盖率都由行�
   assert.equal(`${read("覆盖率")}%`, `${((hit / all.length) * 100).toFixed(1)}%`);
 });
 
+test("R210 口径更正里写的改挂条数与总数，和逐题行算出来的一致", () => {
+  const doc = text();
+  const begin = doc.indexOf("## 口径更正（R210）");
+  assert.ok(begin >= 0, "文档里没有「口径更正（R210）」这一节");
+  const section = doc.slice(begin, doc.indexOf("## 分章"));
+  const all = rows();
+  const hit = all.filter((row) => row.hit !== "缺口").length;
+  const attach = section.match(/其中 (\d+) 条其实已经/);
+  const totals = section.match(/改挂后命中 (\d+) 条、缺口 (\d+) 条，覆盖率 ([0-9.]+)%/);
+  assert.ok(attach, "R210 一节没写改挂条数");
+  assert.ok(totals, "R210 一节没写改挂后的命中/缺口/覆盖率");
+  assert.equal(Number(attach[1]), (section.match(/→/g) ?? []).length);
+  assert.equal(Number(totals[1]), hit);
+  assert.equal(Number(totals[2]), all.length - hit);
+  assert.equal(totals[3], ((hit / all.length) * 100).toFixed(1));
+});
+
 test("分章表的命中与缺口逐章对得上逐题行", () => {
   const per = new Map<string, { total: number; hit: number }>();
   for (const row of rows()) {
