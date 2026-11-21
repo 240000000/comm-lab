@@ -41,6 +41,18 @@ test("收尾清单：第十条要求按字面跑，而不是只看文档", () =>
   assert.ok(/不能把文档当运行记录/.test(doc), "清单里没说明为什么不能只信文档里的命令");
 });
 
+test("收尾清单：真页检查把「脚本能管的」与「人眼要看的」分开", () => {
+  const item3 = doc.split(/\r?\n/).find((line) => line.startsWith("3. ")) ?? "";
+  assert.ok(/npm run smoke:pages/.test(item3), "第 3 条没提 smoke:pages，机器能管的部分又落回人肉");
+  const scripted = ["标红读数", "回到默认"];
+  const noScript = scripted.filter((k) => !item3.includes(k));
+  assert.deepEqual(noScript, [], `第 3 条没写清脚本断言了什么：${noScript.join("、")}`);
+  assert.ok(/脚本管不到/.test(item3), "第 3 条没说明哪些事脚本管不到");
+  const eyes = ["标红读数的具体数值", "结论那句话", "标注线"];
+  const missing = eyes.filter((k) => !item3.includes(k));
+  assert.deepEqual(missing, [], `第 3 条没写清人眼要看什么：${missing.join("、")}`);
+});
+
 test("收尾清单：打完 tag 再验，且不教人推送", () => {
   assert.ok(/打完 tag 再跑/.test(doc), "清单里没写「打完 tag 再跑」的顺序");
   assert.ok(!/git push/.test(doc), "清单里还有 git push，和「不推送」的约定冲突");

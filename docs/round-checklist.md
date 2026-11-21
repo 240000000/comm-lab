@@ -4,7 +4,7 @@
 
 1. **五条门禁**：`npx tsc -b`、`npm run lint`（0 warnings / 0 errors）、`npm test`（必须 `fail 0`）、`npm run build`、`npm run check:docs`。前四条过了再跑第五条，第五条报出的行号当轮就用。
 2. **对数字**：`check:docs` 点名「文档写多少、实际多少」时，按它给的行号逐行改，不整批替换；`docs/tech-report.md` 里的体积句是散文，它不核对，要照这一轮 `dist/assets/index-*.js` 的字节手改。
-3. **真页抽查**：`npx vite preview --base=/comm-lab/ --port 4175`，用无头 Edge 打 `#/course?no=<章>&kp=<知识点>`，读数与结论要和单测算出来的一致。图是 canvas 画的，图上标注只能靠截图看，代码侧由 `scripts/gen-marker-audit.ts` 断言。
+3. **真页检查**：机器能管的交给 `npm run smoke:pages`（先 `npm run build`）：逐题型断言「默认档一条标红读数都没有 → 点『让它失效』后标红读数变多、整页文字变了 → 点『回到默认』后又归零」。**脚本管不到、仍要人眼看三样**：①标红读数的具体数值，和 `npm test` 算出来的是否一致；②结论那句话有没有点中题目（说的是「带宽不够」这类具体判断，而不是空话）；③图上的标注线有没有落在交点上（图是 canvas 画的，DOM 里取不到）。抽两三个题型看图就够，不必逐个。
 4. **存档三件套**：`docs/dialogues/<日期>-session-NN.md` 七节、`docs/rounds.md` 追加一行（显示宽度与上一行对齐，CJK 记 2）、`docs/dialogues/INDEX.md` 加 `### R轮次` 四行。
 5. **只提交一次**：一个轮次一个 commit，说明写 `type(scope): 说明`（轮次由 tag 标记，不写进标题），正文列改动与门禁数字。
 6. **补 INDEX 与打标**：`docs/dialogues/INDEX.md` 那一行必须和 commit 一起进；然后 `git tag -a R轮次 -m "…"`。**这条漏过两次，不再靠记性。**
