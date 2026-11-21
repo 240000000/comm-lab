@@ -1,7 +1,7 @@
-import assert from 'node:assert/strict'
-import test from 'node:test'
+import assert from "node:assert/strict";
+import test from "node:test";
 
-import { chapterByNo, computeKnowledgePoint } from '../src/core/course.ts'
+import { chapterByNo, computeKnowledgePoint } from "../src/core/course.ts";
 import {
   KNOWLEDGE_POINTS,
   KNOWLEDGE_READY,
@@ -10,52 +10,64 @@ import {
   knowledgeForChapter,
   pointParams,
   readKnowledgeId,
-} from '../src/course/knowledge.ts'
+} from "../src/course/knowledge.ts";
 
 /** 注册表的 id 是地址栏参数，重复就是两条路由撞在一起，用户点哪个都一样。 */
-test('知识点 id 不重复，且都是「章号-短名」形态', () => {
-  const ids = KNOWLEDGE_POINTS.map((item) => item.id)
-  assert.equal(new Set(ids).size, ids.length)
-  for (const id of ids) assert.match(id, /^[0-9]+-[a-z]+$/)
-})
+test("知识点 id 不重复，且都是「章号-短名」形态", () => {
+  const ids = KNOWLEDGE_POINTS.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^[0-9]+-[a-z]+$/);
+});
 
 /** 参数键必须真名：多写一个键不会报错，只会静默落回默认档（第 5、10、13 章都栽过）。 */
-test('每条知识点的参数键都在该章参数表里', () => {
+test("每条知识点的参数键都在该章参数表里", () => {
   for (const item of KNOWLEDGE_POINTS) {
-    const chapter = chapterByNo(item.no)
-    assert.ok(chapter, `第 ${item.no} 章不存在`)
+    const chapter = chapterByNo(item.no);
+    assert.ok(chapter, `第 ${item.no} 章不存在`);
     const keys = new Set([
       ...chapter.params.map((param) => param.key),
       // 知识点自带的滑块（symbolRate/echo/taps/response）不在章参数表里，也算真参数。
       ...(item.controls ?? []).map((param) => param.key),
-    ])
+    ]);
     for (const key of Object.keys(item.params)) {
-      assert.ok(keys.has(key), `${item.id} 的 params 里 ${key} 不是第 ${item.no} 章的真参数`)
+      assert.ok(
+        keys.has(key),
+        `${item.id} 的 params 里 ${key} 不是第 ${item.no} 章的真参数`,
+      );
     }
     for (const key of Object.keys(item.failParams)) {
-      assert.ok(keys.has(key), `${item.id} 的 failParams 里 ${key} 不是第 ${item.no} 章的真参数`)
+      assert.ok(
+        keys.has(key),
+        `${item.id} 的 failParams 里 ${key} 不是第 ${item.no} 章的真参数`,
+      );
     }
   }
-})
+});
 
 /** 反例档必须真的和默认档不同，否则「让它失效」按下去什么也不会发生。 */
-test('每条知识点的反例档至少改一个键', () => {
+test("每条知识点的反例档至少改一个键", () => {
   for (const item of KNOWLEDGE_POINTS) {
     const differing = Object.keys(item.failParams).filter(
       (key) => item.failParams[key] !== item.params[key],
-    )
-    assert.ok(differing.length > 0, `${item.id} 的 failParams 与 params 一模一样`)
+    );
+    assert.ok(
+      differing.length > 0,
+      `${item.id} 的 failParams 与 params 一模一样`,
+    );
   }
-})
+});
 
 /** 四样齐备里的一句话就是这句：疑问句要有问号，反例要说清哪个读数怎么变。 */
-test('每条知识点都有疑问句与反例说明', () => {
+test("每条知识点都有疑问句与反例说明", () => {
   for (const item of KNOWLEDGE_POINTS) {
-    assert.ok(item.title.length > 0, `${item.id} 没有标题`)
-    assert.match(item.question, /？$/, `${item.id} 的 question 不是疑问句`)
-    assert.ok(item.failNote.length >= 8, `${item.id} 的 failNote 太短，说不清反例`)
+    assert.ok(item.title.length > 0, `${item.id} 没有标题`);
+    assert.match(item.question, /？$/, `${item.id} 的 question 不是疑问句`);
+    assert.ok(
+      item.failNote.length >= 8,
+      `${item.id} 的 failNote 太短，说不清反例`,
+    );
   }
-})
+});
 
 /**
  * 判据落在测试里：能点开的知识点必须「打开是站得住的、点失效是红的」。
@@ -63,287 +75,504 @@ test('每条知识点都有疑问句与反例说明', () => {
  * 这一条正是「只能看就是动画」那条质量线的机器版本——执行对话把 model 翻成
  * ready 之后，过不了这条就翻不回来。
  */
-test('ready 的知识点：默认档不 failed，反例档 failed', () => {
-  const ready = KNOWLEDGE_POINTS.filter((item) => item.status === 'ready')
-  assert.ok(ready.length > 0)
-  assert.equal(ready.length, KNOWLEDGE_READY)
+test("ready 的知识点：默认档不 failed，反例档 failed", () => {
+  const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
+  assert.ok(ready.length > 0);
+  assert.equal(ready.length, KNOWLEDGE_READY);
   for (const item of ready) {
-    const chapter = chapterByNo(item.no)
-    assert.ok(chapter?.compute, `第 ${item.no} 章没有 compute`)
+    const chapter = chapterByNo(item.no);
+    assert.ok(chapter?.compute, `第 ${item.no} 章没有 compute`);
     const run = (params: Record<string, number>) =>
-      item.model ? computeKnowledgePoint(item.model, params) : chapter.compute(params)
-    const ok = run(pointParams(item.no, item))
-    assert.equal(ok.failed, false, `${item.id} 打开就红了：${item.title}`)
-    const bad = run({ ...chapter.defaults, ...item.failParams })
-    assert.equal(bad.failed, true, `${item.id} 点「让它失效」没变红：${item.title}`)
+      item.model
+        ? computeKnowledgePoint(item.model, params)
+        : chapter.compute(params);
+    const ok = run(pointParams(item.no, item));
+    assert.equal(ok.failed, false, `${item.id} 打开就红了：${item.title}`);
+    const bad = run({ ...chapter.defaults, ...item.failParams });
+    assert.equal(
+      bad.failed,
+      true,
+      `${item.id} 点「让它失效」没变红：${item.title}`,
+    );
   }
-})
+});
 
 /** `model` 那几条是待办清单，不是能点的按钮：入口函数一律不返回它们。 */
-test('model 的知识点不进任何入口', () => {
+test("model 的知识点不进任何入口", () => {
   // R152 起第 6 章那三条都补完了模型，这里允许 0 条；有 model 就一律不许进入口。
-  const pending = KNOWLEDGE_POINTS.filter((item) => item.status === 'model')
+  const pending = KNOWLEDGE_POINTS.filter((item) => item.status === "model");
   for (const item of pending) {
-    assert.equal(knowledgeById(item.id), null)
-    assert.ok(!knowledgeForChapter(item.no).some((row) => row.id === item.id))
+    assert.equal(knowledgeById(item.id), null);
+    assert.ok(!knowledgeForChapter(item.no).some((row) => row.id === item.id));
   }
-  assert.equal(KNOWLEDGE_TOTAL, KNOWLEDGE_POINTS.length)
-})
+  assert.equal(KNOWLEDGE_TOTAL, KNOWLEDGE_POINTS.length);
+});
 
-test('knowledgeForChapter 只返回本章、且都能点开', () => {
+test("knowledgeForChapter 只返回本章、且都能点开", () => {
   for (const no of [1, 6, 13]) {
     for (const item of knowledgeForChapter(no)) {
-      assert.equal(item.no, no)
-      assert.equal(item.status, 'ready')
+      assert.equal(item.no, no);
+      assert.equal(item.status, "ready");
     }
   }
-  assert.deepEqual(knowledgeForChapter(99), [])
-})
+  assert.deepEqual(knowledgeForChapter(99), []);
+});
 
 /** 老链接不能坏：`preset=b` 那种没有 kp，读出来必须是 null 而不是抛错。 */
-test('readKnowledgeId 只认合法 id，其余一律 null', () => {
-  assert.equal(readKnowledgeId('6-isi'), '6-isi')
-  assert.equal(readKnowledgeId(' 6-eye '), '6-eye')
-  assert.equal(readKnowledgeId('b'), null)
-  assert.equal(readKnowledgeId('6-ISI'), null)
-  assert.equal(readKnowledgeId(''), null)
-  assert.equal(readKnowledgeId(null), null)
-  assert.equal(knowledgeById('6-isi')?.title, '码间串扰')
-})
+test("readKnowledgeId 只认合法 id，其余一律 null", () => {
+  assert.equal(readKnowledgeId("6-isi"), "6-isi");
+  assert.equal(readKnowledgeId(" 6-eye "), "6-eye");
+  assert.equal(readKnowledgeId("b"), null);
+  assert.equal(readKnowledgeId("6-ISI"), null);
+  assert.equal(readKnowledgeId(""), null);
+  assert.equal(readKnowledgeId(null), null);
+  assert.equal(knowledgeById("6-isi")?.title, "码间串扰");
+});
 
 /**
  * 桶容量是 2^k 不是 2^(n−k)：这两个数在 (7,4) 上正好是 16 与 8，
  * 概念一滑就把「每桶装几个」说成「有几个桶」，所以钉在读数里。
  */
-test('第 11 章三条的读数与物理计数对得上', () => {
-  const bucket = computeKnowledgePoint('ham-bucket', { level: 0, errors: 0 })
-  assert.equal(bucket.readouts[0].value, '8')
-  assert.equal(bucket.readouts[1].value, '16 个模式')
-  assert.equal(bucket.failed, false)
+test("第 11 章三条的读数与物理计数对得上", () => {
+  const bucket = computeKnowledgePoint("ham-bucket", { level: 0, errors: 0 });
+  assert.equal(bucket.readouts[0].value, "8");
+  assert.equal(bucket.readouts[1].value, "16 个模式");
+  assert.equal(bucket.failed, false);
 
-  const dirty = computeKnowledgePoint('ham-bucket', { level: 0, errors: 2 })
-  assert.equal(dirty.failed, true)
-  assert.equal(dirty.readouts[3].value, '4 个')
+  const dirty = computeKnowledgePoint("ham-bucket", { level: 0, errors: 2 });
+  assert.equal(dirty.failed, true);
+  assert.equal(dirty.readouts[3].value, "4 个");
 
-  const miscorrect = computeKnowledgePoint('ham-miscorrect', { level: 0, errors: 2 })
-  assert.equal(miscorrect.readouts[0].value, '21 / 21')
-  assert.equal(miscorrect.readouts[1].value, '3 位')
-  assert.match(miscorrect.conclusion, /比不纠（2 位）还远/)
+  const miscorrect = computeKnowledgePoint("ham-miscorrect", {
+    level: 0,
+    errors: 2,
+  });
+  assert.equal(miscorrect.readouts[0].value, "21 / 21");
+  assert.equal(miscorrect.readouts[1].value, "3 位");
+  assert.match(miscorrect.conclusion, /比不纠（2 位）还远/);
 
-  const silent = computeKnowledgePoint('ham-silent', { level: 0, errors: 3 })
-  assert.equal(silent.readouts[0].value, '7 / 35')
-  assert.equal(silent.failed, true)
-})
+  const silent = computeKnowledgePoint("ham-silent", { level: 0, errors: 3 });
+  assert.equal(silent.readouts[0].value, "7 / 35");
+  assert.equal(silent.failed, true);
+});
 
 /**
  * 0 号码字全是 +1：内积就退化成「另一个码字自己正负是否各半」。
  * 两个用户拿同一个码字时内积是自相关 N——这才是这条知识点能红的反例。
  */
-test('第 12 章 Walsh 码：默认正交、同码必红', () => {
-  const ok = computeKnowledgePoint('walsh-orth', { worder: 1, wcode: 1 })
-  assert.equal(ok.failed, false)
-  assert.equal(ok.readouts[0].value, '8 个码片')
-  assert.equal(ok.readouts[1].value, '0')
-  assert.equal(ok.readouts[2].value, '+1 有 4 个 · −1 有 4 个')
-  assert.equal(ok.series.length, 2)
-  assert.equal(ok.series[0].points.length, 16)
+test("第 12 章 Walsh 码：默认正交、同码必红", () => {
+  const ok = computeKnowledgePoint("walsh-orth", { worder: 1, wcode: 1 });
+  assert.equal(ok.failed, false);
+  assert.equal(ok.readouts[0].value, "8 个码片");
+  assert.equal(ok.readouts[1].value, "0");
+  assert.equal(ok.readouts[2].value, "+1 有 4 个 · −1 有 4 个");
+  assert.equal(ok.series.length, 2);
+  assert.equal(ok.series[0].points.length, 16);
 
-  const same = computeKnowledgePoint('walsh-orth', { worder: 1, wcode: 0 })
-  assert.equal(same.failed, true)
-  assert.equal(same.readouts[1].value, '8')
-  assert.match(same.conclusion, /不同用户给不同码字/)
+  const same = computeKnowledgePoint("walsh-orth", { worder: 1, wcode: 0 });
+  assert.equal(same.failed, true);
+  assert.equal(same.readouts[1].value, "8");
+  assert.match(same.conclusion, /不同用户给不同码字/);
 
-  const wide = computeKnowledgePoint('walsh-orth', { worder: 3, wcode: 5 })
-  assert.equal(wide.failed, false)
-  assert.equal(wide.readouts[0].value, '32 个码片')
-  assert.equal(wide.readouts[2].value, '+1 有 16 个 · −1 有 16 个')
-})
+  const wide = computeKnowledgePoint("walsh-orth", { worder: 3, wcode: 5 });
+  assert.equal(wide.failed, false);
+  assert.equal(wide.readouts[0].value, "32 个码片");
+  assert.equal(wide.readouts[2].value, "+1 有 16 个 · −1 有 16 个");
+});
 
 /**
  * 第 13 章三条：噪声把残余顶起来、判定带怎么算「锁住」、Costas 的 π 模糊。
  * 读数一律钉到数，避免「能变红但报的数不对」这种半绿半红。
  */
-test('第 13 章：噪声残余、锁住判法、Costas 相位模糊', () => {
-  const noise = computeKnowledgePoint('pll-noise', { k: 0.6, theta0: 2, sigma: 0.1 })
-  assert.equal(noise.failed, false)
-  assert.equal(noise.readouts[0].value, '0.088 弧度')
-  assert.equal(noise.readouts[1].value, '0.109')
-  assert.equal(noise.readouts[2].value, '0.81')
-  assert.equal(noise.series[0].points.length, 601)
+test("第 13 章：噪声残余、锁住判法、Costas 相位模糊", () => {
+  const noise = computeKnowledgePoint("pll-noise", {
+    k: 0.6,
+    theta0: 2,
+    sigma: 0.1,
+  });
+  assert.equal(noise.failed, false);
+  assert.equal(noise.readouts[0].value, "0.088 弧度");
+  assert.equal(noise.readouts[1].value, "0.109");
+  assert.equal(noise.readouts[2].value, "0.81");
+  assert.equal(noise.series[0].points.length, 601);
 
-  const noisy = computeKnowledgePoint('pll-noise', { k: 0.6, theta0: 2, sigma: 0.6 })
-  assert.equal(noisy.failed, true)
-  assert.equal(noisy.readouts[0].value, '0.576 弧度')
-  assert.equal(noisy.readouts[1].value, '0.655')
-  assert.match(noisy.conclusion, /小角近似/)
+  const noisy = computeKnowledgePoint("pll-noise", {
+    k: 0.6,
+    theta0: 2,
+    sigma: 0.6,
+  });
+  assert.equal(noisy.failed, true);
+  assert.equal(noisy.readouts[0].value, "0.576 弧度");
+  assert.equal(noisy.readouts[1].value, "0.655");
+  assert.match(noisy.conclusion, /小角近似/);
 
-  const locked = computeKnowledgePoint('pll-detect', { k: 0.6, theta0: 2, sigma: 0 })
-  assert.equal(locked.failed, false)
-  assert.equal(locked.readouts[0].value, '第 7 步')
-  assert.equal(locked.readouts[1].value, '0 次')
-  assert.equal(locked.readouts[3].value, '两种判法一致')
+  const locked = computeKnowledgePoint("pll-detect", {
+    k: 0.6,
+    theta0: 2,
+    sigma: 0,
+  });
+  assert.equal(locked.failed, false);
+  assert.equal(locked.readouts[0].value, "第 7 步");
+  assert.equal(locked.readouts[1].value, "0 次");
+  assert.equal(locked.readouts[3].value, "两种判法一致");
 
-  const wobbly = computeKnowledgePoint('pll-detect', { k: 0.6, theta0: 2, sigma: 0.3 })
-  assert.equal(wobbly.failed, true)
-  assert.equal(wobbly.readouts[1].value, '2 次')
-  assert.equal(wobbly.readouts[3].value, '两种判法打架')
+  const wobbly = computeKnowledgePoint("pll-detect", {
+    k: 0.6,
+    theta0: 2,
+    sigma: 0.3,
+  });
+  assert.equal(wobbly.failed, true);
+  assert.equal(wobbly.readouts[1].value, "2 次");
+  assert.equal(wobbly.readouts[3].value, "两种判法打架");
 
-  const costas = computeKnowledgePoint('costas-ambiguity', { k: 0.4, theta0: 1 })
-  assert.equal(costas.failed, false)
-  assert.equal(costas.readouts[1].value, '0.0°')
-  assert.equal(costas.readouts[2].value, '同相（0°）')
+  const costas = computeKnowledgePoint("costas-ambiguity", {
+    k: 0.4,
+    theta0: 1,
+  });
+  assert.equal(costas.failed, false);
+  assert.equal(costas.readouts[1].value, "0.0°");
+  assert.equal(costas.readouts[2].value, "同相（0°）");
 
-  const flipped = computeKnowledgePoint('costas-ambiguity', { k: 0.4, theta0: 2 })
-  assert.equal(flipped.failed, true)
-  assert.equal(flipped.readouts[1].value, '180.0°')
-  assert.equal(flipped.readouts[2].value, '整圈反相（180°）')
-})
+  const flipped = computeKnowledgePoint("costas-ambiguity", {
+    k: 0.4,
+    theta0: 2,
+  });
+  assert.equal(flipped.failed, true);
+  assert.equal(flipped.readouts[1].value, "180.0°");
+  assert.equal(flipped.readouts[2].value, "整圈反相（180°）");
+});
 
 /**
  * 第 1 章八条：每个概念都得能算，不能只在纸上定义。
  * 读数钉到数，「默认绿、反例红」由上面的通用循环把关，这里只管数值对不对。
  */
-test('第 1 章：样本数、熵上限、互信息、奈奎斯特、信噪比口径、量化、容量、速率', () => {
-  const sample = computeKnowledgePoint('info-sample', { p: 0.125, sample: 2, basis: 0 })
-  assert.equal(sample.failed, false)
-  assert.equal(sample.readouts[1].value, '0.544 bit')
-  assert.equal(sample.readouts[3].value, '0.5%')
+test("第 1 章：样本数、熵上限、互信息、奈奎斯特、信噪比口径、量化、容量、速率", () => {
+  const sample = computeKnowledgePoint("info-sample", {
+    p: 0.125,
+    sample: 2,
+    basis: 0,
+  });
+  assert.equal(sample.failed, false);
+  assert.equal(sample.readouts[1].value, "0.544 bit");
+  assert.equal(sample.readouts[3].value, "0.5%");
 
-  const fewSamples = computeKnowledgePoint('info-sample', { p: 0.01, sample: 0, basis: 0 })
-  assert.equal(fewSamples.failed, true)
-  assert.equal(fewSamples.readouts[3].value, '25.8%')
+  const fewSamples = computeKnowledgePoint("info-sample", {
+    p: 0.01,
+    sample: 0,
+    basis: 0,
+  });
+  assert.equal(fewSamples.failed, true);
+  assert.equal(fewSamples.readouts[3].value, "25.8%");
 
-  const peak = computeKnowledgePoint('entropy-peak', { sym: 1, p: 0.25 })
-  assert.equal(peak.failed, false)
-  assert.equal(peak.readouts[1].value, '2.00 bit')
-  assert.equal(peak.readouts[3].value, '100.0%')
+  const peak = computeKnowledgePoint("entropy-peak", { sym: 1, p: 0.25 });
+  assert.equal(peak.failed, false);
+  assert.equal(peak.readouts[1].value, "2.00 bit");
+  assert.equal(peak.readouts[3].value, "100.0%");
 
-  const skew = computeKnowledgePoint('entropy-peak', { sym: 1, p: 0.9 })
-  assert.equal(skew.failed, true)
-  assert.equal(skew.readouts[2].value, '0.627 bit')
-  assert.equal(skew.readouts[3].value, '31.4%')
+  const skew = computeKnowledgePoint("entropy-peak", { sym: 1, p: 0.9 });
+  assert.equal(skew.failed, true);
+  assert.equal(skew.readouts[2].value, "0.627 bit");
+  assert.equal(skew.readouts[3].value, "31.4%");
 
-  const clean = computeKnowledgePoint('bsc-mutual', { q: 0.01 })
-  assert.equal(clean.failed, false)
-  assert.equal(clean.readouts[2].value, '0.919 bit')
+  const clean = computeKnowledgePoint("bsc-mutual", { q: 0.01 });
+  assert.equal(clean.failed, false);
+  assert.equal(clean.readouts[2].value, "0.919 bit");
 
-  const hopeless = computeKnowledgePoint('bsc-mutual', { q: 0.5 })
-  assert.equal(hopeless.failed, true)
-  assert.equal(hopeless.readouts[2].value, '0.000 bit')
+  const hopeless = computeKnowledgePoint("bsc-mutual", { q: 0.5 });
+  assert.equal(hopeless.failed, true);
+  assert.equal(hopeless.readouts[2].value, "0.000 bit");
 
-  const wide = computeKnowledgePoint('nyquist-band', { rate: 8, bw: 8 })
-  assert.equal(wide.failed, false)
-  assert.equal(wide.readouts[3].value, '4.0 kHz')
+  const wide = computeKnowledgePoint("nyquist-band", { rate: 8, bw: 8 });
+  assert.equal(wide.failed, false);
+  assert.equal(wide.readouts[3].value, "4.0 kHz");
 
-  const narrow = computeKnowledgePoint('nyquist-band', { rate: 8, bw: 2 })
-  assert.equal(narrow.failed, true)
-  assert.equal(narrow.readouts[3].value, '-2.0 kHz')
+  const narrow = computeKnowledgePoint("nyquist-band", { rate: 8, bw: 2 });
+  assert.equal(narrow.failed, true);
+  assert.equal(narrow.readouts[3].value, "-2.0 kHz");
 
-  const right = computeKnowledgePoint('snr-unit', { snr: 10, bw: 64, rate: 16, unit: 0 })
-  assert.equal(right.failed, false)
-  assert.equal(right.readouts[2].value, '16.0 dB')
-  assert.equal(right.readouts[3].value, '0.0 dB')
+  const right = computeKnowledgePoint("snr-unit", {
+    snr: 10,
+    bw: 64,
+    rate: 16,
+    unit: 0,
+  });
+  assert.equal(right.failed, false);
+  assert.equal(right.readouts[2].value, "16.0 dB");
+  assert.equal(right.readouts[3].value, "0.0 dB");
 
-  const confused = computeKnowledgePoint('snr-unit', { snr: 10, bw: 64, rate: 16, unit: 1 })
-  assert.equal(confused.failed, true)
-  assert.equal(confused.readouts[3].value, '6.0 dB')
+  const confused = computeKnowledgePoint("snr-unit", {
+    snr: 10,
+    bw: 64,
+    rate: 16,
+    unit: 1,
+  });
+  assert.equal(confused.failed, true);
+  assert.equal(confused.readouts[3].value, "6.0 dB");
 
-  const fine = computeKnowledgePoint('quant-ceiling', { bits: 12 })
-  assert.equal(fine.failed, false)
-  assert.equal(fine.readouts[3].value, '74.0 dB')
+  const fine = computeKnowledgePoint("quant-ceiling", { bits: 12 });
+  assert.equal(fine.failed, false);
+  assert.equal(fine.readouts[3].value, "74.0 dB");
 
-  const coarse = computeKnowledgePoint('quant-ceiling', { bits: 6 })
-  assert.equal(coarse.failed, true)
-  assert.equal(coarse.readouts[3].value, '37.9 dB')
+  const coarse = computeKnowledgePoint("quant-ceiling", { bits: 6 });
+  assert.equal(coarse.failed, true);
+  assert.equal(coarse.readouts[3].value, "37.9 dB");
 
-  const roomy = computeKnowledgePoint('shannon-limit', { bw: 64, snr: 20, rate: 100 })
-  assert.equal(roomy.failed, false)
-  assert.equal(roomy.readouts[2].value, '426 kb/s')
-  assert.equal(roomy.readouts[3].value, '326 kb/s')
+  const roomy = computeKnowledgePoint("shannon-limit", {
+    bw: 64,
+    snr: 20,
+    rate: 100,
+  });
+  assert.equal(roomy.failed, false);
+  assert.equal(roomy.readouts[2].value, "426 kb/s");
+  assert.equal(roomy.readouts[3].value, "326 kb/s");
 
-  const over = computeKnowledgePoint('shannon-limit', { bw: 64, snr: 20, rate: 500 })
-  assert.equal(over.failed, true)
-  assert.equal(over.readouts[3].value, '-74 kb/s')
+  const over = computeKnowledgePoint("shannon-limit", {
+    bw: 64,
+    snr: 20,
+    rate: 500,
+  });
+  assert.equal(over.failed, true);
+  assert.equal(over.readouts[3].value, "-74 kb/s");
 
-  const easy = computeKnowledgePoint('rate-ber', { snr: 10, bw: 64, rate: 64 })
-  assert.equal(easy.failed, false)
-  assert.equal(easy.readouts[1].value, '3.87e-6')
+  const easy = computeKnowledgePoint("rate-ber", { snr: 10, bw: 64, rate: 64 });
+  assert.equal(easy.failed, false);
+  assert.equal(easy.readouts[1].value, "3.87e-6");
 
-  const rushed = computeKnowledgePoint('rate-ber', { snr: 10, bw: 64, rate: 1024 })
-  assert.equal(rushed.failed, true)
-  assert.equal(rushed.readouts[0].value, '-2.0 dB')
-  assert.equal(rushed.readouts[1].value, '1.32e-1')
-})
+  const rushed = computeKnowledgePoint("rate-ber", {
+    snr: 10,
+    bw: 64,
+    rate: 1024,
+  });
+  assert.equal(rushed.failed, true);
+  assert.equal(rushed.readouts[0].value, "-2.0 dB");
+  assert.equal(rushed.readouts[1].value, "1.32e-1");
+});
 
 /**
  * 第 2 章八条：能量、功率、谱密度、自相关、时宽带宽、旁瓣、谱线、卷积。
  * 全都是「同一个波形换一种算法」的题，读数必须钉死，否则口径错了页面也不会响。
  */
-test('第 2 章：能量口径、平均功率、谱密度、自相关、窄脉冲、旁瓣、谱线、卷积', () => {
-  const energy = computeKnowledgePoint('sig-energy', { tau: 1.5, shape: 0, ebasis: 0 })
-  assert.equal(energy.failed, false)
-  assert.equal(energy.readouts[0].value, '1.500 ms')
-  assert.equal(energy.readouts[1].value, '1.500 ms')
-  assert.equal(energy.readouts[3].value, '0.0%')
+test("第 2 章：能量口径、平均功率、谱密度、自相关、窄脉冲、旁瓣、谱线、卷积", () => {
+  const energy = computeKnowledgePoint("sig-energy", {
+    tau: 1.5,
+    shape: 0,
+    ebasis: 0,
+  });
+  assert.equal(energy.failed, false);
+  assert.equal(energy.readouts[0].value, "1.500 ms");
+  assert.equal(energy.readouts[1].value, "1.500 ms");
+  assert.equal(energy.readouts[3].value, "0.0%");
 
-  const wrongEnergy = computeKnowledgePoint('sig-energy', { tau: 1.5, shape: 0, ebasis: 1 })
-  assert.equal(wrongEnergy.failed, true)
-  assert.equal(wrongEnergy.readouts[2].value, '0.080 ms')
-  assert.equal(wrongEnergy.readouts[3].value, '94.7%')
+  const wrongEnergy = computeKnowledgePoint("sig-energy", {
+    tau: 1.5,
+    shape: 0,
+    ebasis: 1,
+  });
+  assert.equal(wrongEnergy.failed, true);
+  assert.equal(wrongEnergy.readouts[2].value, "0.080 ms");
+  assert.equal(wrongEnergy.readouts[3].value, "94.7%");
 
-  const power = computeKnowledgePoint('sig-power', { tau: 1.5, shape: 0, pbasis: 0 })
-  assert.equal(power.failed, false)
-  assert.equal(power.readouts[0].value, '4.0 ms')
-  assert.equal(power.readouts[2].value, '0.375')
-  assert.equal(power.readouts[3].value, '3.000')
+  const power = computeKnowledgePoint("sig-power", {
+    tau: 1.5,
+    shape: 0,
+    pbasis: 0,
+  });
+  assert.equal(power.failed, false);
+  assert.equal(power.readouts[0].value, "4.0 ms");
+  assert.equal(power.readouts[2].value, "0.375");
+  assert.equal(power.readouts[3].value, "3.000");
 
-  const wrongPower = computeKnowledgePoint('sig-power', { tau: 1.5, shape: 0, pbasis: 1 })
-  assert.equal(wrongPower.failed, true)
+  const wrongPower = computeKnowledgePoint("sig-power", {
+    tau: 1.5,
+    shape: 0,
+    pbasis: 1,
+  });
+  assert.equal(wrongPower.failed, true);
 
-  const psd = computeKnowledgePoint('sig-psd', { tau: 1.5, shape: 0, psdbasis: 0 })
-  assert.equal(psd.failed, false)
-  assert.equal(psd.readouts[3].value, '6.02 dB')
+  const psd = computeKnowledgePoint("sig-psd", {
+    tau: 1.5,
+    shape: 0,
+    psdbasis: 0,
+  });
+  assert.equal(psd.failed, false);
+  assert.equal(psd.readouts[3].value, "6.02 dB");
 
-  const wrongPsd = computeKnowledgePoint('sig-psd', { tau: 1.5, shape: 0, psdbasis: 1 })
-  assert.equal(wrongPsd.failed, true)
-  assert.equal(wrongPsd.readouts[3].value, '0.00 dB')
+  const wrongPsd = computeKnowledgePoint("sig-psd", {
+    tau: 1.5,
+    shape: 0,
+    psdbasis: 1,
+  });
+  assert.equal(wrongPsd.failed, true);
+  assert.equal(wrongPsd.readouts[3].value, "0.00 dB");
 
-  const auto = computeKnowledgePoint('sig-auto', { tau: 1.5, shape: 0, abasis: 0 })
-  assert.equal(auto.failed, false)
-  assert.equal(auto.readouts[0].value, '48.000 ms')
-  assert.equal(auto.readouts[1].value, '2.559 ms')
+  const auto = computeKnowledgePoint("sig-auto", {
+    tau: 1.5,
+    shape: 0,
+    abasis: 0,
+  });
+  assert.equal(auto.failed, false);
+  assert.equal(auto.readouts[0].value, "48.000 ms");
+  assert.equal(auto.readouts[1].value, "2.559 ms");
 
-  const wrongAuto = computeKnowledgePoint('sig-auto', { tau: 1.5, shape: 0, abasis: 1 })
-  assert.equal(wrongAuto.failed, true)
+  const wrongAuto = computeKnowledgePoint("sig-auto", {
+    tau: 1.5,
+    shape: 0,
+    abasis: 1,
+  });
+  assert.equal(wrongAuto.failed, true);
 
-  const narrow = computeKnowledgePoint('sig-narrow', { tau: 1.5, shape: 0 })
-  assert.equal(narrow.failed, false)
-  assert.equal(narrow.readouts[1].value, '0.38 kHz')
+  const narrow = computeKnowledgePoint("sig-narrow", { tau: 1.5, shape: 0 });
+  assert.equal(narrow.failed, false);
+  assert.equal(narrow.readouts[1].value, "0.38 kHz");
 
-  const sharper = computeKnowledgePoint('sig-narrow', { tau: 0.2, shape: 0 })
-  assert.equal(sharper.failed, true)
-  assert.equal(sharper.readouts[1].value, '2.13 kHz')
+  const sharper = computeKnowledgePoint("sig-narrow", { tau: 0.2, shape: 0 });
+  assert.equal(sharper.failed, true);
+  assert.equal(sharper.readouts[1].value, "2.13 kHz");
 
-  const triangle = computeKnowledgePoint('sig-sidelobe', { tau: 1.5, shape: 1 })
-  assert.equal(triangle.failed, false)
-  assert.equal(triangle.readouts[2].value, '-26.2 dB')
+  const triangle = computeKnowledgePoint("sig-sidelobe", {
+    tau: 1.5,
+    shape: 1,
+  });
+  assert.equal(triangle.failed, false);
+  assert.equal(triangle.readouts[2].value, "-26.2 dB");
 
-  const rect = computeKnowledgePoint('sig-sidelobe', { tau: 1.5, shape: 0 })
-  assert.equal(rect.failed, true)
-  assert.equal(rect.readouts[2].value, '-12.9 dB')
+  const rect = computeKnowledgePoint("sig-sidelobe", { tau: 1.5, shape: 0 });
+  assert.equal(rect.failed, true);
+  assert.equal(rect.readouts[2].value, "-12.9 dB");
 
-  const line = computeKnowledgePoint('sig-line', { tau: 1.5, shape: 0, tbasis: 0 })
-  assert.equal(line.failed, false)
-  assert.equal(line.readouts[1].value, '0.250 kHz')
+  const line = computeKnowledgePoint("sig-line", {
+    tau: 1.5,
+    shape: 0,
+    tbasis: 0,
+  });
+  assert.equal(line.failed, false);
+  assert.equal(line.readouts[1].value, "0.250 kHz");
 
-  const wrongLine = computeKnowledgePoint('sig-line', { tau: 1.5, shape: 0, tbasis: 1 })
-  assert.equal(wrongLine.failed, true)
+  const wrongLine = computeKnowledgePoint("sig-line", {
+    tau: 1.5,
+    shape: 0,
+    tbasis: 1,
+  });
+  assert.equal(wrongLine.failed, true);
 
-  const conv = computeKnowledgePoint('sig-conv', { tau: 1.5, shape: 0, cbasis: 0 })
-  assert.equal(conv.failed, false)
-  assert.equal(conv.readouts[1].value, '3.0 ms')
-  assert.equal(conv.readouts[2].value, '2.3 ms')
+  const conv = computeKnowledgePoint("sig-conv", {
+    tau: 1.5,
+    shape: 0,
+    cbasis: 0,
+  });
+  assert.equal(conv.failed, false);
+  assert.equal(conv.readouts[1].value, "3.0 ms");
+  assert.equal(conv.readouts[2].value, "2.3 ms");
 
-  const wrongConv = computeKnowledgePoint('sig-conv', { tau: 1.5, shape: 0, cbasis: 1 })
-  assert.equal(wrongConv.failed, true)
-})
+  const wrongConv = computeKnowledgePoint("sig-conv", {
+    tau: 1.5,
+    shape: 0,
+    cbasis: 1,
+  });
+  assert.equal(wrongConv.failed, true);
+});
+
+/**
+ * 第 3 章八条：σ_T、集平均、漂移、自相关、高斯、瑞利、白噪声、系统放大。
+ * 都是「一条随机曲线能不能代表整个随机过程」的题，读数全是统计量，必须钉死。
+ */
+test("第 3 章：σ_T、集平均、漂移、自相关、高斯、瑞利、白噪声、系统放大", () => {
+  const sigma = computeKnowledgePoint("proc-sigma", {
+    kind: 0,
+    timeIndex: 3,
+    k: 100,
+  });
+  assert.equal(sigma.failed, false);
+  assert.equal(sigma.readouts[2].value, "0.0356");
+  assert.equal(sigma.readouts[4].value, "1.12");
+
+  const driftSigma = computeKnowledgePoint("proc-sigma", {
+    kind: 2,
+    timeIndex: 3,
+    k: 100,
+  });
+  assert.equal(driftSigma.failed, true);
+  assert.equal(driftSigma.readouts[4].value, "35.64");
+
+  const ensemble = computeKnowledgePoint("proc-ensemble", {
+    kind: 0,
+    timeIndex: 3,
+    k: 100,
+  });
+  assert.equal(ensemble.failed, false);
+  assert.equal(ensemble.readouts[2].value, "0.030");
+  assert.equal(ensemble.readouts[3].value, "0.095");
+
+  const ensembleDrift = computeKnowledgePoint("proc-ensemble", {
+    kind: 2,
+    timeIndex: 3,
+    k: 100,
+  });
+  assert.equal(ensembleDrift.failed, true);
+  assert.equal(ensembleDrift.readouts[2].value, "0.273");
+
+  const drift = computeKnowledgePoint("proc-drift", { kind: 0, timeIndex: 3 });
+  assert.equal(drift.failed, false);
+  assert.equal(drift.readouts[2].value, "0.046");
+
+  const drifted = computeKnowledgePoint("proc-drift", {
+    kind: 2,
+    timeIndex: 3,
+  });
+  assert.equal(drifted.failed, true);
+  assert.equal(drifted.readouts[2].value, "0.992");
+
+  const acf = computeKnowledgePoint("proc-acf", { kind: 1, timeIndex: 3 });
+  assert.equal(acf.failed, false);
+  assert.equal(acf.readouts[0].value, "0.924");
+  assert.equal(acf.readouts[1].value, "13 个样本");
+
+  const whiteAcf = computeKnowledgePoint("proc-acf", { kind: 0, timeIndex: 3 });
+  assert.equal(whiteAcf.failed, true);
+  assert.equal(whiteAcf.readouts[1].value, "1 个样本");
+
+  const gauss = computeKnowledgePoint("proc-gauss", { kind: 0 });
+  assert.equal(gauss.failed, false);
+  assert.equal(gauss.readouts[1].value, "1.008");
+  assert.equal(gauss.readouts[2].value, "0.019");
+
+  const driftGauss = computeKnowledgePoint("proc-gauss", { kind: 2 });
+  assert.equal(driftGauss.failed, true);
+  assert.equal(driftGauss.readouts[2].value, "0.499");
+
+  const rayleigh = computeKnowledgePoint("proc-rayleigh", { rbasis: 0 });
+  assert.equal(rayleigh.failed, false);
+  assert.equal(rayleigh.readouts[0].value, "1.254");
+  assert.equal(rayleigh.readouts[3].value, "0.033");
+
+  const absOnly = computeKnowledgePoint("proc-rayleigh", { rbasis: 1 });
+  assert.equal(absOnly.failed, true);
+  assert.equal(absOnly.readouts[0].value, "0.800");
+  assert.equal(absOnly.readouts[3].value, "0.737");
+
+  const white = computeKnowledgePoint("proc-white", { kind: 0, timeIndex: 3 });
+  assert.equal(white.failed, false);
+  assert.equal(white.readouts[1].value, "0.010");
+
+  const lowpass = computeKnowledgePoint("proc-white", {
+    kind: 1,
+    timeIndex: 3,
+  });
+  assert.equal(lowpass.failed, true);
+  assert.equal(lowpass.readouts[1].value, "0.884");
+
+  const filter = computeKnowledgePoint("proc-filter", {
+    fbasis: 0,
+    timeIndex: 3,
+  });
+  assert.equal(filter.failed, false);
+  assert.equal(filter.readouts[1].value, "5.473");
+  assert.equal(filter.readouts[2].value, "5.52");
+
+  const filterWrong = computeKnowledgePoint("proc-filter", {
+    fbasis: 1,
+    timeIndex: 3,
+  });
+  assert.equal(filterWrong.failed, true);
+  assert.equal(filterWrong.readouts[4].value, "口径错");
+});

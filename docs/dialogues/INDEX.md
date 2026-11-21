@@ -2,21 +2,21 @@
 
 一场对话一个文件，按轮次分节往后追加。每轮对应一个 commit 和一个 annotated tag，`git show R1` 可以直接看当轮的全部改动。
 
-| 轮次 | 日期 | tag | 提交 | 这轮做了什么 |
-| --- | --- | --- | --- | --- |
-| R1 | 2026-10-26 | `R1` | `c2d04a0` | docs(process)：README 复现三段、无密钥模板、对话存档与 INDEX（5 文件 +284/−29） |
-| R2 修正 | 2026-10-26 | —（不动 R1 tag） | `3be4d19` | fix(docs)：存档按对话原文更正 4 处措辞，不 amend、不重打 tag |
-| R2 | 2026-10-26 | `R2` | `cab1754` | feat(route)：手写 hash 路由，首页四卡中 QAM 可点，QAM 页只有标题/说明/返回/占位 |
-| R2 补录 | 2026-10-27 | — | `972ec1c` | fix(docs)：R2 节 AI 侧原文由用户落盘后逐字补入，替换「原文缺失」占位 |
-| R3 | 2026-10-27 | `R3` | `bb24983` | feat(qam)：`src/core/qam.ts` 星座映射 + 21 条 node 自带测试 + 静态 16QAM 星座图（8 文件 +591/−14；此前两笔 `972ec1c`/`b5ac90a` 为存档与 hover 修正） |
-| R4 | 2026-10-27 | `R4` | `c27b5c6` | feat(qam)：加噪链路（rng/channel/metrics/ber/curve 五个纯函数模块）、滑块与点云、BER/SER/EVM 读数、0–20 dB 误码率曲线，44 条测试（15 文件 +1427/−144） |
-| R4 补漏 | 2026-10-27 | —（不打 tag） | `88bdacf` | fix：补上本表 R4 行、把收尾动作落成 `docs/round-checklist.md`、星座图 I/Q 标注压到云团之上 |
-| R5 | 2026-10-27 | `R5` | `58eb41f` | feat(conv)：卷积码编码器（约束长度 3、7/5、补零）、硬判决与软判决两套 Viterbi、自由距离与纠错能力、12 比特四行短序列页、0–10 dB 三条线对照，68 条测试（12 文件 +1541/−13） |
-| R6 | 2026-10-27 | `R6` | 见 `R6` tag | docs：首页「能调阶数」一句改口、`docs/preview.md`、`docs/video-script.md`、三张图入仓 `docs/images/`、README 补干净目录实测耗时（克隆 4.8 s、`npm ci` 2.6 s、`npm test` 0.6 s） |
-| R7 | 2026-10-27 | `R7` | 见 `R7` tag | docs：preview 第六节「2 dB 差一个数量级」按实测重写为 4 dB 的 203 / 11，判据 ≥18→≥21、翻四位错位数 1→3、20 dB 补 EVM 9.99%，video-script 三处同类改口；并加「本文件对应 tag R7」一行 |
-| R8 | 2026-10-27 | `R8` | 见 `R8` tag | docs：`preview.md` 去模板化改写（加粗 18→0、第五节六条并五段、第六节六条并三段），单次仿真 6 ms→5.1 ms；`video-script.md` 两处旧数字改为 R1–R8 与二十一条。本轮为文档校订，不新增对话存档 |
-| R9 | 2026-10-27 | `R9` | 见 `R9` tag | feat：OFDM 实验台。`src/core/dft.ts`（按定义的 64 点 DFT/IDFT）、`src/core/ofdm.ts`（QPSK、IFFT、循环前缀、两径信道、频域判决与 EVM）、`OfdmPage` 与两个画布组件、`#/ofdm` 路由、14 条新测试（总计 82 条）。判据 5 的「有 CP 侧仍是 0」当场更正为「超 CP 后两侧都错」 |
-| 文案校订 | 2026-10-27 | —（不打 tag） | `079e8bc` | 纯文字校订，不动功能：README 的「四个入口卡」「这一轮…」「十几秒」三处按实际改口、提交约定补纯文字例外条；首页 OFDM 与任务模式两张卡的 `desc` 加「待开始」。此前 `083f18c`（README 删掉还没做的 OFDM 说法）是用户自己改的 |
+| 轮次     | 日期       | tag              | 提交        | 这轮做了什么                                                                                                                                                                                                                                                          |
+| -------- | ---------- | ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1       | 2026-10-26 | `R1`             | `c2d04a0`   | docs(process)：README 复现三段、无密钥模板、对话存档与 INDEX（5 文件 +284/−29）                                                                                                                                                                                       |
+| R2 修正  | 2026-10-26 | —（不动 R1 tag） | `3be4d19`   | fix(docs)：存档按对话原文更正 4 处措辞，不 amend、不重打 tag                                                                                                                                                                                                          |
+| R2       | 2026-10-26 | `R2`             | `cab1754`   | feat(route)：手写 hash 路由，首页四卡中 QAM 可点，QAM 页只有标题/说明/返回/占位                                                                                                                                                                                       |
+| R2 补录  | 2026-10-27 | —                | `972ec1c`   | fix(docs)：R2 节 AI 侧原文由用户落盘后逐字补入，替换「原文缺失」占位                                                                                                                                                                                                  |
+| R3       | 2026-10-27 | `R3`             | `bb24983`   | feat(qam)：`src/core/qam.ts` 星座映射 + 21 条 node 自带测试 + 静态 16QAM 星座图（8 文件 +591/−14；此前两笔 `972ec1c`/`b5ac90a` 为存档与 hover 修正）                                                                                                                  |
+| R4       | 2026-10-27 | `R4`             | `c27b5c6`   | feat(qam)：加噪链路（rng/channel/metrics/ber/curve 五个纯函数模块）、滑块与点云、BER/SER/EVM 读数、0–20 dB 误码率曲线，44 条测试（15 文件 +1427/−144）                                                                                                                |
+| R4 补漏  | 2026-10-27 | —（不打 tag）    | `88bdacf`   | fix：补上本表 R4 行、把收尾动作落成 `docs/round-checklist.md`、星座图 I/Q 标注压到云团之上                                                                                                                                                                            |
+| R5       | 2026-10-27 | `R5`             | `58eb41f`   | feat(conv)：卷积码编码器（约束长度 3、7/5、补零）、硬判决与软判决两套 Viterbi、自由距离与纠错能力、12 比特四行短序列页、0–10 dB 三条线对照，68 条测试（12 文件 +1541/−13）                                                                                            |
+| R6       | 2026-10-27 | `R6`             | 见 `R6` tag | docs：首页「能调阶数」一句改口、`docs/preview.md`、`docs/video-script.md`、三张图入仓 `docs/images/`、README 补干净目录实测耗时（克隆 4.8 s、`npm ci` 2.6 s、`npm test` 0.6 s）                                                                                       |
+| R7       | 2026-10-27 | `R7`             | 见 `R7` tag | docs：preview 第六节「2 dB 差一个数量级」按实测重写为 4 dB 的 203 / 11，判据 ≥18→≥21、翻四位错位数 1→3、20 dB 补 EVM 9.99%，video-script 三处同类改口；并加「本文件对应 tag R7」一行                                                                                  |
+| R8       | 2026-10-27 | `R8`             | 见 `R8` tag | docs：`preview.md` 去模板化改写（加粗 18→0、第五节六条并五段、第六节六条并三段），单次仿真 6 ms→5.1 ms；`video-script.md` 两处旧数字改为 R1–R8 与二十一条。本轮为文档校订，不新增对话存档                                                                             |
+| R9       | 2026-10-27 | `R9`             | 见 `R9` tag | feat：OFDM 实验台。`src/core/dft.ts`（按定义的 64 点 DFT/IDFT）、`src/core/ofdm.ts`（QPSK、IFFT、循环前缀、两径信道、频域判决与 EVM）、`OfdmPage` 与两个画布组件、`#/ofdm` 路由、14 条新测试（总计 82 条）。判据 5 的「有 CP 侧仍是 0」当场更正为「超 CP 后两侧都错」 |
+| 文案校订 | 2026-10-27 | —（不打 tag）    | `079e8bc`   | 纯文字校订，不动功能：README 的「四个入口卡」「这一轮…」「十几秒」三处按实际改口、提交约定补纯文字例外条；首页 OFDM 与任务模式两张卡的 `desc` 加「待开始」。此前 `083f18c`（README 删掉还没做的 OFDM 说法）是用户自己改的                                             |
 
 | R10 | 2026-10-27 | `R10` | 见 `R10` tag | feat：任务模式五道题与本地指令面板；新增 `src/core/missions.ts`（期望值由仿真函数现算、判分纯函数）、`src/core/commands.ts`（四条命令、噪声夹 0–20 dB）、`MissionPage`、`CommandPanel`，路由 `#/mission`；新增 23 条测试、总计 105 条；同轮把两份文档里写错的「还有 3 位没纠回来」改回实测的 1 位 |
 | R11 | 2026-10-28 | `R11` | 见 `R11` tag | docs：技术文档 `docs/tech-report.md` 三章（意图控制五处坑、架构六条取舍、可复现含十行 tag 表与四步实测）；不动功能代码 |
@@ -158,6 +158,7 @@
 来回确认的语气与重复解释；被否掉的实现细节（先用统一复增益归一 EVM、先把时域只传实部的那两版实现，只保留「为什么错、最后怎么改」）；命令的原始输出与中途报错（Actions 轮询、push 被 reset 两次、Edge headless 参数调试、`spawn EINVAL` 之类）；截图时临时改默认值的具体补丁。这些结果已经在提交、文档与三张图里。
 
 ### 下一轮接着做
+
 R108 之后：轮次表 108 行 = 108 个 tag，`check:docs` 0 处不符，测试 396 条、37 个测试文件；两份 PDF 仍是 R103 版（365 条 / 32 个文件），按指示未重导。扫描件链路：`stableBookId`（文件名+字节数+前 4KB 的 sha256 前 16 位）、`findTocPage` 上限 20 页且前 4 页早退、`parseTocChapters` 按 N.1 节号跨页定章（第 N 章 / 任意 N.M 兜底、页码单调守卫）、`chapterOcr.ts` 逐章首页 OCR 用节号一票定章 + 词频兜底，界面「扫描版 · 正文已识别 n/13 章」，证据行「翻到第 N 页」。验收 A 13/13 章、B `?noOutline=1` 认出 13 章（第 4 章页码留空可手填）。
 
 ### R138 · 首页背景改浅底，面板去重复徽章
@@ -181,7 +182,6 @@ R114：书栏可拖宽（只动布局）。`.course-layout` 用行内网格 `264
 
 R115：补 `Map.prototype.getOrInsert` 与 `getOrInsertComputed`。Chrome 141.0.7390.77 两个方法都是 undefined（Edge 157 都有），pdf.js 6.5.438 每页 render 都调用它们，于是 484 页全白并报 `TypeError: this.#n.getOrInsertComputed is not a function`。新建 `src/compat.ts`，仅在 `typeof` 为 undefined 时用 `Object.defineProperty`（writable/configurable 为 true、enumerable 为 false）补上两个方法，原生存在时不动；`src/main.tsx` 首行 import，早于 pdf.js 的动态 import；`tests/compat.test.ts` 四条。CDP 注入删除两个方法模拟 Chrome 141：线上 R114 报错、canvas 未绘制（截图 175,995 B）；换新构建同样注入后第 22 页 canvas 444×633、dark 6.5%、零错误（318,369 B）；不注入的 Edge 157 同样是 6.5%（323,533 B）。测试 405 条（新增 4 条，`check:docs` 口径同步 401→405、37→38 个文件）、构建 432.65 kB / gzip 144.02 kB。
 
-
 R116：文档冻结轮，只动 docs 与 PDF。技术报告 2.7 节末加一段讲 R115 的白屏：pdf.js 6.5.438 依赖 Map 的 `getOrInsert` / `getOrInsertComputed`，Chrome 141.0.7390.77 里两者 undefined、Edge 157.0.4341.46 里都是 function，缺了每页 render 都抛 TypeError、整本书全白；修法是入口最早处补 `compat.ts`（原生存在不动），并用 CDP 在页面脚本执行前删掉两个方法复现旧浏览器——修前第 32 页报 `this[#n].getOrInsertComputed is not a function` 且画布全透明，修后同页非背景像素 6.5%、与 Edge 157 一致。全文数字对齐 405 条 / 38 个文件 / 116 个 tag / 构建 432.65 kB（gzip 144.02 kB），轮次表补 R116 行；加完新段首次导出报告 31 页（轮次表末行溢出到 p30，该页只剩 137 字）；a 档（描述列 ≤26 字）已满足跳过，b 档把 2.2 那段图表画错举例 279→211 字仍 31 页，c 档把轮次表字号 8.5→8.0 后 30 页。作品介绍对齐 405 / 38 / R116，教材原件一节末加「前端自带兼容垫片…」一句（CJK 27 字）。
 R117：答题模式骨架，不接真模型。新路由 `#/solve`，入口长在扩展模式里（首页四卡与 hero 一字未动）；两栏布局，左栏四卡依次是上传、识别出的题面、答案、关键步骤，右栏 iframe 直接嵌 `${origin}${pathname}#/course?no=N`——`CoursePage` 的 `initialChapter()` 本来就认 `?no=`，所以这一轮不用改它。识别复用 `createOcrWorker`（`src/course/ocrImage.ts` 里动态 import，避免把懒加载的 pdf.js 链路拉进主包），定位复用 `scoreSection`（`MIN_SCORE=3`、`MIN_MARGIN=2`，不够就标模糊并给 Top3）。模型层只有接口与被禁用的默认实现：`defaultProvider` 没有 `VITE_ANSWER_ENDPOINT` 就返回 `{ status: 'offline' }`，UI 徽标明写「演示模式：未接模型，下面是从内置题库取的答案」。内置三题信道容量（ch04，25.16 kbit/s）、2PSK 的 Eb/N0（ch07，9.59 dB）、m 序列周期（ch12，n=4 → 15），样本图在 `public/answer-samples/`，数值在 `tests/answer.test.ts` 里用 `channelCapacity`、`qFunction`、`chapterByNo(12).compute` 复算。质量门：tsc 无输出、oxlint 0/0（112 files）、411 条测试（+6）、构建 447.55 kB / gzip 150.19 kB（R116 是 432.65 / 144.02）。
 
@@ -190,8 +190,10 @@ R118：模型改成图片直传，课程视图能嵌进 iframe。`src/answer/pro
 R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channelPreset` 不取整、`bandMissNote`、`encodePreset`/`decodePreset`/`applyPreset`），第 4 章 `snr0Db` 上限 30→40（用户裁定唯一例外），`bank.ts` 第 4 章题改 5 kHz / 49.8 并加 3 kHz 对照题；`CoursePage` 读 `preset=` 覆盖默认档，`SolvePage` iframe 带 preset、进度态（发送中 / 等模型 / 解析中 + 已用时）、OCR 原文折叠、模型备注前缀、档位对不上时明说。判据：左 49.8 / 右 49.84（结论行 49.8）、3 kHz 提示「不在本屏档位」、进度态截图、427 条 43 文件、oxlint 118 files、build 457.27 / 154.08、`check:docs` 182 断言 0 不符。
 
 ### R120（2026-11-14 · 会话 89）
+
 只动文档：报告新增 2.8「答题模式：一张截图进，一屏算式出」（241 字，传图 → 模型看图 → 只回一段 JSON → 解析失败不回退 → 定位第 N 章带题设参数 → `snr0Db = 10log10(S/N × B_kHz)` → 档位对不上明说 → key 只在服务端、无端点标「演示模式」），目录补 2.7/2.8，轮次表补 R120、tag 数改 120；作品介绍第五节补 180 字「答题模式：截图进，定位出」、tag 引用改 R120。
 全链重导：报告 30 页 / 1,395,760 B / sha256 前 16 位 `c3543bb6085b83be`，介绍 9 页 / 847,239 B / `45996d8e86090f8b`，`_report` 与 `E:\work\pdf\AI` 逐字节相同；`check:docs` 182 条断言 0 处不符；提交 `d153c99` + tag R120 + CI 43597007794 success。
+
 ### R121 · 没答案就说清楚
 
 - `pickProblem` 去掉「抓不到带宽就退该章第一道」，同章多题必须带宽与 S/N 都对上；`SolvePage` 删两处 `?? problemByChapter`。
@@ -303,7 +305,6 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 两个坑：换成 `## 一、…` 标题后 `tests/pdfText.test.ts` 的只读夹具用例只切出 1 节（`isHeading` 只认「第N章」与「N.M」）→ 标题改回 `## 第一章 …`、子标题 `一.1`→`1.1`，没改 `src/`；章标题强制分页把报告撑到 33 页 → 改 `_report/post.py` 不再强制分页，回到 29 页，正文一字未删。
 - 产物：报告 29 页 / 1,218,969 B / `8953853dcd3fdf67`；介绍 10 页 / 857,542 B / `2c56ffd0fc028ee3`；包 322 条目（文件 299 个）/ 17,733,267 B / `d9e15b2319e31a1d`，包内含 `public/sample-textbook.pdf` 与 `src/course/` 19 个条目。
 - 提交 `d71d643`（amend 1 次）+ annotated tag R140，先推 tag 再推 main。
-
 
 下一步：主视频重录（新脚本、旧 `BV1Xrxq6FEhp` 作废）；网盘上传 R140 包替换旧包（等用户给平台 / 链接 / 旧包名）；11/18 省赛提交截止。
 
@@ -550,3 +551,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 2 章 `2-energy` / `2-power` / `2-psd` / `2-auto` / `2-narrow` / `2-sidelobe` / `2-line` / `2-conv` 八条从 0 到 8，新增 `sig-energy` / `sig-power` / `sig-psd` / `sig-auto` / `sig-narrow` / `sig-sidelobe` / `sig-line` / `sig-conv` 八个模型；知识点总数 46 → 54。
 - 坑：错值读数不能跟着口径变（绿档也要显示「错在哪」）；主瓣宽度漏掉直流频点只数到 2 个 bin；`npx tsc --noEmit` 覆盖不到这些文件，真门禁是 `tsc -b`/`npm run build`——本轮顺手修掉 85 个既有类型错误。
 - 下一步：R178 第 3 章八条。
+
+### R178
+
+- 存档：`docs/dialogues/2026-11-21-session-34.md`
+- 第 3 章 `3-sigma` / `3-ensemble` / `3-drift` / `3-acf` / `3-gauss` / `3-rayleigh` / `3-white` / `3-filter` 八条从 0 到 8，新增 `proc-sigma` / `proc-ensemble` / `proc-drift` / `proc-acf` / `proc-gauss` / `proc-rayleigh` / `proc-white` / `proc-filter` 八个模型；知识点总数 54 → 62。
+- 坑：直方图用 1000 个样本会被抽样噪声误判成「不像高斯」（改成固定 2 万样本）；章层 AR(1) 的驱动乘过 √(1−ρ²)，方差钉在 1，演示不了放大（改成真递推 `y[n]=ρy[n−1]+w[n]`）；断言要钉实测 5.473 而不是解析值 5.52。
+- 下一步：R179 第 4 章八条。

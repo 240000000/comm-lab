@@ -5333,7 +5333,438 @@ function computeSigConv(params: Record<string, number>): CourseView {
   }
 }
 
+const rayleighBasisParam: CourseParam = {
+  key: 'rbasis',
+  label: '分布口径',
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: '',
+  options: ['I、Q 两路合成包络', '只取 I 路绝对值'],
+}
+
+const filterBasisParam: CourseParam = {
+  key: 'fbasis',
+  label: '方差口径',
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: '',
+  options: ['乘 1/(1−ρ²)（对）', '当成不变（错）'],
+}
+
+/* ---------- 第 3 章的知识点模型：样本数、集平均、平稳性、相关时间、高斯、瑞利、白噪声、过系统 ---------- */
+
+/** 把一条观测曲线从头生成出来（与章层 processStats 同一套随机源，便于对拍）。 */
+function procKPSeries(kind: number, timeMs: number, seed: number): number[] {
+  const n = Math.max(1, Math.round((timeMs / 1000) * PROC_FS))
+  const rng = createRng(seed)
+  const rho = arCoefficient(PROC_CORR_MS, PROC_FS)
+  const drive = Math.sqrt(1 - rho * rho)
+  const out: number[] = []
+  if (kind === 1) {
+    let prev = rng.gauss()
+    out.push(prev)
+    for (let i = 1; i < n; i += 1) {
+      prev = rho * prev + drive * rng.gauss()
+      out.push(prev)
+    }
+  } else if (kind === 2) {
+    const offset = rng.gauss()
+    for (let i = 0; i < n; i += 1) out.push(offset + (PROC_DRIFT * i) / n + 0.2 * rng.gauss())
+  } else {
+    for (let i = 0; i < n; i += 1) out.push(rng.gauss())
+  }
+  return out
+}
+
+function procKPMean(x: number[]): number {
+  let sum = 0
+  for (const v of x) sum += v
+  return x.length > 0 ? sum / x.length : 0
+}
+
+function procKPVariance(x: number[]): number {
+  const m = procKPMean(x)
+  let sum = 0
+  for (const v of x) sum += (v - m) ** 2
+  return x.length > 0 ? sum / x.length : 0
+}
+
+/** 归一化自相关：R(0)=1，滞后 m 时看两段还像不像。 */
+function procKPAcf(x: number[], lag: number): number {
+  const m = procKPMean(x)
+  let num = 0
+  let den = 0
+  for (let i = 0; i < x.length; i += 1) {
+    const d = x[i] - m
+    den += d * d
+    if (i + lag < x.length) num += d * (x[i + lag] - m)
+  }
+  return den > 0 ? num / den : 0
+}
+
+function procKPHistogram(x: number[], min: number, max: number, bins: number): number[] {
+  const counts = new Array<number>(bins).fill(0)
+  const width = (max - min) / bins
+  for (const v of x) {
+    const index = Math.floor((v - min) / width)
+    if (index >= 0 && index < bins) counts[index] += 1
+  }
+  return counts.map((c) => c / (x.length * width))
+}
+
+/** 3-sigma：观测越长，时间平均的起伏越小——但缩得对不对要跟解析的 σ_T 比。 */
+function computeProcSigma(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  const current = Math.min(PROC_TIMES_MS.length - 1, Math.max(0, Math.round(params.timeIndex ?? 3)))
+  const k = Math.round(params.k ?? 100)
+  const measuredSeries: [number, number][] = []
+  const theorySeries: [number, number][] = []
+  for (let i = 0; i < PROC_TIMES_MS.length; i += 1) {
+    const stats = processStats(kind, PROC_TIMES_MS[i], k)
+    measuredSeries.push([Math.log10((PROC_TIMES_MS[i] / 1000) * PROC_FS), stats.sigma])
+    theorySeries.push([Math.log10((PROC_TIMES_MS[i] / 1000) * PROC_FS), stats.sigmaTheory])
+  }
+  const stats = processStats(kind, PROC_TIMES_MS[current], k)
+  const n = Math.round((PROC_TIMES_MS[current] / 1000) * PROC_FS)
+  const ratio = stats.sigmaTheory > 0 ? stats.sigma / stats.sigmaTheory : 0
+  const failed = ratio > 1.6 || ratio < 0.5
+
+  return {
+    series: [
+      { name: '实测 σ_T（K 条曲线的时间平均的散布）', color: '#5ad1a5', bold: true, points: measuredSeries },
+      { name: '理论 σ_T', color: '#e0a45c', dashed: true, points: theorySeries },
+    ],
+    xLabel: 'log10 样本数',
+    yLabel: '时间平均的散度 σ_T',
+    readouts: [
+      { label: '观测时长', value: `${PROC_TIME_LABELS[current]}`, hint: '一条曲线截多长' },
+      { label: '样本数 N', value: `${n}`, hint: '时长 × 采样率 10 kHz' },
+      { label: '实测 σ_T', value: stats.sigma.toFixed(4), hint: 'K 条曲线时间平均的标准差' },
+      { label: '理论 σ_T', value: stats.sigmaTheory.toFixed(4), hint: kind === 1 ? '√((1+ρ)/(1−ρ)/N)' : '1/√N' },
+      { label: '实测 ÷ 理论', value: ratio.toFixed(2), warn: failed, hint: '0.5 ~ 1.6 之间算对得上' },
+    ],
+    conclusion: failed
+      ? `实测 σ_T 是理论的 ${ratio.toFixed(2)} 倍：${PROC_KINDS[kind]}这一档里，单条曲线的时间平均并不围绕过程均值收拢，长短观测给出的答案差很远——「抓一条代表全体」的前提已经不成立。`
+      : `观测 ${PROC_TIME_LABELS[current]}（${n} 个样本），实测 σ_T = ${stats.sigma.toFixed(4)}，理论 ${stats.sigmaTheory.toFixed(4)}，比值 ${ratio.toFixed(2)}。时间越长比值越小，收敛速度就是 1/√N；低通档慢一些，因为相邻样本还相关、等效独立样本变少。`,
+    failed,
+  }
+}
+
+/** 3-ensemble：一条曲线的时间平均，凭什么等于这一时刻的集平均？ */
+function computeProcEnsemble(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  const timeIndex = Math.min(PROC_TIMES_MS.length - 1, Math.max(0, Math.round(params.timeIndex ?? 3)))
+  const timeMs = PROC_TIMES_MS[timeIndex]
+  const k = Math.round(params.k ?? 100)
+  const stats = processStats(kind, timeMs, k)
+  const trace = procKPSeries(kind, timeMs, PROC_SEED + 31)
+  const timeAverage = procKPMean(trace)
+  const gap = Math.abs(timeAverage - stats.mean)
+  const gate = 3 * stats.sigmaTheory
+  const failed = kind === 2 || gap > gate
+  const points: [number, number][] = stats.averages.map((value, index) => [index + 1, value])
+
+  return {
+    series: [{ name: 'K 条曲线各自的时间平均', color: '#5ad1a5', bold: true, points }],
+    xLabel: '第几条曲线',
+    yLabel: '时间平均',
+    guides: [
+      { y: stats.mean, label: '集平均' },
+      { y: stats.mean + gate, label: '+3σ_T' },
+      { y: stats.mean - gate, label: '−3σ_T' },
+    ],
+    readouts: [
+      { label: '集平均', value: stats.mean.toFixed(3), hint: 'K 条曲线的时间平均再取平均' },
+      { label: '单条曲线的时间平均', value: timeAverage.toFixed(3), hint: '随手抓一条' },
+      { label: '两者之差', value: gap.toFixed(3), hint: '3σ_T 以内算撞上了' },
+      { label: '容差 3σ_T', value: gate.toFixed(3), hint: kind === 1 ? '低通档 σ_T 更大' : '1/√N 的三倍' },
+      { label: '本轮判据', value: failed ? '差 > 3σ_T' : '差 ≤ 3σ_T', warn: failed },
+    ],
+    conclusion: failed
+      ? `随手抓的那条曲线，时间平均是 ${timeAverage.toFixed(3)}，而同一时刻的集平均是 ${stats.mean.toFixed(3)}，差了 ${gap.toFixed(3)}，超过 3σ_T = ${gate.toFixed(3)}。${PROC_KINDS[kind]}这一档本来就不平稳，集平均随时间漂，时间平均自然追不上。`
+      : `随手抓一条：时间平均 ${timeAverage.toFixed(3)}；把 100 条在同一时刻的值平均起来是 ${stats.mean.toFixed(3)}，差 ${gap.toFixed(3)}，在 3σ_T = ${gate.toFixed(3)} 之内。这就是各态历经：能用一条长时间观测去换集合平均。`,
+    failed,
+  }
+}
+
+/** 3-drift：平稳过程前后两段应该像一个模子；非平稳会露馅。 */
+function computeProcDrift(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  const timeIndex = Math.min(PROC_TIMES_MS.length - 1, Math.max(0, Math.round(params.timeIndex ?? 3)))
+  const timeMs = PROC_TIMES_MS[timeIndex]
+  const trace = procKPSeries(kind, timeMs, PROC_SEED + 57)
+  const half = Math.floor(trace.length / 2)
+  const first = procKPMean(trace.slice(0, half))
+  const second = procKPMean(trace.slice(half))
+  const gap = Math.abs(second - first)
+  const gate = 3 * processSigmaTheory(kind, timeMs)
+  const failed = kind === 2 || gap > gate
+  const points: [number, number][] = trace.map((value, index) => [index, value])
+
+  return {
+    series: [{ name: `一条观测曲线（${PROC_KINDS[kind]}）`, color: '#5ad1a5', bold: true, points }],
+    xLabel: '样本序号',
+    yLabel: '取值',
+    guides: [
+      { y: first, label: '前半均值' },
+      { y: second, label: '后半均值' },
+    ],
+    readouts: [
+      { label: '前半段均值', value: first.toFixed(3) },
+      { label: '后半段均值', value: second.toFixed(3) },
+      { label: '两段之差', value: gap.toFixed(3), warn: failed },
+      { label: '容差 3σ_T', value: gate.toFixed(3), hint: '平稳时两段只该差这么点' },
+      { label: '本轮判据', value: failed ? '差 > 3σ_T' : '差 ≤ 3σ_T', warn: failed },
+    ],
+    conclusion: failed
+      ? `前半段均值 ${first.toFixed(3)}，后半段 ${second.toFixed(3)}，差 ${gap.toFixed(3)}，远超 3σ_T = ${gate.toFixed(3)}。均值自己在动，说明这条过程不平稳——教科书里所有「时间平均收敛到常数」的结论，都建立在平稳这个前提上。`
+      : `前半段均值 ${first.toFixed(3)}、后半段 ${second.toFixed(3)}，差 ${gap.toFixed(3)}，在 3σ_T = ${gate.toFixed(3)} 之内。前后两段统计上分不出彼此，这就是平稳的样子。`,
+    failed,
+  }
+}
+
+/** 3-acf：相关时间有多长——自相关掉到 1/e 需要几个样本。 */
+function computeProcAcf(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  const timeIndex = Math.min(PROC_TIMES_MS.length - 1, Math.max(0, Math.round(params.timeIndex ?? 3)))
+  const timeMs = PROC_TIMES_MS[timeIndex]
+  const trace = procKPSeries(kind, timeMs, PROC_SEED + 71)
+  const rho = arCoefficient(PROC_CORR_MS, PROC_FS)
+  const lags = 40
+  const measured: [number, number][] = []
+  const theory: [number, number][] = []
+  for (let lag = 0; lag <= lags; lag += 1) {
+    measured.push([lag, procKPAcf(trace, lag)])
+    theory.push([lag, kind === 1 ? rho ** lag : lag === 0 ? 1 : 0])
+  }
+  let measuredLag = 0
+  for (let lag = 1; lag <= lags; lag += 1) {
+    if (measured[lag][1] < Math.exp(-1)) {
+      measuredLag = lag
+      break
+    }
+  }
+  const theoryLag = Math.round(1 / -Math.log(rho))
+  const failed = kind !== 1 || Math.abs(measuredLag - theoryLag) > 3
+
+  return {
+    series: [
+      { name: '实测自相关 R(τ)/R(0)', color: '#5ad1a5', bold: true, points: measured },
+      { name: kind === 1 ? '理论 ρ^m' : '理论（无相关）', color: '#e0a45c', dashed: true, points: theory },
+    ],
+    xLabel: '滞后（样本数）',
+    yLabel: '归一化自相关',
+    guides: [{ y: Math.exp(-1), label: '1/e' }],
+    readouts: [
+      { label: 'R(1)/R(0)', value: measured[1][1].toFixed(3), hint: '相邻两个样本有多像' },
+      { label: '相关时间（实测）', value: `${measuredLag} 个样本`, hint: '自相关掉到 1/e 的滞后' },
+      { label: '相关时间（理论）', value: `${theoryLag} 个样本`, hint: 'ρ = exp(−1/(τ·fs))，τ = 1 ms、fs = 10 kHz' },
+      { label: '本轮判据', value: failed ? '相关时间对不上' : '相关时间对得上', warn: failed },
+    ],
+    conclusion: failed
+      ? `实测自相关在 ${measuredLag} 个样本就掉到 1/e，理论上应该是 ${theoryLag} 个——${PROC_KINDS[kind]}这一档的相关结构已经不是「一阶低通」那副样子了，所谓相关时间只是对特定谱形才有意义。`
+      : `相邻样本相关 ${measured[1][1].toFixed(3)}，一路衰减到 1/e 用了 ${measuredLag} 个样本，与理论上 ρ^m 的 ${theoryLag} 个一致。相关时间就是「隔多久还像同一个值」，它由谱宽决定：带宽越窄，相关时间越长。`,
+    failed,
+  }
+}
+
+/** 3-gauss：高斯过程的取值分布该贴着钟形曲线。 */
+function computeProcGauss(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  // 直方图要盯分布形状，样本给足 2 万个，免得 1000 个样本的抽样噪声被误读成「不是高斯」。
+  const trace = procKPSeries(kind, 2000, PROC_SEED + 83)
+  const bins = 41
+  const hist = procKPHistogram(trace, -4, 4, bins)
+  const measured: [number, number][] = []
+  const theory: [number, number][] = []
+  let dev = 0
+  for (let i = 0; i < bins; i += 1) {
+    const x = -4 + (i + 0.5) * (8 / bins)
+    const p = Math.exp(-(x * x) / 2) / Math.sqrt(2 * Math.PI)
+    measured.push([x, hist[i]])
+    theory.push([x, p])
+    dev = Math.max(dev, Math.abs(hist[i] - p))
+  }
+  const mean = procKPMean(trace)
+  const failed = kind === 2 || dev > 0.05
+
+  return {
+    series: [
+      { name: '实测取值分布（直方图）', color: '#5ad1a5', bold: true, points: measured },
+      { name: '理论高斯分布', color: '#e0a45c', dashed: true, points: theory },
+    ],
+    xLabel: '取值',
+    yLabel: '概率密度',
+    readouts: [
+      { label: '样本均值', value: mean.toFixed(3), warn: Math.abs(mean) > 0.2, hint: '平稳时该在 0 附近' },
+      { label: '样本标准差', value: Math.sqrt(procKPVariance(trace)).toFixed(3) },
+      { label: '与钟形曲线的最大偏差', value: dev.toFixed(3), warn: failed, hint: '大于 0.05 就不像高斯了' },
+      { label: '本轮判据', value: failed ? '偏差 > 0.05' : '偏差 ≤ 0.05', warn: failed },
+    ],
+    conclusion: failed
+      ? `直方图与钟形曲线的最大偏差 ${dev.toFixed(3)}，均值 ${mean.toFixed(3)} 也压不住——${PROC_KINDS[kind]}这一档的取值分布已经不是高斯的了。高斯过程的价值在于「一阶、二阶矩定完，全部统计特性就定了」，前提是真的高斯。`
+      : `直方图贴着 σ = 1 的钟形曲线，最大偏差 ${dev.toFixed(3)}，均值 ${mean.toFixed(3)}、标准差 ${Math.sqrt(procKPVariance(trace)).toFixed(3)}。对高斯过程，只要这两个数对了，整条分布就定了——这是后面噪声分析全靠它的原因。`,
+    failed,
+  }
+}
+
+/** 3-rayleigh：窄带噪声的包络不是高斯的，是瑞利的。 */
+function computeProcRayleigh(params: Record<string, number>): CourseView {
+  const basis = Math.round(params.rbasis ?? 0)
+  const n = 20000
+  const rng = createRng(PROC_SEED + 97)
+  const env: number[] = []
+  const absOne: number[] = []
+  for (let i = 0; i < n; i += 1) {
+    const iPart = rng.gauss()
+    const qPart = rng.gauss()
+    env.push(Math.sqrt(iPart * iPart + qPart * qPart))
+    absOne.push(Math.abs(iPart))
+  }
+  const used = basis === 1 ? absOne : env
+  const bins = 40
+  const hist = procKPHistogram(used, 0, 4, bins)
+  const measured: [number, number][] = []
+  const theory: [number, number][] = []
+  let dev = 0
+  for (let i = 0; i < bins; i += 1) {
+    const x = (i + 0.5) * (4 / bins)
+    const p = x * Math.exp(-(x * x) / 2)
+    measured.push([x, hist[i]])
+    theory.push([x, p])
+    dev = Math.max(dev, Math.abs(hist[i] - p))
+  }
+  const mean = procKPMean(used)
+  const theoryMean = Math.sqrt(Math.PI / 2)
+  let peak = 0
+  let peakX = 0
+  for (const [x, y] of measured) {
+    if (y > peak) {
+      peak = y
+      peakX = x
+    }
+  }
+  const failed = basis === 1 || dev > 0.06
+
+  return {
+    series: [
+      { name: basis === 1 ? '实测：单路取绝对值' : '实测：包络分布', color: '#5ad1a5', bold: true, points: measured },
+      { name: '理论瑞利分布', color: '#e0a45c', dashed: true, points: theory },
+    ],
+    xLabel: '取值',
+    yLabel: '概率密度',
+    readouts: [
+      { label: '均值', value: mean.toFixed(3), hint: '瑞利是 √(π/2) ≈ 1.253' },
+      { label: '理论均值', value: theoryMean.toFixed(3) },
+      { label: '峰值位置（实测）', value: peakX.toFixed(2), hint: '瑞利峰值在 σ = 1' },
+      { label: '与瑞利曲线的最大偏差', value: dev.toFixed(3), warn: failed },
+      { label: '本轮判据', value: failed ? '不是包络' : '贴着瑞利', warn: failed },
+    ],
+    conclusion: failed
+      ? `这是单路取绝对值，均值 ${mean.toFixed(3)}，而窄带噪声的包络均值应该是 ${theoryMean.toFixed(3)}——少了正交的那一路，分布就从瑞利退化成半正态。包络检波要的是 I、Q 两路一起。`
+      : `包络的均值 ${mean.toFixed(3)}，与瑞利的 √(π/2) = ${theoryMean.toFixed(3)} 吻合，峰值落在 ${peakX.toFixed(2)}（理论 σ = 1），与瑞利曲线最大偏差 ${dev.toFixed(3)}。窄带噪声的包络服从瑞利、相位服从均匀，这是包络检波误码分析的起点。`,
+    failed,
+  }
+}
+
+/** 3-white：白噪声的自相关只在零滞后有值，其余全是 0。 */
+function computeProcWhite(params: Record<string, number>): CourseView {
+  const kind = Math.min(2, Math.max(0, Math.round(params.kind ?? 0)))
+  const timeIndex = Math.min(PROC_TIMES_MS.length - 1, Math.max(0, Math.round(params.timeIndex ?? 3)))
+  const timeMs = PROC_TIMES_MS[timeIndex]
+  const trace = procKPSeries(kind, timeMs, PROC_SEED + 91)
+  const rho = arCoefficient(PROC_CORR_MS, PROC_FS)
+  const lags = 30
+  const measured: [number, number][] = []
+  const theory: [number, number][] = []
+  for (let lag = 0; lag <= lags; lag += 1) {
+    measured.push([lag, procKPAcf(trace, lag)])
+    theory.push([lag, lag === 0 ? 1 : kind === 1 ? rho ** lag : 0])
+  }
+  const r1 = measured[1][1]
+  const failed = Math.abs(r1) > 0.1
+
+  return {
+    series: [
+      { name: '实测自相关 R(τ)/R(0)', color: '#5ad1a5', bold: true, points: measured },
+      { name: '理论：白噪声只有 R(0)=1', color: '#e0a45c', dashed: true, points: theory },
+    ],
+    xLabel: '滞后（样本数）',
+    yLabel: '归一化自相关',
+    guides: [{ y: 0, label: '零' }],
+    readouts: [
+      { label: 'R(0)/R(0)', value: '1.000', hint: '零点永远是自己' },
+      { label: 'R(1)/R(0)', value: r1.toFixed(3), warn: failed, hint: '白噪声应接近 0' },
+      { label: 'R(10)/R(0)', value: measured[10][1].toFixed(3) },
+      { label: '本轮判据', value: failed ? '相邻样本还相关' : '相邻样本不相关', warn: failed },
+    ],
+    conclusion: failed
+      ? `R(1)/R(0) = ${r1.toFixed(3)}，相邻两个样本还像得很：这不是白噪声，而是带宽被限住的色噪声（${PROC_KINDS[kind]}）。白噪声的谱是平的，自相关就只能是一根冲激。`
+      : `R(1)/R(0) = ${r1.toFixed(3)}、R(10)/R(0) = ${measured[10][1].toFixed(3)}，除了零点几乎全塌到 0。自相关是冲激，功率谱就是常数——这就是「白」的含义：任何两个不同时刻的采样都不相关。`,
+    failed,
+  }
+}
+
+/** 3-filter：白噪声过一阶低通，方差被放大 1/(1−ρ²)——噪声不是原样通过的。 */
+function computeProcFilter(params: Record<string, number>): CourseView {
+  const basis = Math.round(params.fbasis ?? 0)
+  const rho = arCoefficient(PROC_CORR_MS, PROC_FS)
+  // 真正的一阶低通：y[n] = ρ·y[n−1] + w[n]，驱动 w 是方差 1 的白噪声。
+  // 稳态方差 = 1/(1−ρ²)；章层那个 AR(1) 把驱动乘了 √(1−ρ²)，方差被钉在 1，不能拿来算放大倍数。
+  const rng = createRng(PROC_SEED + 101)
+  const n = 40000
+  let prev = rng.gauss()
+  let acc = prev * prev
+  for (let i = 1; i < n; i += 1) {
+    prev = rho * prev + rng.gauss()
+    acc += prev * prev
+  }
+  const outVar = acc / n
+  const theoryRatio = 1 / (1 - rho * rho)
+  const shown = basis === 1 ? 1 : outVar
+  const curve: [number, number][] = []
+  for (let i = 0; i <= 40; i += 1) {
+    const r = (i / 40) * 0.98
+    curve.push([r, 1 / (1 - r * r)])
+  }
+  const failed = basis === 1 || Math.abs(outVar - theoryRatio) > 0.6
+
+  return {
+    series: [
+      { name: '输出方差 ÷ 输入方差（理论）', color: '#5ad1a5', bold: true, points: curve },
+      { name: '当前 ρ 对应的倍数', color: '#e0a45c', dashed: true, points: [[rho, theoryRatio], [rho, theoryRatio]] },
+    ],
+    xLabel: '相关系数 ρ',
+    yLabel: '方差放大倍数',
+    readouts: [
+      { label: '输入方差（白噪声）', value: '1.000' },
+      { label: '输出方差（实测）', value: outVar.toFixed(3), hint: '一阶低通的输出' },
+      { label: '理论倍数 1/(1−ρ²)', value: theoryRatio.toFixed(2), hint: `ρ = ${rho.toFixed(4)}` },
+      {
+        label: '本轮用的口径',
+        value: basis === 1 ? '输出方差 = 输入方差' : '输出方差 = 输入方差 × 1/(1−ρ²)',
+        warn: basis === 1,
+      },
+      { label: '本轮判据', value: failed ? '口径错' : '口径对', warn: failed },
+    ],
+    conclusion: failed
+      ? `把输出方差直接当成输入方差（${shown.toFixed(3)}），就等于说「噪声过系统不掉一层」——可一阶低通把带外噪声滤掉了，带内又被放大，实测 ${outVar.toFixed(3)} 是输入的 ${(outVar / 1).toFixed(2)} 倍。`
+      : `输入是方差 1 的白噪声，过一阶低通后实测方差 ${outVar.toFixed(3)}，理论 1/(1−ρ²) = ${theoryRatio.toFixed(2)}，对得上。噪声过系统不是原样通过：带宽被压窄，功率反而被放大——这正是后面算输出信噪比要乘的那一项。`,
+    failed,
+  }
+}
+
 export type KnowledgeModelKind =
+  | 'proc-sigma'
+  | 'proc-ensemble'
+  | 'proc-drift'
+  | 'proc-acf'
+  | 'proc-gauss'
+  | 'proc-rayleigh'
+  | 'proc-white'
+  | 'proc-filter'
   | 'walsh-orth'
   | 'pll-noise'
   | 'pll-detect'
@@ -5419,6 +5850,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'sig-sidelobe': [shapeParam],
   'sig-line': [kpLineBasisParam],
   'sig-conv': [kpConvBasisParam],
+  'proc-sigma': [procKindParam, procTimeParam, procCountParam],
+  'proc-ensemble': [procKindParam, procTimeParam, procCountParam],
+  'proc-drift': [procKindParam, procTimeParam],
+  'proc-acf': [procKindParam, procTimeParam],
+  'proc-gauss': [procKindParam, procTimeParam],
+  'proc-rayleigh': [rayleighBasisParam],
+  'proc-white': [procKindParam, procTimeParam],
+  'proc-filter': [filterBasisParam, procTimeParam],
 }
 
 /**
@@ -5471,6 +5910,14 @@ export function computeKnowledgePoint(
   if (kind === 'sig-sidelobe') return computeSigSidelobe(params)
   if (kind === 'sig-line') return computeSigLine(params)
   if (kind === 'sig-conv') return computeSigConv(params)
+  if (kind === 'proc-sigma') return computeProcSigma(params)
+  if (kind === 'proc-ensemble') return computeProcEnsemble(params)
+  if (kind === 'proc-drift') return computeProcDrift(params)
+  if (kind === 'proc-acf') return computeProcAcf(params)
+  if (kind === 'proc-gauss') return computeProcGauss(params)
+  if (kind === 'proc-rayleigh') return computeProcRayleigh(params)
+  if (kind === 'proc-white') return computeProcWhite(params)
+  if (kind === 'proc-filter') return computeProcFilter(params)
 
   return computeWalshOrth(params)
 }
