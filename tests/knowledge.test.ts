@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：119 条逐条对账，一条不漏，`119/119` 写进断言。
+ * R192 总账：121 条逐条对账，一条不漏，`121/121` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「119 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「121 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 119/119：每条知识点默认档不红、反例档红", () => {
+test("总账 121/121：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 119, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 121, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 119/119：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 119, `总账只对上了 ${ok.length}/119`);
+  assert.equal(ok.length, 121, `总账只对上了 ${ok.length}/121`);
 });
 
 /**
@@ -1511,4 +1511,70 @@ test("随机过程过系统模块：3-1 与 3-6 的答案能直接抄", () => {
   assert.equal(noisy.failed, true);
   assert.equal(noisy.readouts[2].value, "0.200 mW");
   assert.match(noisy.conclusion, /噪声盖过信号/);
+});
+
+/**
+ * R200 验收：模拟调制模块。
+ * 5-1 / 5-2 给 A₀、m、R 求 AM 功率与带宽：1.125 W、2.0 kHz、G = 0.22；
+ * 5-8 给 Δf、f_m 求 FM 带宽与制度增益：β = 5 → B = 12.0 kHz、G = 450。
+ */
+test("模拟调制模块：5-1、5-2 与 5-8 的答案能直接抄", () => {
+  const am = computeKnowledgePoint("analog-mod", {
+    kpamt: 0,
+    kpamc: 10,
+    kpamm: 0.5,
+    kpama: 5,
+    kpaml: 50,
+    kpamf: 1,
+    kpamd: 5,
+    kpamn: 0.01,
+    kpamch: 20,
+  });
+  assert.equal(am.failed, false);
+  assert.equal(am.readouts[0].value, "1.125 W");
+  assert.equal(am.readouts[1].value, "2.0 kHz");
+  assert.equal(am.readouts[2].value, "0.22");
+
+  const fm = computeKnowledgePoint("analog-mod", {
+    kpamt: 3,
+    kpamc: 10,
+    kpamm: 0.5,
+    kpama: 5,
+    kpaml: 50,
+    kpamf: 1,
+    kpamd: 5,
+    kpamn: 0.01,
+    kpamch: 20,
+  });
+  assert.equal(fm.failed, false);
+  assert.equal(fm.readouts[1].value, "12.0 kHz");
+  assert.equal(fm.readouts[2].value, "450.00");
+
+  const over = computeKnowledgePoint("analog-mod", {
+    kpamt: 0,
+    kpamc: 10,
+    kpamm: 1.5,
+    kpama: 5,
+    kpaml: 50,
+    kpamf: 1,
+    kpamd: 5,
+    kpamn: 0.01,
+    kpamch: 20,
+  });
+  assert.equal(over.failed, true);
+  assert.match(over.conclusion, /过调制/);
+
+  const tooWide = computeKnowledgePoint("analog-mod", {
+    kpamt: 3,
+    kpamc: 10,
+    kpamm: 0.5,
+    kpama: 5,
+    kpaml: 50,
+    kpamf: 1,
+    kpamd: 75,
+    kpamn: 0.01,
+    kpamch: 20,
+  });
+  assert.equal(tooWide.failed, true);
+  assert.match(tooWide.conclusion, /比 20 kHz 的信道还宽/);
 });

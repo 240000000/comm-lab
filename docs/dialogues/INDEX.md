@@ -705,3 +705,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：第九个题型模块 `random-process`（μ/σ、Y=aX+b、RC/理想低通/带通、N₀/B/S 七类滑块），3-gaussout 与 3-psd 两条知识点，知识点 117→119；测试抄出 μ_Y、σ_Y、P_Y、SNR 四个数。
 - 坑：RC 低通功率量纲差一千倍（改成 N₀/(4RC)）；反例档要用「章默认值 + 全量必需键」。
 - 下一步：批次 2 第二项 `analog-mod`。
+
+### R200
+
+- 存档：docs/dialogues/2026-11-21-session-56.md
+- 做了什么：建知识点层题型模块第十例 `analog-mod`（模拟调制）——九个滑块（调制方式、A₀、m、A_m、R、f_m、Δf、P_n、信道带宽），算已调功率、占用带宽、制度增益与输出信噪比；新增知识点 `5-modpower`（过调制判红）与 `5-fmband`（Δf=75 kHz 撑破 20 kHz 信道判红），知识点 119 → 121。
+- 坑：插入脚本把 `${...}` 二次转义，tsc 报 11 条 TS6133；清理重复函数时误删前 10865 行，靠 `git checkout -- src/core/course.ts` 恢复；仓库 `course.ts` 是 CRLF，带 `\n` 的锚点匹配不到。
+- 下一步：批次 2 的 `barker-sync`（13-4、13-5、13-6 巴克码与群同步）。

@@ -10886,6 +10886,218 @@ function computeRandomProcess(params: Record<string, number>): CourseView {
   };
 }
 
+const kpAmTypeParam: CourseParam = {
+  key: "kpamt",
+  label: "调制方式",
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: "",
+  options: ["AM（单音）", "DSB", "SSB", "FM"],
+};
+const kpAmCarrierParam: CourseParam = {
+  key: "kpamc",
+  label: "载波幅度 A₀",
+  min: 1,
+  max: 20,
+  step: 0.5,
+  unit: "V",
+};
+const kpAmIndexParam: CourseParam = {
+  key: "kpamm",
+  label: "调制指数 m",
+  min: 0,
+  max: 2,
+  step: 0.05,
+  unit: "",
+};
+const kpAmAudioParam: CourseParam = {
+  key: "kpama",
+  label: "音频幅度 A_m",
+  min: 0.5,
+  max: 10,
+  step: 0.5,
+  unit: "V",
+};
+const kpAmLoadParam: CourseParam = {
+  key: "kpaml",
+  label: "负载 R",
+  min: 10,
+  max: 200,
+  step: 10,
+  unit: "Ω",
+};
+const kpAmFreqParam: CourseParam = {
+  key: "kpamf",
+  label: "调制频率 f_m",
+  min: 0.5,
+  max: 20,
+  step: 0.5,
+  unit: "kHz",
+};
+const kpAmDevParam: CourseParam = {
+  key: "kpamd",
+  label: "频偏 Δf",
+  min: 0.5,
+  max: 75,
+  step: 0.5,
+  unit: "kHz",
+};
+const kpAmNoiseParam: CourseParam = {
+  key: "kpamn",
+  label: "噪声谱密度 P_n",
+  min: 0.001,
+  max: 1,
+  step: 0.001,
+  unit: "nW/Hz",
+};
+const kpAmChanParam: CourseParam = {
+  key: "kpamch",
+  label: "信道带宽",
+  min: 1,
+  max: 200,
+  step: 1,
+  unit: "kHz",
+};
+
+function kpBessel(order: number, x: number): number {
+  let sum = 0;
+  for (let k = 0; k < 20; k += 1) {
+    let factorial = 1;
+    for (let j = 1; j <= order + k; j += 1) factorial *= j;
+    sum += ((k % 2 === 0 ? 1 : -1) / factorial) * Math.pow(x / 2, 2 * k + order);
+  }
+  return sum;
+}
+
+function computeAnalogMod(params: Record<string, number>): CourseView {
+  const kind = Math.round(params.kpamt ?? 0);
+  const carrier = params.kpamc ?? 10;
+  const index = params.kpamm ?? 0.5;
+  const audio = params.kpama ?? 5;
+  const load = params.kpaml ?? 50;
+  const fm = params.kpamf ?? 1;
+  const dev = params.kpamd ?? 5;
+  const pn = params.kpamn ?? 0.01;
+  const chan = params.kpamch ?? 20;
+
+  const modeName = ["AM（单音）", "DSB（双边带）", "SSB（单边带）", "FM（调频）"][kind];
+
+  // 已调总功率（W）：AM 含载波与两个边带，DSB/SSB 只数边带，FM 是等幅波
+  const carrierPower = (carrier * carrier) / (2 * load);
+  let power = 0;
+  let band = 0;
+  let gain = 0;
+  let beta = 0;
+  if (kind === 0) {
+    power = carrierPower * (1 + (index * index) / 2);
+    band = 2 * fm;
+    gain = (2 * index * index) / (2 + index * index);
+  } else if (kind === 1) {
+    power = (audio * audio) / (4 * load);
+    band = 2 * fm;
+    gain = 2;
+  } else if (kind === 2) {
+    power = (audio * audio) / (8 * load);
+    band = fm;
+    gain = 1;
+  } else {
+    beta = dev / fm;
+    power = carrierPower;
+    band = 2 * (beta + 1) * fm;
+    gain = 3 * beta * beta * (beta + 1);
+  }
+
+  // 带宽内的噪声功率（W）：P_n 以 nW/Hz 给，B 以 kHz 给
+  const noisePower = pn * band * 1e-6;
+  const snrOut = power / noisePower;
+  const snrDb = 10 * Math.log10(Math.max(snrOut, 1e-12));
+  const overMod = kind === 0 && index > 1;
+  const overBand = band - chan > 1e-9;
+  const failed = overMod || overBand || snrDb < 0;
+
+  // 频谱示意：横轴 kHz、纵轴相对幅度
+  const components: [number, number, string][] = [];
+  if (kind === 0) {
+    components.push([0, carrier, "载波"]);
+    components.push([-fm, (carrier * index) / 2, "下边带"]);
+    components.push([fm, (carrier * index) / 2, "上边带"]);
+  } else if (kind === 1) {
+    components.push([-fm, audio / 2, "下边带"]);
+    components.push([fm, audio / 2, "上边带"]);
+  } else if (kind === 2) {
+    components.push([fm, audio / 2, "上边带"]);
+  } else {
+    const j0 = Math.abs(kpBessel(0, beta));
+    const j1 = Math.abs(kpBessel(1, beta));
+    const j2 = Math.abs(kpBessel(2, beta));
+    components.push([0, carrier * j0, "载波 J₀"]);
+    components.push([-fm, carrier * j1, "J₁"]);
+    components.push([fm, carrier * j1, "J₁"]);
+    components.push([-2 * fm, carrier * j2, "J₂"]);
+    components.push([2 * fm, carrier * j2, "J₂"]);
+  }
+
+  const series: CourseSeries[] = [
+    {
+      name: "频谱分量",
+      color: overMod || overBand ? "#e0a45c" : "#5ad1a5",
+      points: components.map(([x, y]) => [x, y] as [number, number]),
+    },
+  ];
+
+  const peak = Math.max(carrier, audio, ...components.map(([, y]) => y), 1);
+
+  const tips: string[] = [];
+  if (kind === 0) {
+    tips.push(`P = A₀²/(2R)·(1 + m²/2) = ${fixed(carrierPower, 3)} × (1 + ${fixed((index * index) / 2, 3)}) = ${fixed(power, 3)} W`);
+    tips.push(`B = 2f_m = ${fixed(band, 1)} kHz，G = 2m²/(2 + m²) = ${fixed(gain, 3)}`);
+  } else if (kind === 1) {
+    tips.push(`P = A_m²/(4R) = ${fixed(power, 3)} W，两个边带各分一半`);
+    tips.push(`B = 2f_m = ${fixed(band, 1)} kHz，G = 2（DSB 的同步解调）`);
+  } else if (kind === 2) {
+    tips.push(`P = A_m²/(8R) = ${fixed(power, 3)} W，只发一个边带`);
+    tips.push(`B = f_m = ${fixed(band, 1)} kHz，G = 1`);
+  } else {
+    tips.push(`β = Δf/f_m = ${fixed(dev, 1)}/${fixed(fm, 1)} = ${fixed(beta, 2)}`);
+    tips.push(`B = 2(β + 1)f_m = ${fixed(band, 1)} kHz，G = 3β²(β + 1) = ${fixed(gain, 1)}`);
+  }
+  tips.push(`N = P_n·B = ${fixed(pn, 3)} nW/Hz × ${fixed(band, 1)} kHz = ${fixed(noisePower * 1e6, 3)} µW`);
+
+  return {
+    series,
+    bars: true,
+    xTicks: components.map(([x]) => x),
+    xLabel: "频率（kHz）",
+    yLabel: "幅度（V）",
+    xRange: [-3 * Math.max(fm, 1), 3 * Math.max(fm, 1)],
+    yRange: [0, peak * 1.25],
+    problem: `按 ${modeName} 调制：A₀ = ${fixed(carrier, 1)} V、A_m = ${fixed(audio, 1)} V、R = ${fixed(load, 0)} Ω、f_m = ${fixed(fm, 1)} kHz、Δf = ${fixed(dev, 1)} kHz，求已调功率、占用带宽、制度增益与输出信噪比。`,
+    steps: tips,
+    readouts: [
+      {
+        label: "已调总功率 P",
+        value: `${fixed(power, 3)} W`,
+        hint: "AM 含载波加两个边带；DSB/SSB 只有边带；FM 是等幅波",
+        answer: true,
+        warn: overMod,
+      },
+      { label: "占用带宽 B", value: `${fixed(band, 1)} kHz`, warn: overBand },
+      { label: "制度增益 G", value: fixed(gain, 2), hint: "输出信噪比比输入信噪比好多少倍" },
+      { label: "输出信噪比", value: `${fixed(snrDb, 2)} dB`, warn: snrDb < 0 },
+      { label: "带内噪声功率 N", value: `${fixed(noisePower * 1e6, 3)} µW` },
+    ],
+    conclusion: overMod
+      ? `m = ${fixed(index, 2)} 超过 1：包络在过零点翻转，包络检波会把 ${fixed(fm, 1)} kHz 的音频听成两倍频，这叫过调制。`
+      : overBand
+        ? `${modeName} 要占 ${fixed(band, 1)} kHz，比 ${fixed(chan, 0)} kHz 的信道还宽 ${fixed(band - chan, 1)} kHz，得换更宽的信道或降 f_m。`
+        : snrDb < 0
+          ? `输出信噪比掉到 ${fixed(snrDb, 2)} dB：${fixed(noisePower * 1e6, 3)} µW 的带内噪声已经盖过 ${fixed(power, 3)} W 的信号。`
+          : `${modeName}：功率 ${fixed(power, 3)} W、带宽 ${fixed(band, 1)} kHz、制度增益 ${fixed(gain, 2)}，输出信噪比 ${fixed(snrDb, 2)} dB，信道 ${fixed(chan, 0)} kHz 放得下。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11354,6 +11566,7 @@ export type KnowledgeModelKind =
   | "linecode-waveform"
   | "power-link"
   | "random-process"
+  | "analog-mod"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11362,6 +11575,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "linecode-waveform": [kpBitsParam, kpLenParam, kpCodeParam, kpDiffParam, kpLineBaudParam],
   "power-link": [kpPlPtParam, kpPlAParam, kpPlGtParam, kpPlGrParam, kpPlFParam, kpPlDParam, kpPlTParam, kpPlBParam, kpPlNfParam],
   "random-process": [kpRpMuParam, kpRpSigmaParam, kpRpAParam, kpRpBParam, kpRpModeParam, kpRpRcParam, kpRpBandParam, kpRpN0Param, kpRpSParam],
+  "analog-mod": [kpAmTypeParam, kpAmCarrierParam, kpAmIndexParam, kpAmAudioParam, kpAmLoadParam, kpAmFreqParam, kpAmDevParam, kpAmNoiseParam, kpAmChanParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -11582,6 +11796,7 @@ export function computeKnowledgePoint(
   if (kind === "linecode-waveform") return computeLinecodeWaveform(params);
   if (kind === "power-link") return computePowerLink(params);
   if (kind === "random-process") return computeRandomProcess(params);
+  if (kind === "analog-mod") return computeAnalogMod(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }
