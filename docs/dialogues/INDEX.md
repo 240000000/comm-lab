@@ -912,3 +912,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：readme-commands 加第三条，扫全仓顶层 md 的 npm run 与 package.json 对账；四份用法文档禁「四条命令」。
 - 坑：「四条命令」当全局禁词会把拍摄脚本 `shooting-list.md` 误伤，那是四条具体命令不是命令表。
 - 下一步：round-checklist 与 README 提交约定是否要统一成一份清单。
+
+### R231
+
+- 存档：docs/dialogues/2026-11-21-session-87.md
+- 做了什么：round-checklist 重写为五条门禁 + 存档三件套 + 打 tag 后复验 + 不推送；新增三条断言钉住。
+- 坑：单子还写着「跑三样」和 `git push --tags`，照做会漏 `tsc -b`/`check:docs` 并推错仓库。
+- 下一步：提交信息格式要不要也搬进清单。
