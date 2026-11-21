@@ -8420,6 +8420,282 @@ function computeQpskGap(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 8、9 章补的三条：OFDM 峰均比、频带利用率、循环前缀；判决门限、接收带宽、积分窗 ---------- */
+
+const KP_SUBS = [8, 32, 64, 256] as const;
+const KP_CP_RATIOS = [0.125, 0.25, 0.5] as const;
+
+const kpSubsParam: CourseParam = {
+  key: "subs",
+  label: "子载波数",
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: "",
+  options: KP_SUBS.map((n) => `${n} 个`),
+};
+const kpCpParam: CourseParam = {
+  key: "cp",
+  label: "循环前缀",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["1/8", "1/4", "1/2"],
+};
+const kpOffParam: CourseParam = {
+  key: "kpoff",
+  label: "门限偏移（以噪声标准差计）",
+  min: 0,
+  max: 0.8,
+  step: 0.1,
+  unit: "σ",
+};
+const kpRxBandParam: CourseParam = {
+  key: "kprxB",
+  label: "接收滤波器带宽 / 信号带宽",
+  min: 0.5,
+  max: 4,
+  step: 0.1,
+  unit: "倍",
+};
+const kpWinParam: CourseParam = {
+  key: "kpwin",
+  label: "积分窗长度",
+  min: 0.5,
+  max: 1.5,
+  step: 0.1,
+  unit: "Ts",
+};
+
+/** N 个子载波最坏情况下的峰均比：与载波数同相叠加，上界 10lg N。 */
+function computeOfdmPapr(params: Record<string, number>): CourseView {
+  const index = Math.max(0, Math.min(KP_SUBS.length - 1, Math.round(params.subs ?? 0)));
+  const subs = KP_SUBS[index];
+  const papr = 10 * Math.log10(subs);
+  const budget = 12;
+  const failed = papr > budget;
+  const curve: [number, number][] = KP_SUBS.map((n) => [n, 10 * Math.log10(n)]);
+  return {
+    series: [
+      { name: "最坏峰均比 10lg N", color: "#5ad1a5", points: curve },
+      { name: `当前 ${subs} 个子载波`, color: "#e0a45c", points: [[subs, papr]] },
+    ],
+    guides: [{ y: budget, label: `功放回退 ${budget} dB` }],
+    xLabel: "子载波数",
+    yLabel: "峰均比（dB）",
+    readouts: [
+      { label: "子载波数", value: `${subs} 个`, hint: "并行传的那些正弦" },
+      { label: "峰值比均值高", value: `${papr.toFixed(1)} dB`, hint: "同相叠加时最坏那一瞬" },
+      { label: "需要的功率回退", value: `${papr.toFixed(1)} dB`, hint: "功放不能贴着饱和点用" },
+      {
+        label: "本轮判据",
+        value: failed ? `超过 ${budget} dB` : `不超过 ${budget} dB`,
+        hint: "回退不够就削顶，削顶就是带外辐射",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `子载波排到 ${subs} 个，最坏一瞬峰均比 ${papr.toFixed(1)} dB，比功放愿意留的 ${budget} dB 回退还高：贴饱和点用就会削顶，削出来的尖角把频谱糊到邻道去。OFDM 省带宽的代价之一，就是它天生是个高峰均比的信号。`
+      : `子载波只有 ${subs} 个，最坏峰均比 ${papr.toFixed(1)} dB，功放留 ${budget} dB 回退还罩得住。子载波越多，同相叠加的那一瞬越高——峰均比是按 10lg N 长的，不是靠滤波器能压下去的东西。`,
+    failed,
+  };
+}
+
+/** 频带利用率 η = log2 M /(1+α)，20 MHz 里要传 40 Mb/s 就需要 η ≥ 2。 */
+function computeBandEfficiency(params: Record<string, number>): CourseView {
+  const mod = Math.max(0, Math.min(QAM_ORDERS.length - 1, Math.round(params.mod ?? 0)));
+  const order = QAM_ORDERS[mod];
+  const alpha = params.alpha ?? 0.35;
+  const eta = Math.log2(order) / (1 + alpha);
+  const targetEta = 2;
+  const failed = eta < targetEta;
+  const curve: [number, number][] = [];
+  for (let i = 0; i <= 20; i += 1) {
+    const a = i / 20;
+    curve.push([a, Math.log2(order) / (1 + a)]);
+  }
+  const needAlpha = Math.log2(order) / targetEta - 1;
+  return {
+    series: [
+      { name: `${QAM_LABELS[mod]} 的频带利用率`, color: "#5ad1a5", points: curve },
+      { name: `当前 α = ${alpha.toFixed(2)}`, color: "#e0a45c", points: [[alpha, eta]] },
+    ],
+    guides: [{ y: targetEta, label: `20 MHz 里传 40 Mb/s 要 η = ${targetEta}` }],
+    xLabel: "滚降系数 α",
+    yLabel: "频带利用率（bit/s/Hz）",
+    readouts: [
+      { label: "每赫兹比特", value: `${eta.toFixed(2)}`, hint: "log2 M ÷(1+α)" },
+      { label: "20 MHz 能传", value: `${(eta * 20).toFixed(1)} Mb/s`, hint: "利用率乘带宽" },
+      {
+        label: "要达标得把 α 压到",
+        value: needAlpha > 0 ? needAlpha.toFixed(2) : "0 也不够",
+        hint: `η = ${targetEta} 反解出来的上限`,
+      },
+      {
+        label: "本轮判据",
+        value: failed ? `低于 ${targetEta}` : `不低于 ${targetEta}`,
+        hint: "同一块 20 MHz 的硬指标",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `${QAM_LABELS[mod]} 每赫兹只有 ${eta.toFixed(2)} bit，20 MHz 满打满算 ${(eta * 20).toFixed(1)} Mb/s，够不到 40 Mb/s：要么把 α 压到 ${needAlpha.toFixed(2)} 以下（滚降越小，旁瓣越难滤），要么换更高的阶数——带宽利用率是拿星座密度和滤波难度一起换的。`
+      : `${QAM_LABELS[mod]} 加 ${alpha.toFixed(2)} 的滚降，每赫兹 ${eta.toFixed(2)} bit，20 MHz 里能传 ${(eta * 20).toFixed(1)} Mb/s，达标。想再省带宽只有两条路：压滚降，或者加阶数——后者每上一阶要多花信噪比。`,
+    failed,
+  };
+}
+
+/** 循环前缀比例 r：有效载荷 = 1/(1+r)，r 越大越抗多径、速率丢得越多。 */
+function computeCpCost(params: Record<string, number>): CourseView {
+  const index = Math.max(0, Math.min(KP_CP_RATIOS.length - 1, Math.round(params.cp ?? 0)));
+  const ratio = KP_CP_RATIOS[index];
+  const payload = 1 / (1 + ratio);
+  const failed = ratio > 0.25;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 20; i += 1) {
+    const r = i / 40;
+    curve.push([r, 1 / (1 + r)]);
+  }
+  return {
+    series: [
+      { name: "有效载荷比例", color: "#5ad1a5", points: curve },
+      { name: `当前前缀 ${(ratio * 100).toFixed(1)}%`, color: "#e0a45c", points: [[ratio, payload]] },
+    ],
+    guides: [{ y: 0.8, label: "有效载荷 80%" }],
+    xLabel: "循环前缀占比",
+    yLabel: "有效载荷比例",
+    readouts: [
+      { label: "循环前缀", value: `${(ratio * 100).toFixed(1)}%`, hint: "复制到符号前面的那一段" },
+      { label: "有效载荷", value: `${(payload * 100).toFixed(1)}%`, hint: "1/(1+r)" },
+      { label: "速率损失", value: `${((1 - payload) * 100).toFixed(1)}%`, hint: "白送出去的时间" },
+      {
+        label: "本轮判据",
+        value: failed ? "前缀超过 25%" : "前缀不超过 25%",
+        hint: "超过四分之一就不划算了",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `前缀占到 ${(ratio * 100).toFixed(1)}%，有效载荷只剩 ${(payload * 100).toFixed(1)}%：多径是抗住了，速率也白送了三分之一。循环前缀拿时间换抗多径的余量，不是越长越好——够覆盖时延扩展就停。`
+      : `前缀 ${(ratio * 100).toFixed(1)}%，有效载荷 ${(payload * 100).toFixed(1)}%，抗多径的余量够用，代价也还划得来。前缀只要长过信道时延扩展就够，再长都是白送时间。`,
+    failed,
+  };
+}
+
+/** 双极性等概、门限挪 off 个标准差：BER = ½[Q((1−off)/σ) + Q((1+off)/σ)]。 */
+function computeDecisionThreshold(params: Record<string, number>): CourseView {
+  const off = Math.max(0, Math.min(0.8, params.kpoff ?? 0));
+  const sigma = 0.2815;
+  const ber = 0.5 * (qFunction((1 - off) / sigma) + qFunction((1 + off) / sigma));
+  const best = qFunction(1 / sigma);
+  const ratio = best > 0 ? ber / best : 0;
+  const failed = ratio > 10;
+  const curve: [number, number][] = [];
+  for (let i = 0; i <= 32; i += 1) {
+    const v = (i / 32) * 0.8;
+    curve.push([v, 0.5 * (qFunction((1 - v) / sigma) + qFunction((1 + v) / sigma))]);
+  }
+  return {
+    series: [
+      { name: "误码率随门限偏移", color: "#5ad1a5", points: curve },
+      { name: `当前偏移 ${off.toFixed(1)}σ`, color: "#e0a45c", points: [[off, ber]] },
+    ],
+    logY: true,
+    xLabel: "门限偏移（σ）",
+    yLabel: "误码率",
+    readouts: [
+      { label: "门限偏移", value: `${off.toFixed(1)} σ`, hint: "理论最佳点就在 0" },
+      { label: "误码率", value: ber.toExponential(2), hint: "两个尾巴一起算" },
+      { label: "比最佳点差", value: `${ratio.toFixed(1)} 倍`, hint: "同一个 Eb/N0 下的比较" },
+      {
+        label: "本轮判据",
+        value: failed ? "差 10 倍以上" : "不到 10 倍",
+        hint: "门限一歪，误的是少数派那一侧",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `门限从 0 挪到 ${off.toFixed(1)}σ，误码率从 ${best.toExponential(2)} 涨到 ${ber.toExponential(2)}，差 ${ratio.toFixed(1)} 倍：判决门限是拿两边的尾巴换来的，歪一点点，靠近门限的那一侧就成片地错。等概双极性信号的最佳门限就是 0，这个 0 不是习惯，是算出来的。`
+      : `门限偏移 ${off.toFixed(1)}σ 时误码率 ${ber.toExponential(2)}，只比最佳点的 ${best.toExponential(2)} 差 ${ratio.toFixed(1)} 倍。等概双极性信号的最佳门限在 0——两个尾巴一样重，门限才落在正中间。`,
+    failed,
+  };
+}
+
+/** 接收滤波器带宽比 ρ：宽了多收噪声，窄了把信号一起削掉。 */
+function computeRxBandwidth(params: Record<string, number>): CourseView {
+  const rho = Math.max(0.5, Math.min(4, params.kprxB ?? 1));
+  const lossDb = rho >= 1 ? 10 * Math.log10(rho) : -20 * Math.log10(rho);
+  const failed = lossDb > 3;
+  const curve: [number, number][] = [];
+  for (let i = 5; i <= 40; i += 1) {
+    const r = i / 10;
+    curve.push([r, r >= 1 ? 10 * Math.log10(r) : -20 * Math.log10(r)]);
+  }
+  return {
+    series: [
+      { name: "相对匹配滤波的损失", color: "#5ad1a5", points: curve },
+      { name: `当前 ρ = ${rho.toFixed(1)}`, color: "#e0a45c", points: [[rho, lossDb]] },
+    ],
+    guides: [{ y: 3, label: "3 dB 容差" }],
+    xLabel: "接收带宽 / 信号带宽",
+    yLabel: "信噪比损失（dB）",
+    readouts: [
+      { label: "带宽比", value: `×${rho.toFixed(1)}`, hint: "相对第一条零点带宽" },
+      { label: "相对匹配滤波损失", value: `${lossDb.toFixed(2)} dB`, hint: "宽了按 10lg ρ，窄了按 20lg ρ" },
+      { label: "最省的那一点", value: "×1.0", hint: "再宽是白收噪声" },
+      {
+        label: "本轮判据",
+        value: failed ? "损失超过 3 dB" : "损失不到 3 dB",
+        hint: "超过 3 dB 就等于半个比特白传",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `接收带宽是信号带宽的 ${rho.toFixed(1)} 倍，损失 ${lossDb.toFixed(2)} dB：${rho > 1 ? "多出来的那截带宽只收噪声、不收信号，噪声功率按带宽线性涨" : "带宽比信号还窄，信号的高频分量被一起削掉，能量先掉一半"}。匹配滤波器的意思就是「带宽刚好等于信号带宽」——宽窄都是亏。`
+      : `接收带宽给到信号带宽的 ${rho.toFixed(1)} 倍，比理想匹配滤波只亏 ${lossDb.toFixed(2)} dB，在 3 dB 容差内。带宽宽了多收噪声、窄了削信号，两头都疼，正好卡在 1 倍附近最省。`,
+    failed,
+  };
+}
+
+/** 积分窗长度 w：收进来的能量按 min(w,1) 算，噪声功率按 w 算。 */
+function computeIntegrateWindow(params: Record<string, number>): CourseView {
+  const win = Math.max(0.5, Math.min(1.5, params.kpwin ?? 1));
+  const energyShare = Math.min(win, 1);
+  const snrRel = (energyShare * energyShare) / win;
+  const lossDb = -10 * Math.log10(snrRel);
+  const failed = lossDb > 1.5;
+  const curve: [number, number][] = [];
+  for (let i = 5; i <= 15; i += 1) {
+    const w = i / 10;
+    curve.push([w, (Math.min(w, 1) ** 2 / w)]);
+  }
+  return {
+    series: [
+      { name: "输出信噪比（相对值）", color: "#5ad1a5", points: curve },
+      { name: `当前窗长 ${win.toFixed(1)} Ts`, color: "#e0a45c", points: [[win, snrRel]] },
+    ],
+    guides: [{ y: 1, label: "正好对齐码元" }],
+    xLabel: "积分窗（Ts）",
+    yLabel: "相对输出信噪比",
+    readouts: [
+      { label: "积分窗", value: `${win.toFixed(1)} Ts`, hint: "相关器积分的时间跨度" },
+      { label: "收进来的能量", value: `${(energyShare * 100).toFixed(0)}%`, hint: "矩形脉冲：min(w,1)" },
+      { label: "相对峰值信噪比", value: lossDb < 0.005 ? "0.00 dB（正好）" : `−${lossDb.toFixed(2)} dB`, hint: "能量平方 ÷ 噪声功率" },
+      {
+        label: "本轮判据",
+        value: failed ? "损失超过 1.5 dB" : "损失不到 1.5 dB",
+        hint: "窗多长都不对，只有正好一个码元对",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `积分窗拉到 ${win.toFixed(1)} 个码元，信噪比反而掉 ${lossDb.toFixed(2)} dB：${win > 1 ? "码元已经结束，多积的那段时间只有噪声" : "码元还没积完就把门关上，信号能量先少一截"}。相关器的最佳积分区间正好等于一个码元——长一寸多收噪声，短一寸漏信号。`
+      : `积分窗 ${win.toFixed(1)} 个码元，跟完整的码元对齐，只亏 ${lossDb.toFixed(2)} dB。相关器的本事就在「乘完只在一个码元里积分」：多了收噪声，少了丢能量，最佳点就是码元宽度本身。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -8470,6 +8746,12 @@ export type KnowledgeModelKind =
   | "quant-ceiling"
   | "shannon-limit"
   | "rate-ber"
+  | "ofdm-papr"
+  | "band-efficiency"
+  | "cp-cost"
+  | "decide-threshold"
+  | "rx-bandwidth"
+  | "integrate-window"
   | "am-index"
   | "dsb-ssb"
   | "envelope-rc"
@@ -8536,6 +8818,12 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "quant-ceiling": [bitsParam],
   "shannon-limit": [kpBwParam, kpSnrParam, kpRateParam],
   "rate-ber": [kpSnrParam, kpBwParam, kpRateParam],
+  "ofdm-papr": [kpSubsParam],
+  "band-efficiency": [],
+  "cp-cost": [kpCpParam],
+  "decide-threshold": [kpOffParam],
+  "rx-bandwidth": [kpRxBandParam],
+  "integrate-window": [kpWinParam],
   "am-index": [mParam],
   "dsb-ssb": [kpBandBasisParam],
   "envelope-rc": [kpRcParam],
@@ -8610,6 +8898,12 @@ export function computeKnowledgePoint(
   if (kind === "quant-ceiling") return computeQuantCeiling(params);
   if (kind === "shannon-limit") return computeShannonLimit(params);
   if (kind === "rate-ber") return computeRateReliability(params);
+  if (kind === "ofdm-papr") return computeOfdmPapr(params);
+  if (kind === "band-efficiency") return computeBandEfficiency(params);
+  if (kind === "cp-cost") return computeCpCost(params);
+  if (kind === "decide-threshold") return computeDecisionThreshold(params);
+  if (kind === "rx-bandwidth") return computeRxBandwidth(params);
+  if (kind === "integrate-window") return computeIntegrateWindow(params);
   if (kind === "am-index") return computeAmIndex(params);
   if (kind === "dsb-ssb") return computeDsbSsb(params);
   if (kind === "envelope-rc") return computeEnvelopeRc(params);

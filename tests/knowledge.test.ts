@@ -827,3 +827,62 @@ test("第 6、7 章补的三条：码型、上限、抗噪、相干、MFSK、QPS
   assert.equal(wrong.failed, true);
   assert.equal(wrong.readouts[2].value, "3.87e-6");
 });
+
+/** 第 8、9 章补的三条：峰均比、频带利用率、循环前缀；门限、接收带宽、积分窗。 */
+test("第 8、9 章：峰均比、利用率、前缀、门限、带宽、积分窗", () => {
+  const papr8 = computeKnowledgePoint("ofdm-papr", { subs: 0 });
+  assert.equal(papr8.failed, false);
+  assert.equal(papr8.readouts[1].value, "9.0 dB");
+
+  const papr256 = computeKnowledgePoint("ofdm-papr", { subs: 3 });
+  assert.equal(papr256.failed, true);
+  assert.equal(papr256.readouts[1].value, "24.1 dB");
+
+  const effQam = computeKnowledgePoint("band-efficiency", {
+    mod: 1,
+    alpha: 0.35,
+  });
+  assert.equal(effQam.failed, false);
+  assert.equal(effQam.readouts[0].value, "2.96");
+  assert.equal(effQam.readouts[1].value, "59.3 Mb/s");
+
+  const effPsk = computeKnowledgePoint("band-efficiency", {
+    mod: 0,
+    alpha: 0.35,
+  });
+  assert.equal(effPsk.failed, true);
+  assert.equal(effPsk.readouts[0].value, "1.48");
+  assert.equal(effPsk.readouts[1].value, "29.6 Mb/s");
+
+  const cpEighth = computeKnowledgePoint("cp-cost", { cp: 0 });
+  assert.equal(cpEighth.failed, false);
+  assert.equal(cpEighth.readouts[1].value, "88.9%");
+
+  const cpHalf = computeKnowledgePoint("cp-cost", { cp: 2 });
+  assert.equal(cpHalf.failed, true);
+  assert.equal(cpHalf.readouts[1].value, "66.7%");
+
+  const thr0 = computeKnowledgePoint("decide-threshold", { kpoff: 0 });
+  assert.equal(thr0.failed, false);
+  assert.equal(thr0.readouts[1].value, "1.91e-4");
+
+  const thr06 = computeKnowledgePoint("decide-threshold", { kpoff: 0.6 });
+  assert.equal(thr06.failed, true);
+  assert.equal(thr06.readouts[1].value, "3.88e-2");
+
+  const rx1 = computeKnowledgePoint("rx-bandwidth", { kprxB: 1 });
+  assert.equal(rx1.failed, false);
+  assert.equal(rx1.readouts[1].value, "0.00 dB");
+
+  const rx06 = computeKnowledgePoint("rx-bandwidth", { kprxB: 0.6 });
+  assert.equal(rx06.failed, true);
+  assert.equal(rx06.readouts[1].value, "4.44 dB");
+
+  const win1 = computeKnowledgePoint("integrate-window", { kpwin: 1 });
+  assert.equal(win1.failed, false);
+  assert.equal(win1.readouts[1].value, "100%");
+
+  const win15 = computeKnowledgePoint("integrate-window", { kpwin: 1.5 });
+  assert.equal(win15.failed, true);
+  assert.equal(win15.readouts[2].value, "−1.76 dB");
+});

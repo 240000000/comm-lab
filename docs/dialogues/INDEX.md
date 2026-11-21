@@ -579,3 +579,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 6 章补 `6-linecode` / `6-nyquist` / `6-antinoise`，第 7 章补 `7-coherent` / `7-mfsk` / `7-qpsk`，两章都从 5 条到 8 条，知识点总数 78 → 84；六个模型全部新建，复用章参数与 `KNOWLEDGE_CONTROLS` 九个控件。
 - 坑：`mfsk-band` 判据写 `> 2 * base` 时 16FSK 正好 2.00 倍（`20 > 20` 为假），改成 `> 1.5 * base` 才红；`coherent-gap` 的「同一信噪比下两曲线之比 7.68 dB」不是「同误码率多花多少」（0.71 dB），要二分求等误码率；`line-code` 默认档必须是 HDB3、反例才是 AMI。
 - 下一步：R182 第 8、9 章各补 3 条。
+
+### R182
+
+- 存档：docs/dialogues/2026-11-21-session-38.md
+- 做了什么：第 8 章补峰均比、频带利用率、循环前缀；第 9 章补判决门限、接收带宽、积分窗。知识点 84 → 90。
+- 坑：`band-efficiency` 要把「阶数低」与「滚降大」分开说；`9-integrate` 的负零显示；`rx-bandwidth` 的损失公式要分 10lg/20lg 两段。
+- 下一步：第 10、11 章各补三条，知识点到 98。
