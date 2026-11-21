@@ -833,3 +833,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：逐个数 18 个题型模块的 `readouts` 里 `answer: true` 的条数，发现 `channel-capacity` 一条都没有——`computeShannonLimit` 的「容量 C」没标高亮，当场补上；另外生成 `docs/criteria/R218-答案对齐表.md`（18 个题型、31 条答案读数、每个题型至少 1 条）与 `tests/answer-audit.test.ts` 双向断言，防止以后新增模块又把答案行漏掉。
 - 坑：仓库外的体检脚本要用 `file:///` 绝对路径动态 import，相对路径会按脚本目录解析。
 - 下一步：验反例档在真页上能不能被点红。
+
+### R219
+
+- 存档：docs/dialogues/2026-11-21-session-75.md
+- 做了什么：按 `onFail` 的口径（章默认值打底 + `failParams`）把 18 个题型逐个复算一遍——默认档 18/18 不判红、点「让它失效」后 18/18 判红，共 27 条读数会变红；生成 `docs/criteria/R219-反例真页表.md`，并用真页点按抽查了 `2-sine`、`7-threshold`、`13-capacity` 三处，`.readout.warn` 分别 0→2、0→2、0→1。
+- 坑：点按后要等一拍再读 DOM，React 状态更新不是同步的。
+- 下一步：把 18 条真页 URL 做成一次跑完的冒烟脚本。
