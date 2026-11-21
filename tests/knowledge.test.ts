@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：111 条逐条对账，一条不漏，`111/111` 写进断言。
+ * R192 总账：112 条逐条对账，一条不漏，`112/112` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「111 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「112 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 111/111：每条知识点默认档不红、反例档红", () => {
+test("总账 112/112：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 111, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 112, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,38 @@ test("总账 111/111：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 111, `总账只对上了 ${ok.length}/111`);
+  assert.equal(ok.length, 112, `总账只对上了 ${ok.length}/112`);
+});
+
+/**
+ * 7-16、7-17 那一类：给比特率、调制阶数与滚降系数，直接算出带宽。
+ * 题面数字照课本抄：2PSK 2400 b/s 的主瓣带宽是 2R_s = 4800 Hz；
+ * MPSK 4800 b/s、M = 4、α = 1 时要占 4800 Hz，4000 Hz 的信道塞不下。
+ */
+test("带宽与滚降模块：两道真题的答案能直接抄", () => {
+  const psk = computeKnowledgePoint("bw-rolloff", {
+    kpbwrb: 2400,
+    kpbwm: 2,
+    kpbwa: 0,
+    kpbwch: 10000,
+  });
+  assert.equal(psk.failed, false, "2400 b/s 的 2PSK 放进 10 kHz 信道不该红");
+  assert.ok(
+    psk.readouts.some((item) => item.label === "主瓣带宽 2R_s" && item.value === "4800 Hz"),
+    `2PSK 2400 b/s 的主瓣带宽应为 4800 Hz，实际读数是 ${JSON.stringify(psk.readouts.map((item) => item.value))}`,
+  );
+
+  const mpsk = computeKnowledgePoint("bw-rolloff", {
+    kpbwrb: 4800,
+    kpbwm: 4,
+    kpbwa: 1,
+    kpbwch: 4000,
+  });
+  assert.equal(mpsk.failed, true, "α = 1 时 4PSK 要 4800 Hz，4000 Hz 塞不下");
+  assert.ok(
+    mpsk.conclusion.includes("4800 Hz") && mpsk.conclusion.includes("800 Hz"),
+    `结论要报出 4800 Hz 与超出 800 Hz，实际是「${mpsk.conclusion}」`,
+  );
 });
 
 /**

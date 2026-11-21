@@ -9928,6 +9928,128 @@ const kpFmaxParam: CourseParam = {
   unit: "kHz",
 };
 
+/* ---------- 题型模块：带宽与滚降（7-16、7-17 那一类） ---------- */
+
+const kpBwRateParam: CourseParam = {
+  key: "kpbwrb",
+  label: "比特率 R_b",
+  min: 600,
+  max: 9600,
+  step: 600,
+  unit: "b/s",
+};
+
+const kpBwOrderParam: CourseParam = {
+  key: "kpbwm",
+  label: "调制阶数 M",
+  min: 2,
+  max: 16,
+  step: 2,
+  unit: "",
+};
+
+const kpRolloffParam: CourseParam = {
+  key: "kpbwa",
+  label: "滚降系数 α",
+  min: 0,
+  max: 1,
+  step: 0.05,
+  unit: "",
+};
+
+const kpChanBwParam: CourseParam = {
+  key: "kpbwch",
+  label: "信道带宽",
+  min: 1000,
+  max: 12000,
+  step: 100,
+  unit: "Hz",
+};
+
+/**
+ * 给比特率、调制阶数与滚降系数，算这路信号到底要占多宽的频带。
+ * 主瓣带宽按零点到零点算 2R_s，是 α = 0 的理论下限；真做得出来的滤波器要
+ * 留过渡带，实际占用 R_s(1+α)。判红只认一件事：算出来的带宽压过手里那条信道。
+ */
+function computeRolloffBandwidth(params: Record<string, number>): CourseView {
+  const bitRate = Math.max(600, params.kpbwrb ?? 4800);
+  const order = Math.max(2, Math.round(params.kpbwm ?? 4));
+  const alpha = Math.min(1, Math.max(0, params.kpbwa ?? 0.5));
+  const chanBw = Math.max(1000, params.kpbwch ?? 4000);
+  const bitsPerSym = Math.log2(order);
+  const symRate = bitRate / bitsPerSym;
+  const mainLobe = 2 * symRate;
+  const usedBw = symRate * (1 + alpha);
+  const efficiency = bitRate / usedBw;
+  const over = usedBw - chanBw;
+  const failed = over > 0.5;
+
+  // 频谱草图：平顶占到 (1−α)R_s/2，余弦滚降在 (1+α)R_s/2 收边
+  const flat = ((1 - alpha) * symRate) / 2;
+  const edge = ((1 + alpha) * symRate) / 2;
+  const span = Math.max(mainLobe, usedBw) * 0.62;
+  const points: [number, number][] = [];
+  for (let i = 0; i <= 96; i += 1) {
+    const f = -span + (2 * span * i) / 96;
+    const a = Math.abs(f);
+    let h = 0;
+    if (a <= flat) h = 1;
+    else if (alpha > 0 && a <= edge) {
+      h = 0.5 * (1 + Math.cos((Math.PI / (alpha * symRate)) * (a - flat)));
+    }
+    points.push([Number(f.toFixed(2)), Number(h.toFixed(4))]);
+  }
+
+  return {
+    problem: `比特率 ${fixed(bitRate, 0)} b/s，用 M = ${order} 的 MPSK、滚降系数 α = ${fixed(alpha, 2)}，这路信号要占多宽的频带？`,
+    series: [{ name: "功率谱", color: "#7fb3d5", points }],
+    xLabel: "频率 f（Hz）",
+    yLabel: "归一化幅度",
+    xRange: [-span, span],
+    yRange: [0, 1.12],
+    readouts: [
+      {
+        label: "符号率 R_s",
+        value: `${fixed(symRate, 0)} Bd`,
+        hint: "R_s = R_b / log2 M",
+      },
+      {
+        label: "主瓣带宽 2R_s",
+        value: `${fixed(mainLobe, 0)} Hz`,
+        hint: "零点到零点，α = 0 时的下限",
+        answer: true,
+      },
+      {
+        label: "实际占用带宽",
+        value: `${fixed(usedBw, 0)} Hz`,
+        hint: "B = R_s(1 + α)",
+        answer: true,
+        warn: failed,
+      },
+      {
+        label: "频带利用率",
+        value: `${fixed(efficiency, 2)} b/s/Hz`,
+        hint: "R_b / B",
+      },
+      {
+        label: "信道余量",
+        value: failed ? `超 ${fixed(-over, 0)} Hz` : `剩 ${fixed(over, 0)} Hz`,
+        hint: `信道只给了 ${fixed(chanBw, 0)} Hz`,
+        warn: failed,
+      },
+    ],
+    steps: [
+      `log2 ${order} = ${fixed(bitsPerSym, 0)} bit/符号`,
+      `R_s = ${fixed(bitRate, 0)} / ${fixed(bitsPerSym, 0)} = ${fixed(symRate, 0)} Bd`,
+      `B = ${fixed(symRate, 0)} × (1 + ${fixed(alpha, 2)}) = ${fixed(usedBw, 0)} Hz`,
+    ],
+    conclusion: failed
+      ? `α = ${fixed(alpha, 2)} 时带宽 ${fixed(usedBw, 0)} Hz，比信道 ${fixed(chanBw, 0)} Hz 多 ${fixed(over, 0)} Hz——滚降系数买的是滤波器做得出来，付的是频带，α 从 0 拉到 1 带宽整整翻一倍。`
+      : `${fixed(bitRate, 0)} b/s 的 ${order} 阶信号，符号率只有 ${fixed(symRate, 0)} Bd，留 ${fixed(alpha, 2)} 的滚降后占 ${fixed(usedBw, 0)} Hz，信道 ${fixed(chanBw, 0)} Hz 还剩 ${fixed(over, 0)} Hz。主瓣零点到零点是 ${fixed(mainLobe, 0)} Hz，那是 α = 0 的理论下限。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -10391,10 +10513,12 @@ export type KnowledgeModelKind =
   | "sample-spec"
   | "code-distance"
   | "rate-budget"
-  | "ber-answer";
+  | "ber-answer"
+  | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
+  "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
   "doppler-spread": [kpSpeedParam, kpFrameParam],
@@ -10610,5 +10734,6 @@ export function computeKnowledgePoint(
   if (kind === "code-distance") return computeCodeDistance(params);
   if (kind === "rate-budget") return computeRateBudget(params);
   if (kind === "ber-answer") return computeBerAnswer(params);
+  if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

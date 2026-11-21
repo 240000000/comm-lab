@@ -416,6 +416,20 @@ const CH7: KnowledgePoint[] = [
     status: "ready",
   },
   {
+    id: "7-rolloff",
+    no: 7,
+    title: "信道带宽够不够用",
+    question:
+      "比特率 4800 b/s，用 M = 4、α = 0.5 的 MPSK，要占多宽的频带？α 拉到 1 呢？",
+    params: { kpbwrb: 4800, kpbwm: 4, kpbwa: 0.5, kpbwch: 4000 },
+    failParams: { kpbwa: 1 },
+    failNote:
+      "α = 1 时带宽从 3600 Hz 涨到 4800 Hz，4000 Hz 的信道塞不下，多出 800 Hz。",
+    model: "bw-rolloff",
+    controls: KNOWLEDGE_CONTROLS["bw-rolloff"],
+    status: "ready",
+  },
+  {
     id: "7-ask",
     no: 7,
     title: "单极性的 3 dB",
