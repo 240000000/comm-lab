@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { answerFor } from '../course/assistant.ts'
+import { KNOWLEDGE_TOTAL } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
 
@@ -78,7 +79,7 @@ export function AssistantDock() {
         <div>
           <strong>通信原理助教</strong>
           <span className="assistant-dock-sub">
-            {state === 'offline' ? '离线：只答 38 个知识点' : '本地检索 · 不联网也能答'}
+            {state === 'offline' ? `离线：只答 ${KNOWLEDGE_TOTAL} 个知识点` : '本地检索 · 不联网也能答'}
           </span>
         </div>
         <button

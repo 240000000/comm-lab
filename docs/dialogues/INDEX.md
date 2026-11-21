@@ -536,3 +536,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 13 章 `13-noise` / `13-detect` / `13-costas` 三条转正，新增 `pll-noise` / `pll-detect` / `costas-ambiguity` 三个模型；38 条知识点全部可点开。
 - 坑：60 步带着暂态（改 600 步）；比值 0.81 是 `√(2/π)` 的均值—标准差之比而非公式错；固定带与自适应带在噪声下会打架。
 - 下一步：38 条齐了，进入上线前收口（双浏览器 + 测试 + 断言 + 逐章点一遍），推后重导 PDF 与重打作品包。
+
+### R176
+
+- 存档：`docs/dialogues/2026-11-21-session-32.md`
+- 第 1 章 `1-sample` / `1-entropy` / `1-mutual` / `1-nyquist` / `1-snr` / `1-quant` / `1-capacity` / `1-rate` 八条从 0 到 8，新增 `info-sample` / `entropy-peak` / `bsc-mutual` / `nyquist-band` / `snr-unit` / `quant-ceiling` / `shannon-limit` / `rate-ber` 八个模型；知识点总数 38 → 46。
+- 坑：反例不能靠「差一点点」（改成按 `σ/√n ÷ H` 判，反例换 p=1%）；`failParams` 漏键会静默落回默认；截图脚本路径写 `/d/...` 在 Node 里变成 `D:\d\...`。
+- 下一步：R177 第 2 章八条。

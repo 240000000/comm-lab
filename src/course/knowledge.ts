@@ -50,6 +50,106 @@ export type KnowledgePoint = {
  * 它们各自带 `model` 与 `controls`，点开时走 `computeKnowledgePoint`——章那层的
  * `computeEye` 一字未动，老入口 `?no=6&preset=b` 的 1.24 / 0.193 因此不变。
  */
+/* ---------- 第 1 章：绪论。八条全是「概念本身能不能算」的具体化 ---------- */
+const CH1: KnowledgePoint[] = [
+  {
+    id: '1-sample',
+    no: 1,
+    title: '平均信息量要多少样本',
+    question: '平均信息量是算出来的还是量出来的，样本少的时候它准吗？',
+    params: { p: 0.125, sample: 2, basis: 0 },
+    failParams: { p: 0.01, sample: 0, basis: 0 },
+    failNote: '稀有事件只有 1%、样本又只有 1 千，相对标准误顶到 26%，测出来的平均在真值附近大幅晃动',
+    status: 'ready',
+    model: 'info-sample',
+    controls: KNOWLEDGE_CONTROLS['info-sample'],
+  },
+  {
+    id: '1-entropy',
+    no: 1,
+    title: '熵到不了 log₂M',
+    question: '符号数加到 16，熵就能顶到 4 bit 吗？',
+    params: { sym: 1, p: 0.25 },
+    failParams: { sym: 1, p: 0.9 },
+    failNote: '主符号占到 90%，熵从 2.000 掉到 0.63，只剩等概上限的 31%',
+    status: 'ready',
+    model: 'entropy-peak',
+    controls: KNOWLEDGE_CONTROLS['entropy-peak'],
+  },
+  {
+    id: '1-mutual',
+    no: 1,
+    title: '误码一半就没信息',
+    question: '交叉概率到了 0.5，收到的东西还能告诉你发了什么吗？',
+    params: { q: 0.01 },
+    failParams: { q: 0.5 },
+    failNote: '交叉概率拉到 0.50，条件熵顶到 1 bit，互信息归零，观察等于没观察',
+    status: 'ready',
+    model: 'bsc-mutual',
+    controls: KNOWLEDGE_CONTROLS['bsc-mutual'],
+  },
+  {
+    id: '1-nyquist',
+    no: 1,
+    title: '带宽至少是符号率一半',
+    question: '每秒想传 8 千个码元，至少要留多宽的频带？',
+    params: { rate: 8, bw: 8 },
+    failParams: { rate: 8, bw: 2 },
+    failNote: '带宽压到 2 kHz，只有 Rs/2 = 4 kHz 的一半，余量变成 −2 kHz，码元尾巴必然叠上来',
+    status: 'ready',
+    model: 'nyquist-band',
+    controls: KNOWLEDGE_CONTROLS['nyquist-band'],
+  },
+  {
+    id: '1-snr',
+    no: 1,
+    title: 'S/N 与 Eb/N0 差多少',
+    question: '同一个链路，为什么两种信噪比读数能差出 6 dB？',
+    params: { snr: 10, bw: 64, rate: 16, unit: 0 },
+    failParams: { snr: 10, bw: 64, rate: 16, unit: 1 },
+    failNote: '口径切成「直接当每比特」，读数停在 10.0 dB，比换算值 16.0 dB 少 6.0 dB',
+    status: 'ready',
+    model: 'snr-unit',
+    controls: KNOWLEDGE_CONTROLS['snr-unit'],
+  },
+  {
+    id: '1-quant',
+    no: 1,
+    title: '量化位数定死信噪比',
+    question: '采样采得再准，量化位数少了会不会白搭？',
+    params: { bits: 12 },
+    failParams: { bits: 6 },
+    failNote: '位数从 12 降到 6，理论 SQNR 从 74.0 dB 掉到 37.9 dB，台阶高从 0.00049 涨到 0.03125',
+    status: 'ready',
+    model: 'quant-ceiling',
+    controls: KNOWLEDGE_CONTROLS['quant-ceiling'],
+  },
+  {
+    id: '1-capacity',
+    no: 1,
+    title: '速率不能超过容量',
+    question: '带宽和信噪比都够，速率是不是就能随便提？',
+    params: { bw: 64, snr: 20, rate: 100 },
+    failParams: { bw: 64, snr: 20, rate: 500 },
+    failNote: '速率提到 500 kb/s，超出容量 426 kb/s 共 74 kb/s，香农说这速率不可能无差错',
+    status: 'ready',
+    model: 'shannon-limit',
+    controls: KNOWLEDGE_CONTROLS['shannon-limit'],
+  },
+  {
+    id: '1-rate',
+    no: 1,
+    title: '快是用能量换的',
+    question: '功率不变，传快十几倍，误码率会涨到什么程度？',
+    params: { snr: 10, bw: 64, rate: 64 },
+    failParams: { snr: 10, bw: 64, rate: 1024 },
+    failNote: '速率从 64 提到 1024 kb/s，每比特信噪比掉到 −2.0 dB，误码率涨到 10⁻¹ 量级',
+    status: 'ready',
+    model: 'rate-ber',
+    controls: KNOWLEDGE_CONTROLS['rate-ber'],
+  },
+]
+
 const CH6: KnowledgePoint[] = [
   {
     id: '6-spec',
@@ -516,7 +616,17 @@ const CH13: KnowledgePoint[] = [
   },
 ]
 
-export const KNOWLEDGE_POINTS: KnowledgePoint[] = [...CH6, ...CH7, ...CH8, ...CH9, ...CH10, ...CH11, ...CH12, ...CH13]
+export const KNOWLEDGE_POINTS: KnowledgePoint[] = [
+  ...CH1,
+  ...CH6,
+  ...CH7,
+  ...CH8,
+  ...CH9,
+  ...CH10,
+  ...CH11,
+  ...CH12,
+  ...CH13,
+]
 
 /** 登记了几条（含 `model`）。面板脚注报账用，别拿它当「能点几个」。 */
 export const KNOWLEDGE_TOTAL = KNOWLEDGE_POINTS.length

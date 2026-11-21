@@ -7,6 +7,8 @@
  */
 import { useEffect } from 'react'
 
+import { KNOWLEDGE_TOTAL } from '../course/knowledge.ts'
+
 type LimitSection = {
   id: string
   title: string
@@ -79,7 +81,7 @@ const SECTIONS: LimitSection[] = [
     id: 'assistant',
     title: '助教与语音',
     now: [
-      '课程视图右下角有个 2D 助教：问一句，它先在本地的 38 个知识点里检索，命中就回「这是第几章的哪个知识点、为什么会失效」，并给一个跳转，点一下直接到那一屏。',
+      `课程视图右下角有个 2D 助教：问一句，它先在本地的 ${KNOWLEDGE_TOTAL} 个知识点里检索，命中就回「这是第几章的哪个知识点、为什么会失效」，并给一个跳转，点一下直接到那一屏。`,
       '检索不到才去问模型端点（和答题模式同一个转发地址）；端点没配、不通或超时，它明说「这个我没在知识点里找到」，不编答案糊过去。',
       '声音走浏览器自带的 speechSynthesis：本机发声、不上传、不花额度；没有中文嗓或平台不给 boundary 事件时，700 毫秒内退回只做口型。',
       '助教只是快捷入口，不是唯一入口：13 章的章档、知识点药丸、任务模式、答题模式都还在原地。',

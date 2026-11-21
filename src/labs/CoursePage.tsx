@@ -712,14 +712,15 @@ export function CoursePage() {
   }
   const billStat = bill ? billOf(bill.book) : null
 
+  const pointModel = point?.model
   const view = useMemo(
     () =>
-      point?.model
-        ? computeKnowledgePoint(point.model, committed)
+      pointModel
+        ? computeKnowledgePoint(pointModel, committed)
         : chapter.compute
           ? chapter.compute(committed)
           : null,
-    [chapter, committed],
+    [chapter, committed, pointModel],
   )
 
   const pick = useCallback((next: number) => {

@@ -4592,6 +4592,373 @@ function computeCostasAmbiguity(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 1 章的知识点模型：样本量、熵的形状、互信息、奈奎斯特带宽、
+   两种信噪比、量化天花板、香农上限、速率换可靠性 ---------- */
+
+const kpSymParam: CourseParam = {
+  key: 'sym',
+  label: '符号数 M',
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: '',
+  options: ['2', '4', '8', '16'],
+}
+const kpQParam: CourseParam = { key: 'q', label: '交叉概率 q', min: 0, max: 0.5, step: 0.01, unit: '' }
+const kpBwParam: CourseParam = { key: 'bw', label: '带宽 B', min: 2, max: 128, step: 2, unit: 'kHz' }
+const kpRateParam: CourseParam = { key: 'rate', label: '速率', min: 8, max: 1024, step: 8, unit: 'kb/s' }
+const kpSnrParam: CourseParam = { key: 'snr', label: '功率信噪比 S/N', min: 0, max: 30, step: 1, unit: 'dB' }
+const kpUnitParam: CourseParam = {
+  key: 'unit',
+  label: '换算口径',
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: '',
+  options: ['按带宽换算（对）', '直接当每比特（错）'],
+}
+
+/** 符号数的四档，索引存在 `sym` 里。 */
+const KP_SYM_ORDER = [2, 4, 8, 16]
+/** 数字系统常见的误码率目标。 */
+const KP_TARGET_BER = 1e-3
+
+/** 实测平均信息量要多大的样本才等于熵：偏差随样本数收敛，偏差大于 0.02 bit 就是样本不够。 */
+function computeInfoSample(params: Record<string, number>): CourseView {
+  const p = Math.min(0.99, Math.max(0.01, params.p ?? 0.125))
+  const basis = Math.round(params.basis ?? 0)
+  const index = Math.min(INFO_SAMPLES.length - 1, Math.max(0, Math.round(params.sample ?? 2)))
+  const n = INFO_SAMPLES[index]
+  const entropy = binaryEntropy(p)
+  const info = selfInfo(p)
+  const empirical = sampleInfo(p, n)
+  const common = selfInfo(1 - p)
+  const meanSquare = p * info * info + (1 - p) * common * common
+  const spread = Math.sqrt(Math.max(0, meanSquare - entropy * entropy))
+  const standardError = spread / Math.sqrt(n)
+  const relative = entropy > 0 ? standardError / entropy : 0
+  const failed = basis === 1 || relative > 0.1
+  const low = Math.log10(INFO_SAMPLES[0])
+  const high = Math.log10(INFO_SAMPLES[INFO_SAMPLES.length - 1])
+  const series: CourseSeries[] = [
+    {
+      name: '实测平均信息量',
+      color: '#5ad1a5',
+      points: INFO_SAMPLES.map((size) => [Math.log10(size), sampleInfo(p, size)] as [number, number]),
+    },
+    {
+      name: `熵 H(p) = ${entropy.toFixed(3)} bit`,
+      color: '#e0a45c',
+      dashed: true,
+      points: [
+        [low, entropy],
+        [high, entropy],
+      ],
+    },
+    {
+      name: `当前 ${INFO_SAMPLE_NAMES[index]} 个样本`,
+      color: '#7fb3d5',
+      marker: true,
+      points: [[Math.log10(n), empirical]],
+    },
+  ]
+  const conclusion =
+    basis === 1
+      ? `口径一错，实测怎么攒都白攒：按概率加权平均才是熵，拿单个符号的信息量当平均，只会在 p 很偏时给出偏大的数，样本再多也收不回来。`
+      : failed
+        ? `${INFO_SAMPLE_NAMES[index]} 个样本、稀有事件概率 ${(p * 100).toFixed(0)}%，相对标准误 ${(relative * 100).toFixed(1)}%——就算真值就是 ${entropy.toFixed(3)} bit，这个样本量下测出来的数也会在 ${empirical.toFixed(3)} 附近大幅晃动。平均信息量是统计量，稀有事件的贡献抽不够次数，样本再多也只是把偏差摊薄。`
+        : `${INFO_SAMPLE_NAMES[index]} 个样本测出 ${empirical.toFixed(3)} bit，熵 ${entropy.toFixed(3)} bit，相对标准误只有 ${(relative * 100).toFixed(1)}%——平均信息量要被「测」出来，前提是把稀有事件抽够次数；样本够了，实测才稳在熵附近。`
+  return {
+    series,
+    xLabel: '样本数（log₁₀）',
+    yLabel: 'bit',
+    readouts: [
+      { label: '单次信息量', value: `${info.toFixed(2)} bit`, hint: `−log₂ ${p}，只看这一个符号` },
+      { label: '熵', value: `${entropy.toFixed(3)} bit`, hint: '按概率加权，才是平均' },
+      { label: '实测平均', value: `${empirical.toFixed(3)} bit`, hint: `${INFO_SAMPLE_NAMES[index]} 个样本` },
+      {
+        label: '相对标准误',
+        value: `${(relative * 100).toFixed(1)}%`,
+        warn: relative > 0.1,
+        hint: 'σ/√n ÷ H，容差 10%',
+      },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 熵是分布的属性，不是符号数的属性：偏斜分布怎么加符号都撑不到 log₂M。 */
+function computeEntropyPeak(params: Record<string, number>): CourseView {
+  const symIndex = Math.min(KP_SYM_ORDER.length - 1, Math.max(0, Math.round(params.sym ?? 1)))
+  const m = KP_SYM_ORDER[symIndex]
+  const p = Math.min(0.98, Math.max(0.02, params.p ?? 0.25))
+  const peak = log2(m)
+  const share = (x: number): number => {
+    const rest = (1 - x) / (m - 1)
+    return -x * log2(x) - (m - 1) * rest * log2(rest)
+  }
+  const entropy = share(p)
+  const ratio = entropy / peak
+  const failed = ratio < 0.9
+  const curve = Array.from({ length: 49 }, (_, i) => {
+    const x = 0.02 + (i / 48) * 0.96
+    return [x, share(x)] as [number, number]
+  })
+  const series: CourseSeries[] = [
+    { name: `H(p)，M = ${m}`, color: '#5ad1a5', points: curve },
+    {
+      name: `等概上限 log₂${m} = ${peak.toFixed(2)} bit`,
+      color: '#e0a45c',
+      dashed: true,
+      points: [
+        [0.02, peak],
+        [0.98, peak],
+      ],
+    },
+    { name: '当前分布', color: '#7fb3d5', marker: true, points: [[p, entropy]] },
+  ]
+  const conclusion = failed
+    ? `主符号占了 ${(p * 100).toFixed(0)}%，熵只剩 ${entropy.toFixed(3)} bit，只有等概上限 ${peak.toFixed(2)} 的 ${(ratio * 100).toFixed(1)}%——不是符号少了，是分布太偏：绝大多数时候发的是同一个符号，接收端早就猜得到，可传的信息自然少。`
+    : `主符号占 ${(p * 100).toFixed(0)}%，熵 ${entropy.toFixed(3)} bit，达到等概上限 ${peak.toFixed(2)} bit 的 ${(ratio * 100).toFixed(1)}%——熵盯着的是分布，符号数只是天花板：M 越大天花板越高，但分布一偏，实际高度立刻掉下来。`
+  return {
+    series,
+    xLabel: '主符号概率 p',
+    yLabel: 'bit',
+    readouts: [
+      { label: '符号数', value: `${m} 个`, hint: '上限 log₂M' },
+      { label: '等概熵', value: `${peak.toFixed(2)} bit`, hint: '每个符号都等概时' },
+      { label: '当前熵', value: `${entropy.toFixed(3)} bit`, hint: '主符号 p、其余均分' },
+      { label: '占上限', value: `${(ratio * 100).toFixed(1)}%`, warn: failed, hint: '低于 90% 判红' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 对称信道里交叉概率到 0.5，就能把「观察」的信息量清零。 */
+function computeBscMutual(params: Record<string, number>): CourseView {
+  const q = Math.min(0.5, Math.max(0, params.q ?? 0.01))
+  const cond = q <= 0 || q >= 1 ? 0 : binaryEntropy(q)
+  const mutual = 1 - cond
+  const failed = mutual <= 0.001
+  const curve = Array.from({ length: 26 }, (_, i) => {
+    const x = i / 50
+    return [x, 1 - (x <= 0 || x >= 1 ? 0 : binaryEntropy(x))] as [number, number]
+  })
+  const series: CourseSeries[] = [
+    { name: '互信息 I(X;Y)', color: '#5ad1a5', points: curve },
+    { name: '当前交叉概率', color: '#e0a45c', marker: true, points: [[q, mutual]] },
+  ]
+  const conclusion = failed
+    ? `交叉概率正好 ${q.toFixed(2)}：收到 0 时对方发的是 0 还是 1 各一半，条件熵 H(X|Y) 顶到 1 bit，与 H(X) 一样大，互信息 = 1 − 1 = 0——观察没带来任何信息，信道等于断了。`
+    : `交叉概率 ${q.toFixed(2)}：输入等概时 H(X) = 1 bit，收到输出后还剩 H(X|Y) = ${cond.toFixed(3)} bit，互信息 = ${mutual.toFixed(3)} bit——这就是这次观察真正拿到的信息，也是无差错能传的上限。`
+  return {
+    series,
+    xLabel: '交叉概率 q',
+    yLabel: 'bit / 符号',
+    readouts: [
+      { label: '交叉概率', value: q.toFixed(2), hint: '发 0 收 1 的概率' },
+      { label: '条件熵 H(X|Y)', value: `${cond.toFixed(3)} bit`, hint: '收到后还剩的不确定性' },
+      { label: '互信息 I(X;Y)', value: `${mutual.toFixed(3)} bit`, warn: failed, hint: 'H(X) − H(X|Y)' },
+      { label: '本轮判据', value: mutual > 0.001 ? 'I > 0' : 'I = 0', warn: failed, hint: '观察必须减少不确定性' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 奈奎斯特准则：带宽至少要有符号率的一半，否则码元尾巴叠在一起。 */
+function computeNyquistBand(params: Record<string, number>): CourseView {
+  const rate = Math.max(1, params.rate ?? 8)
+  const bw = Math.max(1, params.bw ?? 8)
+  const need = rate / 2
+  const margin = bw - need
+  const failed = bw < need
+  const series: CourseSeries[] = [
+    {
+      name: '奈奎斯特上限 2B',
+      color: '#5ad1a5',
+      points: [
+        [0, 0],
+        [64, 128],
+      ],
+    },
+    { name: `当前：B = ${bw} kHz 传 ${rate} kBd`, color: '#e0a45c', marker: true, points: [[bw, rate]] },
+  ]
+  const conclusion = failed
+    ? `${rate} kBd 的码元至少需要 ${need} kHz 带宽，现在只给 ${bw} kHz：理想低通也装不下，前后码元的 sinc 尾巴会叠到当前判决点上——这是奈奎斯特准则，不是滤波器做得好不好的问题。`
+    : `${rate} kBd 至少要 ${need} kHz，现在给了 ${bw} kHz，余量 ${margin.toFixed(1)} kHz——理想低通的极限就是 2 bit/s·Hz，带宽是码元通过率的硬门槛。`
+  return {
+    series,
+    xLabel: '带宽 B / kHz',
+    yLabel: '符号率 / kBd',
+    readouts: [
+      { label: '符号率', value: `${rate.toFixed(0)} kBd`, hint: '每秒传多少个码元' },
+      { label: '最小带宽', value: `${need.toFixed(1)} kHz`, hint: '理想低通 = Rs / 2' },
+      { label: '实际带宽', value: `${bw.toFixed(1)} kHz`, hint: '现在给的' },
+      { label: '余量', value: `${margin.toFixed(1)} kHz`, warn: failed, hint: '小于 0 就串码' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 同一个链路，功率信噪比和每比特信噪比差 10·log₁₀(B/R)。 */
+function computeSnrUnit(params: Record<string, number>): CourseView {
+  const snr = params.snr ?? 10
+  const bw = Math.max(1, params.bw ?? 64)
+  const rate = Math.max(1, params.rate ?? 64)
+  const ratio = bw / rate
+  const shift = 10 * Math.log10(ratio)
+  const ebn0 = snr + shift
+  const unit = Math.round(params.unit ?? 0)
+  const shown = unit === 1 ? snr : ebn0
+  const gap = Math.abs(shown - ebn0)
+  const failed = unit === 1
+  const curve = Array.from({ length: 25 }, (_, i) => {
+    const b = 2 + i * 5
+    return [b, snr + 10 * Math.log10(b / rate)] as [number, number]
+  })
+  const series: CourseSeries[] = [
+    { name: '按带宽换算的 Eb/N0', color: '#5ad1a5', points: curve },
+    {
+      name: `直接当 Eb/N0 的 S/N = ${snr.toFixed(0)} dB`,
+      color: '#e0a45c',
+      dashed: true,
+      points: [
+        [2, snr],
+        [122, snr],
+      ],
+    },
+    { name: '当前链路', color: '#7fb3d5', marker: true, points: [[bw, shown]] },
+  ]
+  const conclusion = failed
+    ? `读数报的是 ${snr.toFixed(0)} dB，可这条链路带宽 ${bw.toFixed(0)} kHz、速率 ${rate.toFixed(0)} kb/s，换算下来 Eb/N0 = ${ebn0.toFixed(1)} dB，两边差了 ${gap.toFixed(1)} dB——S/N 是「总功率比」，Eb/N0 是「一个比特摊到的能量比」，中间隔 10·log₁₀(B/R)，题型里最爱在这里埋坑。`
+    : `带宽 ${bw.toFixed(0)} kHz、速率 ${rate.toFixed(0)} kb/s，B/R = ${ratio.toFixed(2)}，换算量 ${shift.toFixed(1)} dB；S/N = ${snr.toFixed(0)} dB 换成 Eb/N0 = ${ebn0.toFixed(1)} dB——同一个链路两种写法，差的就是这 ${shift.toFixed(1)} dB。`
+  return {
+    series,
+    xLabel: '带宽 B / kHz',
+    yLabel: 'dB',
+    readouts: [
+      { label: '功率信噪比 S/N', value: `${snr.toFixed(0)} dB`, hint: '总功率之比' },
+      { label: '带宽 / 速率', value: ratio.toFixed(2), hint: 'B/R' },
+      { label: '每比特 Eb/N0', value: `${ebn0.toFixed(1)} dB`, hint: 'S/N + 10log₁₀(B/R)' },
+      { label: '口径差', value: `${gap.toFixed(1)} dB`, warn: failed, hint: '两口径不该差这么多' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 量化位数把信噪比钉死：6.02n + 1.76 dB，加一位多 6 dB。 */
+function computeQuantCeiling(params: Record<string, number>): CourseView {
+  const bits = Math.min(12, Math.max(2, Math.round(params.bits ?? 12)))
+  const levels = 2 ** bits
+  const step = 2 / levels
+  const sqnr = 6.02 * bits + 1.76
+  const failed = sqnr < 50
+  const signal = Array.from({ length: 129 }, (_, i) => {
+    const x = -1 + (2 * i) / 128
+    return [x, x] as [number, number]
+  })
+  const quantized = signal.map(([x]) => [x, quantUniform(x, levels)] as [number, number])
+  const series: CourseSeries[] = [
+    { name: '原信号', color: '#3a5568', dashed: true, points: signal },
+    { name: `${bits} bit 量化（${levels} 级台阶）`, color: '#5ad1a5', points: quantized },
+  ]
+  const conclusion = failed
+    ? `${bits} bit 只有 ${levels} 级台阶，台阶高 ${step.toFixed(4)}，理论 SQNR 只有 ${sqnr.toFixed(1)} dB——低于 50 dB，小信号直接被台阶吃掉。位数一少，模拟信号再干净也救不回来：量化噪声是数字系统自己加的，它把动态范围钉死。`
+    : `${bits} bit 分 ${levels} 级，台阶高 ${step.toFixed(5)}，理论 SQNR ${sqnr.toFixed(1)} dB——每多一位多 6.02 dB，这就是「16 bit 比 8 bit 多 48 dB 动态范围」的出处，位数决定一切，跟采样做得多准无关。`
+  return {
+    series,
+    xLabel: '归一化幅度',
+    yLabel: '量化输出',
+    readouts: [
+      { label: '量化位数', value: `${bits} bit`, hint: '每样本几个二进制位' },
+      { label: '台阶数', value: `${levels} 级`, hint: '2ⁿ' },
+      { label: '台阶高度', value: step.toFixed(5), hint: '满量程 2 除以级数' },
+      { label: '理论 SQNR', value: `${sqnr.toFixed(1)} dB`, warn: failed, hint: '6.02n + 1.76' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 香农上限：C = B·log₂(1 + S/N)，要传的速率超过它，再好的编码也不行。 */
+function computeShannonLimit(params: Record<string, number>): CourseView {
+  const bw = Math.max(1, params.bw ?? 64)
+  const snr = params.snr ?? 20
+  const rate = Math.max(1, params.rate ?? 100)
+  const linear = 10 ** (snr / 10)
+  const capacity = bw * log2(1 + linear)
+  const margin = capacity - rate
+  const failed = rate > capacity
+  const curve = Array.from({ length: 25 }, (_, i) => {
+    const b = 2 + i * 5
+    return [b, b * log2(1 + linear)] as [number, number]
+  })
+  const series: CourseSeries[] = [
+    { name: '信道容量 C', color: '#5ad1a5', points: curve },
+    { name: '当前带宽下的容量', color: '#7fb3d5', marker: true, points: [[bw, capacity]] },
+  ]
+  const conclusion = failed
+    ? `带宽 ${bw.toFixed(0)} kHz、S/N ${snr.toFixed(0)} dB，容量只有 ${capacity.toFixed(0)} kb/s，可你要传 ${rate.toFixed(0)} kb/s，超出 ${Math.abs(margin).toFixed(0)} kb/s——香农说这不可能无差错，换编码、加冗余都没用，只能加带宽、提信噪比或降速率。`
+    : `带宽 ${bw.toFixed(0)} kHz、S/N ${snr.toFixed(0)} dB，容量 ${capacity.toFixed(0)} kb/s，传 ${rate.toFixed(0)} kb/s 还剩 ${margin.toFixed(0)} kb/s 余量——只要速率压在容量以下，理论上总能找到编码把它无差错传完，容量是那条不可越过的线。`
+  return {
+    series,
+    xLabel: '带宽 B / kHz',
+    yLabel: '容量 / kb/s',
+    readouts: [
+      { label: '带宽', value: `${bw.toFixed(0)} kHz`, hint: '信道占的频宽' },
+      { label: '信噪比', value: `${snr.toFixed(0)} dB`, hint: '线性值 ' + linear.toFixed(0) },
+      { label: '容量 C', value: `${capacity.toFixed(0)} kb/s`, hint: 'B·log₂(1 + S/N)' },
+      { label: '余量', value: `${margin.toFixed(0)} kb/s`, warn: failed, hint: 'C − R，小于 0 就不可靠' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
+/** 同样的带宽与功率，传得越快每个比特摊到的能量越少，误码率就往上顶。 */
+function computeRateReliability(params: Record<string, number>): CourseView {
+  const snr = params.snr ?? 10
+  const bw = Math.max(1, params.bw ?? 64)
+  const rate = Math.max(1, params.rate ?? 64)
+  const ratio = bw / rate
+  const ebn0Db = snr + 10 * Math.log10(ratio)
+  const ebn0 = 10 ** (ebn0Db / 10)
+  const ber = qFunction(Math.sqrt(2 * ebn0))
+  const failed = ber > KP_TARGET_BER
+  const curve = Array.from({ length: 25 }, (_, i) => {
+    const r = 8 + i * 40
+    const e = 10 ** ((snr + 10 * Math.log10(bw / r)) / 10)
+    return [r, Math.max(qFunction(Math.sqrt(2 * e)), 1e-12)] as [number, number]
+  })
+  const series: CourseSeries[] = [
+    { name: '误码率随速率变化', color: '#5ad1a5', points: curve },
+    { name: '当前速率', color: '#e0a45c', marker: true, points: [[rate, Math.max(ber, 1e-12)]] },
+  ]
+  const conclusion = failed
+    ? `功率信噪比 ${snr.toFixed(0)} dB 不变，速率提到 ${rate.toFixed(0)} kb/s 后每个比特的 Eb/N0 只剩 ${ebn0Db.toFixed(1)} dB，误码率 ${ber.toExponential(2)}，比 10⁻³ 的目标差了两个量级以上——快是用能量换的：同样的功率摊到更多比特上，每个比特就更脆。`
+    : `速率 ${rate.toFixed(0)} kb/s、带宽 ${bw.toFixed(0)} kHz 时每个比特的 Eb/N0 = ${ebn0Db.toFixed(1)} dB，误码率 ${ber.toExponential(2)}，稳在 10⁻³ 目标以下——有效性和可靠性是一根滑杆：要传得快，就得让每个比特更扛噪，或者接受更高的错。`
+  return {
+    series,
+    xLabel: '速率 / kb/s',
+    yLabel: '误码率',
+    logY: true,
+    guides: [{ y: KP_TARGET_BER, label: '目标 10⁻³' }],
+    readouts: [
+      { label: '每比特信噪比', value: `${ebn0Db.toFixed(1)} dB`, hint: 'S/N + 10log₁₀(B/R)' },
+      { label: '理论误码率', value: ber.toExponential(2), warn: failed, hint: 'Q(√(2Eb/N0))' },
+      { label: '离目标', value: `${(ber / KP_TARGET_BER).toExponential(1)} 倍`, hint: '与 10⁻³ 相比' },
+      { label: '本轮判据', value: ber <= KP_TARGET_BER ? 'Pb ≤ 10⁻³' : 'Pb > 10⁻³', warn: failed, hint: '可靠性目标' },
+    ],
+    conclusion,
+    failed,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'walsh-orth'
   | 'pll-noise'
@@ -4618,6 +4985,14 @@ export type KnowledgeModelKind =
   | 'ham-bucket'
   | 'ham-miscorrect'
   | 'ham-silent'
+  | 'info-sample'
+  | 'entropy-peak'
+  | 'bsc-mutual'
+  | 'nyquist-band'
+  | 'snr-unit'
+  | 'quant-ceiling'
+  | 'shannon-limit'
+  | 'rate-ber'
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -4646,6 +5021,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'pll-noise': [pllGainParam, noiseWideParam],
   'pll-detect': [pllGainParam, pllNoiseParam],
   'costas-ambiguity': [costasKParam, pllThetaParam],
+  'info-sample': [infoProbParam, infoSampleParam, infoBasisParam],
+  'entropy-peak': [kpSymParam, infoProbParam],
+  'bsc-mutual': [kpQParam],
+  'nyquist-band': [kpRateParam, kpBwParam],
+  'snr-unit': [kpSnrParam, kpBwParam, kpRateParam, kpUnitParam],
+  'quant-ceiling': [bitsParam],
+  'shannon-limit': [kpBwParam, kpSnrParam, kpRateParam],
+  'rate-ber': [kpSnrParam, kpBwParam, kpRateParam],
 }
 
 /**
@@ -4682,5 +5065,13 @@ export function computeKnowledgePoint(
   if (kind === 'pll-noise') return computePllNoise(params)
   if (kind === 'pll-detect') return computePllDetect(params)
   if (kind === 'costas-ambiguity') return computeCostasAmbiguity(params)
+  if (kind === 'info-sample') return computeInfoSample(params)
+  if (kind === 'entropy-peak') return computeEntropyPeak(params)
+  if (kind === 'bsc-mutual') return computeBscMutual(params)
+  if (kind === 'nyquist-band') return computeNyquistBand(params)
+  if (kind === 'snr-unit') return computeSnrUnit(params)
+  if (kind === 'quant-ceiling') return computeQuantCeiling(params)
+  if (kind === 'shannon-limit') return computeShannonLimit(params)
+  if (kind === 'rate-ber') return computeRateReliability(params)
   return computeWalshOrth(params)
 }

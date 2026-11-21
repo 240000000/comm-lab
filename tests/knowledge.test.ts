@@ -198,3 +198,79 @@ test('第 13 章：噪声残余、锁住判法、Costas 相位模糊', () => {
   assert.equal(flipped.readouts[1].value, '180.0°')
   assert.equal(flipped.readouts[2].value, '整圈反相（180°）')
 })
+
+/**
+ * 第 1 章八条：每个概念都得能算，不能只在纸上定义。
+ * 读数钉到数，「默认绿、反例红」由上面的通用循环把关，这里只管数值对不对。
+ */
+test('第 1 章：样本数、熵上限、互信息、奈奎斯特、信噪比口径、量化、容量、速率', () => {
+  const sample = computeKnowledgePoint('info-sample', { p: 0.125, sample: 2, basis: 0 })
+  assert.equal(sample.failed, false)
+  assert.equal(sample.readouts[1].value, '0.544 bit')
+  assert.equal(sample.readouts[3].value, '0.5%')
+
+  const fewSamples = computeKnowledgePoint('info-sample', { p: 0.01, sample: 0, basis: 0 })
+  assert.equal(fewSamples.failed, true)
+  assert.equal(fewSamples.readouts[3].value, '25.8%')
+
+  const peak = computeKnowledgePoint('entropy-peak', { sym: 1, p: 0.25 })
+  assert.equal(peak.failed, false)
+  assert.equal(peak.readouts[1].value, '2.00 bit')
+  assert.equal(peak.readouts[3].value, '100.0%')
+
+  const skew = computeKnowledgePoint('entropy-peak', { sym: 1, p: 0.9 })
+  assert.equal(skew.failed, true)
+  assert.equal(skew.readouts[2].value, '0.627 bit')
+  assert.equal(skew.readouts[3].value, '31.4%')
+
+  const clean = computeKnowledgePoint('bsc-mutual', { q: 0.01 })
+  assert.equal(clean.failed, false)
+  assert.equal(clean.readouts[2].value, '0.919 bit')
+
+  const hopeless = computeKnowledgePoint('bsc-mutual', { q: 0.5 })
+  assert.equal(hopeless.failed, true)
+  assert.equal(hopeless.readouts[2].value, '0.000 bit')
+
+  const wide = computeKnowledgePoint('nyquist-band', { rate: 8, bw: 8 })
+  assert.equal(wide.failed, false)
+  assert.equal(wide.readouts[3].value, '4.0 kHz')
+
+  const narrow = computeKnowledgePoint('nyquist-band', { rate: 8, bw: 2 })
+  assert.equal(narrow.failed, true)
+  assert.equal(narrow.readouts[3].value, '-2.0 kHz')
+
+  const right = computeKnowledgePoint('snr-unit', { snr: 10, bw: 64, rate: 16, unit: 0 })
+  assert.equal(right.failed, false)
+  assert.equal(right.readouts[2].value, '16.0 dB')
+  assert.equal(right.readouts[3].value, '0.0 dB')
+
+  const confused = computeKnowledgePoint('snr-unit', { snr: 10, bw: 64, rate: 16, unit: 1 })
+  assert.equal(confused.failed, true)
+  assert.equal(confused.readouts[3].value, '6.0 dB')
+
+  const fine = computeKnowledgePoint('quant-ceiling', { bits: 12 })
+  assert.equal(fine.failed, false)
+  assert.equal(fine.readouts[3].value, '74.0 dB')
+
+  const coarse = computeKnowledgePoint('quant-ceiling', { bits: 6 })
+  assert.equal(coarse.failed, true)
+  assert.equal(coarse.readouts[3].value, '37.9 dB')
+
+  const roomy = computeKnowledgePoint('shannon-limit', { bw: 64, snr: 20, rate: 100 })
+  assert.equal(roomy.failed, false)
+  assert.equal(roomy.readouts[2].value, '426 kb/s')
+  assert.equal(roomy.readouts[3].value, '326 kb/s')
+
+  const over = computeKnowledgePoint('shannon-limit', { bw: 64, snr: 20, rate: 500 })
+  assert.equal(over.failed, true)
+  assert.equal(over.readouts[3].value, '-74 kb/s')
+
+  const easy = computeKnowledgePoint('rate-ber', { snr: 10, bw: 64, rate: 64 })
+  assert.equal(easy.failed, false)
+  assert.equal(easy.readouts[1].value, '3.87e-6')
+
+  const rushed = computeKnowledgePoint('rate-ber', { snr: 10, bw: 64, rate: 1024 })
+  assert.equal(rushed.failed, true)
+  assert.equal(rushed.readouts[0].value, '-2.0 dB')
+  assert.equal(rushed.readouts[1].value, '1.32e-1')
+})

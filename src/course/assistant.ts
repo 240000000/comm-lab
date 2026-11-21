@@ -1,4 +1,4 @@
-import { KNOWLEDGE_POINTS } from './knowledge.ts'
+import { KNOWLEDGE_POINTS, KNOWLEDGE_TOTAL } from './knowledge.ts'
 import { hitReason, searchKnowledge } from './knowledgeSearch.ts'
 
 /**
@@ -11,7 +11,7 @@ export type AssistantAnswer =
   | { kind: 'miss'; text: string }
 
 export const ASSISTANT_MISS =
-  '这个我没在 38 个知识点里找到对得上的。往下翻「功能模块」，或者直接去课程视图一屏一屏看。'
+  `这个我没在 ${KNOWLEDGE_TOTAL} 个知识点里找到对得上的。往下翻「功能模块」，或者直接去课程视图一屏一屏看。`
 
 export function answerFor(query: string): AssistantAnswer {
   const q = query.trim()
