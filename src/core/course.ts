@@ -4519,6 +4519,19 @@ function computeCompandGain(params: Record<string, number>): CourseView {
   );
   const gain = companded - uniform;
   const companding = Math.round(params.compand ?? 1) === 1;
+  // A 律 13 折线：正半轴 8 段，段边界是 2 的负幂；每段再等分 16 个量化级。
+  const segBounds = [1 / 128, 1 / 64, 1 / 32, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1];
+  let segIndex = segBounds.length;
+  for (let i = 0; i < segBounds.length; i += 1) {
+    if (Math.abs(amplitude) < segBounds[i]) {
+      segIndex = i + 1;
+      break;
+    }
+  }
+  const segStart = segIndex === 1 ? 0 : segBounds[segIndex - 2];
+  const segDelta = (segBounds[segIndex - 1] - segStart) / 16;
+  const uniformDelta = 2 / levels;
+  const deltaRatio = uniformDelta / segDelta;
 
   const series: CourseSeries[] = [
     {
@@ -4572,6 +4585,22 @@ function computeCompandGain(params: Record<string, number>): CourseView {
         value: `${fixed(gain, 1)} dB`,
         hint: "同一套编码位数下，只改压扩得到的改善；关掉时这一栏不算数",
         warn: !companding || gain < 6,
+      },
+      {
+        label: "13 折线里落在第几段",
+        value: `第 ${segIndex} 段（正半轴共 8 段）`,
+        hint: "前两段斜率都是 16，合成一段才叫 13 折线；15 折线前两段斜率不同，折数才多出两段",
+        answer: true,
+      },
+      {
+        label: "段内量化间隔",
+        value: fixed(segDelta, 5),
+        hint: `第 ${segIndex} 段长 ${fixed(segBounds[segIndex - 1] - segStart, 5)}，等分 16 份`,
+      },
+      {
+        label: "比均匀量化细几倍",
+        value: `${fixed(deltaRatio, 1)} 倍`,
+        hint: `均匀量化间隔 ${fixed(uniformDelta, 5)} = 2 / 2^${bits}`,
       },
     ],
     conclusion: !companding

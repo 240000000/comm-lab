@@ -1813,3 +1813,13 @@ test("生成多项式展开：11-1 的 g(x) 能直接抄", () => {
   assert.ok(view.readouts[5].hint?.includes("deg g = n − k = 3"));
   assert.equal(view.readouts[0].value, "16 个");
 });
+test("13 折线读数：10-13 与 10-14 的答案能直接抄", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "10-compand");
+  assert.ok(point);
+  const view = computeKnowledgePoint("compand-gain", pointParams(point.no, point));
+  assert.equal(view.readouts[4].label, "13 折线里落在第几段");
+  assert.equal(view.readouts[4].value, "第 5 段（正半轴共 8 段）");
+  assert.ok(view.readouts[4].hint?.includes("前两段斜率都是 16"));
+  assert.equal(view.readouts[5].value, "0.00391");
+  assert.equal(view.readouts[6].value, "2.0 倍");
+});
