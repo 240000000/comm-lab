@@ -26,6 +26,7 @@ import { sweepConv } from '../src/core/convCurve.ts';
 import { freeDistance, correctionCapability } from '../src/core/conv.ts';
 import { runOfdm, SUBCARRIERS } from '../src/core/ofdm.ts';
 import { chapterByNo, COURSE_CHAPTERS } from '../src/core/course.ts';
+import { KNOWLEDGE_TOTAL } from '../src/course/knowledge.ts';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const FILES = ['README.md', 'docs/preview.md', 'docs/tech-report.md', 'docs/works-intro.md', 'docs/提交说明.md'];
@@ -124,6 +125,10 @@ add('docs/tech-report.md', '测试文件数与条数', /(\d+) 个文件、`npm t
 add('docs/tech-report.md', '可复现表的用例数', /\| `npm test` \| [\d.]+ s \| (\d+) 条用例 \|/, [testCount], [EXACT]);
 add('docs/tech-report.md', 'npm test 条数（3.3）', /`npm test` 会告诉你 (\d+) 条过没过/, [testCount], [EXACT]);
 add('docs/tech-report.md', 'lint 段里的用例数', /真正的逻辑靠 (\d+) 条测试/, [testCount], [EXACT]);
+
+// 知识点条数：两处都从注册表现读（KNOWLEDGE_TOTAL），不手抄
+add('README.md', '知识点总数（助教检索）', /答案先在本地 (\d+) 个知识点里检索/, [KNOWLEDGE_TOTAL], [EXACT]);
+add('README.md', '知识点总数（路由表）', /13 章 × 2 档 \+ (\d+) 个知识点/, [KNOWLEDGE_TOTAL], [EXACT]);
 
 // 16QAM 0 dB / 12 dB 的实测点（preview 第三、四节）
 add(

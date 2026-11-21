@@ -97,6 +97,75 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
   }
 });
 
+/**
+ * R192 总账：111 条逐条对账，一条不漏，`111/111` 写进断言。
+ *
+ * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
+ * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
+ * 总数与 README 的两处「111 个知识点」是同一个数，`npm run check:docs` 会复算。
+ */
+test("总账 111/111：每条知识点默认档不红、反例档红", () => {
+  const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
+  assert.equal(ready.length, 111, "知识点总数变了：README 与 check:docs 要同步");
+  const ok: string[] = [];
+  for (const item of ready) {
+    const chapter = chapterByNo(item.no);
+    assert.ok(chapter, `第 ${item.no} 章不存在`);
+    const base = pointParams(item.no, item);
+    const run = (params: Record<string, number>) =>
+      item.model
+        ? computeKnowledgePoint(item.model, params)
+        : chapter.compute(params);
+    const good = run(base);
+    assert.equal(good.failed, false, `${item.id} 默认档就红了`);
+    const bad = run({ ...chapter.defaults, ...item.failParams });
+    assert.equal(bad.failed, true, `${item.id} 反例档没红`);
+    ok.push(item.id);
+  }
+  assert.equal(ok.length, 111, `总账只对上了 ${ok.length}/111`);
+});
+
+/**
+ * 点过名的 13 条再做一次单键敏感度：反例档里只要有**一个键**单独从默认拨到
+ * 反例值就能变红，说明判据吃的是这个键本身，不是靠别的键凑出来的。
+ * 只有整组键一起上才红的条目，用户拖动单个滑块等于看不到反例——那才是「不红」。
+ */
+test("13 条点名的知识点：反例档至少有一个键能单独弄红", () => {
+  const ids = [
+    "6-isi",
+    "6-eye",
+    "7-phase",
+    "8-fragile",
+    "8-headroom",
+    "9-sample",
+    "10-alias",
+    "11-single",
+    "12-auto",
+    "12-period",
+    "12-balance",
+    "13-gain",
+    "13-speed",
+  ];
+  for (const id of ids) {
+    const item = knowledgeById(id);
+    assert.ok(item, `${id} 不在注册表里`);
+    const chapter = chapterByNo(item.no);
+    assert.ok(chapter, `第 ${item.no} 章不存在`);
+    const run = (params: Record<string, number>) =>
+      item.model
+        ? computeKnowledgePoint(item.model, params)
+        : chapter.compute(params);
+    const base = pointParams(item.no, item);
+    const single = Object.keys(item.failParams).filter((key) =>
+      run({ ...base, [key]: item.failParams[key] }).failed,
+    );
+    assert.ok(
+      single.length > 0,
+      `${id} 的 ${Object.keys(item.failParams).join("/")} 单独拨一个都不红`,
+    );
+  }
+});
+
 /** `model` 那几条是待办清单，不是能点的按钮：入口函数一律不返回它们。 */
 test("model 的知识点不进任何入口", () => {
   // R152 起第 6 章那三条都补完了模型，这里允许 0 条；有 model 就一律不许进入口。
