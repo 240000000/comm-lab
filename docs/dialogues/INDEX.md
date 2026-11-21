@@ -854,3 +854,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：6 个题型补 `markerX`/`markerLabel`（ook 最佳门限、sync 当前相位、ber 当前 Eb/N0、capacity 当前带宽、baseband 第一过零点、conv N=3），新增答案标注表与逐行对账测试；单测 540→541。
 - 坑：`ber-answer` 的 model 是 `ber-answer` 而非 `match-ber`；一行里两个数字要分别替换。
 - 下一步：给条形图类题型补高亮柱（f0、d_min、峰值位）。
+### R222
+- 存档：docs/dialogues/2026-11-21-session-78.md
+- 做了什么：block-cyclic / barker-sync / signal-spectrum 三个条形图补 markerX，图上标注 6/18→9/18
+- 坑：条形图的 bars: true 与 xLabel 之间隔着 xTicks/xRange/yRange，锚点不能按相邻写
+- 下一步：还剩 9 个题型按「横轴有没有连续物理量」逐个判能不能标

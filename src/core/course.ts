@@ -10205,6 +10205,9 @@ function computeBlockCyclic(params: Record<string, number>): CourseView {
 
   return {
     series,
+    markerX: dmin,
+    markerLabel: `d_min = 
+${dmin} 的码字最少`,
     bars: true,
     xLabel: "码重（码字里 1 的个数）",
     yLabel: "码字数",
@@ -11248,6 +11251,8 @@ function computeBarkerSync(params: Record<string, number>): CourseView {
 
   return {
     series,
+    markerX: 0,
+    markerLabel: `峰值在 k = 0（主瓣 ${peak}）`,
     xLabel: "位移 k",
     yLabel: "自相关 R(k)",
     xRange: [-(len - 1), len - 1],
@@ -11609,6 +11614,8 @@ function computeSignalSpectrum(params: Record<string, number>): CourseView {
       xTicks: ticks,
       xRange: [-5, 5],
       yRange: [0, amp],
+    markerX: freq,
+    markerLabel: `f0 = ${freq} kHz`,
       xLabel: "频率 f / kHz",
       yLabel: "谱线幅度 / V",
       problem: `已知正弦 c(t) = ${fixed(amp, 1)}·sin(2π·${fixed(freq, 1)}kHz·t)，周期 T = ${fixed(period, 1)} ms，求它的频谱。`,
