@@ -480,6 +480,19 @@ const CH7: KnowledgePoint[] = [
     status: "ready",
   },
   {
+    id: "7-power",
+    no: 7,
+    title: "链路预算：功率掉在哪儿",
+    question: "发射 30 dBm、两端天线各 10 dBi、2 GHz 传 10 km，接收机还剩多少功率，够不够解调？载波 A = 10 V 时的功率又是多少？",
+    params: { kplpt: 30, kpla: 10, kplgt: 10, kplgr: 10, kplf: 2, kpld: 10, kplt: 290, kplb: 100, kplnf: 2 },
+    failParams: { kpld: 40000 },
+    failNote:
+      "距离拉到 40000 km，自由空间损耗多出 72 dB，接收功率掉到 −140 dBm 上下，载噪比连 10 dB 门限都够不着",
+    model: "power-link",
+    controls: KNOWLEDGE_CONTROLS["power-link"],
+    status: "ready",
+  },
+  {
     id: "7-phase",
     no: 7,
     title: "相位误差的代价",
@@ -1122,6 +1135,19 @@ const CH12: KnowledgePoint[] = [
 ];
 
 const CH13: KnowledgePoint[] = [
+  {
+    id: "13-budget",
+    no: 13,
+    title: "功率预算卡在哪一项",
+    question: "1 GHz、1000 km、40 dBm、两端各 20 dBi，接收功率与载噪比是多少？发射功率降到 0 dBm 还够不够？",
+    params: { kplpt: 40, kpla: 10, kplgt: 20, kplgr: 20, kplf: 1, kpld: 1000, kplt: 290, kplb: 10, kplnf: 2 },
+    failParams: { kplpt: 0, kpld: 40000 },
+    failNote:
+      "发射功率降到 0 dBm、距离又拉到 40000 km：接收功率只剩 −190 dBm 上下，载噪比离 10 dB 门限差一大截",
+    model: "power-link",
+    controls: KNOWLEDGE_CONTROLS["power-link"],
+    status: "ready",
+  },
   {
     id: "13-gain",
     no: 13,

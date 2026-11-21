@@ -10492,6 +10492,201 @@ function computeLinecodeWaveform(params: Record<string, number>): CourseView {
   };
 }
 
+const kpPlPtParam: CourseParam = {
+  key: "kplpt",
+  label: "发射功率",
+  min: 0,
+  max: 60,
+  step: 1,
+  unit: "dBm",
+};
+
+const kpPlAParam: CourseParam = {
+  key: "kpla",
+  label: "载波振幅",
+  min: 1,
+  max: 20,
+  step: 1,
+  unit: "V",
+};
+
+const kpPlGtParam: CourseParam = {
+  key: "kplgt",
+  label: "发射天线增益",
+  min: 0,
+  max: 40,
+  step: 1,
+  unit: "dBi",
+};
+
+const kpPlGrParam: CourseParam = {
+  key: "kplgr",
+  label: "接收天线增益",
+  min: 0,
+  max: 40,
+  step: 1,
+  unit: "dBi",
+};
+
+const kpPlFParam: CourseParam = {
+  key: "kplf",
+  label: "载波频率",
+  min: 1,
+  max: 15,
+  step: 1,
+  unit: "GHz",
+};
+
+const kpPlDParam: CourseParam = {
+  key: "kpld",
+  label: "传输距离",
+  min: 10,
+  max: 40000,
+  step: 10,
+  unit: "km",
+};
+
+const kpPlTParam: CourseParam = {
+  key: "kplt",
+  label: "接收端温度",
+  min: 100,
+  max: 1000,
+  step: 10,
+  unit: "K",
+};
+
+const kpPlBParam: CourseParam = {
+  key: "kplb",
+  label: "接收带宽",
+  min: 1,
+  max: 1000,
+  step: 1,
+  unit: "kHz",
+};
+
+const kpPlNfParam: CourseParam = {
+  key: "kplnf",
+  label: "接收机噪声系数",
+  min: 0,
+  max: 10,
+  step: 1,
+  unit: "dB",
+};
+
+/** 玻尔兹曼常数，单位 J/K。 */
+const kBoltzmann = 1.380649e-23;
+
+/**
+ * 链路预算：发射功率经自由空间损耗掉进接收机，再跟热噪声比一次。
+ *
+ * 自由空间损耗用工程式 FSPL = 32.44 + 20lg f(MHz) + 20lg d(km)；
+ * 噪声功率 Pn = 10lg(kTB) + NF，接收到的载噪比 = Pr − Pn，
+ * 再留 10 dB 解调门限，余量为负就是这一档过不去。
+ */
+function computePowerLink(params: Record<string, number>): CourseView {
+  const pt = Math.max(0, params.kplpt ?? 30);
+  const amp = Math.max(1, params.kpla ?? 10);
+  const gt = Math.max(0, params.kplgt ?? 10);
+  const gr = Math.max(0, params.kplgr ?? 10);
+  const freqGhz = Math.max(1, params.kplf ?? 2);
+  const distKm = Math.max(1, params.kpld ?? 10);
+  const temp = Math.max(100, params.kplt ?? 290);
+  const bwKhz = Math.max(1, params.kplb ?? 100);
+  const nf = Math.max(0, params.kplnf ?? 2);
+
+  const freqMhz = freqGhz * 1000;
+  const fspl = 32.44 + 20 * Math.log10(freqMhz) + 20 * Math.log10(distKm);
+  const pr = pt + gt + gr - fspl;
+  const bwHz = bwKhz * 1000;
+  const noiseDbm = 10 * Math.log10(kBoltzmann * temp * bwHz * 1000);
+  const pn = noiseDbm + nf;
+  const snr = pr - pn;
+  const required = 10;
+  const margin = snr - required;
+  const carrier = (amp * amp) / 2;
+  const failed = margin < 0;
+
+  const series: CourseSeries[] = [
+    {
+      name: "发射功率 Pt",
+      color: "#5ad1a5",
+      points: [[0, pt]],
+    },
+    {
+      name: "天线增益 Gt + Gr",
+      color: "#7fb3d5",
+      points: [[1, gt + gr]],
+    },
+    {
+      name: "自由空间损耗 FSPL",
+      color: "#e0a45c",
+      points: [[2, -fspl]],
+    },
+    {
+      name: "落在接收机的 Pr",
+      color: "#f2789f",
+      points: [[3, pr]],
+      bold: true,
+    },
+  ];
+
+  const readouts: CourseReadout[] = [
+    {
+      label: "接收功率 Pr",
+      value: `${fixed(pr, 2)} dBm`,
+      hint: "Pt + Gt + Gr − FSPL",
+      answer: true,
+    },
+    {
+      label: "噪声功率 Pn",
+      value: `${fixed(pn, 2)} dBm`,
+      hint: `10lg(kTB) = ${fixed(noiseDbm, 2)} dBm，再加 NF`,
+    },
+    {
+      label: "载噪比 C/N",
+      value: `${fixed(snr, 2)} dB`,
+      hint: "Pr − Pn",
+      warn: snr < required,
+    },
+    {
+      label: "解调余量",
+      value: `${fixed(margin, 2)} dB`,
+      hint: `门限 ${required} dB，负值就是过不去`,
+      warn: failed,
+    },
+    {
+      label: `载波功率 A²/2（A = ${fixed(amp, 0)} V）`,
+      value: `${fixed(carrier, 2)} W`,
+      hint: "1 Ω 负载上的正弦波功率",
+    },
+  ];
+
+  const steps: string[] = [
+    `自由空间损耗 = 32.44 + 20lg(${fixed(freqMhz, 0)} MHz) + 20lg(${fixed(distKm, 0)} km) = ${fixed(fspl, 2)} dB`,
+    `接收功率 = ${fixed(pt, 1)} + ${fixed(gt, 1)} + ${fixed(gr, 1)} − ${fixed(fspl, 2)} = ${fixed(pr, 2)} dBm`,
+    `噪声 = 10lg(k·${fixed(temp, 0)}K·${fixed(bwHz / 1000, 0)}kHz) = ${fixed(noiseDbm, 2)} dBm，加 NF ${fixed(nf, 1)} dB，载噪比 ${fixed(snr, 2)} dB`,
+  ];
+
+  const conclusion = failed
+    ? `收到 ${fixed(pr, 2)} dBm，噪声 ${fixed(pn, 2)} dBm，载噪比只剩 ${fixed(snr, 2)} dB，离 10 dB 门限差 ${fixed(-margin, 2)} dB——这一档解不出来。`
+    : `收到 ${fixed(pr, 2)} dBm，噪声 ${fixed(pn, 2)} dBm，载噪比 ${fixed(snr, 2)} dB，比 10 dB 门限多出 ${fixed(margin, 2)} dB 余量。`;
+
+  return {
+    series,
+    xLabel: "预算项",
+    yLabel: "dB",
+    bars: true,
+    xTicks: [0, 1, 2, 3],
+    yRange: [Math.min(pr, -fspl) - 10, Math.max(pt, gt + gr) + 10],
+    problem:
+      "给定发射功率、天线增益、频率与距离，算接收功率、噪声功率与解调余量",
+    steps,
+    readouts,
+    conclusion,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -10958,12 +11153,14 @@ export type KnowledgeModelKind =
   | "ber-answer"
   | "block-cyclic"
   | "linecode-waveform"
+  | "power-link"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "block-cyclic": [kpBnParam, kpBkParam, kpBeParam],
   "linecode-waveform": [kpBitsParam, kpLenParam, kpCodeParam, kpDiffParam, kpLineBaudParam],
+  "power-link": [kpPlPtParam, kpPlAParam, kpPlGtParam, kpPlGrParam, kpPlFParam, kpPlDParam, kpPlTParam, kpPlBParam, kpPlNfParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -11182,6 +11379,7 @@ export function computeKnowledgePoint(
   if (kind === "ber-answer") return computeBerAnswer(params);
   if (kind === "block-cyclic") return computeBlockCyclic(params);
   if (kind === "linecode-waveform") return computeLinecodeWaveform(params);
+  if (kind === "power-link") return computePowerLink(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }
