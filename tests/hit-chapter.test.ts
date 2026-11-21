@@ -213,3 +213,40 @@ test("分章表的命中与缺口逐章对得上逐题行", () => {
   }
   assert.deepEqual(bad, [], `分章统计与逐题行不符：\n${bad.join("\n")}`);
 });
+
+test("R217 把最后 6 条待补输入口逐条写成「留缺口」，且那 6 行确实还是缺口", () => {
+  const doc = text();
+  const begin = doc.indexOf("## 口径更正（R217）");
+  const end = doc.indexOf("## 分章");
+  assert.ok(begin > 0 && end > begin, "找不到 R217 一节");
+  const section = doc.slice(begin, end);
+  const listed = [...section.matchAll(/^\| `(\d+-\d+)` \| (.+?) \| (留缺口) \| (.+?) \|\r?$/gm)].map((m) => ({
+    exercise: m[1],
+    verdict: m[3],
+    reason: m[4].trim(),
+  }));
+  assert.deepEqual(
+    listed.map((item) => item.exercise),
+    ["2-10", "5-9", "6-6", "8-2", "8-18", "11-25"],
+    "R217 列的 6 条题号不对",
+  );
+  for (const item of listed) assert.ok(item.reason.length > 4, item.exercise + " 没写理由");
+  const byExercise = new Map(rows().map((row) => [row.exercise, row]));
+  for (const item of listed) {
+    const row = byExercise.get(item.exercise);
+    assert.ok(row, "逐题表里没有 " + item.exercise);
+    assert.equal(row.hit, "缺口", item.exercise + " 已不是缺口，R217 的判定过时了");
+  }
+  for (const exercise of ["7-6", "13-7", "11-16", "11-1", "10-13", "10-14"]) {
+    const row = byExercise.get(exercise);
+    assert.ok(row, "逐题表里没有 " + exercise);
+    assert.notEqual(row.hit, "缺口", exercise + " 说好补成读数了，还是缺口");
+  }
+  const list = rows();
+  const hit = list.filter((row) => row.hit !== "缺口").length;
+  assert.equal(list.length, 201, "逐题行数应为 201");
+  assert.ok(
+    section.includes("命中 " + hit + "/201 不变、缺口 " + (list.length - hit) + " 不变"),
+    "R217 的总数句与逐题行对不上",
+  );
+});
