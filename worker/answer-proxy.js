@@ -16,7 +16,10 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:5173',
   'http://localhost:5173',
   'http://127.0.0.1:4173',
-  'http://localhost:4173'
+  'http://localhost:4173',
+  // 4175 是本仓库文档里长期写的预览端口；白名单里没有它时，换端口预览会全体 403。
+  'http://127.0.0.1:4175',
+  'http://localhost:4175'
 ]
 
 /** 只允许这一个模型，防止有人换成贵的。 */

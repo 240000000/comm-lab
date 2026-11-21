@@ -16,7 +16,7 @@ const opt = (name, fallback) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
-const base = opt("base", "http://localhost:4175/comm-lab/");
+const base = opt("base", "http://localhost:4173/comm-lab/");
 const port = Number(opt("port", "9225"));
 const edge = opt("edge", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

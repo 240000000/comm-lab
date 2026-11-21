@@ -39,7 +39,7 @@ test("冒烟脚本：base 上没有服务时自己起 preview，并在收尾杀�
 });
 
 test("冒烟脚本：默认 base 指向仓库的 /comm-lab/，README 那行写清了要先 build", () => {
-  assert.ok(smoke.includes("http://localhost:4175/comm-lab/"), "默认 base 不是 localhost:4175/comm-lab/");
+  assert.ok(smoke.includes("http://localhost:4173/comm-lab/"), "默认 base 不是 localhost:4173/comm-lab/");
   const section = readme.slice(readme.indexOf("## 九、验收证据"));
   const row = section.split(/\r?\n/).find((line) => line.includes("R220-真页冒烟.md"));
   assert.ok(row!.includes("npm run build"), "README 没写要先 npm run build");

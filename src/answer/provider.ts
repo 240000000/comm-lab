@@ -291,6 +291,16 @@ export function answerRequestBody(options: AnswerBodyOptions): Record<string, un
 async function httpFailure(response: Response): Promise<AnswerError> {
   const raw = await response.text().catch(() => '')
   const excerpt = raw.replace(/\s+/g, ' ').trim().slice(0, 120)
+  // 转发层的白名单只认几个端口：换端口预览就会全体 403，界面上必须说清是哪一环。
+  if (response.status === 403 && raw.includes('不允许的来源')) {
+    return {
+      status: 'error',
+      errorKind: 'http',
+      message:
+        '答题接口不认这个页面地址（403 不允许的来源）：本机用 4173 端口打开（npm run preview 的默认端口）；' +
+        '换过端口的话，要么换回来，要么把该地址加进 worker/answer-proxy.js 的 ALLOWED_ORIGINS 再部署。',
+    }
+  }
   return {
     status: 'error',
     errorKind: 'http',
