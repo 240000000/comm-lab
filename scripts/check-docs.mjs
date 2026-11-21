@@ -13,7 +13,7 @@
  * 印刷精度卡（整数严格相等，BER/理论 1%，EVM 0.01 个百分点）。
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -115,6 +115,23 @@ const add = (file, label, pattern, expected, tol) => {
 };
 
 const p12 = (order) => pageStats.get(order);
+
+// 产物体积：文档里那句「本轮 dist/assets/index-*.js 755.58 kB、gzip 259.63 kB，
+// index-*.css 63,809 B」只有 build 那一刻才算得出来，所以由 scripts/build.mjs 落一份
+// dist/sizes.json，这里读它比对。缺文件（没跑 build）时明确说一声，不静默跳过。
+const sizesPath = join(ROOT, 'dist', 'sizes.json');
+if (existsSync(sizesPath)) {
+  const sizes = JSON.parse(readFileSync(sizesPath, 'utf8'));
+  add(
+    'docs/tech-report.md',
+    '产物体积',
+    /本轮 `dist\/assets\/index-\*\.js` ([\d.]+) kB、gzip ([\d.]+) kB，`index-\*\.css` ([\d,]+) B/,
+    [sizes.js.kb, sizes.gzip.kb, sizes.css.bytes],
+    [EXACT, EXACT, EXACT],
+  );
+} else {
+  console.log('  提示：没有 dist/sizes.json，产物体积那句这轮没核（先 npm run build）');
+}
 
 // 测试条数
 add('README.md', '单测条数', /(\d+) 条单测/, [testCount], [EXACT]);
