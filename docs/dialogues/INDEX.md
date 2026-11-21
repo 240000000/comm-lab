@@ -558,3 +558,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 3 章 `3-sigma` / `3-ensemble` / `3-drift` / `3-acf` / `3-gauss` / `3-rayleigh` / `3-white` / `3-filter` 八条从 0 到 8，新增 `proc-sigma` / `proc-ensemble` / `proc-drift` / `proc-acf` / `proc-gauss` / `proc-rayleigh` / `proc-white` / `proc-filter` 八个模型；知识点总数 54 → 62。
 - 坑：直方图用 1000 个样本会被抽样噪声误判成「不像高斯」（改成固定 2 万样本）；章层 AR(1) 的驱动乘过 √(1−ρ²)，方差钉在 1，演示不了放大（改成真递推 `y[n]=ρy[n−1]+w[n]`）；断言要钉实测 5.473 而不是解析值 5.52。
 - 下一步：R179 第 4 章八条。
+
+### R179
+
+- 存档：`docs/dialogues/2026-11-21-session-35.md`
+- 第 4 章 `4-nf` / `4-coherence` / `4-doppler` / `4-friis` / `4-shadow` / `4-equalizer` / `4-diversity` / `4-thermal` 八条从 0 到 8，八个模型全部新建（章层 `computeChannel` 只画容量，讲不了这八件事）；知识点总数 62 → 70。
+- 坑：`4-nf` 的「与直接相加的差」是恒量，不能跟着口径变；`4-friis` 的反例必须是口径错（把米代进公里公式），不是把距离拉远；`4-thermal` 的 −174.00 dBm 与 −174 dBm/Hz 要在结论里点明不是同一个量。
+- 下一步：R180 第 5 章八条。

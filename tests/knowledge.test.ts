@@ -576,3 +576,110 @@ test("第 3 章：σ_T、集平均、漂移、自相关、高斯、瑞利、白�
   assert.equal(filterWrong.failed, true);
   assert.equal(filterWrong.readouts[4].value, "口径错");
 });
+
+test("第 4 章：噪声系数、相干带宽、多普勒、路损、阴影、均衡、分集、热噪声", () => {
+  const nf = computeKnowledgePoint("nf-cascade", { nfbasis: 0 });
+  assert.equal(nf.failed, false);
+  assert.equal(nf.readouts[2].value, "2.04 dB");
+  assert.equal(nf.readouts[3].value, "3.96 dB");
+
+  const nfSum = computeKnowledgePoint("nf-cascade", { nfbasis: 1 });
+  assert.equal(nfSum.failed, true);
+  assert.equal(nfSum.readouts[2].value, "6.00 dB");
+
+  const flat = computeKnowledgePoint("coherence-band", {
+    kpdelay: 1,
+    kprate: 100,
+  });
+  assert.equal(flat.failed, false);
+  assert.equal(flat.readouts[1].value, "200.0 kHz");
+
+  const selective = computeKnowledgePoint("coherence-band", {
+    kpdelay: 10,
+    kprate: 100,
+  });
+  assert.equal(selective.failed, true);
+  assert.equal(selective.readouts[1].value, "20.0 kHz");
+
+  const slow = computeKnowledgePoint("doppler-spread", {
+    kpspeed: 10,
+    kpframe: 10,
+  });
+  assert.equal(slow.failed, false);
+  assert.equal(slow.readouts[2].value, "19.04 ms");
+
+  const fast = computeKnowledgePoint("doppler-spread", {
+    kpspeed: 120,
+    kpframe: 10,
+  });
+  assert.equal(fast.failed, true);
+  assert.equal(fast.readouts[1].value, "266.7 Hz");
+
+  const friis = computeKnowledgePoint("friis-loss", {
+    kpdist: 1,
+    kpfreq: 900,
+    frbasis: 0,
+  });
+  assert.equal(friis.failed, false);
+  assert.equal(friis.readouts[2].value, "91.52 dB");
+
+  const friisMeters = computeKnowledgePoint("friis-loss", {
+    kpdist: 1,
+    kpfreq: 900,
+    frbasis: 1,
+  });
+  assert.equal(friisMeters.failed, true);
+  assert.equal(friisMeters.readouts[2].value, "151.52 dB");
+
+  const shadow = computeKnowledgePoint("shadow-outage", {
+    kpsigma: 4,
+    kpmargin: 10,
+  });
+  assert.equal(shadow.failed, false);
+  assert.equal(shadow.readouts[2].value, "0.62 %");
+
+  const shadowBad = computeKnowledgePoint("shadow-outage", {
+    kpsigma: 10,
+    kpmargin: 3,
+  });
+  assert.equal(shadowBad.failed, true);
+  assert.equal(shadowBad.readouts[2].value, "38.21 %");
+
+  const taps = computeKnowledgePoint("equalizer-taps", {
+    kpdelay: 1,
+    kprate: 100,
+  });
+  assert.equal(taps.failed, false);
+  assert.equal(taps.readouts[3].value, "2 个");
+
+  const tapsLong = computeKnowledgePoint("equalizer-taps", {
+    kpdelay: 5,
+    kprate: 1024,
+  });
+  assert.equal(tapsLong.failed, true);
+  assert.equal(tapsLong.readouts[2].value, "5.12 个");
+
+  const div = computeKnowledgePoint("diversity-gain", { kpbranch: 2 });
+  assert.equal(div.failed, false);
+  assert.equal(div.readouts[2].value, "0.906 %");
+
+  const divSingle = computeKnowledgePoint("diversity-gain", {
+    kpbranch: 1,
+  });
+  assert.equal(divSingle.failed, true);
+  assert.equal(divSingle.readouts[2].value, "9.516 %");
+
+  const noise = computeKnowledgePoint("thermal-noise", {
+    kpband: 1000,
+    tnbasis: 0,
+  });
+  assert.equal(noise.failed, false);
+  assert.equal(noise.readouts[1].value, "-114.0 dBm");
+
+  const noiseWrong = computeKnowledgePoint("thermal-noise", {
+    kpband: 1000,
+    tnbasis: 1,
+  });
+  assert.equal(noiseWrong.failed, true);
+  assert.equal(noiseWrong.readouts[1].value, "−174.00 dBm");
+});
