@@ -905,3 +905,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：README 第四节改「命令表」，补 lint、smoke:pages、dev、preview 四行；新增 readme-commands 两条断言。
 - 坑：表里只有 6 行而脚本 7 个，行数断言先红；文件数 64→65 与条数在同一行，要一起改。
 - 下一步：preview.md 与 works-intro.md 里「四条命令」的叙述统一成「命令表」。
+
+### R230
+
+- 存档：docs/dialogues/2026-11-21-session-86.md
+- 做了什么：readme-commands 加第三条，扫全仓顶层 md 的 npm run 与 package.json 对账；四份用法文档禁「四条命令」。
+- 坑：「四条命令」当全局禁词会把拍摄脚本 `shooting-list.md` 误伤，那是四条具体命令不是命令表。
+- 下一步：round-checklist 与 README 提交约定是否要统一成一份清单。

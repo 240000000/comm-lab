@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 /**
  * README 的命令表必须把 package.json 里的每个脚本都交代一遍。
@@ -44,3 +44,37 @@ test("命令表：每个 npm run 的脚本名都真在 package.json 里", () => 
   const unknown = named.filter((name) => !(name in pkg.scripts));
   assert.deepEqual(unknown, [], `命令表写了不存在的脚本：${unknown.join("、")}`);
 });
+
+/**
+ * 全仓 md 里提到的命令都必须是真脚本。
+ *
+ * 命令表本身只管 README 一节；但 `docs/` 下的说明、清单、提交说明也会顺手写 `npm run xxx`，
+ * 脚本改名后这些地方没人回头改，读者照着敲就是一条报错。这里把它们一起扫掉。
+ * 只看 `docs/` 顶层（不含 `docs/dialogues/` 的历史记录），那批是当时的现场记录，不跟着改动。
+ */
+test("全仓文档：写到的 npm 脚本都得真在 package.json 里", () => {
+  const docsDir = new URL("docs/", root);
+  const files = [
+    new URL("README.md", root),
+    ...readdirSync(docsDir)
+      .filter((name) => name.endsWith(".md"))
+      .map((name) => new URL(name, docsDir)),
+  ];
+
+  const bad: string[] = [];
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    const named = [...text.matchAll(/npm run ([a-z:-]+)/g)].map((m) => m[1]);
+    for (const name of new Set(named)) {
+      if (!(name in pkg.scripts)) bad.push(`${file.pathname.split("/").pop()} → npm run ${name}`);
+    }
+  }
+  assert.deepEqual(bad, [], `这些文档写了不存在的脚本：${bad.join("；")}`);
+
+  // 「四条命令」是 README 旧标题；讲怎么用仓库的文档里不许再留。
+  // `docs/shooting-list.md` 说的是拍视频时终端里要敲的四条具体命令，跟这张表不是一回事，不在检查范围。
+  const howToUse = ["README.md", "docs/preview.md", "docs/tech-report.md", "docs/works-intro.md"];
+  const stale = howToUse.filter((name) => readFileSync(new URL(name, root), "utf8").includes("四条命令"));
+  assert.deepEqual(stale, [], "这些文档还在说「四条命令」");
+});
+
