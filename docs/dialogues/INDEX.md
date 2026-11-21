@@ -543,3 +543,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 1 章 `1-sample` / `1-entropy` / `1-mutual` / `1-nyquist` / `1-snr` / `1-quant` / `1-capacity` / `1-rate` 八条从 0 到 8，新增 `info-sample` / `entropy-peak` / `bsc-mutual` / `nyquist-band` / `snr-unit` / `quant-ceiling` / `shannon-limit` / `rate-ber` 八个模型；知识点总数 38 → 46。
 - 坑：反例不能靠「差一点点」（改成按 `σ/√n ÷ H` 判，反例换 p=1%）；`failParams` 漏键会静默落回默认；截图脚本路径写 `/d/...` 在 Node 里变成 `D:\d\...`。
 - 下一步：R177 第 2 章八条。
+
+### R177
+
+- 存档：`docs/dialogues/2026-11-21-session-33.md`
+- 第 2 章 `2-energy` / `2-power` / `2-psd` / `2-auto` / `2-narrow` / `2-sidelobe` / `2-line` / `2-conv` 八条从 0 到 8，新增 `sig-energy` / `sig-power` / `sig-psd` / `sig-auto` / `sig-narrow` / `sig-sidelobe` / `sig-line` / `sig-conv` 八个模型；知识点总数 46 → 54。
+- 坑：错值读数不能跟着口径变（绿档也要显示「错在哪」）；主瓣宽度漏掉直流频点只数到 2 个 bin；`npx tsc --noEmit` 覆盖不到这些文件，真门禁是 `tsc -b`/`npm run build`——本轮顺手修掉 85 个既有类型错误。
+- 下一步：R178 第 3 章八条。

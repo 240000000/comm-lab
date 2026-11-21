@@ -44,9 +44,10 @@ export type CourseSeries = {
 export type CourseReadout = {
   label: string
   value: string
-  hint: string
+  /** 一句解释：这条数是怎么算的。知识点那些只报一个数的读数可以省略。 */
+  hint?: string
   /** 反例触发时标红。 */
-  warn: boolean
+  warn?: boolean
 }
 
 export type CourseView = {
@@ -3657,6 +3658,7 @@ const matchFilterParam: CourseParam = {
   label: '接收滤波器',
   min: 0,
   max: 1,
+  unit: '',
   step: 1,
   options: ['匹配滤波', '矩形滤波'],
 }
@@ -3706,9 +3708,9 @@ function computeMatchWave(params: Record<string, number>): CourseView {
       : `${MATCH_WAVES[wave]}的能量是 ${energies[wave].toFixed(3)}，峰值信噪比 ${snrDb[wave].toFixed(1)} dB，正好等于 10·log10(2E/N0)；换成另外两种波形，只要能量一样，这个数就不动。峰值只认能量，不认形状。`
 
   return {
-    title: '换波形，不变的是什么',
-    subtitle: `Eb/N0 = ${ebn0Db} dB`,
     series,
+    xLabel: '滞后 τ（Ts）',
+    yLabel: '归一化相关',
     readouts,
     conclusion: okText,
     failed: drift > 2,
@@ -3755,9 +3757,9 @@ function computeMatchRho(params: Record<string, number>): CourseView {
       : `Δt = ${dt.toFixed(2)} Ts 时 ρ = ${rho.toFixed(2)}，只白送 ${lossDb.toFixed(2)} dB；ρ 这条曲线就是「采样点偏了多少」换算成 dB 损失的全部依据。`
 
   return {
-    title: '归一化相关与失配损失',
-    subtitle: `${MATCH_WAVES[wave]}，Δt = ${dt.toFixed(2)} Ts`,
     series,
+    xLabel: '采样偏移 Δt（Ts）',
+    yLabel: 'ρ 与失配损失（dB）',
     readouts,
     conclusion,
     failed: lossDb > 3,
@@ -3825,9 +3827,9 @@ function computeMatchFilter(params: Record<string, number>): CourseView {
       : `匹配滤波的峰高是 1.000、峰位在 ${matchedPeak[0].toFixed(2)} Ts；同一路输入换成矩形滤波器，峰高只剩 ${boxPeak[1].toFixed(3)}（掉 ${(100 - boxPeak[1] * 100).toFixed(0)}%），峰位也挪到 ${boxPeak[0].toFixed(2)} Ts——峰高比的是「输出与输入的相关」，形状不对就掉。`
 
   return {
-    title: '匹配滤波器的形状',
-    subtitle: `${MATCH_WAVES[wave]}，当前用${kind === 1 ? '矩形' : '匹配'}滤波器`,
     series,
+    xLabel: '时间（Ts）',
+    yLabel: '归一化幅度',
     readouts,
     conclusion,
     failed: peak[1] < 0.95,
@@ -3874,9 +3876,9 @@ function computeMatchBer(params: Record<string, number>): CourseView {
     : `${ebn0Db} dB 时理论 ${theory.toExponential(2)}、实测 ${measured.toExponential(2)}，相差 ${ratio.toFixed(2)} 倍：Eb/N0 每加 3 dB，误码率往下掉一个量级，曲线上就是往左下走一大格。`
 
   return {
-    title: 'Eb/N0 与误码率',
-    subtitle: `Eb/N0 = ${ebn0Db} dB（纵横轴为 log10 BER）`,
     series,
+    xLabel: 'Eb/N0（dB）',
+    yLabel: 'log10 误码率',
     readouts,
     conclusion,
     failed: floor,
@@ -4959,6 +4961,378 @@ function computeRateReliability(params: Record<string, number>): CourseView {
   }
 }
 
+/* ---------- 第 2 章的知识点模型：能量口径、平均功率、谱密度、自相关、时宽带宽、旁瓣、谱线、卷积 ---------- */
+
+const sigBasis = (key: string, label: string, good: string, bad: string): CourseParam => ({
+  key,
+  label,
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: '',
+  options: [good, bad],
+})
+
+const kpEnergyBasisParam = sigBasis('ebasis', '能量的算法', '按 |X|² 相加（对）', '按 |X| 相加（错）')
+const kpPowerBasisParam = sigBasis('pbasis', '平均功率的算法', '除以窗长（对）', '把窗内能量当功率（错）')
+const kpPsdBasisParam = sigBasis('psdbasis', '谱密度的算法', '除以周期（对）', '不除（错）')
+const kpAutoBasisParam = sigBasis('abasis', '自相关的算法', '用 |X|² 反变换（对）', '用 |X| 反变换（错）')
+const kpLineBasisParam = sigBasis('tbasis', '谱线间隔的算法', '按毫秒折算（对）', '把毫秒当秒（错）')
+const kpConvBasisParam = sigBasis('cbasis', '卷积宽度的算法', '宽度相加（对）', '宽度相乘（错）')
+
+const SIG_N = 256
+const SIG_T = 8
+const SIG_DT = SIG_T / SIG_N
+const SIG_BIN_KHZ = 1 / SIG_T
+
+/** 周期取 2τ 以上、且整除窗长的那个，基准表就这么定的。 */
+function sigPeriod(tau: number): number {
+  for (const p of [1, 2, 4, 8]) {
+    if (p >= 2 * tau) return p
+  }
+  return 8
+}
+
+/** 主瓣半高全宽（kHz）：只数谱峰两侧高于半高的频点。 */
+function sigLobeWidth(spectrum: number[]): number {
+  const half = spectrum.length / 2
+  let peak = 0
+  for (let i = 0; i <= half; i++) peak = Math.max(peak, spectrum[i])
+  if (peak <= 0) return 0
+  const target = peak / 2
+  let bins = 0
+  for (let i = 0; i <= half; i++) {
+    if (spectrum[i] >= target) bins++
+    else if (bins > 0) break
+  }
+  return bins * SIG_BIN_KHZ
+}
+
+/** 第一旁瓣相对主瓣的电平（dB）。 */
+function sigSidelobeDb(spectrum: number[]): number {
+  const half = spectrum.length / 2
+  let peak = 0
+  for (let i = 1; i <= half; i++) peak = Math.max(peak, spectrum[i])
+  if (peak <= 0) return 0
+  let i = 1
+  while (i <= half && spectrum[i - 1] <= spectrum[i]) i++
+  while (i <= half && spectrum[i - 1] >= spectrum[i]) i++
+  let side = 0
+  while (i <= half && spectrum[i - 1] <= spectrum[i]) {
+    side = Math.max(side, spectrum[i])
+    i++
+  }
+  return side <= 0 ? -120 : 10 * Math.log10(side / peak)
+}
+
+/** 离散卷积，返回第一个与最后一个非零样点之间的距离（ms）。 */
+function sigConvWidth(a: number[], b: number[]): number {
+  const out: number[] = []
+  for (let i = 0; i < a.length + b.length - 1; i++) {
+    let sum = 0
+    for (let j = 0; j < a.length; j++) {
+      const k = i - j
+      if (k >= 0 && k < b.length) sum += a[j] * b[k]
+    }
+    out.push(sum)
+  }
+  let first = -1
+  let last = -1
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] > 1e-9) {
+      if (first < 0) first = i
+      last = i
+    }
+  }
+  if (first < 0) return 0
+  return (last - first + 1) * SIG_DT
+}
+
+/**
+ * 1 号：能量信号的能量。时域逐点平方求和，频域按帕塞瓦尔逐个频点平方求和，
+ * 两条路必须相等；拿幅度谱相加就少了那一次平方（教材 2.2 节）。
+ */
+function computeSigEnergy(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const basis = params.ebasis ?? 0
+  const x = pulseSamples(tau, shape)
+  const sq = spectrumSquared(x)
+  const mag = spectrumMagnitude(x)
+  const time = x.reduce((sum, v) => sum + v * v, 0) * SIG_DT
+  const freqSq = (sq.reduce((sum, v) => sum + v, 0) / SIG_N) * SIG_DT
+  const freqMag = (mag.reduce((sum, v) => sum + v, 0) / SIG_N) * SIG_DT
+  const used = basis === 1 ? freqMag : freqSq
+  const gap = time > 0 ? Math.abs(used - time) / time : 0
+  const failed = basis === 1
+  const points = sq.slice(0, 64).map((v, i) => [i * SIG_BIN_KHZ, 10 * Math.log10(v + 1e-12) * SIG_DT] as [number, number])
+  const magPoints = mag.slice(0, 64).map((v, i) => [i * SIG_BIN_KHZ, 10 * Math.log10(v + 1e-12) * SIG_DT] as [number, number])
+  return {
+    series: [
+      { name: '按 |X|² 算（对）', color: '#5ad1a5', points },
+      { name: '按 |X| 算（错）', color: '#e0a45c', points: magPoints },
+    ],
+    xLabel: '频率 (kHz)',
+    yLabel: '功率谱 (dB)',
+    logX: false,
+    readouts: [
+      { label: '时域能量 ∫x²dt', value: `${fixed(time, 3)} ms` },
+      { label: '频域能量（帕塞瓦尔）', value: `${fixed(freqSq, 3)} ms` },
+      { label: '按幅度谱算出来的', value: `${fixed(freqMag, 3)} ms`, warn: basis === 1 },
+      { label: '与真值的相对差', value: `${fixed(gap * 100, 1)}%`, hint: '两条路相等才算对', warn: gap > 0.01 },
+    ],
+    conclusion: failed
+      ? `拿 |X| 相加只有 ${fixed(freqMag, 3)}，比真值 ${fixed(time, 3)} 少了 ${fixed(gap * 100, 1)}%——帕塞瓦尔说的是 |X|² 而不是 |X|，少这一次平方，能量就凭空缩水，后面的信噪比、误码率全跟着错。`
+      : `时域逐点平方加出来 ${fixed(time, 3)}，频域把 ${fixed(freqSq, 3)} 也加出来同一个数：能量可以只算一次，从时域算和从频域算必须相等。差别只在「平方」这一刻——幅度谱是电压，平方之后才是能量。`,
+    failed,
+  }
+}
+
+/**
+ * 2 号：周期信号的平均功率。同一段波形，除以窗长就是平均功率，
+ * 不除就是这段窗里的能量——两者差整整一个窗长（教材 2.3 节）。
+ */
+function computeSigPower(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const basis = params.pbasis ?? 0
+  const period = sigPeriod(tau)
+  const x = periodicSamples(tau, shape, period)
+  const energy = x.reduce((sum, v) => sum + v * v, 0) * SIG_DT
+  const power = energy / SIG_T
+  const wrong = energy
+  const failed = basis === 1
+  const points: Array<[number, number]> = []
+  for (let i = 0; i < 128; i++) points.push([i * (SIG_T / 128), x[i] * x[i]])
+  return {
+    series: [{ name: 'x²(t) 的窗内累积', color: '#5ad1a5', points }],
+    xLabel: '时间 (ms)',
+    yLabel: 'x²(t)',
+    readouts: [
+      { label: '周期 Tp', value: `${fixed(period, 1)} ms` },
+      { label: '窗内能量 ∫x²dt', value: `${fixed(energy, 3)} ms` },
+      { label: '平均功率（除以窗长）', value: `${fixed(power, 3)}` },
+      { label: '不除窗长的话', value: `${fixed(wrong, 3)}`, hint: '差一个窗长 8 ms', warn: failed },
+    ],
+    conclusion: failed
+      ? `把窗内能量 ${fixed(energy, 3)} 直接当成功率的，比真值 ${fixed(power, 3)} 大了 ${fixed(SIG_T, 1)} 倍——功率是「每秒多少能量」，不除以时间就还是在数总能量。周期信号的功率与窗取多长无关，这正是它能一直开着的原因。`
+      : `窗里放 ${fixed(energy, 3)} 的 x²，除以 8 ms 的窗长就是 ${fixed(power, 3)}。换更长的窗，分子分母一起涨，比值不动——平均功率是周期信号的固有属性，不随观察时长变。`,
+    failed,
+  }
+}
+
+/**
+ * 3 号：能量谱与功率谱密度。同一个 |X|²，能量信号直接用，
+ * 功率信号还得除以周期（教材 2.2 节末）。
+ */
+function computeSigPsd(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const basis = params.psdbasis ?? 0
+  const period = sigPeriod(tau)
+  const x = pulseSamples(tau, shape)
+  const sq = spectrumSquared(x)
+  const peakE = Math.max(...sq) * SIG_DT * SIG_DT
+  const peakP = peakE / period
+  const usedPeak = basis === 1 ? peakE : peakP
+  const diffDb = 10 * Math.log10(peakE / usedPeak)
+  const failed = basis === 1
+  const ePoints = sq.slice(0, 48).map((v, i) => [i * SIG_BIN_KHZ, 10 * Math.log10(v + 1e-12)] as [number, number])
+  const pPoints = ePoints.map(([f, v]) => [f, v - diffDb] as [number, number])
+  return {
+    series: [
+      { name: '能量谱密度 |X|²', color: '#5ad1a5', points: ePoints },
+      { name: '功率谱密度（除以 Tp）', color: '#e0a45c', points: pPoints },
+    ],
+    xLabel: '频率 (kHz)',
+    yLabel: '谱密度 (dB)',
+    readouts: [
+      { label: '周期 Tp', value: `${fixed(period, 1)} ms` },
+      { label: '能量谱峰值', value: `${exponent(peakE)}` },
+      { label: '功率谱峰值', value: `${exponent(usedPeak)}`, warn: failed },
+      { label: '两者差', value: `${fixed(diffDb, 2)} dB`, hint: '= 10log₁₀(Tp)', warn: failed },
+    ],
+    conclusion: failed
+      ? `不除周期，把能量谱当功率谱，峰值就高了 ${fixed(diffDb, 2)} dB——这 ${fixed(diffDb, 2)} dB 正是 10log₁₀(${fixed(period, 1)} ms)。能量谱回答「一共给了多少」，功率谱回答「每秒给多少」，单位不同，画在同一张图上必然差一条常数，这条常数就是周期。`
+      : `能量谱 ${exponent(peakE)} 除以 ${fixed(period, 1)} ms 的周期，得到 ${exponent(peakP)}，两者正好差 ${fixed(diffDb, 2)} dB = 10log₁₀(Tp)。同一个 |X|²，问「总共多少」还是「每秒多少」，差的就是这一个周期。`,
+    failed,
+  }
+}
+
+/**
+ * 4 号：自相关与功率谱互为傅氏对。反变换必须喂 |X|²，
+ * 喂 |X| 反变换回来的曲线自己都不是偶函数（教材 2.4 节）。
+ */
+function computeSigAuto(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const basis = params.abasis ?? 0
+  const x = pulseSamples(tau, shape)
+  const sq = spectrumSquared(x)
+  const mag = spectrumMagnitude(x)
+  const rRight = idftReal(sq)
+  const rWrong = idftReal(mag)
+  const r0 = rRight[0]
+  const bad0 = rWrong[0]
+  const failed = basis === 1
+  const points: Array<[number, number]> = []
+  const badPoints: Array<[number, number]> = []
+  for (let lag = -63; lag <= 63; lag++) {
+    const idx = (lag + 256) % 256
+    points.push([lag * SIG_DT, rRight[idx]])
+    badPoints.push([lag * SIG_DT, rWrong[idx]])
+  }
+  return {
+    series: [
+      { name: '用 |X|² 反变换（对）', color: '#5ad1a5', points },
+      { name: '用 |X| 反变换（错）', color: '#e0a45c', points: badPoints },
+    ],
+    xLabel: '时延 τ (ms)',
+    yLabel: 'R(τ)',
+    readouts: [
+      { label: 'R(0) 真值', value: `${fixed(r0, 3)} ms` },
+      { label: '用 |X| 反变换的 R(0)', value: `${fixed(bad0, 3)} ms`, warn: basis === 1 },
+      { label: '两条曲线在 0 的差', value: `${fixed(Math.abs(bad0 - r0), 3)}`, hint: '对的那条 0 处最大' },
+      { label: '本轮判据', value: basis === 1 ? '口径用错' : '两条重合', warn: failed },
+    ],
+    conclusion: failed
+      ? `用 |X| 反变换回来，R(0) 只剩 ${fixed(bad0, 3)}，而且峰值跑偏、曲线也不再左右对称——自相关是「能量随延时铺开」的曲线，它对应的谱必须是平方之后的那一个。`
+      : `|X|² 反变换回来，R(0) = ${fixed(r0, 3)} 是最大值，往外单调衰减、左右对称——教科书里「自相关与功率谱互为傅氏对」，说的就是这一对，平方不能少。`,
+    failed,
+  }
+}
+
+/**
+ * 5 号：脉冲越窄，谱越宽。窄脉冲不是「占的带宽少」，反而更费带宽（教材 2.2 节）。
+ */
+function computeSigNarrow(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const x = pulseSamples(tau, shape)
+  const sq = spectrumSquared(x)
+  const width = sigLobeWidth(sq)
+  const product = width * tau
+  const failed = width > 1
+  const points = sq.slice(0, 64).map((v, i) => [i * SIG_BIN_KHZ, 10 * Math.log10(v + 1e-12)] as [number, number])
+  return {
+    series: [{ name: '功率谱 |X|²', color: '#5ad1a5', points }],
+    xLabel: '频率 (kHz)',
+    yLabel: '功率谱 (dB)',
+    readouts: [
+      { label: '脉宽 τ', value: `${fixed(tau, 1)} ms` },
+      { label: '谱的主瓣半高宽', value: `${fixed(width, 2)} kHz`, warn: failed },
+      { label: '时宽 × 带宽', value: `${fixed(product, 2)}`, hint: '矩形约 0.89' },
+      { label: '本轮判据', value: failed ? '半高宽 > 1 kHz' : '半高宽 ≤ 1 kHz', warn: failed },
+    ],
+    conclusion: failed
+      ? `脉冲压到 ${fixed(tau, 1)} ms，谱的主瓣撑到 ${fixed(width, 2)} kHz——窄脉冲在时域省下的，全都要在频域还回去。想同时要窄脉冲和窄带宽，只能换调制方式，不能靠把脉冲拧细。`
+      : `${fixed(tau, 1)} ms 的脉冲，谱的主瓣只有 ${fixed(width, 2)} kHz，时宽乘带宽 ${fixed(product, 2)} 是个常数——这一条不是巧合，是傅氏变换的不确定性。`,
+    failed,
+  }
+}
+
+/**
+ * 6 号：换脉冲形状压旁瓣。矩形第一旁瓣 −13.3 dB，三角 −26.5 dB，
+ * 主瓣宽一点换旁瓣低一截（教材 2.2 节）。
+ */
+function computeSigSidelobe(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const x = pulseSamples(tau, shape)
+  const sq = spectrumSquared(x)
+  const width = sigLobeWidth(sq)
+  const side = sigSidelobeDb(sq)
+  const failed = side > -20
+  const points = sq.slice(0, 64).map((v, i) => [i * SIG_BIN_KHZ, 10 * Math.log10(v + 1e-12)] as [number, number])
+  return {
+    series: [{ name: shape === 0 ? '矩形脉冲的谱' : '三角脉冲的谱', color: '#5ad1a5', points }],
+    xLabel: '频率 (kHz)',
+    yLabel: '功率谱 (dB)',
+    readouts: [
+      { label: '脉冲形状', value: shape === 0 ? '矩形' : '三角' },
+      { label: '主瓣半高宽', value: `${fixed(width, 2)} kHz` },
+      { label: '第一旁瓣', value: `${fixed(side, 1)} dB`, warn: failed },
+      { label: '本轮判据', value: failed ? '旁瓣高于 −20 dB' : '旁瓣低于 −20 dB', warn: failed },
+    ],
+    conclusion: failed
+      ? `矩形脉冲的旁瓣只压到 ${fixed(side, 1)} dB，离主瓣太近——邻道一有信号就漏进来。旁瓣是形状决定的，不是功率大小决定的，把幅度调小只会整体下降，比例一点不变。`
+      : `换成三角脉冲，第一旁瓣掉到 ${fixed(side, 1)} dB，代价是主瓣从矩形的 ${fixed(sigLobeWidth(spectrumSquared(pulseSamples(tau, 0))), 2)} kHz 宽到 ${fixed(width, 2)} kHz——压低旁瓣永远是「拿主瓣宽度换的」，没有免费的。`,
+    failed,
+  }
+}
+
+/**
+ * 7 号：周期信号的谱是一根根线，间隔 1/Tp（教材 2.5 节）。
+ */
+function computeSigLine(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const basis = params.tbasis ?? 0
+  const period = sigPeriod(tau)
+  const spacing = 1 / period
+  const wrong = 1 / (period / 1000)
+  const failed = basis === 1
+  const bars: Array<[number, number]> = []
+  for (let k = 1; k <= 8; k++) bars.push([k * spacing, 1 / k])
+  return {
+    series: [{ name: '谱线的相对高度', color: '#5ad1a5', points: bars }],
+    xLabel: '频率 (kHz)',
+    yLabel: '相对幅度',
+    bars: true,
+    readouts: [
+      { label: '周期 Tp', value: `${fixed(period, 1)} ms` },
+      { label: '谱线间隔 1/Tp', value: `${fixed(spacing, 3)} kHz` },
+      { label: '把毫秒当秒算出', value: `${fixed(wrong, 1)} kHz`, warn: failed },
+      { label: '本轮判据', value: failed ? '差 1000 倍' : '单位对上了', warn: failed },
+    ],
+    conclusion: failed
+      ? `1/${fixed(period, 1)} 里的时间单位是毫秒，写出来是 ${fixed(spacing, 3)} kHz；把毫秒当秒，结果就顶到 ${fixed(wrong, 1)} kHz，频谱轴整整错 1000 倍。单位换算错一次，图上所有线都搬到错的刻度上。`
+      : `周期 ${fixed(period, 1)} ms，谱线间隔 1/Tp = ${fixed(spacing, 3)} kHz，一根不少地排在上面。周期信号只有这些离散的线，线外面的频率上一点能量都没有。`,
+    failed,
+  }
+}
+
+/**
+ * 8 号：两个矩形卷积，宽度相加而不是相乘（教材 2.4 节）。
+ */
+function computeSigConv(params: Record<string, number>): CourseView {
+  const tau = params.tau ?? 1.5
+  const shape = params.shape ?? 0
+  const basis = params.cbasis ?? 0
+  const x = pulseSamples(tau, shape)
+  const conv: number[] = []
+  for (let i = 0; i < 2 * x.length - 1; i++) {
+    let sum = 0
+    for (let j = 0; j < x.length; j++) {
+      const k = i - j
+      if (k >= 0 && k < x.length) sum += x[j] * x[k]
+    }
+    conv.push(sum)
+  }
+  const widthReal = sigConvWidth(x, x)
+  const widthWrong = tau * tau
+  const failed = basis === 1
+  const top = Math.max(...conv)
+  const points: Array<[number, number]> = []
+  for (let i = 0; i < conv.length; i++) {
+    if (conv[i] > 1e-9) points.push([i * SIG_DT, conv[i] / top])
+  }
+  return {
+    series: [{ name: '矩形 ⋆ 矩形', color: '#5ad1a5', points }],
+    xLabel: '时间 (ms)',
+    yLabel: '归一化幅度',
+    readouts: [
+      { label: '两个矩形的宽度', value: `${fixed(tau, 1)} ms` },
+      { label: '卷积后的宽度', value: `${fixed(widthReal, 1)} ms` },
+      { label: '按宽度相乘算', value: `${fixed(widthWrong, 1)} ms`, warn: failed },
+      { label: '本轮判据', value: failed ? '宽度相乘了' : '宽度相加了', warn: failed },
+    ],
+    conclusion: failed
+      ? `${fixed(tau, 1)} × ${fixed(tau, 1)} 得 ${fixed(widthWrong, 2)}，可卷积出来明明宽 ${fixed(widthReal, 1)} ms——卷积是「两个支撑区相加」，不是面积相乘。宽度算错的滤波器，通带也就跟着错。`
+      : `两个 ${fixed(tau, 1)} ms 的矩形卷起来，宽度变成 ${fixed(widthReal, 1)} ms，正好相加；形状也从方变成三角。卷积让波形变宽变缓，这一步是所有滤波器的底层动作。`,
+    failed,
+  }
+}
+
 export type KnowledgeModelKind =
   | 'walsh-orth'
   | 'pll-noise'
@@ -4993,6 +5367,14 @@ export type KnowledgeModelKind =
   | 'quant-ceiling'
   | 'shannon-limit'
   | 'rate-ber'
+  | 'sig-energy'
+  | 'sig-power'
+  | 'sig-psd'
+  | 'sig-auto'
+  | 'sig-narrow'
+  | 'sig-sidelobe'
+  | 'sig-line'
+  | 'sig-conv'
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -5029,6 +5411,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   'quant-ceiling': [bitsParam],
   'shannon-limit': [kpBwParam, kpSnrParam, kpRateParam],
   'rate-ber': [kpSnrParam, kpBwParam, kpRateParam],
+  'sig-energy': [kpEnergyBasisParam],
+  'sig-power': [kpPowerBasisParam],
+  'sig-psd': [kpPsdBasisParam],
+  'sig-auto': [kpAutoBasisParam],
+  'sig-narrow': [tauParam],
+  'sig-sidelobe': [shapeParam],
+  'sig-line': [kpLineBasisParam],
+  'sig-conv': [kpConvBasisParam],
 }
 
 /**
@@ -5073,5 +5463,14 @@ export function computeKnowledgePoint(
   if (kind === 'quant-ceiling') return computeQuantCeiling(params)
   if (kind === 'shannon-limit') return computeShannonLimit(params)
   if (kind === 'rate-ber') return computeRateReliability(params)
+  if (kind === 'sig-energy') return computeSigEnergy(params)
+  if (kind === 'sig-power') return computeSigPower(params)
+  if (kind === 'sig-psd') return computeSigPsd(params)
+  if (kind === 'sig-auto') return computeSigAuto(params)
+  if (kind === 'sig-narrow') return computeSigNarrow(params)
+  if (kind === 'sig-sidelobe') return computeSigSidelobe(params)
+  if (kind === 'sig-line') return computeSigLine(params)
+  if (kind === 'sig-conv') return computeSigConv(params)
+
   return computeWalshOrth(params)
 }

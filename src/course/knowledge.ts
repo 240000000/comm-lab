@@ -46,6 +46,110 @@ export type KnowledgePoint = {
 }
 
 /**
+ * 第 2 章「确知信号」：一条波形能在图上算出来的东西——能量、功率、谱密度、
+ * 自相关、时宽带宽、旁瓣、谱线、卷积。八条都能调反例：口径用错、单位写错、
+ * 或者干脆把物理关系记反（窄脉冲更费带宽）。
+ */
+const CH2: KnowledgePoint[] = [
+  {
+    id: '2-energy',
+    no: 2,
+    title: '能量该按 |X|² 加还是按 |X| 加',
+    question: '同一段脉冲，能量从时域算和从频域算为什么必须相等？',
+    params: { tau: 1.5, shape: 0, ebasis: 0 },
+    failParams: { ebasis: 1 },
+    failNote: '把 |X| 当功率谱相加，能量只剩 0.080，比真值 1.500 少 94.7%——帕塞瓦尔要的是平方。',
+    status: 'ready',
+    model: 'sig-energy',
+    controls: KNOWLEDGE_CONTROLS['sig-energy'],
+  },
+  {
+    id: '2-power',
+    no: 2,
+    title: '平均功率要除以什么',
+    question: '周期信号的平均功率，为什么换多长的窗都不变？',
+    params: { tau: 1.5, shape: 0, pbasis: 0 },
+    failParams: { pbasis: 1 },
+    failNote: '不除窗长，窗内 3.000 就被当成功率，比真值 0.375 大 8 倍。',
+    status: 'ready',
+    model: 'sig-power',
+    controls: KNOWLEDGE_CONTROLS['sig-power'],
+  },
+  {
+    id: '2-psd',
+    no: 2,
+    title: '能量谱与功率谱密度差一项',
+    question: '同一个 |X|²，凭什么有时叫能量谱、有时叫功率谱密度？',
+    params: { tau: 1.5, shape: 0, psdbasis: 0 },
+    failParams: { psdbasis: 1 },
+    failNote: '功率谱不除周期，峰值 2.25 和能量谱一模一样，本该差的 6.02 dB 没了。',
+    status: 'ready',
+    model: 'sig-psd',
+    controls: KNOWLEDGE_CONTROLS['sig-psd'],
+  },
+  {
+    id: '2-auto',
+    no: 2,
+    title: '自相关从哪个谱反变换',
+    question: '自相关与功率谱互为傅氏对，那反变换该喂 |X|² 还是 |X|？',
+    params: { tau: 1.5, shape: 0, abasis: 0 },
+    failParams: { abasis: 1 },
+    failNote: '用 |X| 反变换，R(0) 只剩 2.559，峰值跑偏、曲线也不再左右对称。',
+    status: 'ready',
+    model: 'sig-auto',
+    controls: KNOWLEDGE_CONTROLS['sig-auto'],
+  },
+  {
+    id: '2-narrow',
+    no: 2,
+    title: '窄脉冲是省带宽还是费带宽',
+    question: '把脉冲做窄一点，占的带宽会跟着窄吗？',
+    params: { tau: 1.5, shape: 0 },
+    failParams: { tau: 0.2 },
+    failNote: '脉宽压到 0.2 ms，主瓣从 0.38 kHz 撑到 2.13 kHz：窄脉冲更费带宽。',
+    status: 'ready',
+    model: 'sig-narrow',
+    controls: KNOWLEDGE_CONTROLS['sig-narrow'],
+  },
+  {
+    id: '2-sidelobe',
+    no: 2,
+    title: '想压旁瓣得换形状',
+    question: '旁瓣压不下去，是不是把幅度调小就行？',
+    params: { tau: 1.5, shape: 1 },
+    failParams: { shape: 0 },
+    failNote: '矩形脉冲第一旁瓣只压到 −12.9 dB，邻道一有信号就漏进来。',
+    status: 'ready',
+    model: 'sig-sidelobe',
+    controls: KNOWLEDGE_CONTROLS['sig-sidelobe'],
+  },
+  {
+    id: '2-line',
+    no: 2,
+    title: '谱线隔多远一根',
+    question: '周期信号的谱为什么是一根根线，间隔由什么决定？',
+    params: { tau: 1.5, shape: 0, tbasis: 0 },
+    failParams: { tbasis: 1 },
+    failNote: '毫秒当秒算，谱线间隔写成 250.0 kHz，比真值 0.250 kHz 大 1000 倍。',
+    status: 'ready',
+    model: 'sig-line',
+    controls: KNOWLEDGE_CONTROLS['sig-line'],
+  },
+  {
+    id: '2-conv',
+    no: 2,
+    title: '卷积把宽度怎么样',
+    question: '两个一样宽的矩形卷起来，结果有多宽？',
+    params: { tau: 1.5, shape: 0, cbasis: 0 },
+    failParams: { cbasis: 1 },
+    failNote: '按宽度相乘算成 2.3 ms，实际卷积出来宽 3.0 ms——宽度是相加的。',
+    status: 'ready',
+    model: 'sig-conv',
+    controls: KNOWLEDGE_CONTROLS['sig-conv'],
+  },
+]
+
+/**
  * 第 6 章先拆五条。其中三条（频谱、均衡抽头、部分响应）在 R152 补上了物理模型：
  * 它们各自带 `model` 与 `controls`，点开时走 `computeKnowledgePoint`——章那层的
  * `computeEye` 一字未动，老入口 `?no=6&preset=b` 的 1.24 / 0.193 因此不变。
@@ -618,6 +722,7 @@ const CH13: KnowledgePoint[] = [
 
 export const KNOWLEDGE_POINTS: KnowledgePoint[] = [
   ...CH1,
+  ...CH2,
   ...CH6,
   ...CH7,
   ...CH8,

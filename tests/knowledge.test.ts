@@ -274,3 +274,76 @@ test('第 1 章：样本数、熵上限、互信息、奈奎斯特、信噪比�
   assert.equal(rushed.readouts[0].value, '-2.0 dB')
   assert.equal(rushed.readouts[1].value, '1.32e-1')
 })
+
+/**
+ * 第 2 章八条：能量、功率、谱密度、自相关、时宽带宽、旁瓣、谱线、卷积。
+ * 全都是「同一个波形换一种算法」的题，读数必须钉死，否则口径错了页面也不会响。
+ */
+test('第 2 章：能量口径、平均功率、谱密度、自相关、窄脉冲、旁瓣、谱线、卷积', () => {
+  const energy = computeKnowledgePoint('sig-energy', { tau: 1.5, shape: 0, ebasis: 0 })
+  assert.equal(energy.failed, false)
+  assert.equal(energy.readouts[0].value, '1.500 ms')
+  assert.equal(energy.readouts[1].value, '1.500 ms')
+  assert.equal(energy.readouts[3].value, '0.0%')
+
+  const wrongEnergy = computeKnowledgePoint('sig-energy', { tau: 1.5, shape: 0, ebasis: 1 })
+  assert.equal(wrongEnergy.failed, true)
+  assert.equal(wrongEnergy.readouts[2].value, '0.080 ms')
+  assert.equal(wrongEnergy.readouts[3].value, '94.7%')
+
+  const power = computeKnowledgePoint('sig-power', { tau: 1.5, shape: 0, pbasis: 0 })
+  assert.equal(power.failed, false)
+  assert.equal(power.readouts[0].value, '4.0 ms')
+  assert.equal(power.readouts[2].value, '0.375')
+  assert.equal(power.readouts[3].value, '3.000')
+
+  const wrongPower = computeKnowledgePoint('sig-power', { tau: 1.5, shape: 0, pbasis: 1 })
+  assert.equal(wrongPower.failed, true)
+
+  const psd = computeKnowledgePoint('sig-psd', { tau: 1.5, shape: 0, psdbasis: 0 })
+  assert.equal(psd.failed, false)
+  assert.equal(psd.readouts[3].value, '6.02 dB')
+
+  const wrongPsd = computeKnowledgePoint('sig-psd', { tau: 1.5, shape: 0, psdbasis: 1 })
+  assert.equal(wrongPsd.failed, true)
+  assert.equal(wrongPsd.readouts[3].value, '0.00 dB')
+
+  const auto = computeKnowledgePoint('sig-auto', { tau: 1.5, shape: 0, abasis: 0 })
+  assert.equal(auto.failed, false)
+  assert.equal(auto.readouts[0].value, '48.000 ms')
+  assert.equal(auto.readouts[1].value, '2.559 ms')
+
+  const wrongAuto = computeKnowledgePoint('sig-auto', { tau: 1.5, shape: 0, abasis: 1 })
+  assert.equal(wrongAuto.failed, true)
+
+  const narrow = computeKnowledgePoint('sig-narrow', { tau: 1.5, shape: 0 })
+  assert.equal(narrow.failed, false)
+  assert.equal(narrow.readouts[1].value, '0.38 kHz')
+
+  const sharper = computeKnowledgePoint('sig-narrow', { tau: 0.2, shape: 0 })
+  assert.equal(sharper.failed, true)
+  assert.equal(sharper.readouts[1].value, '2.13 kHz')
+
+  const triangle = computeKnowledgePoint('sig-sidelobe', { tau: 1.5, shape: 1 })
+  assert.equal(triangle.failed, false)
+  assert.equal(triangle.readouts[2].value, '-26.2 dB')
+
+  const rect = computeKnowledgePoint('sig-sidelobe', { tau: 1.5, shape: 0 })
+  assert.equal(rect.failed, true)
+  assert.equal(rect.readouts[2].value, '-12.9 dB')
+
+  const line = computeKnowledgePoint('sig-line', { tau: 1.5, shape: 0, tbasis: 0 })
+  assert.equal(line.failed, false)
+  assert.equal(line.readouts[1].value, '0.250 kHz')
+
+  const wrongLine = computeKnowledgePoint('sig-line', { tau: 1.5, shape: 0, tbasis: 1 })
+  assert.equal(wrongLine.failed, true)
+
+  const conv = computeKnowledgePoint('sig-conv', { tau: 1.5, shape: 0, cbasis: 0 })
+  assert.equal(conv.failed, false)
+  assert.equal(conv.readouts[1].value, '3.0 ms')
+  assert.equal(conv.readouts[2].value, '2.3 ms')
+
+  const wrongConv = computeKnowledgePoint('sig-conv', { tau: 1.5, shape: 0, cbasis: 1 })
+  assert.equal(wrongConv.failed, true)
+})
