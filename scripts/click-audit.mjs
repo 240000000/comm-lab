@@ -130,6 +130,16 @@ CASES.push(
   { page: "#/conv", click: "翻 2 位（分开）", what: "卷积页翻 2 位（分开）" },
 );
 
+// 滑块类：拖滑块比点按钮更容易「拖了没反应」——受控组件的 value 没接住，
+// 或者接住了但图没重算。OFDM 第一个 range 是 CP 长度，拖到 4 之后
+// 频谱上的拖尾应该越过前缀露出来，图和读数都得变。
+CASES.push({
+  page: "#/ofdm",
+  drag: { index: 0, value: 4, label: "拖 CP 滑块 16 → 4" },
+  what: "OFDM 页：把 CP 从 16 拖到 4，拖尾该越过前缀、图和读数都变",
+  expect: "both",
+});
+
 // canvas 的像素指纹：图重画了就变；图是空白也会稳定成同一个值，所以「空白」不会误判成「变了」。
 const CANVAS_HASH = `(() => {
   const parts = [...document.querySelectorAll("canvas")].map((c) => {
@@ -144,6 +154,17 @@ const CANVAS_HASH = `(() => {
   });
   return parts.join("|");
 })()`;
+// 受控的 range：直接改 value 不会触发 React 的 onChange，要走原生 setter + input 事件。
+const SET_RANGE = (index, value) => `(() => {
+  const el = document.querySelectorAll('input[type="range"]')[${index}];
+  if (!el) return null;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+  setter.call(el, "${value}");
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  return el.value;
+})()`;
+
 const snap = async () => ({
   text: await evaluate("document.body.innerText"),
   canvas: await evaluate(CANVAS_HASH),
@@ -153,28 +174,36 @@ const rows = [];
 const failures = [];
 for (const item of CASES) {
   const expect = item.expect ?? "text";
+  const label = item.click ?? item.drag.label;
   await send("Page.navigate", { url: new URL(item.page, baseUrl).href });
   await wait(3600);
   const before = await snap();
-  const found = await clickByText(item.click);
+  let found = true;
+  if (item.drag) {
+    const applied = await evaluate(SET_RANGE(item.drag.index, item.drag.value));
+    found = applied !== null;
+  } else {
+    found = await clickByText(item.click);
+  }
   if (!found) {
-    failures.push(`${item.page} 找不到按钮「${item.click}」`);
-    rows.push({ ...item, expect, ok: false, textChanged: false, canvasChanged: false, note: "找不到按钮" });
+    failures.push(`${item.page} 找不到按钮或滑块「${label}」`);
+    rows.push({ ...item, label, expect, ok: false, textChanged: false, canvasChanged: false, note: "找不到" });
     continue;
   }
-  await wait(1400);
+  await wait(1600);
   const after = await snap();
   const textChanged = after.text !== before.text;
   const canvasChanged = after.canvas !== before.canvas;
-  const ok = expect === "canvas" ? canvasChanged : textChanged;
+  const ok =
+    expect === "canvas" ? canvasChanged : expect === "both" ? canvasChanged && textChanged : textChanged;
   if (!ok) {
     failures.push(
-      expect === "canvas"
-        ? `${item.page} 点了「${item.click}」图没变（文字${textChanged ? "变了" : "也没变"}）`
-        : `${item.page} 点了「${item.click}」整页文字一点没变`,
+      expect === "text"
+        ? `${item.page} 「${label}」整页文字一点没变`
+        : `${item.page} 「${label}」图没变（文字${textChanged ? "变了" : "也没变"}）${expect === "both" && canvasChanged ? "；文字没变" : ""}`,
     );
   }
-  rows.push({ ...item, expect, ok, textChanged, canvasChanged, note: ok ? "有反应" : "没反应" });
+  rows.push({ ...item, label, expect, ok, textChanged, canvasChanged, note: ok ? "有反应" : "没反应" });
 }
 
 ws.close();
@@ -183,10 +212,10 @@ preview?.kill();
 
 const width = (s) => [...s].reduce((a, ch) => a + (/[\u4e00-\u9fff]/.test(ch) ? 2 : 1), 0);
 const pad = (s, n) => s + " ".repeat(Math.max(0, n - width(s)));
-const header = ["页面", "点的按钮", "文字", "能看的图", "结论"];
+const header = ["页面", "点哪 / 拖哪", "文字", "能看的图", "结论"];
 const body = rows.map((r) => [
   r.page,
-  r.click,
+  r.label,
   r.textChanged ? "变了" : "没变",
   r.canvasChanged ? "变了" : "没变",
   r.ok ? "有反应" : "没反应",
@@ -201,7 +230,7 @@ const pass = rows.filter((r) => r.ok).length;
 const chartCount = rows.filter((r) => r.expect === "canvas").length;
 const summary = `${pass}/${rows.length} 条有反应（其中 ${chartCount} 条看的是图）`;
 const doc = [
-  "# R250–R251 · 真页点击体检",
+  "# R250–R252 · 真页点击体检",
   "",
   "这张表回答一个问题：**页面上那些按钮，点下去到底有没有反应。** 两类判据：按钮类看整页文字变没变；切档类（星座阶数、翻错位）看画布像素变没变——切档换的是点云和曲线，文字可能只差几个字。",
   "",
@@ -216,6 +245,8 @@ const doc = [
   ...table.slice(2),
   "",
   `共 ${rows.length} 条，${summary}。`,
+  "",
+  "另有 1 条**拖滑块**：`#/ofdm` 的 CP 长度从 16 拖到 4。受控的 `input[type=range]` 不能直接改 `value`——React 的 `onChange` 收不到，必须走原生 setter 再派发 `input` 事件。这条同时要求图和字都变（`expect: \"both\"`）：CP 变短，拖尾越过前缀，频谱和误符号率都得跟着动。",
   "",
   "## 二、为什么只查「变了没有」",
   "",
