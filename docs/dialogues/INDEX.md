@@ -926,3 +926,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：README 提交约定去掉 [R轮次] 与推 tag 的说法，收尾清单同步；commit-format 三条断言（格式、无轮次号、一轮一提交可核）。
 - 坑：提交条数断言在打 tag 前必红，正好逼着按 commit → tag → 复跑的顺序走；存档脚本里的正则反斜杠把脚本写坏，R232 tag 一度打在上一轮提交上，删掉重打。
 - 下一步：rounds.md 前两列重复（轮次 / tag），看要不要合并。
+### R233
+
+- 存档：docs/dialogues/2026-11-21-session-89.md
+- 做了什么：rounds.md 四列并两列（轮次 / 说明），去掉逐行重复的 tag 列与占位的 commit 列；check-docs 的轮次表正则改单列，232 行仍与 git tag -l 对齐。
+- 坑：显示宽度要按 CJK 记 2 算；正则少改一处会让 tagSet 全是 undefined，报错指向「不是仓库里的 tag」，离真因很远。
+- 下一步：rounds 说明列与 dialogues 存档两处各写一版「这一轮做了什么」，看是否让前者指向后者。

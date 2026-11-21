@@ -323,8 +323,8 @@ if (tagRun.status !== 0) {
   const rows = [];
   if (headAt >= 0) {
     for (let i = headAt + 1; i < reportLines.length && !/^### /.test(reportLines[i]); i += 1) {
-      const m = reportLines[i].match(/^\|\s*(R\d+[a-z]?)\s*\|\s*(R\d+[a-z]?)\s*\|/);
-      if (m) rows.push({ line: i + 1, round: m[1], tag: m[2] });
+      const m = reportLines[i].match(/^\|\s*(R\d+[a-z]?)\s*\|/);
+      if (m) rows.push({ line: i + 1, round: m[1], tag: m[1] });
     }
   }
 
