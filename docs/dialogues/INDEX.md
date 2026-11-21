@@ -1063,3 +1063,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：真页点击体检加拖滑块一路——受控 range 走原生 setter + input 事件，`#/ofdm` 的 CP 从 16 拖到 4，图和字都得变；用例 9 条变 10 条。
 - 坑：受控 range 直接改 `value` React 收不到；失败文案一拼接，测试里的字面量断言就断。
 - 下一步：下拉切模式之后图是否按新模式重画，以及把拖滑块扩到课程视图。
+
+### R253
+
+- 存档：`docs/dialogues/2026-11-21-session-109.md`
+- 做了什么：真页点击体检加第三类交互——下拉切模式（select 走原生 setter + change）。
+- 坑：受控 select 直接赋值 React 收不到；label 取值链要补 choose；文档行号按 check-docs 报文改。
+- 下一步：两个控件联动的组合用例。

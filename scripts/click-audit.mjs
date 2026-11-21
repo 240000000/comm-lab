@@ -140,6 +140,15 @@ CASES.push({
   expect: "both",
 });
 
+// 下拉类：课程视图里带 options 的参数（波形、码型）是 select。
+// 切模式换的是曲线形状，图和字都得跟着变。
+CASES.push({
+  page: "#/course?no=2&kp=2-sine",
+  choose: { index: 0, value: "1", label: "波形切到脉冲串" },
+  what: "课程视图：波形从正弦切到脉冲串，谱线该从两根变成一串",
+  expect: "both",
+});
+
 // canvas 的像素指纹：图重画了就变；图是空白也会稳定成同一个值，所以「空白」不会误判成「变了」。
 const CANVAS_HASH = `(() => {
   const parts = [...document.querySelectorAll("canvas")].map((c) => {
@@ -165,6 +174,17 @@ const SET_RANGE = (index, value) => `(() => {
   return el.value;
 })()`;
 
+// 下拉：课程视图里带 options 的参数是 select，切模式换的是曲线形状。
+const SET_SELECT = (index, value) => `(() => {
+  const el = document.querySelectorAll('select')[${index}];
+  if (!el) return null;
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set;
+  setter.call(el, "${value}");
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  return el.value;
+})()`;
+
 const snap = async () => ({
   text: await evaluate("document.body.innerText"),
   canvas: await evaluate(CANVAS_HASH),
@@ -174,13 +194,16 @@ const rows = [];
 const failures = [];
 for (const item of CASES) {
   const expect = item.expect ?? "text";
-  const label = item.click ?? item.drag.label;
+  const label = item.click ?? item.drag?.label ?? item.choose?.label;
   await send("Page.navigate", { url: new URL(item.page, baseUrl).href });
   await wait(3600);
   const before = await snap();
   let found = true;
   if (item.drag) {
     const applied = await evaluate(SET_RANGE(item.drag.index, item.drag.value));
+    found = applied !== null;
+  } else if (item.choose) {
+    const applied = await evaluate(SET_SELECT(item.choose.index, item.choose.value));
     found = applied !== null;
   } else {
     found = await clickByText(item.click);

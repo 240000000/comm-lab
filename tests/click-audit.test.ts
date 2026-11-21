@@ -21,7 +21,8 @@ const dragCases = [
     /\{\s*page:\s*"([^"]+)",\s*drag:\s*\{\s*index:\s*\d+,\s*value:\s*\d+,\s*label:\s*"([^"]+)"/g,
   ),
 ].map((m) => ({ page: m[1], label: m[2] }));
-const cases = [...clickCases, ...dragCases];
+const chooseCases = [...script.matchAll(/\{\s*page:\s*"([^"]+)",\s*choose:\s*\{\s*index:\s*\d+,\s*value:\s*"\d+",\s*label:\s*"([^"]+)"/g)].map((m) => ({ page: m[1], label: m[2] }));
+const cases = [...clickCases, ...dragCases, ...chooseCases];
 
 test("点击体检的脚本与命令都在", () => {
   const pkg = JSON.parse(readFileSync(new URL("package.json", root), "utf8"));
@@ -84,4 +85,12 @@ test("脚本自己会起服务、也会说清楚为什么红", () => {
   assert.ok(script.includes("node_modules/vite/bin/vite.js"), "没有服务时要自己起 preview");
   assert.ok(script.includes("一点没变"), "红的时候要指出哪条一点没变");
   assert.ok(script.includes("找不到按钮或滑块"), "找不到按钮要单独报，不能混进「没反应」");
+});
+
+test("下拉切模式也进体检：换的是曲线形状，图和字都得跟", () => {
+  assert.ok(chooseCases.length >= 1, "体检里至少要有一条下拉用例");
+  for (const needle of ["SET_SELECT", "HTMLSelectElement.prototype", 'expect: "both"']) {
+    assert.ok(script.includes(needle), `脚本里应有 ${needle}`);
+  }
+  assert.ok(doc.includes("#/course"), "体检表里应有 #/course 那一行");
 });
