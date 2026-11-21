@@ -731,3 +731,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：建第十三个题型模块 `baseband-response`（基带响应），接住 6-3、6-4、6-9；知识点 125→127。
 - 坑：联合类型插入分号位置错（TS1109）；id 不许带数字；question 必须以「？」结尾；新标题抢检索词让 8-rolloff 的用例变红。
 - 下一步：`signal-spectrum`（2-9、2-10 周期信号频谱）。
+
+### R204
+
+- 存档：docs/dialogues/2026-11-21-session-60.md
+- 做了什么：题型模块第十四例「确知信号频谱」（signal-spectrum），接住 2-9 与 2-10；知识点 127→129，单测 514。
+- 坑：联合类型末项带分号，插新成员要把分号让给最后一行；探针的 chapterByNo 在 course.ts；标题不能碰 8-rolloff 的检索词。
+- 下一步：sync-error（13-3、13-7），然后 pn-sequence（12-1）。

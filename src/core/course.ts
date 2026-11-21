@@ -11473,6 +11473,176 @@ function computeBasebandResponse(params: Record<string, number>): CourseView {
   };
 }
 
+const kpSpecWaveParam: CourseParam = {
+  key: "kpsw",
+  label: "波形",
+  min: 0,
+  max: 2,
+  step: 1,
+  unit: "",
+  options: ["正弦", "矩形脉冲串", "三角脉冲串"],
+};
+
+const kpSpecAmpParam: CourseParam = {
+  key: "kpsa",
+  label: "幅度 A",
+  min: 1,
+  max: 10,
+  step: 0.5,
+  unit: "V",
+};
+
+const kpSpecFreqParam: CourseParam = {
+  key: "kpsf",
+  label: "正弦频率 f0",
+  min: 0.5,
+  max: 5,
+  step: 0.1,
+  unit: "kHz",
+};
+
+const kpSpecTauParam: CourseParam = {
+  key: "kpst",
+  label: "脉宽 τ",
+  min: 0.1,
+  max: 2,
+  step: 0.1,
+  unit: "ms",
+};
+
+const kpSpecPeriodParam: CourseParam = {
+  key: "kpsp",
+  label: "周期 T",
+  min: 0.5,
+  max: 5,
+  step: 0.1,
+  unit: "ms",
+};
+
+/** 确知信号频谱：正弦只有两根线，脉冲串是 Sa 包络下面的一排谱线。 */
+function computeSignalSpectrum(params: Record<string, number>): CourseView {
+  const wave = Math.round(params.kpsw ?? 0);
+  const amp = params.kpsa ?? 5;
+  const freq = params.kpsf ?? 2;
+  const tau = params.kpst ?? 0.5;
+  const period = params.kpsp ?? 1;
+  const spacing = 1 / period;
+  const duty = tau / period;
+  const series: CourseSeries[] = [];
+  const readouts: CourseReadout[] = [];
+  const steps: string[] = [];
+  const ticks: number[] = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+
+  if (wave === 0) {
+    const detune = Math.abs(freq * period - Math.round(freq * period));
+    const line = amp / 2;
+    series.push({
+      name: `±${fixed(freq, 1)} kHz 两根线`,
+      color: "#5ad1a5",
+      points: [
+        [-freq, line],
+        [freq, line],
+      ],
+    });
+    readouts.push({ label: "谱线位置", value: `±${fixed(freq, 1)} kHz`, hint: "正弦的谱只有这一对", answer: true });
+    readouts.push({ label: "每根线幅度", value: `${fixed(line, 2)} V`, hint: "A/2，两根各占一半" });
+    readouts.push({ label: "连续谱", value: "没有", hint: "只有两条 δ 线", warn: detune > 0.05 });
+    readouts.push({ label: "谱线间隔（由 T 定）", value: `${fixed(spacing, 2)} kHz` });
+    readouts.push({ label: "f0·T", value: `${fixed(freq * period, 2)}`, hint: "必须是整数，否则接不回一个周期", warn: detune > 0.05 });
+    steps.push(`正弦 sin(2πf0t) 的傅里叶变换是 (1/2j)[δ(f−f0) − δ(f+f0)]：${fixed(freq, 1)} kHz 处两根线。`);
+    steps.push(`周期 T = ${fixed(period, 1)} ms 决定谱线间隔 1/T = ${fixed(spacing, 2)} kHz，f0 必须落在它的整数倍上。`);
+    const failed = detune > 0.05;
+    steps.push(
+      failed
+        ? `这里 f0·T = ${fixed(freq * period, 2)}，不是整数：一根正弦接不回这个周期。`
+        : `这里 f0·T = ${fixed(freq * period, 2)}，正好是整数：一根正弦正好接上周期 T。`,
+    );
+    return {
+      series,
+      bars: true,
+      xTicks: ticks,
+      xRange: [-5, 5],
+      yRange: [0, amp],
+      xLabel: "频率 f / kHz",
+      yLabel: "谱线幅度 / V",
+      problem: `已知正弦 c(t) = ${fixed(amp, 1)}·sin(2π·${fixed(freq, 1)}kHz·t)，周期 T = ${fixed(period, 1)} ms，求它的频谱。`,
+      steps,
+      readouts,
+      conclusion: failed
+        ? `f0 = ${fixed(freq, 1)} kHz 与 T = ${fixed(period, 1)} ms 对不上（f0·T = ${fixed(freq * period, 2)}）：谱线落在 1/T 的整数倍之间，这根正弦接不回一个周期。`
+        : `正弦 ${fixed(freq, 1)} kHz 的谱只有 ±${fixed(freq, 1)} kHz 两根线，每根 ${fixed(line, 2)} V，没有连续谱；谱线间隔由周期定，是 ${fixed(spacing, 2)} kHz。`,
+      failed,
+    };
+  }
+
+  const nullFreq = wave === 1 ? 1 / tau : 2 / tau;
+  const dc = wave === 1 ? amp * duty : (amp * duty) / 2;
+  const lineAt = (n: number): number => {
+    const x = n * duty;
+    if (wave === 1) {
+      const sa = Math.abs(n) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+      return Math.abs(dc * sa);
+    }
+    const y = x / 2;
+    const sa = Math.abs(y) < 1e-9 ? 1 : Math.sin(Math.PI * y) / (Math.PI * y);
+    return Math.abs(dc * sa * sa);
+  };
+  const envelope: Array<[number, number]> = [];
+  for (let i = 0; i <= 200; i += 1) {
+    const f = -5 + (10 * i) / 200;
+    if (wave === 1) {
+      const arg = Math.PI * f * tau;
+      envelope.push([f, Math.abs(arg) < 1e-9 ? dc : Math.abs((dc * Math.sin(arg)) / arg)]);
+    } else {
+      const arg = (Math.PI * f * tau) / 2;
+      const sa = Math.abs(arg) < 1e-9 ? 1 : Math.sin(arg) / arg;
+      envelope.push([f, Math.abs(dc * sa * sa)]);
+    }
+  }
+  const lines: Array<[number, number]> = [];
+  for (let n = -30; n <= 30; n += 1) {
+    const f = n * spacing;
+    if (f > 5 || f < -5) continue;
+    lines.push([f, lineAt(n)]);
+  }
+  series.push({ name: "谱线 c_n", color: "#5ad1a5", points: lines });
+  series.push({ name: "包络", color: "#e0a45c", dashed: true, quiet: true, points: envelope });
+  readouts.push({ label: "谱线间隔", value: `${fixed(spacing, 2)} kHz`, hint: "由周期 T 定", answer: true });
+  readouts.push({ label: "包络第一零点", value: `${fixed(nullFreq, 2)} kHz`, hint: wave === 1 ? "1/τ" : "2/τ" });
+  readouts.push({ label: "直流分量 c₀", value: `${fixed(dc, 2)} V`, hint: wave === 1 ? "A·τ/T" : "A·τ/(2T)" });
+  readouts.push({ label: "最高谱线", value: `${fixed(lineAt(0), 2)} V` });
+  readouts.push({ label: "占空比 τ/T", value: `${fixed(duty, 2)}`, warn: duty > 1 });
+  steps.push(`周期信号按 c_n = (1/T)∫_T x(t)e^(−j2πnt/T)dt 展开，谱线间隔就是 1/T = ${fixed(spacing, 2)} kHz。`);
+  steps.push(
+    wave === 1
+      ? `单个矩形脉冲的包络是 Aτ·Sa(πfτ)，第一零点 f = 1/τ = ${fixed(nullFreq, 2)} kHz。`
+      : `单个三角脉冲的包络是 Sa²(πfτ/2)，第一零点 f = 2/τ = ${fixed(nullFreq, 2)} kHz。`,
+  );
+  const failed = tau > period;
+  steps.push(
+    failed
+      ? `可 τ = ${fixed(tau, 1)} ms 已经大于 T = ${fixed(period, 1)} ms，占空比 ${fixed(duty, 2)} > 1。`
+      : `τ = ${fixed(tau, 1)} ms、T = ${fixed(period, 1)} ms，占空比 ${fixed(duty, 2)}，这串脉冲画得出来。`,
+  );
+  const shape = wave === 1 ? "矩形" : "三角";
+  return {
+    series,
+    bars: true,
+    xTicks: ticks,
+    xRange: [-5, 5],
+    yRange: [0, amp],
+    xLabel: "频率 f / kHz",
+    yLabel: "谱线幅度 / V",
+    problem: `已知周期 ${shape}脉冲串，幅度 ${fixed(amp, 1)} V、脉宽 ${fixed(tau, 1)} ms、周期 ${fixed(period, 1)} ms，求谱线间隔、第一零点和直流分量。`,
+    steps,
+    readouts,
+    conclusion: failed
+      ? `脉宽 ${fixed(tau, 1)} ms 比周期 ${fixed(period, 1)} ms 还长，占空比 ${fixed(duty, 2)} > 1：这串脉冲画不出来，包络公式也就不成立。`
+      : `周期 ${fixed(period, 1)} ms 的${shape}脉冲串，谱线间隔 ${fixed(spacing, 2)} kHz，包络第一零点在 ${fixed(nullFreq, 2)} kHz，直流分量 ${fixed(dc, 2)} V。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11945,6 +12115,7 @@ export type KnowledgeModelKind =
   | "barker-sync"
   | "convolutional-code"
   | "baseband-response"
+  | "signal-spectrum"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11958,6 +12129,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "convolutional-code": [kpConvNParam, kpConvBitsParam, kpConvLenParam, kpConvReqParam],
   "baseband-response": [kpBbShapeParam, kpBbBandParam, kpBbAlphaParam, kpBbSymParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
+  "signal-spectrum": [kpSpecWaveParam, kpSpecAmpParam, kpSpecFreqParam, kpSpecTauParam, kpSpecPeriodParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
   "doppler-spread": [kpSpeedParam, kpFrameParam],
@@ -12181,6 +12353,7 @@ export function computeKnowledgePoint(
   if (kind === "barker-sync") return computeBarkerSync(params);
   if (kind === "convolutional-code") return computeConvCode(params);
   if (kind === "baseband-response") return computeBasebandResponse(params);
+  if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

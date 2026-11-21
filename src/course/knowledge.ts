@@ -151,6 +151,32 @@ const CH2: KnowledgePoint[] = [
     model: "sig-conv",
     controls: KNOWLEDGE_CONTROLS["sig-conv"],
   },
+  {
+    id: "2-sine",
+    no: 2,
+    title: "正弦的谱只有两根线",
+    question: "一根正弦信号的频谱长什么样，和脉冲串差在哪儿？",
+    params: { kpsw: 0, kpsa: 6, kpsf: 2, kpst: 0.5, kpsp: 1 },
+    failParams: { kpsw: 0, kpsa: 6, kpsf: 2.5, kpst: 0.5, kpsp: 1 },
+    failNote:
+      "f0 = 2.5 kHz 而 T = 1 ms，f0·T = 2.5 不是整数：谱线落在 1/T 的整数倍之间，这根正弦接不回一个周期。",
+    status: "ready",
+    model: "signal-spectrum",
+    controls: KNOWLEDGE_CONTROLS["signal-spectrum"],
+  },
+  {
+    id: "2-pulse",
+    no: 2,
+    title: "谱线间隔由周期定",
+    question: "周期矩形脉冲串的谱线间隔和包络第一零点各由什么决定？",
+    params: { kpsw: 1, kpsa: 6, kpsf: 2, kpst: 0.4, kpsp: 2 },
+    failParams: { kpsw: 1, kpsa: 6, kpsf: 2, kpst: 2, kpsp: 1.5 },
+    failNote:
+      "脉宽 2.0 ms 比周期 1.5 ms 还长，占空比 1.33 > 1：这串脉冲画不出来，包络公式也就不成立。",
+    status: "ready",
+    model: "signal-spectrum",
+    controls: KNOWLEDGE_CONTROLS["signal-spectrum"],
+  },
 ];
 
 /**

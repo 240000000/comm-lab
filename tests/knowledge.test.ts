@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：127 条逐条对账，一条不漏，`127/127` 写进断言。
+ * R192 总账：129 条逐条对账，一条不漏，`129/129` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「127 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「129 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 127/127：每条知识点默认档不红、反例档红", () => {
+test("总账 129/129：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 127, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 129, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 127/127：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 127, `总账只对上了 ${ok.length}/127`);
+  assert.equal(ok.length, 129, `总账只对上了 ${ok.length}/129`);
 });
 
 /**
@@ -1702,4 +1702,35 @@ test("基带响应模块：6-3 与 6-9 的答案能直接抄", () => {
   });
   assert.equal(rcFail.failed, true);
   assert.match(rcFail.conclusion, /14\.29 kBd/);
+});
+
+test("确知信号频谱模块：2-9 与 2-10 的答案能直接抄", () => {
+  const ch2 = chapterByNo(2)!;
+  const sine = KNOWLEDGE_POINTS.find((item) => item.id === "2-sine")!;
+  const def = computeKnowledgePoint("signal-spectrum", pointParams(2, sine));
+  assert.equal(def.failed, false);
+  assert.equal(def.readouts[0].value, "±2.0 kHz");
+  assert.equal(def.readouts[1].value, "3.00 V");
+  assert.match(def.conclusion, /两根线/);
+
+  const bad = computeKnowledgePoint("signal-spectrum", {
+    ...ch2.defaults,
+    ...sine.failParams,
+  });
+  assert.equal(bad.failed, true);
+  assert.match(bad.conclusion, /接不回一个周期/);
+
+  const pulse = KNOWLEDGE_POINTS.find((item) => item.id === "2-pulse")!;
+  const pdef = computeKnowledgePoint("signal-spectrum", pointParams(2, pulse));
+  assert.equal(pdef.failed, false);
+  assert.equal(pdef.readouts[0].value, "0.50 kHz");
+  assert.equal(pdef.readouts[1].value, "2.50 kHz");
+  assert.equal(pdef.readouts[2].value, "1.20 V");
+
+  const pbad = computeKnowledgePoint("signal-spectrum", {
+    ...ch2.defaults,
+    ...pulse.failParams,
+  });
+  assert.equal(pbad.failed, true);
+  assert.match(pbad.conclusion, /占空比 1\.33/);
 });
