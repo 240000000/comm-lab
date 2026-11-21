@@ -877,6 +877,20 @@ const CH11: KnowledgePoint[] = [
     status: "ready",
   },
   {
+    id: "11-block",
+    no: 11,
+    title: "给生成多项式写出全部码字",
+    question:
+      "给 g(x) = x³ + x + 1，(7,4) 循环码的 16 个码字是哪些？最小码重和纠错能力是多少？错 3 位还能还原吗？",
+    params: { kpbn: 7, kpbk: 4, kpbe: 0 },
+    failParams: { kpbe: 3 },
+    failNote:
+      "错 3 位超出 (7,4) 码能纠的 1 位：收端按最近码字还原，会纠成另一个合法码字，错得不留痕迹。",
+    status: "ready",
+    model: "block-cyclic",
+    controls: KNOWLEDGE_CONTROLS["block-cyclic"],
+  },
+  {
     id: "11-bucket",
     no: 11,
     title: "校正子桶怎么装下 2^k 个模式",

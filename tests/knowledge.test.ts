@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：112 条逐条对账，一条不漏，`112/112` 写进断言。
+ * R192 总账：113 条逐条对账，一条不漏，`113/113` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「112 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「113 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 112/112：每条知识点默认档不红、反例档红", () => {
+test("总账 113/113：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 112, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 113, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 112/112：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 112, `总账只对上了 ${ok.length}/112`);
+  assert.equal(ok.length, 113, `总账只对上了 ${ok.length}/113`);
 });
 
 /**
@@ -157,6 +157,44 @@ test("带宽与滚降模块：两道真题的答案能直接抄", () => {
   assert.ok(
     mpsk.conclusion.includes("4800 Hz") && mpsk.conclusion.includes("800 Hz"),
     `结论要报出 4800 Hz 与超出 800 Hz，实际是「${mpsk.conclusion}」`,
+  );
+});
+
+/**
+ * 11-8 那一类：给生成多项式，写出 (7,4) 循环码的全部码字，求最小码重与纠错能力。
+ * 题面数字照课本抄：16 个码字、码率 4/7、d_min = 3、能纠 1 位；错 3 位就纠不回来。
+ */
+test("分组码模块：11-8 的码表能直接抄", () => {
+  const code = computeKnowledgePoint("block-cyclic", {
+    kpbn: 7,
+    kpbk: 4,
+    kpbe: 0,
+  });
+  assert.equal(code.failed, false, "(7,4) 循环码默认档不该红");
+  assert.ok(
+    code.readouts.some((item) => item.label === "码字个数" && item.value === "16 个"),
+    `(7,4) 码应有 16 个码字，实际读数是 ${JSON.stringify(code.readouts.map((item) => item.value))}`,
+  );
+  assert.ok(
+    code.readouts.some(
+      (item) => item.label === "最小码重 d_min" && item.value === "3 位",
+    ),
+    `(7,4) 循环码的 d_min 应为 3，实际是 ${JSON.stringify(code.readouts.map((item) => item.value))}`,
+  );
+  assert.ok(
+    code.conclusion.includes("4/7") && code.conclusion.includes("16 个码字"),
+    `结论要报出 16 个码字与码率 4/7，实际是「${code.conclusion}」`,
+  );
+
+  const broken = computeKnowledgePoint("block-cyclic", {
+    kpbn: 7,
+    kpbk: 4,
+    kpbe: 3,
+  });
+  assert.equal(broken.failed, true, "错 3 位超出 (7,4) 码能纠的 1 位，必须红");
+  assert.ok(
+    broken.conclusion.includes("3 位") && broken.conclusion.includes("1 位"),
+    `结论要同时报出错 3 位与只能纠 1 位，实际是「${broken.conclusion}」`,
   );
 });
 

@@ -10050,6 +10050,179 @@ function computeRolloffBandwidth(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 题型模块：线性分组码 / 循环码构造（对应 11-8 (7,4) 循环码那一类） ---------- */
+
+const kpBnParam: CourseParam = {
+  key: "kpbn",
+  label: "码长 n",
+  min: 7,
+  max: 15,
+  step: 1,
+  unit: "位",
+};
+
+const kpBkParam: CourseParam = {
+  key: "kpbk",
+  label: "信息位 k",
+  min: 3,
+  max: 11,
+  step: 1,
+  unit: "位",
+};
+
+const kpBeParam: CourseParam = {
+  key: "kpbe",
+  label: "传输错 e 位",
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: "位",
+};
+
+type CyclicCode = { n: number; k: number; g: number; name: string; gText: string };
+
+const CYCLIC_CODES: CyclicCode[] = [
+  { n: 7, k: 4, g: 0b1011, name: "(7,4) 循环码", gText: "g(x) = x³ + x + 1" },
+  { n: 15, k: 11, g: 0b10011, name: "(15,11) 汉明码", gText: "g(x) = x⁴ + x + 1" },
+  {
+    n: 15,
+    k: 7,
+    g: 0b111010001,
+    name: "(15,7) BCH 码",
+    gText: "g(x) = x⁸ + x⁷ + x⁶ + x⁴ + 1",
+  },
+];
+
+function polyMod(value: number, gen: number): number {
+  const genDeg = Math.floor(Math.log2(gen));
+  let cur = value;
+  while (cur > 0 && Math.floor(Math.log2(cur)) >= genDeg) {
+    cur ^= gen << (Math.floor(Math.log2(cur)) - genDeg);
+  }
+  return cur;
+}
+
+function popcount(value: number): number {
+  let v = value;
+  let count = 0;
+  while (v > 0) {
+    count += v & 1;
+    v >>= 1;
+  }
+  return count;
+}
+
+function encodeCyclic(message: number, code: CyclicCode): number {
+  const r = code.n - code.k;
+  const shifted = message << r;
+  return (shifted | polyMod(shifted, code.g)) & ((1 << code.n) - 1);
+}
+
+function computeBlockCyclic(params: Record<string, number>): CourseView {
+  const n = Math.round(params.kpbn ?? 7);
+  const k = Math.round(params.kpbk ?? 4);
+  const errCount = Math.round(params.kpbe ?? 0);
+  const matched = CYCLIC_CODES.find((item) => item.n === n && item.k === k);
+  const code = matched ?? CYCLIC_CODES[0];
+  const mismatch = !matched;
+
+  const size = 1 << code.k;
+  const words: number[] = [];
+  const weights = new Map<number, number>();
+  let dmin = code.n;
+  for (let m = 0; m < size; m += 1) {
+    const cw = encodeCyclic(m, code);
+    words.push(cw);
+    const w = popcount(cw);
+    weights.set(w, (weights.get(w) ?? 0) + 1);
+    if (w > 0 && w < dmin) dmin = w;
+  }
+  const t = Math.floor((dmin - 1) / 2);
+  const rate = code.k / code.n;
+
+  /* 拿第一个非零信息字当例子，翻前 e 位，再按最近码字译码 */
+  const sentMsg = Math.min(1, size - 1);
+  const sent = encodeCyclic(sentMsg, code);
+  const pattern = (1 << Math.min(errCount, code.n)) - 1;
+  const received = (sent ^ pattern) & ((1 << code.n) - 1);
+  let best = words[0];
+  let bestD = code.n + 1;
+  for (const cw of words) {
+    const d = popcount(cw ^ received);
+    if (d < bestD) {
+      bestD = d;
+      best = cw;
+    }
+  }
+  const corrected = best === sent;
+  const failed = mismatch || !corrected;
+
+  const series: CourseSeries[] = [];
+  const topWeight = code.n;
+  for (let w = 0; w <= topWeight; w += 1) {
+    const count = weights.get(w) ?? 0;
+    if (count === 0) continue;
+    series.push({
+      name: `码重 ${w}`,
+      color: w === dmin ? "#e0a45c" : w === 0 ? "#7fb3d5" : "#5ad1a5",
+      points: [[w, count]],
+    });
+  }
+
+  return {
+    series,
+    bars: true,
+    xLabel: "码重（码字里 1 的个数）",
+    yLabel: "码字数",
+    xTicks: Array.from({ length: code.n + 1 }, (_, index) => index),
+    yRange: [0, Math.max(4, size / 2)],
+    problem: `给生成多项式 ${code.gText}，写出 ${code.name} 的全部 ${size} 个码字，求最小码重与纠错能力；如果传输错了 ${errCount} 位，收端还能不能还原？`,
+    steps: [
+      `r = n − k = ${code.n} − ${code.k} = ${code.n - code.k} 位校验`,
+      `c(x) = m(x)·x^${code.n - code.k} + [m(x)·x^${code.n - code.k} mod g(x)]，共 2^${code.k} = ${size} 个码字`,
+      `最小非零码重 d_min = ${dmin}，纠错能力 t = ⌊(d_min − 1)/2⌋ = ${t} 位`,
+    ],
+    readouts: [
+      {
+        label: "码字个数",
+        value: `${size} 个`,
+        hint: `2^k = 2^${code.k}`,
+        answer: true,
+      },
+      {
+        label: "码率 R",
+        value: `${fixed(rate, 3)}`,
+        hint: `k/n = ${code.k}/${code.n}`,
+        answer: true,
+      },
+      {
+        label: "最小码重 d_min",
+        value: `${dmin} 位`,
+        hint: "全部码字里最轻的非零码重",
+      },
+      {
+        label: "纠错能力 t",
+        value: `${t} 位`,
+        hint: "⌊(d_min − 1)/2⌋",
+      },
+      {
+        label: "译码结果",
+        value: corrected ? "还原成原码字" : "纠成了邻居码字",
+        hint: `错 ${errCount} 位，${
+          corrected ? "还在纠正半径内" : `超出 t = ${t} 位`
+        }`,
+        warn: !corrected,
+      },
+    ],
+    conclusion: mismatch
+      ? `n = ${n}、k = ${k} 这套参数没有配套的生成多项式：码长与校验位要跟 g(x) 的次数对上，n − k 必须等于 deg g(x)。`
+      : failed
+        ? `${code.name}传错 ${errCount} 位，超出它能纠的 ${t} 位：收端按最近码字还原，会纠成另一个合法码字，错得不留痕迹。`
+        : `${code.name}共 ${size} 个码字，码率 ${code.k}/${code.n} = ${fixed(rate, 3)}，最小码重 ${dmin} 给出纠正半径 t = ${t}：错 ${errCount} 位还在半径内，收端能原样还原。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -10514,10 +10687,12 @@ export type KnowledgeModelKind =
   | "code-distance"
   | "rate-budget"
   | "ber-answer"
+  | "block-cyclic"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
+  "block-cyclic": [kpBnParam, kpBkParam, kpBeParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -10734,6 +10909,7 @@ export function computeKnowledgePoint(
   if (kind === "code-distance") return computeCodeDistance(params);
   if (kind === "rate-budget") return computeRateBudget(params);
   if (kind === "ber-answer") return computeBerAnswer(params);
+  if (kind === "block-cyclic") return computeBlockCyclic(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }
