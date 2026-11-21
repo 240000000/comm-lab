@@ -1112,3 +1112,27 @@ test("码距题型：可纠位数与可检位数", () => {
   assert.equal(wider.readouts[0].value, "2 位");
   assert.equal(wider.readouts[1].value, "4 位");
 });
+
+/** 题型模块第三例：带宽与码率预算（10-6 / 11-5 那一类）。 */
+test("码率预算题型：单路、复用、折算与带宽", () => {
+  const ok = computeKnowledgePoint("rate-budget", {
+    kpfs: 8,
+    bits: 8,
+    mux: 4,
+    kpratec: 1,
+  });
+  assert.equal(ok.failed, false);
+  assert.deepEqual(
+    ok.readouts.map((r) => r.value),
+    ["128.0 kHz", "256.0 kb/s", "64.0 kb/s", "128.0 kHz"],
+  );
+  const bad = computeKnowledgePoint("rate-budget", {
+    kpfs: 8,
+    bits: 8,
+    mux: 16,
+    kpratec: 1,
+  });
+  assert.equal(bad.failed, true);
+  assert.equal(bad.readouts[0].value, "512.0 kHz");
+  assert.equal(bad.readouts[3].value, "-256.0 kHz");
+});

@@ -822,6 +822,20 @@ const CH10: KnowledgePoint[] = [
     model: "sample-spec",
     controls: KNOWLEDGE_CONTROLS["sample-spec"],
   },
+  {
+    id: "10-budget",
+    no: 10,
+    title: "多路复用要占多宽的信道",
+    question:
+      "每路 8 kHz 抽样、8 bit 量化，4 路复用，需要多宽的信道？加到 16 路还行吗？",
+    params: { kpfs: 8, bits: 8, mux: 4, kpratec: 1 },
+    failParams: { mux: 16 },
+    failNote:
+      "16 路时总码率 1024 kb/s，折半要 512 kHz，比 256 kHz 预算多 256 kHz。",
+    status: "ready",
+    model: "rate-budget",
+    controls: KNOWLEDGE_CONTROLS["rate-budget"],
+  },
 ];
 const CH11: KnowledgePoint[] = [
   {

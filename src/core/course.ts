@@ -10110,6 +10110,96 @@ function computeCodeDistance(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 题型模块：带宽与码率预算（对应 10-6 多路复合、11-5 码率那一类） ---------- */
+
+const kpCodeRateParam: CourseParam = {
+  key: "kpratec",
+  label: "纠错码率 R = k/n",
+  min: 0.4,
+  max: 1,
+  step: 0.05,
+  unit: "",
+};
+
+const KP_LINK_BUDGET_KHZ = 256;
+
+function computeRateBudget(params: Record<string, number>): CourseView {
+  const fs = params.kpfs ?? 8;
+  const bits = Math.round(params.bits ?? 8);
+  const mux = Math.round(params.mux ?? 4);
+  const rate = params.kpratec ?? 1;
+  const perChannel = fs * 1000 * bits;
+  const total = perChannel * mux;
+  const coded = total / rate;
+  const bw = coded / 2000;
+  const failed = bw > KP_LINK_BUDGET_KHZ;
+
+  const curve: CourseSeries = {
+    name: "总码率随路数",
+    color: "#7fb3d5",
+    points: [],
+  };
+  for (let n = 1; n <= 32; n += 1) {
+    curve.points.push([n, (perChannel * n) / 1000 / rate]);
+  }
+
+  return {
+    series: [
+      curve,
+      {
+        name: "当前路数",
+        color: failed ? "#e0a45c" : "#5ad1a5",
+        points: [[mux, total / 1000 / rate]],
+      },
+    ],
+    xLabel: "复用路数",
+    yLabel: "总码率（kb/s）",
+    guides: [
+      {
+        y: KP_LINK_BUDGET_KHZ * 2,
+        label: `预算 ${KP_LINK_BUDGET_KHZ} kHz 带宽`,
+      },
+    ],
+    problem: `每路 ${fs} kHz 抽样、${bits} bit 量化，${mux} 路复用、码率按 ${rate.toFixed(2)} 折算，需要多宽的信道？`,
+    steps: [
+      `单路 = f_s × n = ${fs} × ${bits} = ${fixed(perChannel / 1000, 1)} kb/s`,
+      `复用后 = ${fixed(perChannel / 1000, 1)} × ${mux} = ${fixed(total / 1000, 1)} kb/s`,
+      `除以码率 = ${fixed(total / 1000, 1)} ÷ ${rate.toFixed(2)} = ${fixed(coded / 1000, 1)} kb/s`,
+      `带宽 = 码率 ÷ 2 = ${fixed(bw, 1)} kHz，预算 ${KP_LINK_BUDGET_KHZ} kHz`,
+    ],
+    readouts: [
+      {
+        label: "所需带宽",
+        value: `${fixed(bw, 1)} kHz`,
+        hint: "码率的一半",
+        answer: true,
+        warn: failed,
+      },
+      {
+        label: "总码率",
+        value: `${fixed(coded / 1000, 1)} kb/s`,
+        hint: "已按码率折算",
+        answer: true,
+      },
+      {
+        label: "单路码率",
+        value: `${fixed(perChannel / 1000, 1)} kb/s`,
+        hint: `f_s × n = ${fs} × ${bits}`,
+      },
+      {
+        label: "预算余量",
+        value: `${fixed(KP_LINK_BUDGET_KHZ - bw, 1)} kHz`,
+        hint: `预算 ${KP_LINK_BUDGET_KHZ} kHz 减去所需`,
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `要 ${fixed(bw, 1)} kHz，比预算 ${KP_LINK_BUDGET_KHZ} kHz 多 ${fixed(bw - KP_LINK_BUDGET_KHZ, 1)} kHz：要么减路数、要么降位深、要么换码率更高的纠错码。`
+      : `要 ${fixed(bw, 1)} kHz，预算 ${KP_LINK_BUDGET_KHZ} kHz 还余 ${fixed(KP_LINK_BUDGET_KHZ - bw, 1)} kHz：这套参数塞得进给定信道。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -10206,7 +10296,8 @@ export type KnowledgeModelKind =
   | "noise-temp"
   | "link-budget"
   | "sample-spec"
-  | "code-distance";
+  | "code-distance"
+  | "rate-budget";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -10313,6 +10404,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   ],
   "sample-spec": [kpFmaxParam, kpFsParam],
   "code-distance": [kpDminParam, kpCodeErrParam],
+  "rate-budget": [kpFsParam, bitsParam, kpMuxParam, kpCodeRateParam],
 };
 
 /**
@@ -10421,5 +10513,6 @@ export function computeKnowledgePoint(
   if (kind === "link-budget") return computeLinkBudget(params);
   if (kind === "sample-spec") return computeSampleSpec(params);
   if (kind === "code-distance") return computeCodeDistance(params);
+  if (kind === "rate-budget") return computeRateBudget(params);
   return computeWalshOrth(params);
 }
