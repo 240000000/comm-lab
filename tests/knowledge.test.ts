@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：133 条逐条对账，一条不漏，`133/133` 写进断言。
+ * R192 总账：134 条逐条对账，一条不漏，`134/134` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「133 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「134 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 133/133：每条知识点默认档不红、反例档红", () => {
+test("总账 134/134：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 133, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 134, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 133/133：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 133, `总账只对上了 ${ok.length}/133`);
+  assert.equal(ok.length, 134, `总账只对上了 ${ok.length}/134`);
 });
 
 /**
@@ -1831,4 +1831,16 @@ test("最远通信距离：7-12 不用再自己反解 FSPL", () => {
   assert.equal(view.readouts[5].value, "1498.8 km");
   assert.ok(view.readouts[5].hint?.includes("FSPL 最多 162.0 dB"));
   assert.equal(view.failed, false);
+});
+test("QPSK 相位映射：7-13 的相位序列能直接抄", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "7-phases");
+  assert.ok(point);
+  const view = computeKnowledgePoint("phase-map", pointParams(point.no, point));
+  assert.equal(view.failed, false);
+  assert.equal(view.readouts[1].value, "270° / 180° / 0° / 90°");
+  assert.equal(view.readouts[3].value, "1 位");
+  assert.ok(view.conclusion.includes("00→0°"));
+  const bad = computeKnowledgePoint("phase-map", { ...pointParams(point.no, point), ...point.failParams });
+  assert.equal(bad.failed, true);
+  assert.equal(bad.readouts[3].value, "2 位");
 });

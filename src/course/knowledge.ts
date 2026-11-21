@@ -628,6 +628,20 @@ const CH7: KnowledgePoint[] = [
     model: "ook-threshold",
     controls: KNOWLEDGE_CONTROLS["ook-threshold"],
   },
+  {
+    id: "7-phases",
+    no: 7,
+    title: "QPSK 的四个相位怎么排",
+    question:
+      "8 位比特 10110001 按格雷映射送进 QPSK，四个符号的相位依次是多少？",
+    params: { kppmb: 177, kppmm: 0, kppmg: 1 },
+    failParams: { kppmb: 177, kppmm: 0, kppmg: 0 },
+    failNote:
+      "自然映射时 10 与 11 的相位挨着、编码却差两位：判错一位就从 270° 跳到对角。格雷映射把相邻相位排成只差一位。",
+    status: "ready",
+    model: "phase-map",
+    controls: KNOWLEDGE_CONTROLS["phase-map"],
+  },
 ];
 
 /**

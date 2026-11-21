@@ -27,6 +27,7 @@ const WHY: Record<string, string> = {
   "power-link": "条形图只有链路四项，余量不在横轴上（在读数里）",
   "code-distance": "图没有数值横轴（xLabel 为空），纠错位数无落点",
   "pn-sequence": "横轴是位移 k，答案（周期/是否本原）是整条自相关的性质，不在某个 k 上",
+  "phase-map": "条形图四根柱就是四个符号的相位，答案是一整串，没有单一横坐标可指",
 };
 
 const total = rows.length;

@@ -11901,6 +11901,111 @@ function computeOokThreshold(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 7 章补的第 19 例：QPSK/QDPSK 相位映射 ---------- */
+
+const kpPmBitsParam: CourseParam = {
+  key: "kppmb",
+  label: "8 位比特串（十进制）",
+  min: 0,
+  max: 255,
+  step: 1,
+  unit: "",
+};
+
+const kpPmModeParam: CourseParam = {
+  key: "kppmm",
+  label: "调制（0 = QPSK，1 = QDPSK）",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+};
+
+const kpPmGrayParam: CourseParam = {
+  key: "kppmg",
+  label: "映射（0 = 自然，1 = 格雷）",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+};
+
+function computePhaseMap(params: Record<string, number>): CourseView {
+  const value = Math.min(255, Math.max(0, Math.round(params.kppmb ?? 177)));
+  const qdpsk = Math.round(params.kppmm ?? 0) === 1;
+  const gray = Math.round(params.kppmg ?? 1) === 1;
+  const bits = [7, 6, 5, 4, 3, 2, 1, 0].map((i) => (value >> i) & 1);
+  const table = gray ? [0, 1, 3, 2] : [0, 1, 2, 3];
+  const phases: number[] = [];
+  const steps: number[] = [];
+  let base = 0;
+  for (let i = 0; i < 4; i += 1) {
+    const pair = bits[2 * i] * 2 + bits[2 * i + 1];
+    const step = table[pair] * 90;
+    const phase = qdpsk ? (base + step) % 360 : step;
+    phases.push(phase);
+    steps.push(step);
+    base = phase;
+  }
+  const failed = !gray;
+  const phaseText = phases.map((p) => `${p}°`).join(" / ");
+  const stepText = steps.map((p) => `${p}°`).join(" / ");
+  return {
+    series: [
+      {
+        name: qdpsk ? "QDPSK 每个符号的相位" : "QPSK 每个符号的相位",
+        color: "#5ad1a5",
+        marker: true,
+        points: phases.map((p, i) => [i + 1, p] as [number, number]),
+      },
+    ],
+    bars: true,
+    xLabel: "符号序号",
+    yLabel: "相位（度）",
+    xTicks: [1, 2, 3, 4],
+    xRange: [0, 5],
+    yRange: [0, 360],
+    problem: `8 位比特 ${bits.join("")}，两位一个符号，${qdpsk ? "QDPSK：" : "QPSK："}按${gray ? "格雷" : "自然"}映射排相位。`,
+    steps: [
+      `前两位 ${bits[0]}${bits[1]} 映射成 ${steps[0]}°，后两位 ${bits[2]}${bits[3]} 映射成 ${steps[1]}°`, 
+      qdpsk
+        ? "QDPSK 不直接给相位，而是在上一符号的相位上加这个增量"
+        : "QPSK 直接把映射值当相位（0°、90°、180°、270° 四选一）",
+      `结果是 ${phaseText}`, 
+    ],
+    readouts: [
+      {
+        label: "比特串（两位一个符号）",
+        value: bits.join(""),
+        hint: "最高位在左边",
+        answer: true,
+      },
+      {
+        label: "四个符号的相位",
+        value: phaseText,
+        hint: qdpsk
+          ? "QDPSK：每个符号在前一相位上加 90° 的整数倍"
+          : "QPSK：四位映射值直接对应 0° / 90° / 180° / 270°",
+        answer: true,
+      },
+      {
+        label: "每符号相位增量",
+        value: stepText,
+        hint: qdpsk ? "差分编码看的就是这个增量" : "QPSK 的相位本身就是增量",
+      },
+      {
+        label: "相邻符号差几位",
+        value: gray ? "1 位" : "2 位",
+        hint: "格雷映射让相邻相位只差一位，判错也只坏一位",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `自然映射下 10 与 11 的相位挨着，编码却差两位：只判错一位就会从 ${phases[0]}° 跳到对角，坏掉两位。换格雷映射，相邻相位差 1 位，一角出错只坏一位。`
+      : `格雷映射把相邻相位排成只差一位：00→0°、01→90°、11→180°、10→270°。八个比特分成四对，相位就是 ${phaseText}。这题要画的就是这条「两位 → 一个角」的对应表。`,
+    failed,
+  };
+}
 const kpPnOrderParam: CourseParam = {
   key: "kpn",
   label: "移存器级数 n",
@@ -12517,6 +12622,7 @@ export type KnowledgeModelKind =
   | "convolutional-code"
   | "baseband-response"
   | "signal-spectrum"
+  | "phase-map"
   | "sync-error"
   | "pn-sequence"
   | "ook-threshold"
@@ -12642,6 +12748,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "rate-budget": [kpFsParam, bitsParam, kpMuxParam, kpCodeRateParam],
   "ber-answer": [kpEbn0Param, kpTargetParam],
   "ook-threshold": [kpOokAmpParam, kpOokSigmaParam, kpOokPriorParam],
+  "phase-map": [kpPmBitsParam, kpPmModeParam, kpPmGrayParam],
 };
 
 /**
@@ -12762,6 +12869,7 @@ export function computeKnowledgePoint(
   if (kind === "baseband-response") return computeBasebandResponse(params);
   if (kind === "sync-error") return computeSyncError(params);
   if (kind === "ook-threshold") return computeOokThreshold(params);
+  if (kind === "phase-map") return computePhaseMap(params);
   if (kind === "pn-sequence") return computePnSequence(params);
   if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);

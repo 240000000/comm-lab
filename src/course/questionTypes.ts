@@ -28,6 +28,7 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "ber-answer", model: "ber-answer", title: "误码率与 Es/N0", chapter: 7, anchors: ["7-7", "7-11", "7-15", "13-2"] },
   { id: "bw-rolloff", model: "bw-rolloff", title: "带宽与滚降", chapter: 7, anchors: ["7-16", "7-17"] },
   { id: "ook-threshold", model: "ook-threshold", title: "OOK 最佳门限", chapter: 7, anchors: ["7-6"] },
+  { id: "phase-map", model: "phase-map", title: "QPSK/QDPSK 相位映射", chapter: 7, anchors: ["7-13", "7-14"] },
   { id: "sample-spec", model: "sample-spec", title: "抽样定理", chapter: 10, anchors: ["10-1", "10-2"] },
   { id: "rate-budget", model: "rate-budget", title: "码率预算", chapter: 10, anchors: [], orphan: true },
   { id: "code-distance", model: "code-distance", title: "码距与纠错能力", chapter: 11, anchors: ["11-2", "11-3", "11-4"] },
