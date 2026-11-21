@@ -1390,6 +1390,19 @@ const CH13: KnowledgePoint[] = [
     model: "sync-error",
     controls: KNOWLEDGE_CONTROLS["sync-error"],
   },
+  {
+    id: "13-capacity",
+    no: 13,
+    title: "带宽和信噪比能换来多少速率",
+    question: "10 kHz 带宽、20 dB 信噪比，这条信道最高能无差错传多少 kb/s？",
+    params: { bw: 10, snr: 20, rate: 48 },
+    failParams: { bw: 10, snr: 20, rate: 80 },
+    failNote:
+      "10 kHz、20 dB 的香农容量只有 66.6 kb/s：要 80 kb/s 差 13.4 kb/s，只能加带宽、提信噪比或降速率",
+    status: "ready",
+    model: "shannon-limit",
+    controls: KNOWLEDGE_CONTROLS["shannon-limit"],
+  },
 ];
 
 /** 第 3 章《随机过程》：八个知识点，每个都从章里那三条观测曲线的统计量出发。 */

@@ -35,7 +35,8 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "convolutional-code", model: "convolutional-code", title: "卷积码与 TCM", chapter: 11, anchors: ["11-16", "11-21", "11-22"] },
   { id: "pn-sequence", model: "pn-sequence", title: "m 序列", chapter: 12, anchors: ["12-1"] },
   { id: "barker-sync", model: "barker-sync", title: "巴克码与群同步", chapter: 13, anchors: ["13-4", "13-5", "13-6"] },
-  { id: "sync-error", model: "sync-error", title: "同步误差", chapter: 13, anchors: ["13-3", "13-7"] },
+  { id: "sync-error", model: "sync-error", title: "同步误差", chapter: 13, anchors: ["13-3"] },
+  { id: "channel-capacity", model: "shannon-limit", title: "信道容量", chapter: 13, anchors: ["13-7"] },
 ];
 
 export function questionTypeOf(model: string): QuestionType | undefined {

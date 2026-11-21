@@ -5,8 +5,8 @@ import { KNOWLEDGE_POINTS } from "../src/course/knowledge.ts";
 import { KNOWLEDGE_CONTROLS } from "../src/core/course.ts";
 import { QUESTION_TYPES, QUESTION_TYPE_COUNT, questionTypeOf } from "../src/course/questionTypes.ts";
 
-test("题型模块登记表：17 个题型，id 与 model 都不重复", () => {
-  assert.equal(QUESTION_TYPE_COUNT, 17);
+test("题型模块登记表：18 个题型，id 与 model 都不重复", () => {
+  assert.equal(QUESTION_TYPE_COUNT, 18);
   const ids = QUESTION_TYPES.map((item) => item.id);
   const models = QUESTION_TYPES.map((item) => item.model);
   assert.equal(new Set(ids).size, QUESTION_TYPES.length, "题型 id 重复");
