@@ -1823,3 +1823,12 @@ test("13 折线读数：10-13 与 10-14 的答案能直接抄", () => {
   assert.equal(view.readouts[5].value, "0.00391");
   assert.equal(view.readouts[6].value, "2.0 倍");
 });
+test("最远通信距离：7-12 不用再自己反解 FSPL", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "7-power");
+  assert.ok(point);
+  const view = computeKnowledgePoint("power-link", pointParams(point.no, point));
+  assert.equal(view.readouts[5].label, "最远能传多远（余量刚好为 0）");
+  assert.equal(view.readouts[5].value, "1498.8 km");
+  assert.ok(view.readouts[5].hint?.includes("FSPL 最多 162.0 dB"));
+  assert.equal(view.failed, false);
+});

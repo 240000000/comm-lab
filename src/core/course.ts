@@ -10648,6 +10648,9 @@ function computePowerLink(params: Record<string, number>): CourseView {
   const snr = pr - pn;
   const required = 10;
   const margin = snr - required;
+
+  const fsplMax = pt + gt + gr - pn - required;
+  const distMaxKm = Math.pow(10, (fsplMax - 32.44 - 20 * Math.log10(freqMhz)) / 20);
   const carrier = (amp * amp) / 2;
   const failed = margin < 0;
 
@@ -10703,6 +10706,13 @@ function computePowerLink(params: Record<string, number>): CourseView {
       label: `载波功率 A²/2（A = ${fixed(amp, 0)} V）`,
       value: `${fixed(carrier, 2)} W`,
       hint: "1 Ω 负载上的正弦波功率",
+    },
+    {
+      label: "最远能传多远（余量刚好为 0）",
+      value: `${fixed(distMaxKm, 1)} km`,
+      hint: `FSPL 最多 ${fixed(fsplMax, 1)} dB，反解 20lg d`,
+      answer: true,
+      warn: distMaxKm < distKm,
     },
   ];
 
