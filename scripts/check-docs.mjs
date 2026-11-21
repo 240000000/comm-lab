@@ -133,6 +133,22 @@ if (existsSync(sizesPath)) {
   console.log('  提示：没有 dist/sizes.json，产物体积那句这轮没核（先 npm run build）');
 }
 
+// 覆盖总账的题数：README 第九节那张表里写着「201 道题各自落在哪个模块」。
+// 这个数不是手填的，是 scripts/gen-coverage-ledger.ts 从 R185 逐题表算出来的；
+// 而那份总账本身由 `node scripts/gen-coverage-ledger.ts --check` 对着代码核过。
+// 这里读总账第一张汇总表的「题目总数」，跟 README 那句比。
+const ledgerPath = join(ROOT, 'docs', 'criteria', 'R227-覆盖总账.md');
+if (!existsSync(ledgerPath)) {
+  throw new Error('找不到 ' + ledgerPath + '：覆盖总账没生成，README 里的题数无从核起');
+}
+const ledgerTotal = Number(
+  (readFileSync(ledgerPath, 'utf8').match(/\|\s*题目总数\s*\|\s*(\d+)\s*\|/) ?? [])[1],
+);
+if (!Number.isFinite(ledgerTotal)) {
+  throw new Error('覆盖总账里没读到「题目总数」那一行：' + ledgerPath);
+}
+add('README.md', '覆盖总账的题数', /(\d+) 道题各自落在哪个模块/, [ledgerTotal], [EXACT]);
+
 // 测试条数
 add('README.md', '单测条数', /(\d+) 条单测/, [testCount], [EXACT]);
 add('README.md', 'npm test 条数', /`npm test`（(\d+) 条）/, [testCount], [EXACT]);

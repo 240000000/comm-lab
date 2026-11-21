@@ -986,3 +986,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：`docs/tech-report.md:434` 那句产物体积以前靠手抄。改成 `npm run build` 末尾落 `dist/sizes.json`（从 vite 输出里摘，不自己压 gzip——vite 的数比 zlib level 9 大 2 kB），`check:docs` 读它比对，断言 187→190。
 - 坑：把 build 写成管道会让退出码由最后一环决定；加测试文件会改用例数，13 处文档要跟着按行号改。
 - 下一步：`README.md:119` 的「201 道题」同一条链上还是手抄，可照此例变断言。
+
+### R242
+
+- 存档：docs/dialogues/2026-11-21-session-98.md
+- 做了什么：`README.md:119` 那句「201 道题」以前没人核。改成 `check:docs` 读 `docs/criteria/R227-覆盖总账.md` 的「题目总数」行跟它比（断言 190→191），新增 `tests/readme-coverage.test.ts` 三条：总账自洽（命中+缺口=总数）、README 与总账一致、断言真读总账。
+- 坑：加 3 条测试把用例数推到 588，check:docs 点名 13 处实为 11 行（两行各占两条）；真源选总账而不是重算 R185，避免分类逻辑抄第二份。
+- 下一步：`docs/tech-report.md` 里 146 MB / 514 毫秒这类实测值不随轮次变，暂不上断言。
