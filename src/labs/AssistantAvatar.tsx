@@ -1,86 +1,169 @@
 /**
- * 2D 助教：不用任何图片，全部由 SVG 画出来。
- * 五个状态只改「眼睛、嘴、手」这几处细节，外加一个 CSS 类的开关，
- * 这样离线也动得起来，且没有任何外部素材依赖。
+ * 2D 助教：五张实拍位图轮着画在一张 canvas 上。
+ *
+ * 之前是纯 SVG 火柴人，理由是「不依赖素材」；现在站里有真人形象的五帧
+ * （`public/assistant/*.webp`，480×574，每张十几 KB），换成位图才看得出是同一个人。
+ *
+ * 三条实现约束：
+ * 1. 全片只有一个 `requestAnimationFrame` 循环，换帧是硬切、不做交叉淡入——
+ *    五帧是改图产物，像素没对齐，淡入会出双影（数字人那边已经踩过一次）。
+ * 2. 素材没加载完就画底色，绝不把 `undefined` 塞给 `drawImage`。
+ * 3. `prefers-reduced-motion` 下只画静帧，不眨眼、不呼吸。
  */
-export type AssistantState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'offline'
+import { useEffect, useRef } from "react";
+
+export type AssistantState = "idle" | "listening" | "thinking" | "speaking" | "offline";
 
 type Props = {
-  state: AssistantState
-  size?: number
-  /** 收起时只画头肩，口型动画也省掉。 */
-  compact?: boolean
+  state: AssistantState;
+  size?: number;
+  /** 收起时只露头肩：裁掉下半身，画成一个小头像。 */
+  compact?: boolean;
   /** 0–1 的张嘴幅度：说话时由 speechSynthesis 的 boundary 事件推着走。 */
-  mouth?: number
+  mouth?: number;
+};
+
+type FrameName = "base" | "blink" | "talk" | "think" | "smile";
+
+const FRAMES: Record<FrameName, string> = {
+  base: "assistant/base.webp",
+  blink: "assistant/blink.webp",
+  talk: "assistant/talk.webp",
+  think: "assistant/think.webp",
+  smile: "assistant/smile.webp",
+};
+
+/** 位图原始比例（480×574），展开态按它算画布高度，免得拉伸。 */
+const NATURAL_RATIO = 574 / 480;
+
+function frameUrl(name: FrameName): string {
+  return `${import.meta.env.BASE_URL}${FRAMES[name]}`;
 }
 
-const MOUTH: Record<AssistantState, string> = {
-  idle: 'M78 128 Q88 134 98 128',
-  listening: 'M78 129 Q88 133 98 129',
-  thinking: 'M80 130 L96 130',
-  speaking: 'M78 126 Q88 140 98 126 Q88 133 78 126',
-  offline: 'M78 130 Q88 130 98 130',
+function loadFrame(name: FrameName): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = frameUrl(name);
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`助教形象加载失败：${FRAMES[name]}`));
+  });
 }
 
 export function AssistantAvatar({ state, size = 160, compact = false, mouth = 0 }: Props) {
-  const eyeR = state === 'listening' ? 5.2 : 4.6
-  // 说话时嘴真的会张开：0 是闭嘴，1 是张到最大；不传就退回固定表情。
-  const open = state === 'speaking' ? Math.max(0, Math.min(1, mouth)) : 0
-  const mouthRy = state === 'speaking' ? 1.6 + open * 5.4 : 0
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const framesRef = useRef<Partial<Record<FrameName, HTMLImageElement>>>({});
+  // 动画循环里要读「最新的」状态与口型，但又不能进依赖数组（进了一下就重启循环）：
+  // 用 ref 转存，赋值放进 effect——渲染期间写 ref 会被 lint 判成 abrupt side effect。
+  const stateRef = useRef(state);
+  const mouthRef = useRef(mouth);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+  useEffect(() => {
+    mouthRef.current = mouth;
+  }, [mouth]);
+
+  const width = size;
+  const height = Math.round(size * (compact ? 1 : NATURAL_RATIO));
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    let alive = true;
+    let raf = 0;
+    let blinkUntil = 0;
+    let nextBlinkAt = performance.now() + 2600;
+    let mouthFrame: FrameName = "base";
+    let nextMouthAt = 0;
+
+    void Promise.all(
+      (Object.keys(FRAMES) as FrameName[]).map(async (name) => {
+        framesRef.current[name] = await loadFrame(name);
+      }),
+    ).catch(() => {
+      /* 素材缺失就只画底色：少一块形象，好过整页崩掉。 */
+    });
+
+    const pick = (now: number): FrameName => {
+      const current = stateRef.current;
+      if (current === "offline") return "base";
+      if (now < blinkUntil) return "blink";
+      if (current === "thinking") return "think";
+      if (current === "speaking") {
+        if (now >= nextMouthAt) {
+          mouthFrame = mouthFrame === "talk" ? "base" : "talk";
+          nextMouthAt = now + 130 + Math.random() * 90;
+        }
+        return mouthRef.current > 0.02 || mouthFrame === "talk" ? "talk" : "base";
+      }
+      return "base";
+    };
+
+    const draw = (now: number) => {
+      context.clearRect(0, 0, width, height);
+      const frame = framesRef.current[pick(now)] ?? framesRef.current.base;
+      if (!frame) {
+        context.fillStyle = "#e8efe9";
+        context.fillRect(0, 0, width, height);
+        return;
+      }
+
+      // compact：取上半截（脸与肩）铺满正方形；展开：整张按原比例放进去。
+      const sourceHeight = compact ? frame.naturalHeight * 0.62 : frame.naturalHeight;
+      const sourceWidth = compact ? sourceHeight : frame.naturalWidth;
+      const sourceX = compact ? (frame.naturalWidth - sourceWidth) / 2 : 0;
+      const breathe = reduced ? 0 : Math.sin(now / 1600) * 1.2;
+
+      context.save();
+      if (stateRef.current === "offline") context.filter = "grayscale(0.85) opacity(0.7)";
+      context.drawImage(
+        frame,
+        sourceX,
+        0,
+        sourceWidth,
+        sourceHeight,
+        0,
+        compact ? 0 : breathe,
+        width,
+        height,
+      );
+      context.restore();
+    };
+
+    const tick = (now: number) => {
+      if (!alive) return;
+      if (!reduced && now >= nextBlinkAt) {
+        blinkUntil = now + 120;
+        nextBlinkAt = now + 3200 + Math.random() * 3800;
+      }
+      draw(now);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+  }, [width, height, compact]);
+
   return (
-    <svg
-      className={`assistant-avatar is-${state}${compact ? ' is-compact' : ''}`}
-      viewBox="0 0 176 200"
-      width={size}
-      height={size * (compact ? 1 : 1.25)}
+    <canvas
+      ref={canvasRef}
+      className={`assistant-avatar is-${state}${compact ? " is-compact" : ""}`}
+      style={{ width, height }}
       role="img"
       aria-label={`助教形象：${state}`}
-    >
-      {/* 身体与手 */}
-      <path d="M40 196 Q44 152 88 150 Q132 152 136 196 Z" fill="var(--avatar-cloth, #0f766e)" opacity="0.92" />
-      <circle cx="30" cy="176" r="9" fill="var(--avatar-skin, #f2c9a8)" className="assistant-hand" />
-      <circle cx="146" cy="176" r="9" fill="var(--avatar-skin, #f2c9a8)" className="assistant-hand" />
-      {/* 头 */}
-      <ellipse cx="88" cy="96" rx="46" ry="50" fill="var(--avatar-skin, #f2c9a8)" />
-      {/* 头发 */}
-      <path d="M44 88 Q46 44 88 42 Q130 44 132 88 Q120 66 88 64 Q56 66 44 88 Z" fill="var(--avatar-hair, #2b2b2b)" />
-      {/* 眉毛 */}
-      <path d="M62 86 Q70 82 78 86" stroke="var(--avatar-hair, #2b2b2b)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      <path d="M98 86 Q106 82 114 86" stroke="var(--avatar-hair, #2b2b2b)" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-      {/* 眼睛：眨眼靠 CSS，thinking 时眯一点 */}
-      <g className="assistant-eyes">
-        <circle cx="70" cy="102" r={eyeR} fill="#1f2937" />
-        <circle cx="106" cy="102" r={eyeR} fill="#1f2937" />
-        <circle cx="71.6" cy="100.4" r="1.4" fill="#fff" />
-        <circle cx="107.6" cy="100.4" r="1.4" fill="#fff" />
-      </g>
-      {/* 嘴 */}
-      {state === 'speaking' ? (
-        <ellipse
-          cx="88"
-          cy="130"
-          rx={9 + open * 1.5}
-          ry={mouthRy}
-          fill="#7c2d12"
-          className="assistant-mouth"
-        />
-      ) : null}
-      <path d={MOUTH[state]} stroke="#8b3a3a" strokeWidth="2.6" fill={state === 'speaking' ? '#8b3a3a' : 'none'} strokeLinecap="round" />
-      {/* 思考的三点 */}
-      {state === 'thinking' ? (
-        <g className="assistant-dots" fill="var(--brand, #0f766e)">
-          <circle cx="132" cy="60" r="3.2" />
-          <circle cx="143" cy="52" r="3.2" />
-          <circle cx="154" cy="44" r="3.2" />
-        </g>
-      ) : null}
-      {/* 离线：右上角断线标记 */}
-      {state === 'offline' ? (
-        <g stroke="var(--muted, #8f9d97)" strokeWidth="2" strokeLinecap="round">
-          <path d="M134 62 L154 42" />
-          <path d="M134 42 L154 62" />
-        </g>
-      ) : null}
-    </svg>
-  )
+    />
+  );
 }

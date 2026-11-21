@@ -3783,86 +3783,33 @@ video::-webkit-media-controls-overlay-play-button {
   }
 }
 
-/* ---- 2D 助教：全部由 SVG 与 CSS 画出来，无外部素材 ---- */
+/* ---- 2D 助教：五帧位图（public/assistant/*.webp）画在一张 canvas 上 ---- */
 .assistant-avatar {
   display: block;
-  overflow: visible;
+  border-radius: 14px;
+  background: #e8efe9;
+  /* 手指按住形象拖动时，别让浏览器把这次触摸当滚动 */
+  touch-action: none;
 }
 
-.assistant-avatar .assistant-eyes {
-  transform-origin: 88px 102px;
-  animation: assistant-blink 6.4s ease-in-out infinite;
-}
-
-@keyframes assistant-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.08);
-  }
-}
-
-.assistant-avatar.is-idle {
-  animation: assistant-breathe 4.2s ease-in-out infinite;
-}
-
-@keyframes assistant-breathe {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-}
-
-.assistant-avatar.is-listening .assistant-eyes {
-  animation: assistant-blink 6.4s ease-in-out infinite;
-  transform: scaleY(1.06);
-}
-
-.assistant-avatar.is-thinking .assistant-dots circle {
-  animation: assistant-dot 1.1s ease-in-out infinite;
-}
-.assistant-avatar.is-thinking .assistant-dots circle:nth-child(2) {
-  animation-delay: 0.16s;
-}
-.assistant-avatar.is-thinking .assistant-dots circle:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-@keyframes assistant-dot {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-
-.assistant-avatar.is-speaking .assistant-hand {
-  animation: assistant-wave 0.9s ease-in-out infinite;
-  transform-origin: 146px 176px;
-}
-
-@keyframes assistant-wave {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-16deg);
-  }
+.assistant-avatar.is-compact {
+  border-radius: 999px;
 }
 
 .assistant-avatar.is-offline {
-  filter: saturate(0.35);
+  opacity: 0.8;
+}
+
+/* 拖拽区：头像是按钮、窗子整个框都能拖，所以两处都要给抓手光标 */
+.assistant-dock-toggle,
+.assistant-dock-grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.assistant-dock-toggle:active,
+.assistant-dock-grip:active {
+  cursor: grabbing;
 }
 
 .assistant-dock-toggle {
@@ -3877,7 +3824,7 @@ video::-webkit-media-controls-overlay-play-button {
   background: var(--surface);
   box-shadow: var(--shadow-2);
   cursor: pointer;
-  z-index: 30;
+  z-index: 60;
 }
 
 .assistant-dock {
@@ -3892,7 +3839,7 @@ video::-webkit-media-controls-overlay-play-button {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow-2);
-  z-index: 30;
+  z-index: 60;
   overflow: hidden;
 }
 

@@ -1,68 +1,187 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
-import { answerFor } from '../course/assistant.ts'
+import { answerFor, type TalkTurn } from '../course/assistantTalk.ts'
 import { KNOWLEDGE_TOTAL } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
+import {
+  clampSpot,
+  DOCK_SPOT_KEY,
+  defaultSpot,
+  parseSpot,
+  startsDrag,
+  stringifySpot,
+  type DockBox,
+  type DockSpot,
+} from './dockPlacement.ts'
 
-type Line = { who: 'me' | 'ai'; text: string; href?: string }
+type Line = { who: 'me' | 'ai'; text: string; href?: string; pointId?: string }
 
 const OPENING: Line[] = [
-  { who: 'ai', text: '我是这门课里的助教。13 章的知识点我都能指着位置告诉你；答不上来我会直说。' },
+  {
+    who: 'ai',
+    text: '我是这门课里的助教。13 章的知识点我都能指着位置告诉你；答不上来我会直说，不编。',
+  },
 ]
 
-/** 课程视图右下角的小窗：收起来只是个头像，点开是一个 320×420 的问答窗。 */
+const OPEN_BOX: DockBox = { width: 320, height: 420 }
+const SHUT_BOX: DockBox = { width: 64, height: 64 }
+
+/** 拖过半屏宽的四分之一才算拖，否则当点击：手指在触屏上总会抖几个像素。 */
+const DRAG_SLOP = 4
+
+function viewport(): { width: number; height: number } {
+  return { width: window.innerWidth, height: window.innerHeight }
+}
+
+/**
+ * 全站助教小窗：收起来是一个可拖的小头像，点开是 320×420 的问答窗。
+ *
+ * 三件事在这一层做掉：
+ * 1. 挂载位置——`App.tsx` 在路由分叉**之前**渲染它，所以每个页面都有；
+ * 2. 拖拽——pointer 事件 + 每次移动都过一遍 `clampSpot`，位置存 localStorage；
+ * 3. 多轮——`answerFor(q, turns)` 带上历史，追问「再说细一点」「下一题」才接得住。
+ */
 export function AssistantDock() {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<AssistantState>('idle')
   const [lines, setLines] = useState<Line[]>(OPENING)
   const [draft, setDraft] = useState('')
+  // 位置只存「用户拖到过的地方」；渲染时再夹一遍，开合与窗口缩放就不必写回 state。
+  const [spotState, setSpotState] = useState<DockSpot | null>(() =>
+    parseSpot(window.localStorage.getItem(DOCK_SPOT_KEY)),
+  )
+  const [view, setView] = useState(() => viewport())
   // 声音默认开着；关掉只影响之后说的，已经在念的会立刻停。
   const [voiceOn, setVoiceOn] = useState(true)
   const [mouth, setMouth] = useState(0)
   const stopSpeak = useRef<() => void>(() => {})
+  const dragMoved = useRef(false)
+  const linesRef = useRef<Line[]>(OPENING)
+  useEffect(() => {
+    linesRef.current = lines
+  }, [lines])
   useEffect(() => () => stopSpeak.current(), [])
+
+  const box = open ? OPEN_BOX : SHUT_BOX
+
+  // 真正画在屏幕上的位置：没拖过就是右下角；拖过就按当前盒子与窗口再夹一次。
+  const spot = clampSpot(spotState ?? defaultSpot(box, view), box, view)
+
+  useEffect(() => {
+    const onResize = () => setView(viewport())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const persistSpot = useCallback((next: DockSpot) => {
+    try {
+      window.localStorage.setItem(DOCK_SPOT_KEY, stringifySpot(next))
+    } catch {
+      /* 隐私模式下 localStorage 会抛：位置不记住而已，不影响问答。 */
+    }
+  }, [])
+
+  const beginDrag = (event: ReactPointerEvent) => {
+    const target = event.target as HTMLElement
+    if (!startsDrag(target, event.currentTarget)) return
+    const start = { x: event.clientX, y: event.clientY }
+    const origin = spot
+    let latest = origin
+    let moved = false
+    dragMoved.current = false
+    const handle = event.currentTarget as HTMLElement
+    handle.setPointerCapture(event.pointerId)
+
+    const onMove = (move: PointerEvent) => {
+      const dx = move.clientX - start.x
+      const dy = move.clientY - start.y
+      if (!moved && Math.hypot(dx, dy) < DRAG_SLOP) return
+      moved = true
+      latest = clampSpot({ left: origin.left + dx, top: origin.top + dy }, box, view)
+      setSpotState(latest)
+    }
+    const onUp = () => {
+      handle.removeEventListener('pointermove', onMove)
+      handle.removeEventListener('pointerup', onUp)
+      handle.removeEventListener('pointercancel', onUp)
+      const settled = clampSpot(latest, box, view)
+      setSpotState(settled)
+      persistSpot(settled)
+      dragMoved.current = moved
+      if (!moved && !open) {
+        setOpen(true)
+        setState('listening')
+      }
+    }
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', onUp)
+    handle.addEventListener('pointercancel', onUp)
+  }
+
+  const speak = (text: string, done: () => void) => {
+    if (voiceOn && speechSupported()) {
+      stopSpeak.current = speakText(text, {
+        onStart: () => setState('speaking'),
+        onWord: (value) => setMouth(value),
+        onEnd: () => {
+          setMouth(0)
+          done()
+        },
+      })
+      return
+    }
+    window.setTimeout(() => {
+      setMouth(0)
+      done()
+    }, 900)
+  }
 
   const ask = (raw: string) => {
     const q = raw.trim()
     if (!q) return
+    const history: TalkTurn[] = linesRef.current.map((line) => ({
+      who: line.who,
+      text: line.text,
+      pointId: line.pointId,
+    }))
     setLines((prev) => [...prev, { who: 'me', text: q }])
     setDraft('')
     setState('thinking')
-    const answer = answerFor(q)
+    const answer = answerFor(q, history)
     // 本地检索是同步的；留一帧让「思考」看得出来，别一闪而过。
     window.setTimeout(() => {
-      if (answer.kind === 'hit') {
-        setLines((prev) => [...prev, { who: 'ai', text: answer.text, href: answer.href }])
-        setState('speaking')
-        if (voiceOn && speechSupported()) {
-          // 有声：口型跟着 boundary 事件走，念完才回 idle。
-          stopSpeak.current = speakText(answer.text, {
-            onStart: () => setState('speaking'),
-            onWord: (open) => setMouth(open),
-            onEnd: () => {
-              setMouth(0)
-              setState('idle')
-            },
-          })
-        } else {
-          // 没声（或用户关了声音）：只做一段口型，1.2 秒后收。
-          window.setTimeout(() => setState('idle'), 1200)
-        }
-      } else {
-        setLines((prev) => [...prev, { who: 'ai', text: answer.text }])
-        setState('offline')
+      const pointId = 'pointId' in answer ? answer.pointId : undefined
+      const href = 'href' in answer ? answer.href : undefined
+      setLines((prev) => [...prev, { who: 'ai', text: answer.text, href, pointId }])
+      if (answer.kind === 'chat') {
+        setState('idle')
+        return
       }
+      if (answer.kind === 'miss') {
+        setState('idle')
+        return
+      }
+      speak(answer.text, () => setState('idle'))
     }, 380)
   }
+
+  const style = spot ? { left: spot.left, top: spot.top } : undefined
 
   if (!open) {
     return (
       <button
         type="button"
         className="assistant-dock-toggle"
-        aria-label="打开助教小窗"
+        aria-label="打开助教小窗（可以拖着放）"
+        style={style}
+        onPointerDown={beginDrag}
         onClick={() => {
+          // 拖完手一松也会发一次 click：拖过就别当点击，否则窗刚放下就弹开。
+          if (dragMoved.current) {
+            dragMoved.current = false
+            return
+          }
           setOpen(true)
           setState('listening')
         }}
@@ -73,13 +192,20 @@ export function AssistantDock() {
   }
 
   return (
-    <aside className="assistant-dock" aria-label="助教小窗">
-      <header className="assistant-dock-head">
+    <aside
+      className="assistant-dock"
+      aria-label="助教小窗"
+      style={style}
+      onPointerDown={beginDrag}
+    >
+      <header className="assistant-dock-head assistant-dock-grip">
         <AssistantAvatar state={state} size={40} compact mouth={mouth} />
         <div>
           <strong>通信原理助教</strong>
           <span className="assistant-dock-sub">
-            {state === 'offline' ? `离线：只答 ${KNOWLEDGE_TOTAL} 个知识点` : '本地检索 · 不联网也能答'}
+            {state === 'offline'
+              ? `离线：只答 ${KNOWLEDGE_TOTAL} 个知识点`
+              : '本地检索 · 拖着头能挪地方'}
           </span>
         </div>
         <button

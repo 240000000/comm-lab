@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { currentRoute, type Route } from './router'
 import { QamPage } from './labs/QamPage'
 import { ConvPage } from './labs/ConvPage'
 import { OfdmPage } from './labs/OfdmPage'
 import { MissionPage } from './labs/MissionPage'
+import { AssistantDock } from "./labs/AssistantDock.tsx";
 import { CoursePage } from './labs/CoursePage'
 import SolvePage from './labs/SolvePage'
 import { LimitsPage } from './labs/LimitsPage'
@@ -108,6 +109,27 @@ const modules = [
   },
 ]
 
+/** 地址里带 ?embed=1 是答题模式右栏的 iframe：那种形态不挂助教，免得挡住一屏实验。 */
+function isEmbed(): boolean {
+  return new URLSearchParams(window.location.search).get("embed") === "1";
+}
+
+/**
+ * 每个页面共用的一层壳。
+ *
+ * 助教小窗挂在这一层、而不是挂在某个页面里——所以切到哪一页它都在，
+ * 收起态的位置也跨页面保持一致（位置存在 localStorage 里）。
+ */
+function PageShell({ children }: { children: ReactNode }) {
+  const [embed] = useState(() => isEmbed());
+  return (
+    <>
+      {children}
+      {embed ? null : <AssistantDock />}
+    </>
+  );
+}
+
 export default function App() {
   const [route, setRoute] = useState<Route>(currentRoute)
   // 首页两种模式：默认模式就是原来那四张卡，扩展模式放教材导入与功能模块表。
@@ -164,34 +186,63 @@ export default function App() {
   }, [])
 
   if (route === 'qam') {
-    return <QamPage />
+    return (
+      <PageShell>
+        <QamPage />
+      </PageShell>
+    )
   }
 
   if (route === 'conv') {
-    return <ConvPage />
+    return (
+      <PageShell>
+        <ConvPage />
+      </PageShell>
+    )
   }
 
   if (route === 'ofdm') {
-    return <OfdmPage />
+    return (
+      <PageShell>
+        <OfdmPage />
+      </PageShell>
+    )
   }
 
   if (route === 'mission') {
-    return <MissionPage />
+    return (
+      <PageShell>
+        <MissionPage />
+      </PageShell>
+    )
   }
 
   if (route === 'course') {
-    return <CoursePage />
+    return (
+      <PageShell>
+        <CoursePage />
+      </PageShell>
+    )
   }
 
   if (route === 'solve') {
-    return <SolvePage />
+    return (
+      <PageShell>
+        <SolvePage />
+      </PageShell>
+    )
   }
 
   if (route === 'limits') {
-    return <LimitsPage />
+    return (
+      <PageShell>
+        <LimitsPage />
+      </PageShell>
+    )
   }
 
   return (
+    <PageShell>
     <div className="home">
       <HomeBackdrop />
       <HomeParticles />
@@ -337,5 +388,6 @@ export default function App() {
         </footer>
       </main>
     </div>
+    </PageShell>
   )
 }

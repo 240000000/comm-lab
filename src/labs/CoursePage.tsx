@@ -36,7 +36,6 @@ import {
   type KnowledgePoint,
 } from "../course/knowledge.ts";
 import { chartLabel } from "./chartLabel.ts";
-import { AssistantDock } from "./AssistantDock.tsx";
 import { CourseChart } from "./CourseChart.tsx";
 import { CourseLegend } from "./CourseLegend.tsx";
 import { ParamSlider } from "./ParamSlider.tsx";
@@ -1720,7 +1719,6 @@ export function CoursePage() {
         ) : null}
       </div>
       {/* 助教小窗固定在右下角：演示时给评委一个「随口问一句」的入口，不进 iframe。 */}
-      {embed ? null : <AssistantDock />}
     </main>
   );
 }

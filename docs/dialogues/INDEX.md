@@ -1070,3 +1070,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：真页点击体检加第三类交互——下拉切模式（select 走原生 setter + change）。
 - 坑：受控 select 直接赋值 React 收不到；label 取值链要补 choose；文档行号按 check-docs 报文改。
 - 下一步：两个控件联动的组合用例。
+
+### R254
+
+- 存档：`docs/dialogues/2026-11-21-session-110.md`
+- 做了什么：数字人搬进全站——`App.tsx` 加 `PageShell` 统一挂载、拖拽 + localStorage 记忆位置、`answerFor(q, turns)` 多轮、canvas 五帧形象。
+- 坑：`KNOWLEDGE_READY` 是条数不是数组；收起态头像本身是 `<button>`，拖动判据要允许「按的就是抓手自己」。
+- 下一步：知识库 31 → 47 条，追问顺着条目里的「相关」跳。
