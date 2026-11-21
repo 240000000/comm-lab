@@ -614,6 +614,20 @@ const CH7: KnowledgePoint[] = [
     model: "ber-answer",
     controls: KNOWLEDGE_CONTROLS["ber-answer"],
   },
+  {
+    id: "7-threshold",
+    no: 7,
+    title: "先验一变，门限就得挪开中点",
+    question:
+      "OOK 相干接收，发「1」的概率 0.9、幅度 2 V、噪声 0.3 V，最佳判决门限是多少伏？",
+    params: { kpooka: 2, kpooks: 0.3, kpookp: 0.5 },
+    failParams: { kpooka: 2, kpooks: 0.3, kpookp: 0.9 },
+    failNote:
+      "P(1)=0.9 时最佳门限掉到 0.901 V，仍按中点 1 V 判，误码率从 2.46e−4 涨到 4.29e−4，白付 1.75 倍。",
+    status: "ready",
+    model: "ook-threshold",
+    controls: KNOWLEDGE_CONTROLS["ook-threshold"],
+  },
 ];
 
 /**

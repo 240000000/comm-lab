@@ -11753,6 +11753,85 @@ function computeSyncError(params: Record<string, number>): CourseView {
   };
 }
 
+const kpOokAmpParam: CourseParam = {
+  key: "kpooka",
+  label: "发「1」时的幅度 A",
+  min: 0.5,
+  max: 6,
+  step: 0.1,
+  unit: "V",
+};
+
+const kpOokSigmaParam: CourseParam = {
+  key: "kpooks",
+  label: "噪声均方根 σ",
+  min: 0.05,
+  max: 2,
+  step: 0.05,
+  unit: "V",
+};
+
+const kpOokPriorParam: CourseParam = {
+  key: "kpookp",
+  label: "发「1」的概率 P(1)",
+  min: 0.05,
+  max: 0.95,
+  step: 0.05,
+  unit: "",
+};
+
+/** OOK 相干接收：先验一变，最佳门限就从 A/2 挪开。 */
+function computeOokThreshold(params: Record<string, number>): CourseView {
+  const amp = params.kpooka ?? 2;
+  const sigma = params.kpooks ?? 0.3;
+  const p1 = Math.min(0.95, Math.max(0.05, params.kpookp ?? 0.5));
+  const p0 = 1 - p1;
+  const vOpt = amp / 2 + ((sigma * sigma) / amp) * Math.log(p0 / p1);
+  const vHalf = amp / 2;
+  const peAt = (v: number) => p1 * syncQ((amp - v) / sigma) + p0 * syncQ(v / sigma);
+  const peOpt = peAt(vOpt);
+  const peHalf = peAt(vHalf);
+  const penalty = peHalf / Math.max(peOpt, 1e-300);
+  const shift = vHalf - vOpt;
+  const failed = penalty >= 1.6;
+  const points: Array<[number, number]> = [];
+  for (let i = 0; i <= 60; i++) {
+    const v = (amp * i) / 60;
+    points.push([v, peAt(v)]);
+  }
+  return {
+    problem: `OOK 相干接收：发「1」送幅度 A = ${fixed(amp, 1)} V、发「0」送 0 V，噪声均方根 σ = ${fixed(sigma, 2)} V。先验一变，最佳门限就不再是中点。`,
+    steps: [
+      `让两个条件概率密度在门限处相等：V_opt = A/2 + (σ²/A)·ln[P(0)/P(1)]。`,
+      `把 V_opt 代回误码率：Pe = P(1)·Q[(A − V)/σ] + P(0)·Q[V/σ]。`,
+      `如果偷懒仍按 A/2 判，Pe 会涨到「硬用 A/2」那一行；涨多少倍，看「代价倍数」。`,
+    ],
+    series: [
+      {
+        name: `Pe(V)，P(1) = ${fixed(p1, 2)}`,
+        color: "#2563eb",
+        marker: true,
+        points,
+      },
+    ],
+    xLabel: "判决门限 V（V）",
+    yLabel: "误码率 Pe",
+    logY: true,
+    xRange: [0, amp],
+    readouts: [
+      { label: "最佳门限 V_opt", value: `${fixed(vOpt, 3)} V`, answer: true },
+      { label: "按 V_opt 判决的误码率", value: peOpt.toExponential(2) },
+      { label: "硬用 A/2 的误码率", value: peHalf.toExponential(2), warn: failed },
+      { label: "门限偏移", value: `${fixed(shift, 3)} V`, hint: "V_opt 比 A/2 低多少" },
+      { label: "代价倍数", value: `${fixed(penalty, 2)} 倍`, warn: failed },
+    ],
+    conclusion: failed
+      ? `P(1) = ${fixed(p1, 2)} 时最佳门限被先验拉到 ${fixed(vOpt, 3)} V（比中点低 ${fixed(shift, 3)} V）：仍按 A/2 判，误码率从 ${peOpt.toExponential(2)} 涨到 ${peHalf.toExponential(2)}，白付 ${fixed(penalty, 2)} 倍。`
+      : `先验对半（P(1) = ${fixed(p1, 2)}），最佳门限正好落在中点 A/2 = ${fixed(vOpt, 3)} V，Pe = ${peOpt.toExponential(2)}；只有先验明显不均时才需要把门限挪开。`,
+    failed,
+  };
+}
+
 const kpPnOrderParam: CourseParam = {
   key: "kpn",
   label: "移存器级数 n",
@@ -12364,6 +12443,7 @@ export type KnowledgeModelKind =
   | "signal-spectrum"
   | "sync-error"
   | "pn-sequence"
+  | "ook-threshold"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -12485,6 +12565,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "code-distance": [kpDminParam, kpCodeErrParam],
   "rate-budget": [kpFsParam, bitsParam, kpMuxParam, kpCodeRateParam],
   "ber-answer": [kpEbn0Param, kpTargetParam],
+  "ook-threshold": [kpOokAmpParam, kpOokSigmaParam, kpOokPriorParam],
 };
 
 /**
@@ -12604,6 +12685,7 @@ export function computeKnowledgePoint(
   if (kind === "convolutional-code") return computeConvCode(params);
   if (kind === "baseband-response") return computeBasebandResponse(params);
   if (kind === "sync-error") return computeSyncError(params);
+  if (kind === "ook-threshold") return computeOokThreshold(params);
   if (kind === "pn-sequence") return computePnSequence(params);
   if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);

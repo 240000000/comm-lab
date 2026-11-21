@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：131 条逐条对账，一条不漏，`131/131` 写进断言。
+ * R192 总账：132 条逐条对账，一条不漏，`132/132` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「131 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「132 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 131/131：每条知识点默认档不红、反例档红", () => {
+test("总账 132/132：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 131, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 132, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 131/131：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 131, `总账只对上了 ${ok.length}/131`);
+  assert.equal(ok.length, 132, `总账只对上了 ${ok.length}/132`);
 });
 
 /**
@@ -1759,6 +1759,21 @@ test("同步误差模块：13-3 的答案能直接抄", () => {
   });
   assert.equal(late.failed, true);
   assert.match(late.conclusion, /采样点偏了 12\.0%T/);
+});
+
+test("OOK 最佳门限模块：7-6 的答案能直接抄", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "7-threshold")!;
+  const def = computeKnowledgePoint("ook-threshold", pointParams(7, point));
+  assert.equal(def.failed, false);
+  assert.equal(def.readouts[0].value, "1.000 V");
+  assert.equal(def.readouts[4].value, "1.00 倍");
+  assert.match(def.conclusion, /最佳门限正好落在中点/);
+
+  const bad = computeKnowledgePoint("ook-threshold", { ...point.failParams });
+  assert.equal(bad.failed, true);
+  assert.equal(bad.readouts[0].value, "0.901 V");
+  assert.equal(bad.readouts[4].value, "1.75 倍");
+  assert.match(bad.conclusion, /白付 1\.75 倍/);
 });
 
 test("m 序列模块：12-1 的答案能直接抄", () => {

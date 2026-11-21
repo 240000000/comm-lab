@@ -61,10 +61,15 @@ test("口径更正每节写的条数与总数，能和下一节、逐题行对�
   const doc = text();
   const begin = doc.indexOf("## 口径更正（R210）");
   const mid = doc.indexOf("## 口径更正（R211）");
+  const mid212 = doc.indexOf("## 口径更正（R212）");
   const end = doc.indexOf("## 分章");
-  assert.ok(begin >= 0 && mid > begin && end > mid, "文档里缺少 R210 / R211 口径更正节");
+  assert.ok(
+    begin >= 0 && mid > begin && mid212 > mid && end > mid212,
+    "文档里缺少 R210 / R211 / R212 口径更正节",
+  );
   const s210 = doc.slice(begin, mid);
-  const s211 = doc.slice(mid, end);
+  const s211 = doc.slice(mid, mid212);
+  const s212 = doc.slice(mid212, end);
 
   const all = rows();
   const hit = all.filter((row) => row.hit !== "缺口").length;
@@ -75,8 +80,11 @@ test("口径更正每节写的条数与总数，能和下一节、逐题行对�
   const attach211 = s211.match(/同章真有模块能算出所问的量 (\d+) 条 → 改挂/);
   const leave211 = s211.match(/同章没有对应输入口 (\d+) 条/);
   const totals211 = s211.match(/改挂后命中 (\d+) 条、缺口 (\d+) 条，覆盖率 ([0-9.]+)%/);
+  const totals212 = s212.match(/命中 (\d+)→(\d+)、缺口 (\d+)→(\d+)、覆盖率 ([0-9.]+)%→([0-9.]+)%/);
+  const leave212 = s212.match(/12 条「待补输入口」里剩 (\d+) 条/);
   assert.ok(attach210 && totals210, "R210 一节没写改挂条数或改挂后的总数");
   assert.ok(zero211 && attach211 && leave211 && totals211, "R211 一节没写三类条数或改挂后的总数");
+  assert.ok(totals212 && leave212, "R212 一节没写改挂后的总数或待补条数");
 
   // R210 一节是一行一条「旧 → 新」，箭头数就是条数；
   // R211 一节是一条里并列多个题号指向同一个模块（`7-1` / `7-2` / `7-4` → `7-band`），要数题号。
@@ -87,13 +95,22 @@ test("口径更正每节写的条数与总数，能和下一节、逐题行对�
   assert.equal(Number(attach210[1]), arrows(s210), "R210 的改挂条数与本节列出的条数不符");
   assert.equal(Number(attach211[1]), sources211, "R211 的改挂条数与本节列出的题号数不符");
 
-  assert.equal(Number(totals211[1]), hit, "R211 写的命中数与逐题行不符");
-  assert.equal(Number(totals211[2]), all.length - hit, "R211 写的缺口数与逐题行不符");
-  assert.equal(totals211[3], ((hit / all.length) * 100).toFixed(1), "R211 写的覆盖率与逐题行不符");
+  // R212 把一条「待补输入口」做成了模块，所以 R211 一节是它之前的基线。
+  const moved212 = Number(totals212[2]) - Number(totals212[1]);
+  assert.equal(Number(totals212[2]), hit, "R212 写的命中数与逐题行不符");
+  assert.equal(Number(totals212[4]), all.length - hit, "R212 写的缺口数与逐题行不符");
+  assert.equal(totals212[6], ((hit / all.length) * 100).toFixed(1), "R212 写的覆盖率与逐题行不符");
+  assert.equal(
+    Number(leave212[1]),
+    Number(leave211[1]) - moved212,
+    "R212 的待补条数应比 R211 少改挂的那几条",
+  );
+  assert.equal(Number(totals211[1]), hit - moved212, "R211 写的命中数与「当前命中 − R212 新做」不符");
+  assert.equal(Number(totals211[2]), all.length - hit + moved212, "R211 写的缺口数对不上");
 
   // R210 那一节是 R211 改挂之前的基线：把 R211 挪过来的条数从当前命中数里扣回去。
   const moved = Number(attach211[1]);
-  const hit210 = hit - moved;
+  const hit210 = hit - moved - moved212;
   assert.equal(Number(totals210[1]), hit210, "R210 写的命中数与「当前命中 − R211 改挂」不符");
   assert.equal(Number(totals210[2]), all.length - hit210, "R210 写的缺口数对不上");
   assert.equal(totals210[3], ((hit210 / all.length) * 100).toFixed(1), "R210 写的覆盖率对不上");
