@@ -10006,6 +10006,110 @@ function computeSampleSpec(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 题型模块：码距与纠检能力（对应 11-1 / 11-2） ---------- */
+
+const kpDminParam: CourseParam = {
+  key: "kpdmin",
+  label: "最小码距 d_min",
+  min: 2,
+  max: 7,
+  step: 1,
+  unit: "",
+};
+
+const kpCodeErrParam: CourseParam = {
+  key: "kperr",
+  label: "这次错了几位 e",
+  min: 0,
+  max: 4,
+  step: 1,
+  unit: "位",
+};
+
+function computeCodeDistance(params: Record<string, number>): CourseView {
+  const dmin = Math.round(params.kpdmin ?? 3);
+  const err = Math.round(params.kperr ?? 1);
+  const t = Math.floor((dmin - 1) / 2);
+  const detect = dmin - 1;
+  const corrected = err <= t;
+  const caughtOnly = !corrected && err <= detect;
+  const failed = !corrected;
+
+  const bar = (name: string, color: string, value: number) => ({
+    name,
+    color,
+    points: [
+      [-0.28, 0] as [number, number],
+      [-0.28, value] as [number, number],
+      [0.28, value] as [number, number],
+      [0.28, 0] as [number, number],
+      [-0.28, 0] as [number, number],
+    ],
+    pointsAreBar: true,
+  });
+
+  return {
+    series: [
+      {
+        ...bar("能纠几位", "#5ad1a5", t),
+        points: bar("能纠几位", "#5ad1a5", t).points.slice(0, 4),
+      },
+      {
+        ...bar("能检几位", "#7fb3d5", detect),
+        points: bar("能检几位", "#7fb3d5", detect).points.slice(0, 4),
+      },
+      {
+        ...bar("这次错了几位", failed ? "#e0a45c" : "#0f766e", err),
+        points: bar(
+          "这次错了几位",
+          failed ? "#e0a45c" : "#0f766e",
+          err,
+        ).points.slice(0, 4),
+      },
+    ],
+    xLabel: "",
+    yLabel: "位数",
+    yRange: [0, Math.max(detect, err, 1) + 1],
+    problem: `两个码字最少差 ${dmin} 位时，这套码能纠几位、能检出几位？如果实际错了 ${err} 位，收端能不能还原？`,
+    steps: [
+      `t = ⌊(d_min − 1) / 2⌋ = ⌊(${dmin} − 1) / 2⌋ = ${t} 位`,
+      `最多能检出 d_min − 1 = ${detect} 位错`,
+      corrected
+        ? `这次错 ${err} 位 ≤ t = ${t}：落在原码字的纠正半径里，能还原`
+        : `这次错 ${err} 位 > t = ${t}：已经落进邻居码字的球里，收端会当成那个码字`,
+    ],
+    readouts: [
+      {
+        label: "可纠位数 t",
+        value: `${t} 位`,
+        hint: "⌊(d_min − 1) / 2⌋",
+        answer: true,
+      },
+      {
+        label: "可检位数",
+        value: `${detect} 位`,
+        hint: "d_min − 1",
+        answer: true,
+      },
+      { label: "最小码距", value: `${dmin} 位`, hint: "题面给的" },
+      {
+        label: "这次错 e",
+        value: `${err} 位`,
+        hint: corrected
+          ? "在纠正半径内"
+          : caughtOnly
+            ? "检得出但这套码纠不了"
+            : "已越界，会被误纠成邻居",
+        warn: failed,
+      },
+    ],
+    conclusion: corrected
+      ? `d_min = ${dmin} 给出纠正半径 t = ${t}：错 ${err} 位落在半径内，收端按最近的码字还原，不会认错。`
+      : `错 ${err} 位已经超过纠正半径 t = ${t}，离邻居码字比离原码字更近，收端会把它纠成邻居——这就是「纠错反而纠错」的来历，d_min 决定这条线画在哪。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -10101,7 +10205,8 @@ export type KnowledgeModelKind =
   | "radio-horizon"
   | "noise-temp"
   | "link-budget"
-  | "sample-spec";
+  | "sample-spec"
+  | "code-distance";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -10207,6 +10312,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
     kpBudgetBasisParam,
   ],
   "sample-spec": [kpFmaxParam, kpFsParam],
+  "code-distance": [kpDminParam, kpCodeErrParam],
 };
 
 /**
@@ -10314,5 +10420,6 @@ export function computeKnowledgePoint(
   if (kind === "noise-temp") return computeNoiseTemperature(params);
   if (kind === "link-budget") return computeLinkBudget(params);
   if (kind === "sample-spec") return computeSampleSpec(params);
+  if (kind === "code-distance") return computeCodeDistance(params);
   return computeWalshOrth(params);
 }

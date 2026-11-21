@@ -1096,3 +1096,19 @@ test("抽样定理题型：最小抽样频率与混叠宽度", () => {
   assert.equal(bad.readouts[3].value, "2.0 kHz");
   assert.equal(bad.readouts[3].warn, true);
 });
+
+/** 题型模块第二例：码距与纠检能力（11-1 / 11-2）。 */
+test("码距题型：可纠位数与可检位数", () => {
+  const ok = computeKnowledgePoint("code-distance", { kpdmin: 3, kperr: 1 });
+  assert.equal(ok.failed, false);
+  assert.deepEqual(
+    ok.readouts.map((r) => r.value),
+    ["1 位", "2 位", "3 位", "1 位"],
+  );
+  const bad = computeKnowledgePoint("code-distance", { kpdmin: 3, kperr: 2 });
+  assert.equal(bad.failed, true);
+  const wider = computeKnowledgePoint("code-distance", { kpdmin: 5, kperr: 2 });
+  assert.equal(wider.failed, false);
+  assert.equal(wider.readouts[0].value, "2 位");
+  assert.equal(wider.readouts[1].value, "4 位");
+});

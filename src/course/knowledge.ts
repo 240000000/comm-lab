@@ -925,6 +925,18 @@ const CH11: KnowledgePoint[] = [
     model: "crc-burst",
     controls: KNOWLEDGE_CONTROLS["crc-burst"],
   },
+  {
+    id: "11-distance",
+    no: 11,
+    title: "码距决定能纠几位",
+    question: "两个码字最少差 3 位，这套码能纠几位错？错 2 位会怎样？",
+    params: { kpdmin: 3, kperr: 1 },
+    failParams: { kperr: 2 },
+    failNote: "错 2 位超过 t = 1，落进邻居码字的球里，收端会把它纠成那个码字。",
+    status: "ready",
+    model: "code-distance",
+    controls: KNOWLEDGE_CONTROLS["code-distance"],
+  },
 ];
 
 const CH12: KnowledgePoint[] = [
