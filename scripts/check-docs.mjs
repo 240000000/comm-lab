@@ -72,8 +72,15 @@ if (!coverageOnly) {
   const testOutput = `${testRun.stdout ?? ''}\n${testRun.stderr ?? ''}`;
   const testCountMatch = testOutput.match(/^(?:ℹ|#) tests (\d+)$/m);
   if (testRun.status !== 0 || !testCountMatch) {
+    // 用例红了的时候，真正要看的是「哪条红了、为什么」，不是流水账。
+    // 以前这里只打含 fail/tests 的行，结果只剩「ℹ fail 1」，看不出红在哪。
     console.error('check-docs: `node --test` 没跑通，读不到用例数');
-    console.error(testOutput.split('\n').filter((l) => /fail|tests|not ok/.test(l)).slice(0, 12).join('\n'));
+    const lines = testOutput.split('\n');
+    const marked = lines
+      .filter((l) => /^\s*(✖|not ok)\b/.test(l) || /^\s*(AssertionError|Error|TypeError|ReferenceError)\b/.test(l) || /test at tests[\\/]/.test(l))
+      .map((l) => l.trimEnd())
+      .slice(0, 14);
+    console.error(marked.length > 0 ? marked.join('\n') : lines.slice(-14).join('\n'));
     process.exit(1);
   }
   testCount = Number(testCountMatch[1]);
@@ -355,8 +362,64 @@ for (const short of SHORTS) {
 }
 add('docs/tech-report.md', '三条短片的字节合计', /三条合计 ([\d,]+) 字节/, [shortsTotal], [EXACT]);
 
+const imageProblems = [];
+
+// ── 3.10 docs/images 的图数：一页里写「十张：QAM 四张…」，多一张少一张整段就假了 ──
+const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+const cnNum = (n) => (n === 2 ? '两' : n >= 0 && n <= 10 ? CN_NUM[n] : String(n));
+const imageDir = join(ROOT, 'docs/images');
+const imageFiles = readdirSync(imageDir).filter((f) => f.endsWith('.png')).sort();
+const countBy = (prefix) => imageFiles.filter((f) => f.startsWith(prefix)).length;
+const inventory = { total: imageFiles.length, qam: countBy('qam-'), conv: countBy('conv-'), home: countBy('home-'), course: countBy('course-') };
+const inventoryPhrase =
+  '（那里现在有' + cnNum(inventory.total) + '张：QAM ' + cnNum(inventory.qam) + '张、' +
+  '卷积码' + cnNum(inventory.conv) + '张、首页' + cnNum(inventory.home) + '张、课程视图' + cnNum(inventory.course) + '张）';
+const techLines = readFileSync(join(ROOT, 'docs/tech-report.md'), 'utf8').split(/\r?\n/);
+const inventoryAt = techLines.findIndex((line) => line.includes('那里现在有'));
+if (inventoryAt < 0) {
+  imageProblems.push({
+    file: 'docs/tech-report.md',
+    line: 0,
+    label: 'docs/images 的图数',
+    missing: true,
+    hint: '这一句被改写了：补回那句括注，或改 scripts/check-docs.mjs',
+  });
+} else if (!techLines[inventoryAt].includes(inventoryPhrase)) {
+  const m = techLines[inventoryAt].match(/（那里现在有[^）]*）/);
+  imageProblems.push({
+    file: 'docs/tech-report.md',
+    line: inventoryAt + 1,
+    label: 'docs/images 的图数',
+    written: m ? m[0] : '（这一行里没有那句括注）',
+    actual: inventoryPhrase,
+  });
+}
+
+// 文档里引用的每一张图都得真在磁盘上——图删了、名字改了，排版时就变成空位。
+const imageRefDocs = ['README.md', 'docs/preview.md', 'docs/tech-report.md', 'docs/works-intro.md'];
+const missingImages = [];
+for (const doc of imageRefDocs) {
+  const lines = readFileSync(join(ROOT, doc), 'utf8').split(/\r?\n/);
+  lines.forEach((line, i) => {
+    for (const ref of line.matchAll(/images\/([A-Za-z0-9_-]+\.png)/g)) {
+      if (!existsSync(join(imageDir, ref[1]))) missingImages.push({ doc: doc, line: i + 1, name: ref[1] });
+    }
+  });
+}
+for (const miss of missingImages) {
+  imageProblems.push({
+    file: miss.doc,
+    line: miss.line,
+    label: '引用的图片不存在',
+    written: 'images/' + miss.name,
+    actual: 'docs/images/ 里没有这个文件',
+  });
+}
+const imageLine = '  docs/images 里 ' + inventory.total + ' 张（QAM ' + inventory.qam + ' / 卷积码 ' + inventory.conv + ' / 首页 ' + inventory.home + ' / 课程视图 ' + inventory.course + '），文档引用的都真在磁盘上。';
+
 // ── 4. 逐行比对 ────────────────────────────────────────────────────────────
 const failures = [];
+failures.push(...imageProblems);
 let checked = 0;
 const perFile = new Map(FILES.map((f) => [f, 0]));
 // --coverage 用：每条规则命中过哪些行；没命中的数字行就是「没人核」。
@@ -892,6 +955,7 @@ console.log(courseLine);
 console.log(introLine);
 console.log(selfRefLine);
 console.log(noteLine);
+console.log(imageLine);
 console.log(
   `  本机耗时：单次 20,000 符号 ${singleSim.ms.toFixed(1)} ms；16QAM 21 点 ${berSweep.ms.toFixed(1)} ms；卷积 11 点 ${convSweep.ms.toFixed(1)} ms；OFDM 200 符号 ${ofdm.ms.toFixed(1)} ms`,
 );
