@@ -11753,6 +11753,142 @@ function computeSyncError(params: Record<string, number>): CourseView {
   };
 }
 
+const kpPnOrderParam: CourseParam = {
+  key: "kpn",
+  label: "移存器级数 n",
+  min: 3,
+  max: 8,
+  step: 1,
+  unit: "级",
+};
+
+const kpPnTapsParam: CourseParam = {
+  key: "kpg",
+  label: "反馈抽头掩码",
+  min: 1,
+  max: 127,
+  step: 1,
+  unit: "",
+};
+
+const kpPnInitParam: CourseParam = {
+  key: "kpinit",
+  label: "初态",
+  min: 1,
+  max: 255,
+  step: 1,
+  unit: "",
+};
+
+const kpPnShiftParam: CourseParam = {
+  key: "kpk",
+  label: "看第几个位移",
+  min: 1,
+  max: 16,
+  step: 1,
+  unit: "位",
+};
+
+function pnPolyText(mask: number, order: number): string {
+  const terms: string[] = ["1"];
+  for (let i = 1; i <= order; i += 1) {
+    if ((mask >> (i - 1)) & 1) terms.push(i === 1 ? "x" : `x^${i}`);
+  }
+  return terms.join(" + ");
+}
+
+function computePnSequence(params: Record<string, number>): CourseView {
+  const order = Math.round(Math.min(8, Math.max(3, params.kpn ?? 3)));
+  const full = (1 << order) - 1;
+  const mask = Math.round(Math.max(1, Math.min(full, params.kpg ?? 5))) & full;
+  const rawInit = Math.round(Math.max(1, Math.min(full, params.kpinit ?? 4))) & full;
+  const init = rawInit === 0 ? 1 : rawInit;
+
+  const bits: number[] = [];
+  let state = init;
+  let period = 0;
+  for (let step = 0; step < full * 2; step += 1) {
+    bits.push(state & 1);
+    let parity = 0;
+    for (let b = 0; b < order; b += 1) {
+      if ((mask >> b) & 1) parity ^= (state >> b) & 1;
+    }
+    state = ((state >> 1) | (parity << (order - 1))) & full;
+    if (step > 0 && state === init) {
+      period = step + 1;
+      break;
+    }
+  }
+  if (period === 0) period = full;
+
+  const seq = bits.slice(0, period);
+  const ones = seq.filter((bit) => bit === 1).length;
+  const zeros = period - ones;
+  const chips = seq.map((bit) => (bit === 1 ? 1 : -1));
+  const shiftParam = Math.round(Math.max(1, Math.min(16, params.kpk ?? 1)));
+  const k = Math.min(shiftParam, Math.max(1, period - 1));
+  const acfAt = (offset: number): number => {
+    if (offset === 0) return 1;
+    let sum = 0;
+    for (let i = 0; i < period; i += 1) sum += chips[i] * chips[(i + offset) % period];
+    return sum / period;
+  };
+  const acfOne = acfAt(k);
+  const primitive = period === full;
+  const failed = !primitive;
+  const idealOne = 1 / period;
+
+  const ticks: number[] = [];
+  const acfSeries: [number, number][] = [];
+  const span = Math.min(period - 1, 15);
+  for (let offset = 0; offset <= span; offset += 1) {
+    ticks.push(offset);
+    acfSeries.push([offset, Number(acfAt(offset).toFixed(4))]);
+  }
+
+  const polyText = pnPolyText(mask, order);
+  const seqText = seq.join("");
+  const stateInit = init.toString(2).padStart(order, "0");
+
+  return {
+    series: [
+      {
+        name: `自相关 R(k)（周期 ${period}）`,
+        color: "#5ad1a5",
+        marker: true,
+        points: acfSeries,
+      },
+    ],
+    bars: true,
+    xTicks: ticks,
+    xLabel: "位移 k（位）",
+    yLabel: "R(k)",
+    xRange: [0, span],
+    yRange: [-0.4, 1.05],
+    problem: `一个 ${order} 级线性反馈移存器，反馈抽头掩码 ${mask}，初态 ${stateInit}：求特征多项式、一个周期的长度、0 和 1 各几个、位移 ${k} 位的自相关。`,
+    steps: [
+      `特征多项式：按抽头写出 c(x) = 1 + c1x + … + cnx^n，得 c(x) = ${polyText}`,
+      `跑一个周期：初态 ${stateInit} → 输出 ${seqText}，周期 ${period} 拍（满周期应为 ${full} 拍）`,
+      `统计与自相关：1 有 ${ones} 个、0 有 ${zeros} 个；R(0) = 1，R(${k}) = ${fixed(acfOne, 4)}（理论值 ${fixed(-idealOne, 4)}）`,
+    ],
+    readouts: [
+      { label: "特征多项式 c(x)", value: polyText, answer: true },
+      { label: "一个周期的长度", value: `${period} 拍`, answer: true },
+      { label: "1 / 0 的个数", value: `${ones} / ${zeros}`, answer: true },
+      { label: `自相关 R(${k})`, value: fixed(acfOne, 4), answer: true },
+      {
+        label: `是否本原（满周期 ${full} 拍）`,
+        value: primitive ? "是，本原" : "不是，周期被切短",
+        warn: failed,
+      },
+    ],
+    conclusion: primitive
+      ? `${polyText} 是本原多项式：${order} 级移存器跑满 2^${order} − 1 = ${full} 拍，一个周期里 ${ones} 个 1、${zeros} 个 0，位移 ${k} 位的自相关 ${fixed(acfOne, 4)}（理论 −1/${period}）；这就是 m 序列，答案可以直接抄。`
+      : `${polyText} 不是本原的：${order} 级本该跑满 ${full} 拍，实测只跑了 ${period} 拍就回到初态，1 有 ${ones} 个、0 有 ${zeros} 个——状态空间被切成几段短循环，这种序列当不了 m 序列，扩频里不能用。`,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -12227,6 +12363,7 @@ export type KnowledgeModelKind =
   | "baseband-response"
   | "signal-spectrum"
   | "sync-error"
+  | "pn-sequence"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -12242,6 +12379,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "signal-spectrum": [kpSpecWaveParam, kpSpecAmpParam, kpSpecFreqParam, kpSpecTauParam, kpSpecPeriodParam],
   "sync-error": [kpSyncEbn0Param, kpSyncEpsParam, kpSyncPhiParam, kpSyncAlphaParam],
+  "pn-sequence": [kpPnOrderParam, kpPnTapsParam, kpPnInitParam, kpPnShiftParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
   "doppler-spread": [kpSpeedParam, kpFrameParam],
@@ -12466,6 +12604,7 @@ export function computeKnowledgePoint(
   if (kind === "convolutional-code") return computeConvCode(params);
   if (kind === "baseband-response") return computeBasebandResponse(params);
   if (kind === "sync-error") return computeSyncError(params);
+  if (kind === "pn-sequence") return computePnSequence(params);
   if (kind === "signal-spectrum") return computeSignalSpectrum(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);

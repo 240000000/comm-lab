@@ -1185,6 +1185,19 @@ const CH12: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["seq-primitive"],
   },
   {
+    id: "12-mseq",
+    no: 12,
+    title: "本原多项式一个周期里有几个 1",
+    question: "3 级移存器用 1 + x + x³ 反馈，一个周期里 1 和 0 各几个？",
+    params: { kpn: 3, kpg: 5, kpinit: 4, kpk: 1 },
+    failParams: { kpn: 3, kpg: 7, kpinit: 4, kpk: 1 },
+    failNote:
+      "1 + x + x² + x³ 不是本原的：3 级本该跑满 7 拍，实测只跑 4 拍就回到初态，1 只有 2 个——状态被切成短循环，当不了 m 序列",
+    status: "ready",
+    model: "pn-sequence",
+    controls: KNOWLEDGE_CONTROLS["pn-sequence"],
+  },
+  {
     id: "12-gold",
     no: 12,
     title: "Gold 族的互相关峰值随阶数降",
