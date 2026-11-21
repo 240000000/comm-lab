@@ -48,6 +48,8 @@ export type CourseReadout = {
   hint?: string;
   /** 反例触发时标红。 */
   warn?: boolean;
+  /** 这条读数就是题目要的答案（做题版），渲染时高亮。 */
+  answer?: boolean;
 };
 
 export type CourseView = {
@@ -57,6 +59,10 @@ export type CourseView = {
   readouts: CourseReadout[];
   conclusion: string;
   failed: boolean;
+  /** 做题版把这一屏当一道题在问什么（「给定…求…」）。 */
+  problem?: string;
+  /** 可抄的算式，2–3 行：符号式 → 代入 → 结果。 */
+  steps?: string[];
   /** 纵轴取对数（第 7 章的误码率曲线）。 */
   logY?: boolean;
   logX?: boolean;
@@ -4461,6 +4467,7 @@ function computeQuantStep(params: Record<string, number>): CourseView {
         label: "理论 6.02n+1.76",
         value: `${fixed(theory, 1)} dB`,
         hint: "每多 1 bit 抬 6.02 dB，1.76 是正弦的峰均比",
+        answer: true,
       },
       {
         label: "实测 − 理论",
@@ -4474,6 +4481,12 @@ function computeQuantStep(params: Record<string, number>): CourseView {
         hint: "判决时最多差半个台阶；超过满量程 1% 时，小信号会被整个台阶吃掉",
         warn: stepIsCoarse,
       },
+    ],
+    problem: `满量程 ±1 V 的正弦用 ${bits} bit 量化：量化台阶多高，量化信噪比又是多少？`,
+    steps: [
+      `Δ = 2 / 2^n = 2 / 2^${bits} = ${fixed(step, 4)}（满量程 2 V 被切成 ${levels} 档）`,
+      `SQNR ≈ 6.02n + 1.76 = 6.02 × ${bits} + 1.76 = ${fixed(theory, 1)} dB`,
+      `实测 ${fixed(measured, 1)} dB（8192 点统计），与公式差 ${fixed(measured - theory, 2)} dB`,
     ],
     conclusion: stepIsCoarse
       ? `半个台阶 ${fixed(step / 2, 3)} 已经超过满量程的 1%：弱信号那一段整块落进同一个台阶，SQNR 数字虽然还贴着 ${fixed(theory, 1)} dB 的公式，绝对质量已经不够用——加位数不是为了对公式，是为了把这个台阶压下去。`
@@ -9317,9 +9330,22 @@ function computeSeqInit(params: Record<string, number>): CourseView {
     yLabel: "输出比特",
     yRange: [-0.2, 1.2],
     readouts: [
-      { label: "寄存器初态", value: zero ? "0000" : "0001", hint: "四级移位寄存器的初始值" },
-      { label: "实测周期", value: `${period} 拍`, hint: "回到初态需要的节拍数", warn: failed },
-      { label: "满周期", value: "15 拍", hint: "四级 m 序列的最大可能周期 2⁴−1" },
+      {
+        label: "寄存器初态",
+        value: zero ? "0000" : "0001",
+        hint: "四级移位寄存器的初始值",
+      },
+      {
+        label: "实测周期",
+        value: `${period} 拍`,
+        hint: "回到初态需要的节拍数",
+        warn: failed,
+      },
+      {
+        label: "满周期",
+        value: "15 拍",
+        hint: "四级 m 序列的最大可能周期 2⁴−1",
+      },
       {
         label: "本轮判据",
         value: failed ? "周期为 0，输出恒为 0" : "跑满 15 拍",
@@ -9361,8 +9387,17 @@ function computeSeqPrimitive(params: Record<string, number>): CourseView {
     yLabel: "输出比特",
     yRange: [-0.2, 1.2],
     readouts: [
-      { label: "当前抽头", value: poly ? "[4, 3, 2, 1]" : "[4, 1]", hint: "反馈取自哪几级" },
-      { label: "实测周期", value: `${period} 拍`, hint: "回到初态需要的节拍数", warn: failed },
+      {
+        label: "当前抽头",
+        value: poly ? "[4, 3, 2, 1]" : "[4, 1]",
+        hint: "反馈取自哪几级",
+      },
+      {
+        label: "实测周期",
+        value: `${period} 拍`,
+        hint: "回到初态需要的节拍数",
+        warn: failed,
+      },
       { label: "满周期", value: "15 拍", hint: "四级寄存器的理论上限 2⁴−1" },
       {
         label: "本轮判据",
@@ -9406,7 +9441,11 @@ function computeGoldFamily(params: Record<string, number>): CourseView {
     guides: [{ y: 0.1, label: "10% 判据线" }],
     readouts: [
       { label: "阶数", value: `m = ${m}`, hint: "两个 m 序列发生器的级数" },
-      { label: "族大小", value: `${familySize} 条`, hint: "2^m+1，一对优选序列生成的条数" },
+      {
+        label: "族大小",
+        value: `${familySize} 条`,
+        hint: "2^m+1，一对优选序列生成的条数",
+      },
       { label: "互相关峰值", value: `${peak}`, hint: "三条取值里最大的那一档" },
       {
         label: "相对峰值",
@@ -9446,7 +9485,11 @@ function computeCdmaCapacity(params: Record<string, number>): CourseView {
     yLabel: "干扰 / 信号",
     guides: [{ y: 1, label: "干扰等于信号" }],
     readouts: [
-      { label: "扩频因子", value: `${sf}`, hint: "一个码片序列的长度，也是正交码的条数" },
+      {
+        label: "扩频因子",
+        value: `${sf}`,
+        hint: "一个码片序列的长度，也是正交码的条数",
+      },
       { label: "可容用户", value: `${sf} 个`, hint: "正交码最多有 N 条" },
       { label: "当前用户数", value: `${users} 个`, hint: "同时占用信道的用户" },
       {
@@ -9514,7 +9557,12 @@ function computeFrameSync(params: Record<string, number>): CourseView {
     guides: [{ y: 1e-4, label: "10⁻⁴ 判据线" }],
     readouts: [
       { label: "同步码长", value: `${bits} 位`, hint: "帧头里那段已知码" },
-      { label: "虚警概率", value: `${falseAlarm.toExponential(2)}`, hint: "随机数据撞上帧头，2⁻ⁿ", warn: failed },
+      {
+        label: "虚警概率",
+        value: `${falseAlarm.toExponential(2)}`,
+        hint: "随机数据撞上帧头，2⁻ⁿ",
+        warn: failed,
+      },
       {
         label: "平均建帧时间",
         value: `${(Math.pow(2, bits) / 2).toLocaleString("en-US")} 帧`,
@@ -9560,9 +9608,22 @@ function computeTimingLoss(params: Record<string, number>): CourseView {
     yLabel: "信噪比损失（dB）",
     guides: [{ y: 2, label: "2 dB 判据线" }],
     readouts: [
-      { label: "定时误差", value: `${err.toFixed(2)} Ts`, hint: "采样点偏离码元中心的比例" },
-      { label: "积分窗交叠", value: `${(factor * 100).toFixed(1)}%`, hint: "1 − 2ε，匹配滤波还剩多少能量" },
-      { label: "信噪比损失", value: `${lossDb.toFixed(2)} dB`, hint: "−20lg(1 − 2ε)", warn: failed },
+      {
+        label: "定时误差",
+        value: `${err.toFixed(2)} Ts`,
+        hint: "采样点偏离码元中心的比例",
+      },
+      {
+        label: "积分窗交叠",
+        value: `${(factor * 100).toFixed(1)}%`,
+        hint: "1 − 2ε，匹配滤波还剩多少能量",
+      },
+      {
+        label: "信噪比损失",
+        value: `${lossDb.toFixed(2)} dB`,
+        hint: "−20lg(1 − 2ε)",
+        warn: failed,
+      },
       {
         label: "本轮判据",
         value: failed ? "损失超过 2 dB" : "损失不到 2 dB",
@@ -9601,9 +9662,23 @@ function computeCarrierLoop(params: Record<string, number>): CourseView {
     yLabel: "鉴相输出",
     yRange: [-1.4, 1.4],
     readouts: [
-      { label: "载波环方案", value: square ? "平方环" : "科斯塔斯环", hint: "从已调信号里直接取相位，还是先平方" },
-      { label: "相位噪声放大", value: `${noiseGain.toFixed(2)} 倍`, hint: "平方一次，相位抖动跟着翻倍", warn: failed },
-      { label: "相位模糊", value: square ? "π 的整数倍" : "由差分编码解决", hint: "平方把 ±θ 折到一起，丢了一半信息", warn: failed },
+      {
+        label: "载波环方案",
+        value: square ? "平方环" : "科斯塔斯环",
+        hint: "从已调信号里直接取相位，还是先平方",
+      },
+      {
+        label: "相位噪声放大",
+        value: `${noiseGain.toFixed(2)} 倍`,
+        hint: "平方一次，相位抖动跟着翻倍",
+        warn: failed,
+      },
+      {
+        label: "相位模糊",
+        value: square ? "π 的整数倍" : "由差分编码解决",
+        hint: "平方把 ±θ 折到一起，丢了一半信息",
+        warn: failed,
+      },
       {
         label: "本轮判据",
         value: failed ? "噪声翻倍且有 π 模糊" : "不放大、无模糊",
@@ -9620,10 +9695,36 @@ function computeCarrierLoop(params: Record<string, number>): CourseView {
 
 /* ---------- 第 4 章的解题模块：视距覆盖、噪声温度、链路预算 ---------- */
 
-const kpH1Param: CourseParam = { key: "h1", label: "发射天线高度", min: 10, max: 200, step: 5, unit: "m" };
-const kpH2Param: CourseParam = { key: "h2", label: "接收天线高度", min: 1, max: 50, step: 1, unit: "m" };
-const kpReqDistParam: CourseParam = { key: "reqd", label: "所需覆盖距离", min: 5, max: 80, step: 1, unit: "km" };
-const kpTwoWayParam = (key: string, label: string, good: string, bad: string): CourseParam => ({
+const kpH1Param: CourseParam = {
+  key: "h1",
+  label: "发射天线高度",
+  min: 10,
+  max: 200,
+  step: 5,
+  unit: "m",
+};
+const kpH2Param: CourseParam = {
+  key: "h2",
+  label: "接收天线高度",
+  min: 1,
+  max: 50,
+  step: 1,
+  unit: "m",
+};
+const kpReqDistParam: CourseParam = {
+  key: "reqd",
+  label: "所需覆盖距离",
+  min: 5,
+  max: 80,
+  step: 1,
+  unit: "km",
+};
+const kpTwoWayParam = (
+  key: string,
+  label: string,
+  good: string,
+  bad: string,
+): CourseParam => ({
   key,
   label,
   min: 0,
@@ -9632,13 +9733,56 @@ const kpTwoWayParam = (key: string, label: string, good: string, bad: string): C
   unit: "",
   options: [good, bad],
 });
-const kpRefrParam = kpTwoWayParam("vbasis", "地球半径口径", "按 4/3 等效半径（对）", "当成真地球半径（错）");
-const kpT0Param: CourseParam = { key: "t0", label: "参考温度 T₀", min: 200, max: 400, step: 10, unit: "K" };
-const kpNfDbParam: CourseParam = { key: "nf", label: "噪声系数 F", min: 0, max: 20, step: 1, unit: "dB" };
-const kpTeqBasisParam = kpTwoWayParam("tebasis", "温度口径", "Tₑ = T₀(F−1)（对）", "把 F 的 dB 数当温度（错）");
-const kpPtParam: CourseParam = { key: "pt", label: "发射功率", min: -10, max: 40, step: 1, unit: "dBm" };
-const kpLinkBwParam: CourseParam = { key: "bwm", label: "接收带宽", min: 0.1, max: 20, step: 0.1, unit: "MHz" };
-const kpBudgetBasisParam = kpTwoWayParam("lbbasis", "载噪比口径", "噪声功率先算再相减（对）", "把噪声系数当增益加上去（错）");
+const kpRefrParam = kpTwoWayParam(
+  "vbasis",
+  "地球半径口径",
+  "按 4/3 等效半径（对）",
+  "当成真地球半径（错）",
+);
+const kpT0Param: CourseParam = {
+  key: "t0",
+  label: "参考温度 T₀",
+  min: 200,
+  max: 400,
+  step: 10,
+  unit: "K",
+};
+const kpNfDbParam: CourseParam = {
+  key: "nf",
+  label: "噪声系数 F",
+  min: 0,
+  max: 20,
+  step: 1,
+  unit: "dB",
+};
+const kpTeqBasisParam = kpTwoWayParam(
+  "tebasis",
+  "温度口径",
+  "Tₑ = T₀(F−1)（对）",
+  "把 F 的 dB 数当温度（错）",
+);
+const kpPtParam: CourseParam = {
+  key: "pt",
+  label: "发射功率",
+  min: -10,
+  max: 40,
+  step: 1,
+  unit: "dBm",
+};
+const kpLinkBwParam: CourseParam = {
+  key: "bwm",
+  label: "接收带宽",
+  min: 0.1,
+  max: 20,
+  step: 0.1,
+  unit: "MHz",
+};
+const kpBudgetBasisParam = kpTwoWayParam(
+  "lbbasis",
+  "载噪比口径",
+  "噪声功率先算再相减（对）",
+  "把噪声系数当增益加上去（错）",
+);
 
 /** 视距距离（km）：k = 4/3 时等价于 4.12√h，k = 1 时 3.57√h，h 以米计。 */
 const radioHorizonKm = (h: number, effective: boolean): number => {
@@ -9656,16 +9800,26 @@ function computeRadioHorizon(params: Record<string, number>): CourseView {
   const reach = d1 + d2;
   const failed = reach < need;
   const points: [number, number][] = [];
-  for (let h = 10; h <= 200; h += 5) points.push([h, radioHorizonKm(h, effective) + d2]);
+  for (let h = 10; h <= 200; h += 5)
+    points.push([h, radioHorizonKm(h, effective) + d2]);
   return {
     series: [{ name: "两端视距合计", color: "#5ad1a5", points }],
     xLabel: "发射天线高度 h₁（m）",
-    yLabel: "可达距离（km）" ,
+    yLabel: "可达距离（km）",
     readouts: [
       { label: "发射端视距", value: `${fixed(d1, 1)} km`, hint: "√(2kR·h₁)" },
       { label: "接收端视距", value: `${fixed(d2, 1)} km`, hint: "√(2kR·h₂)" },
-      { label: "两端合计", value: `${fixed(reach, 1)} km`, hint: "覆盖半径", warn: failed },
-      { label: "所需覆盖", value: `${fixed(need, 0)} km`, hint: failed ? "够不着" : "留有余量" },
+      {
+        label: "两端合计",
+        value: `${fixed(reach, 1)} km`,
+        hint: "覆盖半径",
+        warn: failed,
+      },
+      {
+        label: "所需覆盖",
+        value: `${fixed(need, 0)} km`,
+        hint: failed ? "够不着" : "留有余量",
+      },
     ],
     guides: [{ y: need, label: "所需距离" }],
     conclusion: failed
@@ -9685,16 +9839,30 @@ function computeNoiseTemperature(params: Record<string, number>): CourseView {
   const pnDbm = -174 + 10 * Math.log10(bwm * 1e6) + 10 * Math.log10(teq / 290);
   const failed = teq / t0 < 0.5;
   const points: [number, number][] = [];
-  for (let f = 0; f <= 20; f += 1) points.push([f, t0 * (Math.pow(10, f / 10) - 1)]);
+  for (let f = 0; f <= 20; f += 1)
+    points.push([f, t0 * (Math.pow(10, f / 10) - 1)]);
   return {
     series: [{ name: "等效噪声温度 Tₑ", color: "#e0a45c", points }],
     xLabel: "噪声系数 F（dB）",
     yLabel: "等效噪声温度（K）",
     readouts: [
       { label: "线性噪声系数", value: fixed(factor, 2), hint: "10^(F/10)" },
-      { label: "等效噪声温度", value: `${fixed(teq, 1)} K`, hint: "T₀(F−1)", warn: failed },
-      { label: "噪声功率", value: `${fixed(pnDbm, 1)} dBm`, hint: "−174 + 10lg B + 10lg(Tₑ/T₀)" },
-      { label: "本轮判据", value: failed ? "口径错" : "量级正常", hint: "Tₑ 应与 T₀ 同量级" },
+      {
+        label: "等效噪声温度",
+        value: `${fixed(teq, 1)} K`,
+        hint: "T₀(F−1)",
+        warn: failed,
+      },
+      {
+        label: "噪声功率",
+        value: `${fixed(pnDbm, 1)} dBm`,
+        hint: "−174 + 10lg B + 10lg(Tₑ/T₀)",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "口径错" : "量级正常",
+        hint: "Tₑ 应与 T₀ 同量级",
+      },
     ],
     guides: [{ y: t0, label: "T₀" }],
     conclusion: failed
@@ -9723,10 +9891,23 @@ function computeLinkBudget(params: Record<string, number>): CourseView {
     xLabel: "距离（km）",
     yLabel: "相对接收功率（dB）",
     readouts: [
-      { label: "自由空间损耗", value: `${fixed(fspl, 1)} dB`, hint: "32.44 + 20lg d + 20lg f" },
+      {
+        label: "自由空间损耗",
+        value: `${fixed(fspl, 1)} dB`,
+        hint: "32.44 + 20lg d + 20lg f",
+      },
       { label: "接收功率", value: `${fixed(pr, 1)} dBm`, hint: "Pₜ − 路损" },
-      { label: "噪声功率", value: `${fixed(pn, 1)} dBm`, hint: "−174 + 10lg B + F" },
-      { label: "载噪比 C/N", value: `${fixed(cn, 1)} dB`, hint: "两者相减", warn: failed },
+      {
+        label: "噪声功率",
+        value: `${fixed(pn, 1)} dBm`,
+        hint: "−174 + 10lg B + F",
+      },
+      {
+        label: "载噪比 C/N",
+        value: `${fixed(cn, 1)} dB`,
+        hint: "两者相减",
+        warn: failed,
+      },
     ],
     guides: [{ y: 10, label: "10 dB 门限" }],
     conclusion: failed
@@ -9927,7 +10108,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "carrier-loop": [kLoopKindParam],
   "radio-horizon": [kpH1Param, kpH2Param, kpReqDistParam, kpRefrParam],
   "noise-temp": [kpT0Param, kpNfDbParam, kpLinkBwParam, kpTeqBasisParam],
-  "link-budget": [kpPtParam, kpDistParam, kpFreqParam, kpLinkBwParam, kpNfDbParam, kpBudgetBasisParam],
+  "link-budget": [
+    kpPtParam,
+    kpDistParam,
+    kpFreqParam,
+    kpLinkBwParam,
+    kpNfDbParam,
+    kpBudgetBasisParam,
+  ],
 };
 
 /**
