@@ -7486,6 +7486,507 @@ function computeThermalNoise(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 5 章的知识点模型：调制度、单双边带、包络门限、卡森带宽、制度增益、预加重、门限效应、AM 与 FM ---------- */
+
+// 第 5 章消息的最高频：两条谱线 1 kHz 与 1.5 kHz，所以 fm = 1.5 kHz。
+const MOD_FM = 1.5;
+
+const kpBandBasisParam = sigBasis(
+  "dbbasis",
+  "双边带与单边带的带宽",
+  "DSB 2fm、SSB fm（对）",
+  "SSB 也按 2fm 算（错）",
+);
+const kpCarsonBasisParam = sigBasis(
+  "cabasis",
+  "卡森带宽",
+  "2(β+1)fm（对）",
+  "只算 2Δf（漏掉两边）",
+);
+const kpGainBasisParam = sigBasis(
+  "gbbasis",
+  "制度增益",
+  "3β²(β+1)（对）",
+  "3β²（漏掉 β+1）",
+);
+const kpRcParam: CourseParam = {
+  key: "kprc",
+  label: "检波 RC",
+  min: 10,
+  max: 400,
+  step: 10,
+  unit: "µs",
+};
+const kpPreParam: CourseParam = {
+  key: "kppre",
+  label: "预加重 RC",
+  min: 20,
+  max: 500,
+  step: 10,
+  unit: "µs",
+};
+
+function computeAmIndex(params: Record<string, number>): CourseView {
+  const m = params.m ?? 0.6;
+  const lowest = 1 - m;
+  const failed = m > 1;
+  const curve: Array<[number, number]> = [];
+  for (let i = 2; i <= 30; i += 1) {
+    const mm = i * 0.05;
+    curve.push([mm, 1 - mm]);
+  }
+  return {
+    series: [
+      { name: "包络最低点 1 − m", color: "#5ad1a5", points: curve },
+      { name: "当前调制度", color: "#e0a45c", points: [[m, lowest]] },
+    ],
+    xLabel: "调制度 m",
+    yLabel: "包络最低点 / 载波幅度",
+    guides: [{ y: 0, label: "过调制分界" }],
+    yRange: [-0.6, 1.1],
+    readouts: [
+      {
+        label: "调制度",
+        value: m.toFixed(2),
+        hint: "m = 消息峰值 ÷ 载波幅度",
+      },
+      {
+        label: "包络最低点",
+        value: lowest.toFixed(2),
+        hint: "1 − m，小于 0 就说明包络翻了",
+        warn: failed,
+      },
+      {
+        label: "峰值功率倍数",
+        value: (((1 + m) * (1 + m)) / 2).toFixed(2),
+        hint: "相对未调制载波，m 越大越费功率",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "m > 1：过调制" : "m ≤ 1：包络不反相",
+        hint: "过调制时包络检波会把相位翻转读成一个凹口",
+      },
+    ],
+    conclusion: failed
+      ? `m = ${m.toFixed(2)}，包络最低点 1 − m = ${lowest.toFixed(2)}，已经掉到 0 以下。过调制那一段里 1 + m·x(t) 变负，包络跨过零点再翻回来，包络检波器只会把这段读成一个凹口和一段反相——听起来就是严重失真。AM 想不失真，m 必须压在 1 以内，代价是峰值功率只用到 1.5 倍载波。`
+      : `m = ${m.toFixed(2)}，包络最低点 1 − m = ${lowest.toFixed(2)}，还稳稳落在 0 以上：1 + m·x(t) 始终为正，包络形状就是消息形状，二极管检波器能原样取出。调制度越接近 1，同样功率里消息占得越多；一旦超过 1，包络反相，检波就失真了。`,
+    failed,
+  };
+}
+
+function computeDsbSsb(params: Record<string, number>): CourseView {
+  const wrong = (params.dbbasis ?? 0) === 1;
+  const dsb = 2 * MOD_FM;
+  const ssb = wrong ? 2 * MOD_FM : MOD_FM;
+  const failed = wrong;
+  return {
+    series: [
+      {
+        name: "每种调制占的带宽",
+        color: "#5ad1a5",
+        points: [
+          [1, dsb],
+          [2, ssb],
+        ],
+      },
+    ],
+    xLabel: "1 = DSB，2 = SSB",
+    yLabel: "带宽 / kHz",
+    bars: true,
+    xTicks: [1, 2],
+    readouts: [
+      {
+        label: "消息最高频 fm",
+        value: `${MOD_FM.toFixed(1)} kHz`,
+        hint: "两条谱线 1 kHz 与 1.5 kHz",
+      },
+      {
+        label: "DSB 带宽",
+        value: `${dsb.toFixed(1)} kHz`,
+        hint: "上下两个边带，各占 fm",
+      },
+      {
+        label: "SSB 带宽",
+        value: `${ssb.toFixed(1)} kHz`,
+        hint: "只发一个边带",
+        warn: failed,
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "SSB 被算成 2fm" : "SSB = fm，正好是 DSB 的一半",
+        hint: "带内容量按赫兹算，多算一倍就是白扔一半带宽",
+      },
+    ],
+    conclusion: failed
+      ? `按 2fm 给 SSB 算带宽，${dsb.toFixed(1)} kHz 里有一半是空的：单边带只发一个边带，消息的最高频还是 ${MOD_FM.toFixed(1)} kHz，谱线最高就落在载波上方 ${MOD_FM.toFixed(1)} kHz 处。多留的那一倍带宽不会多传一个比特，只是让相邻信道排得更紧。`
+      : `DSB 发上下两个边带，占 2fm = ${dsb.toFixed(1)} kHz；SSB 只发其中一个，占 fm = ${ssb.toFixed(1)} kHz，正好一半。这也是 SSB 在短波通信里比 DSB 省带宽的原因——同样的消息内容，占的赫兹少一半。`,
+    failed,
+  };
+}
+
+function computeEnvelopeRc(params: Record<string, number>): CourseView {
+  const rcMs = (params.kprc ?? 50) / 1000;
+  const fc = 8;
+  const lowLimit = 1 / (2 * Math.PI * fc);
+  const highLimit = 1 / (2 * Math.PI * MOD_FM);
+  const failed = rcMs < lowLimit || rcMs > highLimit;
+  const tooBig = rcMs > highLimit;
+  const cut = highLimit * 1000;
+  const points: Array<[number, number]> = [];
+  for (let i = 1; i <= 40; i += 1) {
+    const us = i * 10;
+    points.push([us, us / 1000]);
+  }
+  return {
+    series: [
+      { name: "检波 RC", color: "#5ad1a5", points },
+      {
+        name: "对角线切割上限",
+        color: "#e0a45c",
+        points: [
+          [10, highLimit],
+          [400, highLimit],
+        ],
+      },
+    ],
+    xLabel: "检波时间常数 RC / µs",
+    yLabel: "RC / ms",
+    guides: [{ y: lowLimit, label: "载波放电下限" }],
+    readouts: [
+      {
+        label: "检波 RC",
+        value: `${(params.kprc ?? 50).toFixed(0)} µs`,
+        hint: "包络检波器里那个 RC",
+      },
+      {
+        label: "放电下限",
+        value: `${(lowLimit * 1000).toFixed(1)} µs`,
+        hint: "1/(2πfc)，再小就跟不上载波",
+      },
+      {
+        label: "对角线切割上限",
+        value: `${cut.toFixed(1)} µs`,
+        hint: "1/(2πfm)，再大就跟着包络形状跑",
+        warn: failed,
+      },
+      {
+        label: "本轮判据",
+        value: failed
+          ? tooBig
+            ? "RC 太大：对角线切割"
+            : "RC 太小：纹波没滤掉"
+          : "RC 落在两个边界之间",
+        hint: "包络检波要「跟得上包络、跟不上载波」",
+      },
+    ],
+    conclusion: failed
+      ? tooBig
+        ? `RC = ${(params.kprc ?? 50).toFixed(0)} µs，超过了 1/(2πfm) = ${cut.toFixed(1)} µs。电容放电太慢，包络往下走的时候电压还挂在高处，检波输出走成一条斜线去追包络——这就是对角线切割失真，消息的峰被削掉，听上去发闷。`
+        : `RC = ${(params.kprc ?? 50).toFixed(0)} µs，已经小于 1/(2πfc) = ${(lowLimit * 1000).toFixed(1)} µs。电容跟着载波一起充放，输出里留下大量载波纹波，包络反而被纹波盖住。`
+      : `RC = ${(params.kprc ?? 50).toFixed(0)} µs，落在 ${(lowLimit * 1000).toFixed(1)}–${cut.toFixed(1)} µs 之间：比载波周期慢得多（滤掉载波纹波），又比消息最快的变化快得多（跟得上包络）。包络检波的门槛就在这两个边界上，越界就换一种失真。`,
+    failed,
+  };
+}
+
+function computeCarson(params: Record<string, number>): CourseView {
+  const beta = params.beta ?? 2;
+  const wrong = (params.cabasis ?? 0) === 1;
+  const deviation = beta * MOD_FM;
+  const carson = 2 * (beta + 1) * MOD_FM;
+  const shown = wrong ? 2 * deviation : carson;
+  const failed = wrong;
+  return {
+    series: [
+      {
+        name: "卡森带宽",
+        color: "#5ad1a5",
+        points: [
+          [0, carson],
+          [8, carson],
+        ],
+      },
+      {
+        name: "只算 2Δf",
+        color: "#e0a45c",
+        points: [
+          [0, 2 * deviation],
+          [8, 2 * deviation],
+        ],
+      },
+    ],
+    xLabel: "调频指数 β",
+    yLabel: "带宽 / kHz",
+    readouts: [
+      {
+        label: "调频指数 β",
+        value: beta.toFixed(1),
+        hint: "β = Δf / fm",
+      },
+      {
+        label: "峰值频偏 Δf",
+        value: `${deviation.toFixed(2)} kHz`,
+        hint: "β × fm",
+      },
+      {
+        label: "卡森带宽",
+        value: `${shown.toFixed(1)} kHz`,
+        hint: "2(β+1)fm，含两个边带",
+        warn: failed,
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "只算 2Δf，漏了边带" : "2(β+1)fm",
+        hint: "漏掉的那 2fm 正是两个第一边带",
+      },
+    ],
+    conclusion: failed
+      ? `只算 2Δf = ${(2 * deviation).toFixed(1)} kHz，比卡森带宽少了 2fm = ${(2 * MOD_FM).toFixed(1)} kHz。频偏再大，瞬时频率摆动的那一段之外仍然有边带能量，收端按 ${(2 * deviation).toFixed(1)} kHz 做中频滤波，就会把这两个边带切掉，解调出来的消息带锯齿。`
+      : `β = ${beta.toFixed(1)} 时峰值频偏 ${deviation.toFixed(2)} kHz，卡森带宽 2(β+1)fm = ${carson.toFixed(1)} kHz。它比「只算频偏的两倍」多出 2fm，多出来的正是瞬时频率摆动两端各一个边带——所以窄带 FM（β≪1）近似占 2fm，宽带 FM 近似占 2Δf，卡森公式把两头接了起来。`,
+    failed,
+  };
+}
+
+function computeFmGain(params: Record<string, number>): CourseView {
+  const beta = params.beta ?? 2;
+  const wrong = (params.gbbasis ?? 0) === 1;
+  const gain = 3 * beta * beta * (beta + 1);
+  const short = 3 * beta * beta;
+  const shown = wrong ? short : gain;
+  const failed = wrong;
+  const toDb = (v: number) => (10 * Math.log10(v)).toFixed(2);
+  return {
+    series: [
+      {
+        name: "制度增益 3β²(β+1)",
+        color: "#5ad1a5",
+        points: [
+          [0.5, 1.5],
+          [8, 3 * 64 * 9],
+        ],
+      },
+      {
+        name: "3β²",
+        color: "#e0a45c",
+        points: [
+          [0.5, 0.75],
+          [8, 192],
+        ],
+      },
+    ],
+    xLabel: "调频指数 β",
+    yLabel: "制度增益（倍数）",
+    logY: true,
+    readouts: [
+      { label: "调频指数 β", value: beta.toFixed(1), hint: "β = Δf / fm" },
+      {
+        label: "制度增益",
+        value: `${shown.toFixed(1)} 倍`,
+        hint: "输出信噪比 ÷ 输入信噪比",
+        warn: failed,
+      },
+      {
+        label: "折成 dB",
+        value: `${toDb(shown)} dB`,
+        hint: "10log10(增益)",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "漏掉 (β+1)" : "3β²(β+1)",
+        hint: "β 大时 β+1 ≈ β，小 β 时差得很远",
+      },
+    ],
+    conclusion: failed
+      ? `按 3β² 算只有 ${short.toFixed(1)} 倍（${toDb(short)} dB），比真值少了一截。宽带 FM 的 β 很大，(β+1) 和 β 差不多，这个错不太显眼；β 一接近 1，两部分差不多大，漏掉 (β+1) 就直接低估一半以上。`
+      : `β = ${beta.toFixed(1)}，制度增益 3β²(β+1) = ${gain.toFixed(1)} 倍，折 ${toDb(gain)} dB。β 越大增益涨得越快：调频拿带宽换信噪比，这个式子就是把「多了多少带宽」换算成「多了多少 dB」。`,
+    failed,
+  };
+}
+
+function computePreemphasis(params: Record<string, number>): CourseView {
+  const rcUs = params.kppre ?? 200;
+  const corner = 159.155 / rcUs;
+  const failed = corner > MOD_FM;
+  return {
+    series: [
+      {
+        name: "预加重转折频率",
+        color: "#5ad1a5",
+        points: [
+          [20, 159.155 / 20],
+          [500, 159.155 / 500],
+        ],
+      },
+      {
+        name: "消息最高频",
+        color: "#e0a45c",
+        points: [
+          [20, MOD_FM],
+          [500, MOD_FM],
+        ],
+      },
+    ],
+    xLabel: "预加重时间常数 RC / µs",
+    yLabel: "频率 / kHz",
+    readouts: [
+      {
+        label: "预加重 RC",
+        value: `${rcUs.toFixed(0)} µs`,
+        hint: "发端提升高频的那一阶 RC",
+      },
+      {
+        label: "转折频率",
+        value: `${corner.toFixed(2)} kHz`,
+        hint: "1/(2πRC)，这以上才开始提升",
+        warn: failed,
+      },
+      {
+        label: "消息最高频",
+        value: `${MOD_FM.toFixed(2)} kHz`,
+        hint: "这以下全在「没提升」的区间里",
+      },
+      {
+        label: "本轮判据",
+        value: failed
+          ? "转折在带外，预加重没起作用"
+          : "转折落在带内，高频被抬起来",
+        hint: "RC 越大，转折频率越低",
+      },
+    ],
+    conclusion: failed
+      ? `RC = ${rcUs.toFixed(0)} µs，转折频率 ${corner.toFixed(2)} kHz 已经高过消息最高频 ${MOD_FM.toFixed(2)} kHz：整个消息频带都躺在「还没开始提升」的平坦段里，预加重等于没接。收端去加重照原样压回来，信噪比一点没改善。`
+      : `RC = ${rcUs.toFixed(0)} µs，转折频率 ${corner.toFixed(2)} kHz 落在消息带内（最高 ${MOD_FM.toFixed(2)} kHz）。发端把高频抬起来，收端去加重再压回去，抬起来的那部分噪声被一起压掉——调频的三角噪声在高频最凶，预加重就是专门对付它的。`,
+    failed,
+  };
+}
+
+function computeFmThreshold(params: Record<string, number>): CourseView {
+  const beta = params.beta ?? 2;
+  const snrIn = params.snrIn ?? 25;
+  const knee = 10 + 3 * log2(1 + beta);
+  const gainDb = 10 * Math.log10(3 * beta * beta * (beta + 1));
+  const below = snrIn < knee;
+  const out = below ? snrIn + gainDb - 2.5 * (knee - snrIn) : snrIn + gainDb;
+  return {
+    series: [
+      {
+        name: "输出信噪比",
+        color: "#5ad1a5",
+        points: [
+          [0, 0 + gainDb - 2.5 * knee],
+          [knee, knee + gainDb],
+          [30, 30 + gainDb],
+        ],
+      },
+      {
+        name: "门限拐点",
+        color: "#e0a45c",
+        points: [
+          [knee, 0],
+          [knee, 30 + gainDb],
+        ],
+      },
+    ],
+    xLabel: "输入信噪比 / dB",
+    yLabel: "输出信噪比 / dB",
+    guides: [{ y: snrIn + gainDb, label: "线性段预测" }],
+    readouts: [
+      {
+        label: "输入信噪比",
+        value: `${snrIn.toFixed(0)} dB`,
+        hint: "中频滤波器输出处的信噪比",
+      },
+      {
+        label: "门限拐点",
+        value: `${knee.toFixed(1)} dB`,
+        hint: "10 + 3log2(1+β)，低于它开始陡降",
+        warn: below,
+      },
+      {
+        label: "制度增益",
+        value: `${gainDb.toFixed(2)} dB`,
+        hint: "3β²(β+1) 折 dB",
+      },
+      {
+        label: "输出信噪比",
+        value: `${out.toFixed(1)} dB`,
+        hint: below ? "已越过门限，按 2.5 dB/dB 掉" : "在门限以上，线性换算",
+        warn: below,
+      },
+    ],
+    conclusion: below
+      ? `输入 ${snrIn.toFixed(0)} dB 已经低于门限 ${knee.toFixed(1)} dB：鉴频器开始「捉不住」瞬时频率，输出信噪比不是 ${(snrIn + gainDb).toFixed(1)} dB 而是 ${out.toFixed(1)} dB，每再低 1 dB 输入就掉 2.5 dB 输出。调频的高增益只在门限以上成立，这也是它不能一味加大 β 的原因。`
+      : `输入 ${snrIn.toFixed(0)} dB 在门限 ${knee.toFixed(1)} dB 以上，输出 = 输入 + 制度增益 = ${out.toFixed(1)} dB，曲线是斜率为 1 的直线。β 越大门限越高：增益和门限是同一条曲线的两头，想要更高的信噪比就得先保证输入够强。`,
+    failed: below,
+  };
+}
+
+function computeAmVsFm(params: Record<string, number>): CourseView {
+  const m = params.m ?? 0.6;
+  const beta = params.beta ?? 2;
+  const snrIn = params.snrIn ?? 25;
+  const amGain = (2 * m * m) / (2 + m * m);
+  const amDb = 10 * Math.log10(amGain);
+  const knee = 10 + 3 * log2(1 + beta);
+  const gainDb = 10 * Math.log10(3 * beta * beta * (beta + 1));
+  const fmOut =
+    snrIn >= knee ? snrIn + gainDb : snrIn + gainDb - 2.5 * (knee - snrIn);
+  const amOut = snrIn + amDb;
+  const failed = fmOut < amOut;
+  const diff = Math.abs(fmOut - amOut);
+  return {
+    series: [
+      {
+        name: "AM 输出信噪比",
+        color: "#e0a45c",
+        points: [
+          [0, amDb],
+          [30, 30 + amDb],
+        ],
+      },
+      {
+        name: "FM 输出信噪比",
+        color: "#5ad1a5",
+        points: [
+          [0, gainDb - 2.5 * knee],
+          [knee, knee + gainDb],
+          [30, 30 + gainDb],
+        ],
+      },
+    ],
+    xLabel: "输入信噪比 / dB",
+    yLabel: "输出信噪比 / dB",
+    readouts: [
+      {
+        label: "输入信噪比",
+        value: `${snrIn.toFixed(0)} dB`,
+        hint: "两台接收机喂同一个输入",
+      },
+      {
+        label: "AM 输出",
+        value: `${amOut.toFixed(1)} dB`,
+        hint: `m = ${m.toFixed(2)}，制度增益 ${amDb.toFixed(2)} dB`,
+      },
+      {
+        label: "FM 输出",
+        value: `${fmOut.toFixed(1)} dB`,
+        hint: `β = ${beta.toFixed(1)}，门限 ${knee.toFixed(1)} dB`,
+        warn: failed,
+      },
+      {
+        label: "本轮判据",
+        value: failed
+          ? `AM 反而高 ${diff.toFixed(1)} dB`
+          : `FM 高 ${diff.toFixed(1)} dB`,
+        hint: "低于门限时 FM 的高增益不成立",
+      },
+    ],
+    conclusion: failed
+      ? `输入只有 ${snrIn.toFixed(0)} dB，已经掉到 FM 门限 ${knee.toFixed(1)} dB 以下：AM 输出 ${amOut.toFixed(1)} dB，FM 只剩 ${fmOut.toFixed(1)} dB，反过来被 AM 压了 ${diff.toFixed(1)} dB。「FM 抗噪好」这句话只在门限以上成立，弱信号下它比 AM 更先垮。`
+      : `输入 ${snrIn.toFixed(0)} dB 在门限以上：AM 输出 ${amOut.toFixed(1)} dB（制度增益只有 ${amDb.toFixed(2)} dB），FM 输出 ${fmOut.toFixed(1)} dB，高出 ${diff.toFixed(1)} dB。这 ${diff.toFixed(1)} dB 是拿带宽换来的——FM 占的赫兹是 AM 的好几倍，抗噪优势不会白给。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -7536,6 +8037,14 @@ export type KnowledgeModelKind =
   | "quant-ceiling"
   | "shannon-limit"
   | "rate-ber"
+  | "am-index"
+  | "dsb-ssb"
+  | "envelope-rc"
+  | "carson"
+  | "fm-gain"
+  | "preemphasis"
+  | "fm-threshold"
+  | "am-vs-fm"
   | "sig-energy"
   | "sig-power"
   | "sig-psd"
@@ -7588,6 +8097,14 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "quant-ceiling": [bitsParam],
   "shannon-limit": [kpBwParam, kpSnrParam, kpRateParam],
   "rate-ber": [kpSnrParam, kpBwParam, kpRateParam],
+  "am-index": [mParam],
+  "dsb-ssb": [kpBandBasisParam],
+  "envelope-rc": [kpRcParam],
+  carson: [betaParam, kpCarsonBasisParam],
+  "fm-gain": [betaParam, kpGainBasisParam],
+  preemphasis: [kpPreParam],
+  "fm-threshold": [betaParam, snrParam],
+  "am-vs-fm": [mParam, betaParam, snrParam],
   "sig-energy": [kpEnergyBasisParam],
   "sig-power": [kpPowerBasisParam],
   "sig-psd": [kpPsdBasisParam],
@@ -7648,6 +8165,14 @@ export function computeKnowledgePoint(
   if (kind === "quant-ceiling") return computeQuantCeiling(params);
   if (kind === "shannon-limit") return computeShannonLimit(params);
   if (kind === "rate-ber") return computeRateReliability(params);
+  if (kind === "am-index") return computeAmIndex(params);
+  if (kind === "dsb-ssb") return computeDsbSsb(params);
+  if (kind === "envelope-rc") return computeEnvelopeRc(params);
+  if (kind === "carson") return computeCarson(params);
+  if (kind === "fm-gain") return computeFmGain(params);
+  if (kind === "preemphasis") return computePreemphasis(params);
+  if (kind === "fm-threshold") return computeFmThreshold(params);
+  if (kind === "am-vs-fm") return computeAmVsFm(params);
   if (kind === "sig-energy") return computeSigEnergy(params);
   if (kind === "sig-power") return computeSigPower(params);
   if (kind === "sig-psd") return computeSigPsd(params);

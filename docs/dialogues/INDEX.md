@@ -565,3 +565,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 4 章 `4-nf` / `4-coherence` / `4-doppler` / `4-friis` / `4-shadow` / `4-equalizer` / `4-diversity` / `4-thermal` 八条从 0 到 8，八个模型全部新建（章层 `computeChannel` 只画容量，讲不了这八件事）；知识点总数 62 → 70。
 - 坑：`4-nf` 的「与直接相加的差」是恒量，不能跟着口径变；`4-friis` 的反例必须是口径错（把米代进公里公式），不是把距离拉远；`4-thermal` 的 −174.00 dBm 与 −174 dBm/Hz 要在结论里点明不是同一个量。
 - 下一步：R180 第 5 章八条。
+
+### R180
+
+- 存档：`docs/dialogues/2026-11-21-session-36.md`
+- 第 5 章 `5-amindex` / `5-dsbssb` / `5-envrc` / `5-carson` / `5-gain` / `5-pre` / `5-threshold` / `5-amfm` 八条从 0 到 8，八个模型全部新建（章层 `computeModulation` 画的是波形与频谱，讲不了门限与选择性）；知识点总数 70 → 78。
+- 坑：知识点 id 必须匹配 `/^[0-9]+-[a-z]+$/`，`5-am-index` 这种双连字符会被注册表测试直接拦下，改成 `5-amindex`；预加重的反例要「RC 太小、转折跑到带外」，不是把 RC 调大；`5-amfm` 的反例输入要低到 4 dB 才真的翻盘（8 dB 时 FM 仍赢）。
+- 下一步：R181 第 6、7 章各补 3 条。

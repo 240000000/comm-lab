@@ -683,3 +683,86 @@ test("第 4 章：噪声系数、相干带宽、多普勒、路损、阴影、�
   assert.equal(noiseWrong.failed, true);
   assert.equal(noiseWrong.readouts[1].value, "−174.00 dBm");
 });
+
+/**
+ * 第 5 章八条：调制度、单双边带、包络 RC、卡森带宽、制度增益、预加重、门限、AM 与 FM。
+ * 每条都同时钉「默认档绿」「反例档红」，只钉一头会在换参数时静默失守。
+ */
+test("第 5 章：调制度、单双边带、包络 RC、卡森带宽、制度增益、预加重、门限、AM 与 FM", () => {
+  const am = computeKnowledgePoint("am-index", { m: 0.6 });
+  assert.equal(am.failed, false);
+  assert.equal(am.readouts[1].value, "0.40");
+
+  const over = computeKnowledgePoint("am-index", { m: 1.4 });
+  assert.equal(over.failed, true);
+  assert.equal(over.readouts[1].value, "-0.40");
+
+  const dsb = computeKnowledgePoint("dsb-ssb", { dbbasis: 0 });
+  assert.equal(dsb.failed, false);
+  assert.equal(dsb.readouts[2].value, "1.5 kHz");
+
+  const ssbWide = computeKnowledgePoint("dsb-ssb", { dbbasis: 1 });
+  assert.equal(ssbWide.failed, true);
+  assert.equal(ssbWide.readouts[2].value, "3.0 kHz");
+
+  const rc = computeKnowledgePoint("envelope-rc", { kprc: 50 });
+  assert.equal(rc.failed, false);
+  assert.equal(rc.readouts[2].value, "106.1 µs");
+
+  const rcSlow = computeKnowledgePoint("envelope-rc", { kprc: 200 });
+  assert.equal(rcSlow.failed, true);
+  assert.equal(rcSlow.readouts[3].value, "RC 太大：对角线切割");
+
+  const carson = computeKnowledgePoint("carson", { beta: 2, cabasis: 0 });
+  assert.equal(carson.failed, false);
+  assert.equal(carson.readouts[2].value, "9.0 kHz");
+
+  const carsonShort = computeKnowledgePoint("carson", {
+    beta: 2,
+    cabasis: 1,
+  });
+  assert.equal(carsonShort.failed, true);
+  assert.equal(carsonShort.readouts[2].value, "6.0 kHz");
+
+  const gain = computeKnowledgePoint("fm-gain", { beta: 2, gbbasis: 0 });
+  assert.equal(gain.failed, false);
+  assert.equal(gain.readouts[1].value, "36.0 倍");
+  assert.equal(gain.readouts[2].value, "15.56 dB");
+
+  const gainShort = computeKnowledgePoint("fm-gain", { beta: 2, gbbasis: 1 });
+  assert.equal(gainShort.failed, true);
+  assert.equal(gainShort.readouts[1].value, "12.0 倍");
+
+  const pre = computeKnowledgePoint("preemphasis", { kppre: 200 });
+  assert.equal(pre.failed, false);
+  assert.equal(pre.readouts[1].value, "0.80 kHz");
+
+  const preHigh = computeKnowledgePoint("preemphasis", { kppre: 20 });
+  assert.equal(preHigh.failed, true);
+  assert.equal(preHigh.readouts[1].value, "7.96 kHz");
+
+  const above = computeKnowledgePoint("fm-threshold", { beta: 2, snrIn: 25 });
+  assert.equal(above.failed, false);
+  assert.equal(above.readouts[1].value, "14.8 dB");
+  assert.equal(above.readouts[3].value, "40.6 dB");
+
+  const below = computeKnowledgePoint("fm-threshold", { beta: 2, snrIn: 8 });
+  assert.equal(below.failed, true);
+  assert.equal(below.readouts[3].value, "6.7 dB");
+
+  const strong = computeKnowledgePoint("am-vs-fm", {
+    m: 0.6,
+    beta: 2,
+    snrIn: 25,
+  });
+  assert.equal(strong.failed, false);
+  assert.equal(strong.readouts[3].value, "FM 高 20.7 dB");
+
+  const weak = computeKnowledgePoint("am-vs-fm", {
+    m: 0.6,
+    beta: 2,
+    snrIn: 4,
+  });
+  assert.equal(weak.failed, true);
+  assert.equal(weak.readouts[3].value, "AM 反而高 6.2 dB");
+});
