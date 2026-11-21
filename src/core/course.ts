@@ -9917,6 +9917,95 @@ function computeLinkBudget(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 题型模块：抽样定理（对应 10-2 / 10-3 / 10-6 这一类「求最小抽样频率」） ---------- */
+
+const kpFmaxParam: CourseParam = {
+  key: "kpfmax",
+  label: "信号最高频率 f_max",
+  min: 1,
+  max: 10,
+  step: 0.5,
+  unit: "kHz",
+};
+
+const kpFsParam: CourseParam = {
+  key: "kpfs",
+  label: "抽样频率 f_s",
+  min: 2,
+  max: 24,
+  step: 0.5,
+  unit: "kHz",
+};
+
+function computeSampleSpec(params: Record<string, number>): CourseView {
+  const fmax = params.kpfmax ?? 4;
+  const fs = params.kpfs ?? 10;
+  const nyquist = 2 * fmax;
+  const aliased = fs < nyquist;
+  const overlap = aliased ? nyquist - fs : 0;
+
+  const series: CourseSeries[] = [];
+  for (let k = -3; k <= 3; k += 1) {
+    const centre = k * fs;
+    if (Math.abs(centre) - fmax > 14) continue;
+    const clash = k !== 0 && Math.abs(centre) < nyquist;
+    series.push({
+      name: k === 0 ? "原频谱" : `副本（${k > 0 ? "+" : ""}${k}·f_s）`,
+      color: clash ? "#e0a45c" : k === 0 ? "#5ad1a5" : "#7fb3d5",
+      points: [
+        [centre - fmax, 0],
+        [centre - fmax, 1],
+        [centre + fmax, 1],
+        [centre + fmax, 0],
+      ],
+    });
+  }
+
+  return {
+    series,
+    xLabel: "频率（kHz）",
+    yLabel: "相对幅度",
+    xRange: [-2.2 * nyquist - 2, 2.2 * nyquist + 2],
+    yRange: [0, 1.4],
+    problem: `信号的最高频率是 ${fixed(fmax, 1)} kHz，抽样频率最低要取多少？现在取 ${fixed(fs, 1)} kHz，频谱会不会重叠？`,
+    steps: [
+      `f_s ≥ 2 f_max = 2 × ${fixed(fmax, 1)} = ${fixed(nyquist, 1)} kHz`,
+      `现取 f_s = ${fixed(fs, 1)} kHz，${aliased ? "低于下限" : "高于下限"}`,
+      aliased
+        ? `两套副本重叠 ${fixed(overlap, 1)} kHz：重叠区里的频率分不清是原信号还是它的副本`
+        : `副本间隔 ${fixed(fs, 1)} kHz，与原频谱不挨着，搬回去能原样还原`,
+    ],
+    readouts: [
+      {
+        label: "奈奎斯特下限",
+        value: `${fixed(nyquist, 1)} kHz`,
+        hint: `2 f_max = 2 × ${fixed(fmax, 1)}`,
+        answer: true,
+      },
+      {
+        label: "信号最高频率",
+        value: `${fixed(fmax, 1)} kHz`,
+        hint: "题面给的",
+      },
+      {
+        label: "当前抽样频率",
+        value: `${fixed(fs, 1)} kHz`,
+        hint: `每 ${fixed(1000 / fs, 2)} µs 抽一次`,
+      },
+      {
+        label: "频谱重叠宽度",
+        value: `${fixed(overlap, 1)} kHz`,
+        hint: "下限减当前抽样率，负数当零：大于零就是混叠",
+        warn: aliased,
+      },
+    ],
+    conclusion: aliased
+      ? `f_s = ${fixed(fs, 1)} kHz 低于 2 f_max = ${fixed(nyquist, 1)} kHz：副本压进原频谱 ${fixed(overlap, 1)} kHz，重叠区里分不清是谁，恢复时这些频率会变成假信号。`
+      : `f_s = ${fixed(fs, 1)} kHz 高于 2 f_max = ${fixed(nyquist, 1)} kHz：副本落在原频谱之外，中间留 ${fixed(fs - nyquist, 1)} kHz 空隙，用低通把原频谱抠出来就能还原。`,
+    failed: aliased,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -10011,7 +10100,8 @@ export type KnowledgeModelKind =
   | "carrier-loop"
   | "radio-horizon"
   | "noise-temp"
-  | "link-budget";
+  | "link-budget"
+  | "sample-spec";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -10116,6 +10206,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
     kpNfDbParam,
     kpBudgetBasisParam,
   ],
+  "sample-spec": [kpFmaxParam, kpFsParam],
 };
 
 /**
@@ -10222,5 +10313,6 @@ export function computeKnowledgePoint(
   if (kind === "radio-horizon") return computeRadioHorizon(params);
   if (kind === "noise-temp") return computeNoiseTemperature(params);
   if (kind === "link-budget") return computeLinkBudget(params);
+  if (kind === "sample-spec") return computeSampleSpec(params);
   return computeWalshOrth(params);
 }

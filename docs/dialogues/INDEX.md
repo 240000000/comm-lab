@@ -621,3 +621,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：`CourseView` 加 `problem` / `steps`，`CourseReadout` 加 `answer`；渲染出「这道题在问」条与算式块；样板屏 `10-quant`（台阶 0.0078、SQNR 49.9 dB、实测 48.5 dB）。
 - 坑：算式里的数字必须与同一轮 compute 同源，写死文案会在换参数后与题面脱节。
 - 下一步：按章给 107 条补题面、算式、答案卡，先第 10、11 章。
+
+### R188
+
+- 存档：docs/dialogues/2026-11-21-session-43.md
+- 做了什么：按「模块从习题里长出来」做第一个题型模块 `sample-spec`（抽样定理题），参数即题面给定量，图随 f_s 变化，重叠区涂橙。
+- 坑：kind 联合末尾是 `link-budget` 不是 `carrier-loop`，锚点错了只会静默不生效（靠 TS2367 暴露）。
+- 下一步：码距/纠检、带宽/码率、误码率/容量三类，并写题型↔模块映射表。
