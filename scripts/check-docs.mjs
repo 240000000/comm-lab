@@ -59,19 +59,25 @@ function timed(fn, runs) {
 
 // ── 1. 测试条数：直接跑一遍 node --test，从输出里读 ─────────────────────────
 const testFileCount = readdirSync(join(ROOT, 'tests')).filter((f) => f.endsWith('.test.ts')).length;
-const testRun = spawnSync(process.execPath, ['--test'], {
-  cwd: ROOT,
-  encoding: 'utf8',
-  maxBuffer: 128 * 1024 * 1024,
-});
-const testOutput = `${testRun.stdout ?? ''}\n${testRun.stderr ?? ''}`;
-const testCountMatch = testOutput.match(/^(?:ℹ|#) tests (\d+)$/m);
-if (testRun.status !== 0 || !testCountMatch) {
-  console.error('check-docs: `node --test` 没跑通，读不到用例数');
-  console.error(testOutput.split('\n').filter((l) => /fail|tests|not ok/.test(l)).slice(0, 12).join('\n'));
-  process.exit(1);
+// --coverage 只问「哪些行被断言命中」，期望值一概用不到，所以不跑用例：
+// 从用例里再跑一遍 node --test 会递归，既慢又会撞资源。
+const coverageOnly = process.argv.includes('--coverage');
+let testCount = 0;
+if (!coverageOnly) {
+  const testRun = spawnSync(process.execPath, ['--test'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+  });
+  const testOutput = `${testRun.stdout ?? ''}\n${testRun.stderr ?? ''}`;
+  const testCountMatch = testOutput.match(/^(?:ℹ|#) tests (\d+)$/m);
+  if (testRun.status !== 0 || !testCountMatch) {
+    console.error('check-docs: `node --test` 没跑通，读不到用例数');
+    console.error(testOutput.split('\n').filter((l) => /fail|tests|not ok/.test(l)).slice(0, 12).join('\n'));
+    process.exit(1);
+  }
+  testCount = Number(testCountMatch[1]);
 }
-const testCount = Number(testCountMatch[1]);
 
 // ── 2. QAM：页面默认四档（12 dB，按 20,000 比特截断） ──────────────────────
 const pageStats = new Map();
@@ -180,6 +186,29 @@ add(
 );
 add('docs/preview.md', '20 dB 零错', /「这次没出错，(\d+) \/ ([\d,]+)」/, [berPoint(20).bitErrors, berPoint(20).bitCount], [EXACT, EXACT]);
 add('docs/preview.md', '样本分辨率', /最小误码率就是 (\d+)\/([\d,]+)/, [1, berPoint(12).bitCount], [EXACT, EXACT]);
+
+// 短片截图与 64QAM 位数：同一个 qam0 / p12 真源，正文里抄的三处也纳入核对。
+add(
+  'docs/tech-report.md',
+  '短片截图 0 dB 那屏的 BER 与比特数',
+  /0 dB 那一屏写的是 BER `([\d.e+-]+)`、`([\d,]+) \/ ([\d,]+) 比特`/,
+  [qam0.ber, qam0.bitErrors, qam0.bitCount],
+  [PRINTED, EXACT, EXACT],
+);
+add(
+  'docs/tech-report.md',
+  '64QAM 向上取整后的符号数与比特数',
+  /（64QAM 每符号 6 比特，向上取整成 ([\d,]+) 个符号、([\d,]+) 个比特）/,
+  [p12(64).symbolCount, p12(64).bitCount],
+  [EXACT, EXACT],
+);
+add(
+  'docs/works-intro.md',
+  '作品介绍里的 12 dB 分母与 20 dB 零错',
+  /写「([\d,]+) \/ ([\d,]+)」，20 dB 那种一个比特都没错的情况写「这次没出错 (\d+) \/ ([\d,]+)」/,
+  [berPoint(12).bitErrors, berPoint(12).bitCount, berPoint(20).bitErrors, berPoint(20).bitCount],
+  [EXACT, EXACT, EXACT, EXACT],
+);
 
 // 四档的实测 / 理论 / EVM（tech-report 2.3 的表）
 for (const order of QAM_ORDERS) {
@@ -330,6 +359,8 @@ add('docs/tech-report.md', '三条短片的字节合计', /三条合计 ([\d,]+)
 const failures = [];
 let checked = 0;
 const perFile = new Map(FILES.map((f) => [f, 0]));
+// --coverage 用：每条规则命中过哪些行；没命中的数字行就是「没人核」。
+const covered = new Map(FILES.map((f) => [f, new Set()]));
 
 for (const rule of rules) {
   const file = join(ROOT, rule.file);
@@ -339,6 +370,7 @@ for (const rule of rules) {
   lines.forEach((line, index) => {
     const m = line.match(rule.pattern);
     if (!m) return;
+    covered.get(rule.file)?.add(index);
     matches += 1;
     for (let i = 0; i < rule.expected.length; i += 1) {
       const raw = m[i + 1];
@@ -839,6 +871,21 @@ console.log(`check-docs：用 src/core 重算文档数字（种子 ${SEED}）`);
 console.log(
   `  测试 ${testCount} 条 / ${testFileCount} 个文件；页面默认 ${PAGE_BITS} 比特，16QAM 12 dB 为 ${p12(16).symbolCount} 个符号、${p12(16).bitCount} 个比特`,
 );
+// --coverage：列出「含数字但没断言管」的行。不改退出码，只当体检用。
+if (process.argv.includes('--coverage')) {
+  const skip = /^\s*(\||```|#{1,6}\s|!\[)/;
+  for (const file of FILES) {
+    const lines = readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/);
+    const hit = covered.get(file) ?? new Set();
+    const withDigits = lines.filter((line) => /\d/.test(line) && !skip.test(line));
+    const rows = withDigits
+      .map((text, k) => ({ line: lines.indexOf(text) + 1, text, k }))
+      .filter((row) => !hit.has(row.line - 1));
+    console.log(`\n${file}：${withDigits.length} 行带数字，${withDigits.length - rows.length} 行被断言管，剩 ${rows.length} 行`);
+    for (const row of rows) console.log(`  ${row.line}\t${row.text.trim().slice(0, 90)}`);
+  }
+  process.exit(0);
+}
 console.log(structuralLine);
 console.log(captionLine);
 console.log(courseLine);
