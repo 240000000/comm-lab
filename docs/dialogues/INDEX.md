@@ -759,3 +759,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：给 16 个题型立了登记表 `src/course/questionTypes.ts`（id / model / 章 / 真题锚点 / 孤儿标记），配四条防漂移断言（滑块 ≥2、有 ready 知识点、锚点必须在 R185 里真有、孤儿必须显式标）；生成 `docs/criteria/R207-题型对齐表.md`（75 个滑块、15 个题型共 39 道真题锚点，`rate-budget` 是孤儿）；单测 516→520。
 - 坑：断言第一版只认「习题」，而 5-x / 6-x 那些锚点多是思考题，红了七条；`ber-answer` 只有 2 个滑块，门槛写 ≥3 也会红。
 - 下一步：拿真题整轮验收（题干数字拨进滑块、照读数抄答案），并清掉知识库里残留的错配命中。
+
+### R208
+- 存档：docs/dialogues/2026-11-21-session-64.md
+- 做了什么：把「拿真题抄答案」做成可复跑的验收——16 个题型各挑一道真题、期望值全写手算闭式解，`tests/exercise-answers.test.ts` 逐条复算；答案卡抽成 `src/course/exerciseCards.ts` 并生成 `docs/criteria/R208-验收答案卡.md`，再用 `tests/answer-card-doc.test.ts` 双向防漂移。
+- 坑：手挑参数时把 5-1 的 A0 写成 1 V、7-6 的参数键写成 kpebn、13-3 直接拿 45° 当默认档，单测连红四条——期望值要按题干给的数量拨，不能用「看着顺眼」的数。
+- 下一步：清知识库错配命中（11-21 → 5-amfm、2-3 → 4-friis、10-19 → 5-amindex）。
