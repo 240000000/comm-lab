@@ -847,3 +847,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：新增 `scripts/smoke-pages.mjs`——自起 headless Edge、按 `QUESTION_TYPES` 逐个打开真页、点「让它失效」再点回默认，断言标红读数 0 → N → 0；18/18 通过。配 `npm run smoke:pages`、`docs/criteria/R220-真页冒烟.md`、`tests/smoke-doc.test.ts`。
 - 坑：冒烟依赖 preview 的 `--base=/comm-lab/`，base 不对会白屏并伪装成「点失效没变红」。
 - 下一步：把文字判断型读数与数值读数分开标注。
+
+### R221
+
+- 存档：`docs/dialogues/2026-11-21-session-77.md`
+- 做了什么：6 个题型补 `markerX`/`markerLabel`（ook 最佳门限、sync 当前相位、ber 当前 Eb/N0、capacity 当前带宽、baseband 第一过零点、conv N=3），新增答案标注表与逐行对账测试；单测 540→541。
+- 坑：`ber-answer` 的 model 是 `ber-answer` 而非 `match-ber`；一行里两个数字要分别替换。
+- 下一步：给条形图类题型补高亮柱（f0、d_min、峰值位）。

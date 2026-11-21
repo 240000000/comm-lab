@@ -1,0 +1,39 @@
+/**
+ * 生成 docs/criteria/R221-答案标注表.md：哪些题型在图上用竖线标出了「答案在哪」。
+ * 只认 CourseView.markerX（CourseChart.tsx:326 画竖向虚线 + 图内标签）。
+ */
+import { writeFileSync } from "node:fs";
+import { KNOWLEDGE_POINTS, pointParams } from "../src/course/knowledge.ts";
+import { QUESTION_TYPES } from "../src/course/questionTypes.ts";
+import { computeKnowledgePoint } from "../src/core/course.ts";
+
+const rows = QUESTION_TYPES.map((t) => {
+  const point = KNOWLEDGE_POINTS.find((p) => p.model === t.model && p.status === "ready");
+  if (!point) throw new Error(`题型 ${t.id} 没有 ready 知识点`);
+  const view = computeKnowledgePoint(t.model, pointParams(point.no, point));
+  const has = view.markerX !== undefined && Number.isFinite(view.markerX);
+  return {
+    type: t.id,
+    point: point.id,
+    mark: has ? `${Number(view.markerX).toFixed(2)}` : "—",
+    label: has ? (view.markerLabel ?? "") : "—",
+  };
+});
+
+const total = rows.length;
+const marked = rows.filter((r) => r.mark !== "—").length;
+const lines = [
+  "# R221 · 答案标注表（图上有没有「答案在这」）",
+  "",
+  "口径：`CourseView.markerX` 由 `src/labs/CourseChart.tsx:326` 画成竖向虚线并在图内写 `markerLabel`；",
+  "没有横轴落点的题型（条形图按方案、波形按码元）不强行标，`—` 表示本轮未标。",
+  "",
+  "| 题型 | 知识点 | markerX | 图上标签 |",
+  "| --- | --- | --- | --- |",
+  ...rows.map((r) => `| \`${r.type}\` | \`${r.point}\` | ${r.mark} | ${r.label} |`),
+  "",
+  `合计 ${total} 个题型，${marked} 个在图上标了答案位置，${total - marked} 个未标。`,
+  "",
+];
+writeFileSync(new URL("../docs/criteria/R221-答案标注表.md", import.meta.url), lines.join("\n"), "utf8");
+console.log(JSON.stringify({ rows: total, marked }));

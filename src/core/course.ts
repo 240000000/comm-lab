@@ -4377,6 +4377,8 @@ function computeMatchBer(params: Record<string, number>): CourseView {
 
   return {
     series,
+    markerX: ebn0Db,
+    markerLabel: `当前 Eb/N0 = ${ebn0Db.toFixed(1)} dB`,
     xLabel: "Eb/N0（dB）",
     yLabel: "log10 误码率",
     readouts,
@@ -5818,6 +5820,8 @@ function computeShannonLimit(params: Record<string, number>): CourseView {
     : `带宽 ${bw.toFixed(0)} kHz、S/N ${snr.toFixed(0)} dB，容量 ${capacity.toFixed(0)} kb/s，传 ${rate.toFixed(0)} kb/s 还剩 ${margin.toFixed(0)} kb/s 余量——只要速率压在容量以下，理论上总能找到编码把它无差错传完，容量是那条不可越过的线。`;
   return {
     series,
+    markerX: bw,
+    markerLabel: `当前带宽 ${bw.toFixed(0)} kHz`,
     xLabel: "带宽 B / kHz",
     yLabel: "容量 / kb/s",
     readouts: [
@@ -11771,6 +11775,8 @@ function computeSyncError(params: Record<string, number>): CourseView {
     ],
     logY: true,
     xRange: [0, 60],
+    markerX: phiDeg,
+    markerLabel: `当前相位 ${fixed(phiDeg, 0)} 度`,
     xLabel: "相位误差 φ / 度",
     yLabel: "误码率 Pe",
     problem: `已知 2PSK 的 Eb/N0 = ${fixed(ebno, 1)} dB、定时误差 ${fixed(epsPct, 1)}%T、相位误差 ${fixed(phiDeg, 0)} 度、滚降 α = ${fixed(alpha, 2)}，求信噪比损失与误码率。`,
@@ -11860,6 +11866,8 @@ function computeOokThreshold(params: Record<string, number>): CourseView {
     yLabel: "误码率 Pe",
     logY: true,
     xRange: [0, amp],
+    markerX: vOpt,
+    markerLabel: `最佳门限 ${fixed(vOpt, 3)} V`,
     readouts: [
       { label: "最佳门限 V_opt", value: `${fixed(vOpt, 3)} V`, answer: true },
       { label: "按 V_opt 判决的误码率", value: peOpt.toExponential(2) },
@@ -12330,6 +12338,8 @@ function computeBerAnswer(params: Record<string, number>): CourseView {
         points: [[ebn0, Math.log10(Math.max(pe, 1e-12))]],
       },
     ],
+    markerX: ebn0,
+    markerLabel: `当前 Eb/N0 = ${ebn0.toFixed(1)} dB`,
     xLabel: "每比特信噪比 Eb/N0（dB）",
     yLabel: "log10 误码率",
     guides: [
