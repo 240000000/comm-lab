@@ -1253,6 +1253,30 @@ const CH13: KnowledgePoint[] = [
 /** 第 3 章《随机过程》：八个知识点，每个都从章里那三条观测曲线的统计量出发。 */
 const CH3: KnowledgePoint[] = [
   {
+    id: "3-gaussout",
+    no: 3,
+    title: "经过系统之后还剩什么",
+    question: "输入均值 0、标准差 1 V 的高斯过程，过 Y = aX + b（a = 2、b = 1 V）：输出均值、标准差各是多少？a 取 0 会怎样？",
+    params: { kprpmu: 0, kprpsg: 1, kprpa: 2, kprpb: 1, kprpm: 0, kprprc: 1, kprpbw: 10, kprpn0: 1, kprps: 1 },
+    failParams: { kprpa: 0 },
+    failNote: "a 取 0 时输出被压成一根线，方差与功率都是 0，随机过程退化成常数",
+    model: "random-process",
+    controls: KNOWLEDGE_CONTROLS["random-process"],
+    status: "ready",
+  },
+  {
+    id: "3-psd",
+    no: 3,
+    title: "噪声功率落在哪一段",
+    question: "N₀ = 1 nW/Hz 的白噪声过理想带通（带宽 10 kHz），输出功率多少？信号只有 0.05 mW 时信噪比还剩几 dB？",
+    params: { kprpmu: 0, kprpsg: 1, kprpa: 2, kprpb: 0, kprpm: 2, kprprc: 1, kprpbw: 10, kprpn0: 1, kprps: 0.05 },
+    failParams: { kprpm: 2, kprpbw: 10, kprps: 0.05, kprpn0: 20 },
+    failNote: "N₀ 从 1 抬到 20 nW/Hz，输出噪声功率 0.2 mW 压过 0.05 mW 的信号，信噪比落到 −6 dB",
+    model: "random-process",
+    controls: KNOWLEDGE_CONTROLS["random-process"],
+    status: "ready",
+  },
+  {
     id: "3-sigma",
     no: 3,
     title: "观测越长，时间平均就越好用",

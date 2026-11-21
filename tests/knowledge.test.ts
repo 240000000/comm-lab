@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：117 条逐条对账，一条不漏，`117/117` 写进断言。
+ * R192 总账：119 条逐条对账，一条不漏，`119/119` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「117 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「119 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 117/117：每条知识点默认档不红、反例档红", () => {
+test("总账 119/119：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 117, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 119, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 117/117：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 117, `总账只对上了 ${ok.length}/117`);
+  assert.equal(ok.length, 119, `总账只对上了 ${ok.length}/119`);
 });
 
 /**
@@ -1448,4 +1448,67 @@ test("误码率题型：11 dB 达标、8 dB 差 1.59 dB", () => {
   assert.equal(bad.failed, true);
   assert.equal(bad.readouts[0].value, "1.91e-4");
   assert.equal(bad.readouts[3].value, "-1.59 dB");
+});
+
+test("随机过程过系统模块：3-1 与 3-6 的答案能直接抄", () => {
+  const gauss = computeKnowledgePoint("random-process", {
+    kprpmu: 0,
+    kprpsg: 1,
+    kprpa: 2,
+    kprpb: 1,
+    kprpm: 0,
+    kprprc: 1,
+    kprpbw: 10,
+    kprpn0: 1,
+    kprps: 1,
+  });
+  assert.equal(gauss.failed, false);
+  assert.equal(gauss.readouts[0].value, "1.00 V");
+  assert.equal(gauss.readouts[1].value, "2.00 V");
+  assert.equal(gauss.readouts[2].value, "0.250 mW");
+  assert.equal(gauss.readouts[4].value, "6.02 dB");
+
+  const collapsed = computeKnowledgePoint("random-process", {
+    kprpmu: 0,
+    kprpsg: 1,
+    kprpa: 0,
+    kprpb: 1,
+    kprpm: 0,
+    kprprc: 1,
+    kprpbw: 10,
+    kprpn0: 1,
+    kprps: 1,
+  });
+  assert.equal(collapsed.failed, true);
+  assert.match(collapsed.conclusion, /一根线/);
+
+  const psd = computeKnowledgePoint("random-process", {
+    kprpmu: 0,
+    kprpsg: 1,
+    kprpa: 2,
+    kprpb: 0,
+    kprpm: 2,
+    kprprc: 1,
+    kprpbw: 10,
+    kprpn0: 1,
+    kprps: 0.05,
+  });
+  assert.equal(psd.failed, false);
+  assert.equal(psd.readouts[2].value, "0.010 mW");
+  assert.equal(psd.readouts[4].value, "6.99 dB");
+
+  const noisy = computeKnowledgePoint("random-process", {
+    kprpmu: 0,
+    kprpsg: 1,
+    kprpa: 2,
+    kprpb: 0,
+    kprpm: 2,
+    kprprc: 1,
+    kprpbw: 10,
+    kprpn0: 20,
+    kprps: 0.05,
+  });
+  assert.equal(noisy.failed, true);
+  assert.equal(noisy.readouts[2].value, "0.200 mW");
+  assert.match(noisy.conclusion, /噪声盖过信号/);
 });

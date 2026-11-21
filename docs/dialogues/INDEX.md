@@ -698,3 +698,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：建知识点层题型模块第八例 `power-link`（链路预算）——九个滑块（Pt、A、Gt、Gr、f、d、T、B、NF），算出 FSPL、Pr、Pn、C/N、余量与载波功率 A²/2；新增知识点 `7-power`（40000 km 判红）与 `13-budget`（0 dBm + 距离拉满判红），知识点 115 → 117。
 - 坑：`xTicks` 是 `number[]` 不能写标签对；距离滑块 1 起、步长 100 时 40000 拖不到，被 R193 的可达性断言抓住；13-budget 只拨 `kplpt` 在章默认距离下不红，必须把 `kpld` 一起写进 failParams。
 - 下一步：按 R196 批次 2 做 `random-process`（第 3 章随机过程统计与通过系统响应，12 道题）。
+
+### R199
+
+- 存档：docs/dialogues/2026-11-21-session-55.md
+- 做了什么：第九个题型模块 `random-process`（μ/σ、Y=aX+b、RC/理想低通/带通、N₀/B/S 七类滑块），3-gaussout 与 3-psd 两条知识点，知识点 117→119；测试抄出 μ_Y、σ_Y、P_Y、SNR 四个数。
+- 坑：RC 低通功率量纲差一千倍（改成 N₀/(4RC)）；反例档要用「章默认值 + 全量必需键」。
+- 下一步：批次 2 第二项 `analog-mod`。

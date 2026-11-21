@@ -10687,6 +10687,205 @@ function computePowerLink(params: Record<string, number>): CourseView {
   };
 }
 
+const kpRpMuParam: CourseParam = {
+  key: "kprpmu",
+  label: "输入均值 μ",
+  min: -2,
+  max: 2,
+  step: 0.1,
+  unit: "V",
+};
+
+const kpRpSigmaParam: CourseParam = {
+  key: "kprpsg",
+  label: "输入标准差 σ",
+  min: 0.1,
+  max: 3,
+  step: 0.1,
+  unit: "V",
+};
+
+const kpRpAParam: CourseParam = {
+  key: "kprpa",
+  label: "线性变换系数 a",
+  min: 0,
+  max: 4,
+  step: 0.5,
+  unit: "",
+};
+
+const kpRpBParam: CourseParam = {
+  key: "kprpb",
+  label: "直流偏置 b",
+  min: -5,
+  max: 5,
+  step: 0.5,
+  unit: "V",
+};
+
+const kpRpModeParam: CourseParam = {
+  key: "kprpm",
+  label: "系统类型",
+  min: 0,
+  max: 2,
+  step: 1,
+  options: ["RC 低通", "理想低通", "理想带通"],
+  unit: "",
+};
+
+const kpRpRcParam: CourseParam = {
+  key: "kprprc",
+  label: "时间常数 RC",
+  min: 0.1,
+  max: 10,
+  step: 0.1,
+  unit: "μs",
+};
+
+const kpRpBandParam: CourseParam = {
+  key: "kprpbw",
+  label: "系统带宽 B",
+  min: 1,
+  max: 100,
+  step: 1,
+  unit: "kHz",
+};
+
+const kpRpN0Param: CourseParam = {
+  key: "kprpn0",
+  label: "白噪声谱密度 N₀",
+  min: 0.1,
+  max: 20,
+  step: 0.1,
+  unit: "nW/Hz",
+};
+
+const kpRpSParam: CourseParam = {
+  key: "kprps",
+  label: "信号功率 S",
+  min: 0.01,
+  max: 10,
+  step: 0.01,
+  unit: "mW",
+};
+
+/** 随机过程过系统：一阶矩、二阶矩、功率谱与输出信噪比。 */
+function computeRandomProcess(params: Record<string, number>): CourseView {
+  const mu = params.kprpmu ?? 0;
+  const sigma = Math.max(0.1, params.kprpsg ?? 1);
+  const scale = Math.max(0, params.kprpa ?? 2);
+  const offset = params.kprpb ?? 0;
+  const mode = Math.round(params.kprpm ?? 0);
+  const rc = Math.max(0.1, params.kprprc ?? 1);
+  const band = Math.max(1, params.kprpbw ?? 10);
+  const n0 = Math.max(0.1, params.kprpn0 ?? 1);
+  const signal = Math.max(0.01, params.kprps ?? 1);
+
+  const outMean = scale * mu + offset;
+  const outStd = Math.abs(scale) * sigma;
+
+  const rcPowerMw = n0 / (4 * rc);
+  const bandPowerMw = n0 * band * 1e-3;
+  const outPower = mode === 0 ? rcPowerMw : bandPowerMw;
+  const snr = outPower > 0 ? 10 * Math.log10(signal / outPower) : 99;
+  const failed = scale === 0 || snr < 0;
+
+  const spanKhz = mode === 0 ? Math.max(3 / (2 * Math.PI * rc), 1) : band * 1.6;
+  const points: [number, number][] = [];
+  const inputPoints: [number, number][] = [];
+  for (let i = 0; i <= 80; i += 1) {
+    const f = (spanKhz * i) / 80;
+    let density: number;
+    if (mode === 0) {
+      density = n0 / (1 + (2 * Math.PI * f * rc) ** 2);
+    } else if (mode === 1) {
+      density = f <= band ? n0 : 0;
+    } else {
+      const low = band;
+      const high = band * 1.6;
+      density = f >= low && f <= high ? n0 : 0;
+    }
+    points.push([f, density]);
+    inputPoints.push([f, n0]);
+  }
+
+  const series: CourseSeries[] = [
+    {
+      name: "输入白噪声 N₀",
+      color: "#7fb3d5",
+      dashed: true,
+      quiet: true,
+      points: inputPoints,
+    },
+    {
+      name: "输出功率谱 S_Y(f)",
+      color: "#5ad1a5",
+      points,
+      bold: true,
+    },
+  ];
+
+  const readouts: CourseReadout[] = [
+    {
+      label: "输出均值 μ_Y",
+      value: `${fixed(outMean, 2)} V`,
+      hint: `aμ + b = ${fixed(scale, 1)} × ${fixed(mu, 1)} + ${fixed(offset, 1)}`,
+      answer: true,
+    },
+    {
+      label: "输出标准差 σ_Y",
+      value: `${fixed(outStd, 2)} V`,
+      hint: `|a|σ = ${fixed(Math.abs(scale), 1)} × ${fixed(sigma, 1)}`,
+      warn: outStd === 0,
+    },
+    {
+      label: "输出功率 P_Y",
+      value: `${fixed(outPower, 3)} mW`,
+      hint: mode === 0 ? "N₀/(4RC)" : "N₀B",
+      answer: true,
+    },
+    {
+      label: "R_Y(0)",
+      value: `${fixed(outPower, 3)} mW`,
+      hint: "自相关在 τ = 0 处的值就是功率",
+    },
+    {
+      label: "输出信噪比",
+      value: `${fixed(snr, 2)} dB`,
+      hint: "10lg(S / P_Y)，负值就是噪声盖过信号",
+      warn: failed,
+    },
+  ];
+
+  const steps: string[] = [
+    `输出均值 = aμ + b = ${fixed(scale, 1)} × ${fixed(mu, 1)} + ${fixed(offset, 1)} = ${fixed(outMean, 2)} V`,
+    `输出标准差 = |a|σ = ${fixed(Math.abs(scale), 1)} × ${fixed(sigma, 1)} = ${fixed(outStd, 2)} V`,
+    mode === 0
+      ? `输出功率 = N₀/(4RC) = ${fixed(n0, 1)} / (4 × ${fixed(rc, 1)} μs) = ${fixed(outPower, 3)} mW`
+      : `输出功率 = N₀B = ${fixed(n0, 1)} × ${fixed(band, 0)} kHz = ${fixed(outPower, 3)} mW`,
+  ];
+
+  const conclusion =
+    scale === 0
+      ? `a 取 0，输出被压成一根线，方差与功率都是 0——题目问的「随机过程」已经不成立。`
+      : failed
+        ? `输出功率 ${fixed(outPower, 3)} mW 比信号 ${fixed(signal, 2)} mW 还大，信噪比 ${fixed(snr, 2)} dB 落到了 0 以下，噪声盖过信号。`
+        : `输出均值 ${fixed(outMean, 2)} V、标准差 ${fixed(outStd, 2)} V，功率 ${fixed(outPower, 3)} mW，信噪比 ${fixed(snr, 2)} dB，这一档过得去。`;
+
+  return {
+    series,
+    xLabel: "频率 f (kHz)",
+    yLabel: "谱密度 (nW/Hz)",
+    yRange: [0, n0 * 1.25],
+    problem:
+      "输入均值 μ、标准差 σ，过线性变换 Y = aX + b 或线性系统 H(f)，求输出均值、标准差、功率、自相关与信噪比",
+    steps,
+    readouts,
+    conclusion,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11154,6 +11353,7 @@ export type KnowledgeModelKind =
   | "block-cyclic"
   | "linecode-waveform"
   | "power-link"
+  | "random-process"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11161,6 +11361,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "block-cyclic": [kpBnParam, kpBkParam, kpBeParam],
   "linecode-waveform": [kpBitsParam, kpLenParam, kpCodeParam, kpDiffParam, kpLineBaudParam],
   "power-link": [kpPlPtParam, kpPlAParam, kpPlGtParam, kpPlGrParam, kpPlFParam, kpPlDParam, kpPlTParam, kpPlBParam, kpPlNfParam],
+  "random-process": [kpRpMuParam, kpRpSigmaParam, kpRpAParam, kpRpBParam, kpRpModeParam, kpRpRcParam, kpRpBandParam, kpRpN0Param, kpRpSParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -11380,6 +11581,7 @@ export function computeKnowledgePoint(
   if (kind === "block-cyclic") return computeBlockCyclic(params);
   if (kind === "linecode-waveform") return computeLinecodeWaveform(params);
   if (kind === "power-link") return computePowerLink(params);
+  if (kind === "random-process") return computeRandomProcess(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }
