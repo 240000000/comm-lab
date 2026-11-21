@@ -360,7 +360,8 @@ const CH6: KnowledgePoint[] = [
     question: "一长串 0 传过去，收端的位定时从哪儿来？",
     params: { lcode: 1 },
     failParams: { lcode: 0 },
-    failNote: "AMI 遇到 7 个连零，中间一段电平一直是 0、没有跳变可用，位定时会漂",
+    failNote:
+      "AMI 遇到 7 个连零，中间一段电平一直是 0、没有跳变可用，位定时会漂",
     model: "line-code",
     controls: KNOWLEDGE_CONTROLS["line-code"],
     status: "ready",
@@ -372,7 +373,8 @@ const CH6: KnowledgePoint[] = [
     question: "给定带宽 B，符号率最多能顶到多少？",
     params: { kpb: 4, kpbaud: 8 },
     failParams: { kpb: 2, kpbaud: 8 },
-    failNote: "带宽压到 2 kHz 还硬送 8 kBd，越界那部分只能让相邻码元的拖尾落进采样点",
+    failNote:
+      "带宽压到 2 kHz 还硬送 8 kBd，越界那部分只能让相邻码元的拖尾落进采样点",
     model: "nyquist-isi",
     controls: KNOWLEDGE_CONTROLS["nyquist-isi"],
     status: "ready",
@@ -384,7 +386,8 @@ const CH6: KnowledgePoint[] = [
     question: "同样传一个比特，单极性为什么更怕噪声？",
     params: { kpebn0: 13, kpbase: 0 },
     failParams: { kpebn0: 13, kpbase: 1 },
-    failNote: "门限挪到 A/2 后判决距离只剩一半，同一条曲线上要 13.5 dB 才能压到 1e−6",
+    failNote:
+      "门限挪到 A/2 后判决距离只剩一半，同一条曲线上要 13.5 dB 才能压到 1e−6",
     model: "baseband-ber",
     controls: KNOWLEDGE_CONTROLS["baseband-ber"],
     status: "ready",
@@ -477,7 +480,8 @@ const CH7: KnowledgePoint[] = [
     question: "多进制多占的带宽，到底换来了什么？",
     params: { kpm: 0, kpbit: 10 },
     failParams: { kpm: 3, kpbit: 10 },
-    failNote: "16FSK 的占用带宽是 2FSK 的两倍（M·Rs/2 随 M 涨），频率资源紧时这条路走不通",
+    failNote:
+      "16FSK 的占用带宽是 2FSK 的两倍（M·Rs/2 随 M 涨），频率资源紧时这条路走不通",
     model: "mfsk-band",
     controls: KNOWLEDGE_CONTROLS["mfsk-band"],
     status: "ready",
@@ -568,7 +572,8 @@ const CH8: KnowledgePoint[] = [
     params: { subs: 0 },
     failParams: { subs: 3 },
     model: "ofdm-papr",
-    failNote: "反例把子载波排到 256 个，最坏峰均比 24.1 dB，比功放留的 12 dB 回退还高 12 dB",
+    failNote:
+      "反例把子载波排到 256 个，最坏峰均比 24.1 dB，比功放留的 12 dB 回退还高 12 dB",
     status: "ready",
     controls: KNOWLEDGE_CONTROLS["ofdm-papr"],
   },
@@ -580,7 +585,8 @@ const CH8: KnowledgePoint[] = [
     params: { mod: 1, alpha: 0.35 },
     failParams: { mod: 0, alpha: 0.35 },
     model: "band-efficiency",
-    failNote: "反例用 QPSK：每赫兹只剩 1.48 bit，20 MHz 满打满算 29.6 Mb/s，够不到 40 Mb/s",
+    failNote:
+      "反例用 QPSK：每赫兹只剩 1.48 bit，20 MHz 满打满算 29.6 Mb/s，够不到 40 Mb/s",
     status: "ready",
     controls: KNOWLEDGE_CONTROLS["band-efficiency"],
   },
@@ -681,7 +687,8 @@ const CH9: KnowledgePoint[] = [
     params: { kprxB: 1 },
     failParams: { kprxB: 0.6 },
     model: "rx-bandwidth",
-    failNote: "反例把带宽压到信号带宽的 0.6 倍，损失 4.44 dB：连带信号高频分量一起削掉了",
+    failNote:
+      "反例把带宽压到信号带宽的 0.6 倍，损失 4.44 dB：连带信号高频分量一起削掉了",
     status: "ready",
     controls: KNOWLEDGE_CONTROLS["rx-bandwidth"],
   },
@@ -693,7 +700,8 @@ const CH9: KnowledgePoint[] = [
     params: { kpwin: 1 },
     failParams: { kpwin: 1.5 },
     model: "integrate-window",
-    failNote: "反例把积分窗拉到 1.5 个码元，信噪比掉 1.76 dB：码元结束后只积到噪声",
+    failNote:
+      "反例把积分窗拉到 1.5 个码元，信噪比掉 1.76 dB：码元结束后只积到噪声",
     status: "ready",
     controls: KNOWLEDGE_CONTROLS["integrate-window"],
   },
@@ -762,6 +770,45 @@ const CH10: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["dpcm-gain"],
     status: "ready",
   },
+  {
+    id: "10-noise",
+    no: 10,
+    title: "量化噪声不看你信号大小",
+    question: "把信号调小一半，量化信噪比为什么掉 6 dB？",
+    params: { bits: 8, amp: 1 },
+    failParams: { bits: 8, amp: 0.02 },
+    failNote:
+      "信号只剩满量程的 2%，量化噪声却一点没缩，信噪比掉到 16 dB，小信号被台阶淹掉",
+    status: "ready",
+    model: "quant-noise",
+    controls: KNOWLEDGE_CONTROLS["quant-noise"],
+  },
+  {
+    id: "10-tdm",
+    no: 10,
+    title: "复用的路数是拿带宽换的",
+    question: "八路语音复接已经占了 128 kHz，再翻到三十二路会怎样？",
+    params: { fs: 4, bits: 8, mux: 8 },
+    failParams: { fs: 4, bits: 8, mux: 32 },
+    failNote:
+      "三十二路复接要 512 kHz，超出 256 kHz 的预算，路数翻倍带宽就翻倍，时分复用省不了",
+    status: "ready",
+    model: "tdm-load",
+    controls: KNOWLEDGE_CONTROLS["tdm-load"],
+  },
+  {
+    id: "10-hold",
+    no: 10,
+    title: "零阶保持把高频压掉一截",
+    question: "DAC 出来明明是阶梯波，为什么高频端会矮一截？",
+    params: { hold: 0.2 },
+    failParams: { hold: 0.45 },
+    failNote:
+      "信号跑到抽样率的 45%，零阶保持的 sinc 把它压掉 3 dB 以上，接收端不补就失真",
+    status: "ready",
+    model: "hold-aperture",
+    controls: KNOWLEDGE_CONTROLS["hold-aperture"],
+  },
 ];
 const CH11: KnowledgePoint[] = [
   {
@@ -813,6 +860,44 @@ const CH11: KnowledgePoint[] = [
     model: "ham-silent",
     controls: KNOWLEDGE_CONTROLS["ham-silent"],
     status: "ready",
+  },
+  {
+    id: "11-interleave",
+    no: 11,
+    title: "交织把一片错摊成一条一位",
+    question: "突发错了连着四位，凭什么一个只会纠一位的码还救得回来？",
+    params: { level: 0, inter: 4, burst: 4 },
+    failParams: { level: 0, inter: 1, burst: 4 },
+    failNote:
+      "交织深度只有 1，四位突发全砸在同一条码字上，超过能纠的 1 位，救不回来",
+    status: "ready",
+    model: "ham-interleave",
+    controls: KNOWLEDGE_CONTROLS["ham-interleave"],
+  },
+  {
+    id: "11-rate",
+    no: 11,
+    title: "纠错是拿码率换的",
+    question: "多传校验位换来纠错，这份代价在能量上怎么算？",
+    params: { level: 2 },
+    failParams: { level: 0 },
+    failNote:
+      "(7,4) 码率只有 0.571，每比特能量掉 2.43 dB，纠一位错的代价是 2 dB 以上的功率",
+    status: "ready",
+    model: "ham-rate",
+    controls: KNOWLEDGE_CONTROLS["ham-rate"],
+  },
+  {
+    id: "11-parity",
+    no: 11,
+    title: "奇偶校验只认奇数位错",
+    question: "同时错两位，校验和为什么一点没变？",
+    params: { werr: 1 },
+    failParams: { werr: 2 },
+    failNote: "两位一起翻，校验位奇偶不变，接收端认为没错——偶数位错全漏",
+    status: "ready",
+    model: "parity-check",
+    controls: KNOWLEDGE_CONTROLS["parity-check"],
   },
 ];
 

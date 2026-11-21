@@ -886,3 +886,60 @@ test("第 8、9 章：峰均比、利用率、前缀、门限、带宽、积分�
   assert.equal(win15.failed, true);
   assert.equal(win15.readouts[2].value, "−1.76 dB");
 });
+
+test("第 10、11 章补的三条：量化噪声、复用、保持；交织、码率、校验", () => {
+  const noise = computeKnowledgePoint("quant-noise", { bits: 8, amp: 1 });
+  assert.equal(noise.failed, false);
+  assert.equal(noise.readouts[0].value, "0.0078");
+  assert.equal(noise.readouts[1].value, "5.09e-6");
+  assert.equal(noise.readouts[3].value, "信噪比 49.9 dB");
+  const noiseLow = computeKnowledgePoint("quant-noise", { bits: 8, amp: 0.02 });
+  assert.equal(noiseLow.failed, true);
+  assert.equal(noiseLow.readouts[3].value, "信噪比 15.9 dB，低于 20 dB");
+
+  const tdm = computeKnowledgePoint("tdm-load", { fs: 4, bits: 8, mux: 8 });
+  assert.equal(tdm.failed, false);
+  assert.equal(tdm.readouts[2].value, "128 kHz");
+  assert.equal(tdm.readouts[3].value, "不超过 256 kHz");
+  const tdm32 = computeKnowledgePoint("tdm-load", { fs: 4, bits: 8, mux: 32 });
+  assert.equal(tdm32.failed, true);
+  assert.equal(tdm32.readouts[1].value, "1024 kb/s");
+  assert.equal(tdm32.readouts[2].value, "512 kHz");
+
+  const hold = computeKnowledgePoint("hold-aperture", { hold: 0.2 });
+  assert.equal(hold.failed, false);
+  assert.equal(hold.readouts[2].value, "0.58 dB");
+  const hold45 = computeKnowledgePoint("hold-aperture", { hold: 0.45 });
+  assert.equal(hold45.failed, true);
+  assert.equal(hold45.readouts[2].value, "3.11 dB");
+
+  const inter = computeKnowledgePoint("ham-interleave", {
+    level: 0,
+    inter: 4,
+    burst: 4,
+  });
+  assert.equal(inter.failed, false);
+  assert.equal(inter.readouts[2].value, "1 位");
+  const inter1 = computeKnowledgePoint("ham-interleave", {
+    level: 0,
+    inter: 1,
+    burst: 4,
+  });
+  assert.equal(inter1.failed, true);
+  assert.equal(inter1.readouts[2].value, "4 位");
+
+  const rate = computeKnowledgePoint("ham-rate", { level: 2 });
+  assert.equal(rate.failed, false);
+  assert.equal(rate.readouts[0].value, "0.839");
+  assert.equal(rate.readouts[2].value, "0.76 dB");
+  const rate7 = computeKnowledgePoint("ham-rate", { level: 0 });
+  assert.equal(rate7.failed, true);
+  assert.equal(rate7.readouts[2].value, "2.43 dB");
+
+  const parity = computeKnowledgePoint("parity-check", { werr: 1 });
+  assert.equal(parity.failed, false);
+  assert.equal(parity.readouts[2].value, "查得出");
+  const parity2 = computeKnowledgePoint("parity-check", { werr: 2 });
+  assert.equal(parity2.failed, true);
+  assert.equal(parity2.readouts[2].value, "查不出");
+});

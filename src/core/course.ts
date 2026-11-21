@@ -8103,7 +8103,9 @@ function computeLineCode(params: Record<string, number>): CourseView {
   // HDB3 把四个连零替成带破坏脉冲的 000V/B00V，最长的纯 0 段只剩 3 个。
   const shown = hdb3 ? 3 : ami;
   const failed = !hdb3 && shown >= 4;
-  const points = levels.map((level, index) => [index + 1, level] as [number, number]);
+  const points = levels.map(
+    (level, index) => [index + 1, level] as [number, number],
+  );
   return {
     series: [{ name: "AMI 电平", color: "#5ad1a5", points }],
     xLabel: "码元序号",
@@ -8132,7 +8134,9 @@ function computeLineCode(params: Record<string, number>): CourseView {
       },
       {
         label: "本轮判据",
-        value: failed ? "连零 ≥ 4：定时提取会失锁" : "连零 ≤ 3：定时提取有跳变可用",
+        value: failed
+          ? "连零 ≥ 4：定时提取会失锁"
+          : "连零 ≤ 3：定时提取有跳变可用",
         hint: "接收端靠电平跳变恢复位定时",
       },
     ],
@@ -8207,7 +8211,13 @@ function computeBasebandBer(params: Record<string, number>): CourseView {
     curve.push([db, qFunction(Math.sqrt(unipolar ? g : 2 * g))]);
   }
   return {
-    series: [{ name: `${unipolar ? "单极性" : "双极性"}基带误码率`, color: "#5ad1a5", points: curve }],
+    series: [
+      {
+        name: `${unipolar ? "单极性" : "双极性"}基带误码率`,
+        color: "#5ad1a5",
+        points: curve,
+      },
+    ],
     xLabel: "Eb/N0（dB）",
     yLabel: "误码率",
     logY: true,
@@ -8241,7 +8251,6 @@ function computeBasebandBer(params: Record<string, number>): CourseView {
     failed,
   };
 }
-
 
 function computeCoherentGap(params: Record<string, number>): CourseView {
   const ebn0 = params.kpebn0 ?? 13;
@@ -8409,7 +8418,9 @@ function computeQpskGap(params: Record<string, number>): CourseView {
       },
       {
         label: "本轮判据",
-        value: failed ? "漏掉了 3.01 dB 的功率代价" : "多出来的比特是拿 3.01 dB 换的",
+        value: failed
+          ? "漏掉了 3.01 dB 的功率代价"
+          : "多出来的比特是拿 3.01 dB 换的",
         hint: "同带宽两倍速率不是白拿的",
       },
     ],
@@ -8470,7 +8481,10 @@ const kpWinParam: CourseParam = {
 
 /** N 个子载波最坏情况下的峰均比：与载波数同相叠加，上界 10lg N。 */
 function computeOfdmPapr(params: Record<string, number>): CourseView {
-  const index = Math.max(0, Math.min(KP_SUBS.length - 1, Math.round(params.subs ?? 0)));
+  const index = Math.max(
+    0,
+    Math.min(KP_SUBS.length - 1, Math.round(params.subs ?? 0)),
+  );
   const subs = KP_SUBS[index];
   const papr = 10 * Math.log10(subs);
   const budget = 12;
@@ -8479,15 +8493,27 @@ function computeOfdmPapr(params: Record<string, number>): CourseView {
   return {
     series: [
       { name: "最坏峰均比 10lg N", color: "#5ad1a5", points: curve },
-      { name: `当前 ${subs} 个子载波`, color: "#e0a45c", points: [[subs, papr]] },
+      {
+        name: `当前 ${subs} 个子载波`,
+        color: "#e0a45c",
+        points: [[subs, papr]],
+      },
     ],
     guides: [{ y: budget, label: `功放回退 ${budget} dB` }],
     xLabel: "子载波数",
     yLabel: "峰均比（dB）",
     readouts: [
       { label: "子载波数", value: `${subs} 个`, hint: "并行传的那些正弦" },
-      { label: "峰值比均值高", value: `${papr.toFixed(1)} dB`, hint: "同相叠加时最坏那一瞬" },
-      { label: "需要的功率回退", value: `${papr.toFixed(1)} dB`, hint: "功放不能贴着饱和点用" },
+      {
+        label: "峰值比均值高",
+        value: `${papr.toFixed(1)} dB`,
+        hint: "同相叠加时最坏那一瞬",
+      },
+      {
+        label: "需要的功率回退",
+        value: `${papr.toFixed(1)} dB`,
+        hint: "功放不能贴着饱和点用",
+      },
       {
         label: "本轮判据",
         value: failed ? `超过 ${budget} dB` : `不超过 ${budget} dB`,
@@ -8504,7 +8530,10 @@ function computeOfdmPapr(params: Record<string, number>): CourseView {
 
 /** 频带利用率 η = log2 M /(1+α)，20 MHz 里要传 40 Mb/s 就需要 η ≥ 2。 */
 function computeBandEfficiency(params: Record<string, number>): CourseView {
-  const mod = Math.max(0, Math.min(QAM_ORDERS.length - 1, Math.round(params.mod ?? 0)));
+  const mod = Math.max(
+    0,
+    Math.min(QAM_ORDERS.length - 1, Math.round(params.mod ?? 0)),
+  );
   const order = QAM_ORDERS[mod];
   const alpha = params.alpha ?? 0.35;
   const eta = Math.log2(order) / (1 + alpha);
@@ -8518,15 +8547,33 @@ function computeBandEfficiency(params: Record<string, number>): CourseView {
   const needAlpha = Math.log2(order) / targetEta - 1;
   return {
     series: [
-      { name: `${QAM_LABELS[mod]} 的频带利用率`, color: "#5ad1a5", points: curve },
-      { name: `当前 α = ${alpha.toFixed(2)}`, color: "#e0a45c", points: [[alpha, eta]] },
+      {
+        name: `${QAM_LABELS[mod]} 的频带利用率`,
+        color: "#5ad1a5",
+        points: curve,
+      },
+      {
+        name: `当前 α = ${alpha.toFixed(2)}`,
+        color: "#e0a45c",
+        points: [[alpha, eta]],
+      },
     ],
-    guides: [{ y: targetEta, label: `20 MHz 里传 40 Mb/s 要 η = ${targetEta}` }],
+    guides: [
+      { y: targetEta, label: `20 MHz 里传 40 Mb/s 要 η = ${targetEta}` },
+    ],
     xLabel: "滚降系数 α",
     yLabel: "频带利用率（bit/s/Hz）",
     readouts: [
-      { label: "每赫兹比特", value: `${eta.toFixed(2)}`, hint: "log2 M ÷(1+α)" },
-      { label: "20 MHz 能传", value: `${(eta * 20).toFixed(1)} Mb/s`, hint: "利用率乘带宽" },
+      {
+        label: "每赫兹比特",
+        value: `${eta.toFixed(2)}`,
+        hint: "log2 M ÷(1+α)",
+      },
+      {
+        label: "20 MHz 能传",
+        value: `${(eta * 20).toFixed(1)} Mb/s`,
+        hint: "利用率乘带宽",
+      },
       {
         label: "要达标得把 α 压到",
         value: needAlpha > 0 ? needAlpha.toFixed(2) : "0 也不够",
@@ -8548,7 +8595,10 @@ function computeBandEfficiency(params: Record<string, number>): CourseView {
 
 /** 循环前缀比例 r：有效载荷 = 1/(1+r)，r 越大越抗多径、速率丢得越多。 */
 function computeCpCost(params: Record<string, number>): CourseView {
-  const index = Math.max(0, Math.min(KP_CP_RATIOS.length - 1, Math.round(params.cp ?? 0)));
+  const index = Math.max(
+    0,
+    Math.min(KP_CP_RATIOS.length - 1, Math.round(params.cp ?? 0)),
+  );
   const ratio = KP_CP_RATIOS[index];
   const payload = 1 / (1 + ratio);
   const failed = ratio > 0.25;
@@ -8560,15 +8610,31 @@ function computeCpCost(params: Record<string, number>): CourseView {
   return {
     series: [
       { name: "有效载荷比例", color: "#5ad1a5", points: curve },
-      { name: `当前前缀 ${(ratio * 100).toFixed(1)}%`, color: "#e0a45c", points: [[ratio, payload]] },
+      {
+        name: `当前前缀 ${(ratio * 100).toFixed(1)}%`,
+        color: "#e0a45c",
+        points: [[ratio, payload]],
+      },
     ],
     guides: [{ y: 0.8, label: "有效载荷 80%" }],
     xLabel: "循环前缀占比",
     yLabel: "有效载荷比例",
     readouts: [
-      { label: "循环前缀", value: `${(ratio * 100).toFixed(1)}%`, hint: "复制到符号前面的那一段" },
-      { label: "有效载荷", value: `${(payload * 100).toFixed(1)}%`, hint: "1/(1+r)" },
-      { label: "速率损失", value: `${((1 - payload) * 100).toFixed(1)}%`, hint: "白送出去的时间" },
+      {
+        label: "循环前缀",
+        value: `${(ratio * 100).toFixed(1)}%`,
+        hint: "复制到符号前面的那一段",
+      },
+      {
+        label: "有效载荷",
+        value: `${(payload * 100).toFixed(1)}%`,
+        hint: "1/(1+r)",
+      },
+      {
+        label: "速率损失",
+        value: `${((1 - payload) * 100).toFixed(1)}%`,
+        hint: "白送出去的时间",
+      },
       {
         label: "本轮判据",
         value: failed ? "前缀超过 25%" : "前缀不超过 25%",
@@ -8587,27 +8653,43 @@ function computeCpCost(params: Record<string, number>): CourseView {
 function computeDecisionThreshold(params: Record<string, number>): CourseView {
   const off = Math.max(0, Math.min(0.8, params.kpoff ?? 0));
   const sigma = 0.2815;
-  const ber = 0.5 * (qFunction((1 - off) / sigma) + qFunction((1 + off) / sigma));
+  const ber =
+    0.5 * (qFunction((1 - off) / sigma) + qFunction((1 + off) / sigma));
   const best = qFunction(1 / sigma);
   const ratio = best > 0 ? ber / best : 0;
   const failed = ratio > 10;
   const curve: [number, number][] = [];
   for (let i = 0; i <= 32; i += 1) {
     const v = (i / 32) * 0.8;
-    curve.push([v, 0.5 * (qFunction((1 - v) / sigma) + qFunction((1 + v) / sigma))]);
+    curve.push([
+      v,
+      0.5 * (qFunction((1 - v) / sigma) + qFunction((1 + v) / sigma)),
+    ]);
   }
   return {
     series: [
       { name: "误码率随门限偏移", color: "#5ad1a5", points: curve },
-      { name: `当前偏移 ${off.toFixed(1)}σ`, color: "#e0a45c", points: [[off, ber]] },
+      {
+        name: `当前偏移 ${off.toFixed(1)}σ`,
+        color: "#e0a45c",
+        points: [[off, ber]],
+      },
     ],
     logY: true,
     xLabel: "门限偏移（σ）",
     yLabel: "误码率",
     readouts: [
-      { label: "门限偏移", value: `${off.toFixed(1)} σ`, hint: "理论最佳点就在 0" },
+      {
+        label: "门限偏移",
+        value: `${off.toFixed(1)} σ`,
+        hint: "理论最佳点就在 0",
+      },
       { label: "误码率", value: ber.toExponential(2), hint: "两个尾巴一起算" },
-      { label: "比最佳点差", value: `${ratio.toFixed(1)} 倍`, hint: "同一个 Eb/N0 下的比较" },
+      {
+        label: "比最佳点差",
+        value: `${ratio.toFixed(1)} 倍`,
+        hint: "同一个 Eb/N0 下的比较",
+      },
       {
         label: "本轮判据",
         value: failed ? "差 10 倍以上" : "不到 10 倍",
@@ -8635,14 +8717,26 @@ function computeRxBandwidth(params: Record<string, number>): CourseView {
   return {
     series: [
       { name: "相对匹配滤波的损失", color: "#5ad1a5", points: curve },
-      { name: `当前 ρ = ${rho.toFixed(1)}`, color: "#e0a45c", points: [[rho, lossDb]] },
+      {
+        name: `当前 ρ = ${rho.toFixed(1)}`,
+        color: "#e0a45c",
+        points: [[rho, lossDb]],
+      },
     ],
     guides: [{ y: 3, label: "3 dB 容差" }],
     xLabel: "接收带宽 / 信号带宽",
     yLabel: "信噪比损失（dB）",
     readouts: [
-      { label: "带宽比", value: `×${rho.toFixed(1)}`, hint: "相对第一条零点带宽" },
-      { label: "相对匹配滤波损失", value: `${lossDb.toFixed(2)} dB`, hint: "宽了按 10lg ρ，窄了按 20lg ρ" },
+      {
+        label: "带宽比",
+        value: `×${rho.toFixed(1)}`,
+        hint: "相对第一条零点带宽",
+      },
+      {
+        label: "相对匹配滤波损失",
+        value: `${lossDb.toFixed(2)} dB`,
+        hint: "宽了按 10lg ρ，窄了按 20lg ρ",
+      },
       { label: "最省的那一点", value: "×1.0", hint: "再宽是白收噪声" },
       {
         label: "本轮判据",
@@ -8668,20 +8762,36 @@ function computeIntegrateWindow(params: Record<string, number>): CourseView {
   const curve: [number, number][] = [];
   for (let i = 5; i <= 15; i += 1) {
     const w = i / 10;
-    curve.push([w, (Math.min(w, 1) ** 2 / w)]);
+    curve.push([w, Math.min(w, 1) ** 2 / w]);
   }
   return {
     series: [
       { name: "输出信噪比（相对值）", color: "#5ad1a5", points: curve },
-      { name: `当前窗长 ${win.toFixed(1)} Ts`, color: "#e0a45c", points: [[win, snrRel]] },
+      {
+        name: `当前窗长 ${win.toFixed(1)} Ts`,
+        color: "#e0a45c",
+        points: [[win, snrRel]],
+      },
     ],
     guides: [{ y: 1, label: "正好对齐码元" }],
     xLabel: "积分窗（Ts）",
     yLabel: "相对输出信噪比",
     readouts: [
-      { label: "积分窗", value: `${win.toFixed(1)} Ts`, hint: "相关器积分的时间跨度" },
-      { label: "收进来的能量", value: `${(energyShare * 100).toFixed(0)}%`, hint: "矩形脉冲：min(w,1)" },
-      { label: "相对峰值信噪比", value: lossDb < 0.005 ? "0.00 dB（正好）" : `−${lossDb.toFixed(2)} dB`, hint: "能量平方 ÷ 噪声功率" },
+      {
+        label: "积分窗",
+        value: `${win.toFixed(1)} Ts`,
+        hint: "相关器积分的时间跨度",
+      },
+      {
+        label: "收进来的能量",
+        value: `${(energyShare * 100).toFixed(0)}%`,
+        hint: "矩形脉冲：min(w,1)",
+      },
+      {
+        label: "相对峰值信噪比",
+        value: lossDb < 0.005 ? "0.00 dB（正好）" : `−${lossDb.toFixed(2)} dB`,
+        hint: "能量平方 ÷ 噪声功率",
+      },
       {
         label: "本轮判据",
         value: failed ? "损失超过 1.5 dB" : "损失不到 1.5 dB",
@@ -8692,6 +8802,361 @@ function computeIntegrateWindow(params: Record<string, number>): CourseView {
     conclusion: failed
       ? `积分窗拉到 ${win.toFixed(1)} 个码元，信噪比反而掉 ${lossDb.toFixed(2)} dB：${win > 1 ? "码元已经结束，多积的那段时间只有噪声" : "码元还没积完就把门关上，信号能量先少一截"}。相关器的最佳积分区间正好等于一个码元——长一寸多收噪声，短一寸漏信号。`
       : `积分窗 ${win.toFixed(1)} 个码元，跟完整的码元对齐，只亏 ${lossDb.toFixed(2)} dB。相关器的本事就在「乘完只在一个码元里积分」：多了收噪声，少了丢能量，最佳点就是码元宽度本身。`,
+    failed,
+  };
+}
+
+/* ---------- 第 10、11 章补的三条：量化噪声、时分复用、零阶保持；交织、码率、奇偶检错 ---------- */
+
+const kpAmpParam: CourseParam = {
+  key: "amp",
+  label: "信号幅度（满量程 = 1）",
+  min: 0.01,
+  max: 1,
+  step: 0.01,
+  unit: "",
+};
+const kpMuxParam: CourseParam = {
+  key: "mux",
+  label: "复用的路数",
+  min: 1,
+  max: 32,
+  step: 1,
+  unit: "路",
+};
+const kpHoldParam: CourseParam = {
+  key: "hold",
+  label: "信号频率 / 抽样率",
+  min: 0.05,
+  max: 0.5,
+  step: 0.05,
+  unit: "",
+};
+const kpInterParam: CourseParam = {
+  key: "inter",
+  label: "交织深度",
+  min: 1,
+  max: 8,
+  step: 1,
+  unit: "路",
+};
+const kpBurstParam: CourseParam = {
+  key: "burst",
+  label: "突发错误长度",
+  min: 1,
+  max: 16,
+  step: 1,
+  unit: "位",
+};
+const kpErrParam: CourseParam = {
+  key: "werr",
+  label: "错误位数",
+  min: 1,
+  max: 4,
+  step: 1,
+  unit: "位",
+};
+
+/** 均匀量化的噪声功率与信号大小无关：σ² = Δ²/12，小信号就被它淹掉。 */
+function computeQuantNoise(params: Record<string, number>): CourseView {
+  const bits = Math.max(2, Math.min(12, Math.round(params.bits ?? 8)));
+  const amp = Math.max(0.01, Math.min(1, params.amp ?? 1));
+  const levels = 2 ** bits;
+  const step = 2 / levels;
+  const noise = (step * step) / 12;
+  const signal = (amp * amp) / 2;
+  const snr = 10 * Math.log10(signal / noise);
+  const failed = snr < 20;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 30; i += 1) {
+    const a = i / 30;
+    curve.push([a, 10 * Math.log10((a * a) / 2 / noise)]);
+  }
+  return {
+    series: [
+      {
+        name: `${bits} bit 量化下信噪比随信号大小`,
+        color: "#5ad1a5",
+        points: curve,
+      },
+      {
+        name: `当前幅度 ${amp.toFixed(2)}`,
+        color: "#e0a45c",
+        points: [[amp, snr]],
+      },
+    ],
+    guides: [{ y: 20, label: "20 dB 底线" }],
+    xLabel: "信号幅度（满量程 = 1）",
+    yLabel: "量化信噪比（dB）",
+    readouts: [
+      { label: "量化台阶", value: step.toFixed(4), hint: "2/2^n" },
+      {
+        label: "量化噪声功率",
+        value: noise.toExponential(2),
+        hint: "Δ²/12，跟信号无关",
+      },
+      { label: "信号功率", value: signal.toExponential(2), hint: "A²/2" },
+      {
+        label: "本轮判据",
+        value: failed
+          ? `信噪比 ${snr.toFixed(1)} dB，低于 20 dB`
+          : `信噪比 ${snr.toFixed(1)} dB`,
+        hint: "台阶是死的，信号是可变的",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `信号只剩满量程的 ${(amp * 100).toFixed(0)}%，量化噪声却一点没缩：${noise.toExponential(1)} 的噪声功率是台阶宽度定死的，信噪比掉到 ${snr.toFixed(1)} dB。均匀量化的坏处就在这——大信号嫌台阶粗，小信号被噪声淹，只有压扩能把台阶按信号大小分。`
+      : `幅度 ${(amp * 100).toFixed(0)}% 时信噪比 ${snr.toFixed(1)} dB，量化噪声 ${noise.toExponential(1)} 被信号压住。台阶只由位数定，信号越小信噪比越差——所以均匀量化对小信号天生不友好。`,
+    failed,
+  };
+}
+
+/** 时分复用：N 路各按单路码率复接，总码率与所需带宽一起翻 N 倍。 */
+function computeTdmLoad(params: Record<string, number>): CourseView {
+  const fs = params.fs ?? 4;
+  const bits = Math.max(2, Math.min(12, Math.round(params.bits ?? 8)));
+  const mux = Math.max(1, Math.min(32, Math.round(params.mux ?? 8)));
+  const single = fs * 1000 * bits;
+  const total = single * mux;
+  const band = total / 2;
+  const budget = 256e3;
+  const failed = band > budget;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 32; i += 1) {
+    curve.push([i, (single * i) / 2 / 1000]);
+  }
+  return {
+    series: [
+      { name: "所需带宽随路数", color: "#5ad1a5", points: curve },
+      {
+        name: `当前 ${mux} 路`,
+        color: "#e0a45c",
+        points: [[mux, band / 1000]],
+      },
+    ],
+    guides: [{ y: 256, label: "256 kHz 预算" }],
+    xLabel: "复用路数",
+    yLabel: "所需带宽（kHz）",
+    readouts: [
+      {
+        label: "单路码率",
+        value: `${(single / 1000).toFixed(0)} kb/s`,
+        hint: "fs × 位数",
+      },
+      {
+        label: "复接后总码率",
+        value: `${(total / 1000).toFixed(0)} kb/s`,
+        hint: "乘路数",
+      },
+      {
+        label: "所需带宽",
+        value: `${(band / 1000).toFixed(0)} kHz`,
+        hint: "理想基带按码率一半",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "超过 256 kHz" : "不超过 256 kHz",
+        hint: "路数是拿带宽换的",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `${mux} 路复接，总码率 ${(total / 1000).toFixed(0)} kb/s，带宽要 ${(band / 1000).toFixed(0)} kHz，超过 256 kHz 的预算：时分复用的每一路都是实打实占时间的，路数翻倍带宽就翻倍，省不了。`
+      : `${mux} 路复接，总码率 ${(total / 1000).toFixed(0)} kb/s、带宽 ${(band / 1000).toFixed(0)} kHz，在 256 kHz 预算内。时分复用的是时间片，不是频率——路数涨多少，码率和带宽就跟着涨多少。`,
+    failed,
+  };
+}
+
+/** 零阶保持的孔径效应：H(f) = sinc(f/fs)，高频被压低。 */
+function computeHoldAperture(params: Record<string, number>): CourseView {
+  const ratio = Math.max(0.05, Math.min(0.5, params.hold ?? 0.2));
+  const sinc = (x: number) =>
+    x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+  const gain = Math.abs(sinc(ratio));
+  const lossDb = -20 * Math.log10(gain);
+  const failed = lossDb > 2;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 25; i += 1) {
+    const x = i / 50;
+    curve.push([x, -20 * Math.log10(Math.abs(sinc(x)))]);
+  }
+  return {
+    series: [
+      { name: "零阶保持的频率响应衰减", color: "#5ad1a5", points: curve },
+      {
+        name: `当前 f/fs = ${ratio.toFixed(2)}`,
+        color: "#e0a45c",
+        points: [[ratio, lossDb]],
+      },
+    ],
+    guides: [{ y: 2, label: "2 dB 容差" }],
+    xLabel: "信号频率 / 抽样率",
+    yLabel: "衰减（dB）",
+    readouts: [
+      {
+        label: "信号频率占比",
+        value: `${(ratio * 100).toFixed(0)}% fs`,
+        hint: "相对抽样率",
+      },
+      { label: "sinc 增益", value: gain.toFixed(3), hint: "sin(πx)/(πx)" },
+      {
+        label: "高频衰减",
+        value: `${lossDb.toFixed(2)} dB`,
+        hint: "保持造成的",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "衰减超过 2 dB" : "衰减不到 2 dB",
+        hint: "均衡器要补的就是这一块",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `信号跑到抽样率的 ${(ratio * 100).toFixed(0)}%，零阶保持把它压掉 ${lossDb.toFixed(2)} dB：保持电路把每个样点拉成一段平顶，频域就是 sinc，越靠近 fs/2 掉得越狠。这就是孔径效应，接收端得先用一个反 sinc 的均衡器把它补回来。`
+      : `信号在抽样率的 ${(ratio * 100).toFixed(0)}%，零阶保持只压了 ${lossDb.toFixed(2)} dB，可以忽略。保持的 sinc 在低频几乎是平的，越靠近 fs/2 掉得越快——抽样率留得越宽，这一块越不用管。`,
+    failed,
+  };
+}
+
+/** 交织：把一条码字里的突发错误分散到多条码字，每条只分到 ceil(b/M) 个。 */
+function computeInterleave(params: Record<string, number>): CourseView {
+  const inter = Math.max(1, Math.min(8, Math.round(params.inter ?? 4)));
+  const burst = Math.max(1, Math.min(16, Math.round(params.burst ?? 4)));
+  const perWord = Math.ceil(burst / inter);
+  const correctable = 1;
+  const failed = perWord > correctable;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 8; i += 1) {
+    curve.push([i, Math.ceil(burst / i)]);
+  }
+  return {
+    series: [
+      { name: "每条码字分到的错误数", color: "#5ad1a5", points: curve },
+      {
+        name: `当前深度 ${inter}`,
+        color: "#e0a45c",
+        points: [[inter, perWord]],
+      },
+    ],
+    guides: [{ y: correctable, label: "能纠 1 位" }],
+    xLabel: "交织深度",
+    yLabel: "每条码字分到的错位数",
+    readouts: [
+      { label: "突发长度", value: `${burst} 位`, hint: "连成一片的那种错" },
+      { label: "交织深度", value: `${inter} 路`, hint: "轮流搬到不同码字里" },
+      { label: "每条码字分到", value: `${perWord} 位`, hint: "ceil(b/M)" },
+      {
+        label: "本轮判据",
+        value: failed
+          ? `超过能纠的 ${correctable} 位`
+          : `不超过能纠的 ${correctable} 位`,
+        hint: "分不到一起就纠得动",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `突发 ${burst} 位错误，交织深度只有 ${inter}，每条码字分到 ${perWord} 位，超过汉明码能纠的 1 位：交织没做够，一片错还是砸在同一条码字里。交织不增加任何冗余，它只是把错误摊开——深度至少要到突发长度才行。`
+      : `突发 ${burst} 位错误被 ${inter} 路交织摊开，每条码字只分到 ${perWord} 位，正好在能纠的范围内。交织不加冗余位、也不提高码距，它干的事只是把连成一片的错误拆成一条一位。`,
+    failed,
+  };
+}
+
+/** 码率 R = k/n：冗余位换来纠错能力，代价是每比特能量被摊薄。 */
+function computeCodeRate(params: Record<string, number>): CourseView {
+  const level = Math.max(
+    0,
+    Math.min(HAMMING_CODES.length - 1, Math.round(params.level ?? 0)),
+  );
+  const code = HAMMING_CODES[level];
+  const rate = code.k / code.n;
+  const overhead = code.n / code.k;
+  const energyLoss = -10 * Math.log10(rate);
+  const failed = energyLoss > 2;
+  const curve: [number, number][] = HAMMING_CODES.map((item) => [
+    item.n,
+    item.k / item.n,
+  ]);
+  return {
+    series: [
+      { name: "码率随码长", color: "#5ad1a5", points: curve },
+      {
+        name: `当前 (${code.n},${code.k})`,
+        color: "#e0a45c",
+        points: [[code.n, rate]],
+      },
+    ],
+    guides: [{ y: 0.75, label: "码率 0.75" }],
+    xLabel: "码长 n",
+    yLabel: "码率 k/n",
+    readouts: [
+      { label: "码率", value: rate.toFixed(3), hint: "k/n" },
+      {
+        label: "冗余位",
+        value: `${code.n - code.k} 位`,
+        hint: "多传的那些校验位",
+      },
+      {
+        label: "每比特能量损失",
+        value: `${energyLoss.toFixed(2)} dB`,
+        hint: "−10lg R",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "损失超过 2 dB" : "损失不到 2 dB",
+        hint: "纠错是拿能量换的",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `(${code.n},${code.k}) 的码率只有 ${rate.toFixed(3)}，每传一个信息比特要发 ${overhead.toFixed(2)} 个码元，等效每比特能量掉 ${energyLoss.toFixed(2)} dB：纠错能力不是白来的，它是拿带宽和能量一起换的。码越短、冗余越多，这一刀切得越狠。`
+      : `(${code.n},${code.k}) 码率 ${rate.toFixed(3)}，每比特能量只掉 ${energyLoss.toFixed(2)} dB，换来纠 1 位错的能力，划算。码越长冗余占比越小——汉明码的码率随 n 增大趋近 1，代价也就越来越轻。`,
+    failed,
+  };
+}
+
+/** 奇偶校验：错奇数位一定查得出，错偶数位一定查不出。 */
+function computeParityCheck(params: Record<string, number>): CourseView {
+  const errors = Math.max(1, Math.min(4, Math.round(params.werr ?? 1)));
+  const odd = errors % 2 === 1;
+  const failed = !odd;
+  const curve: [number, number][] = [];
+  for (let i = 1; i <= 4; i += 1) {
+    curve.push([i, i % 2 === 1 ? 1 : 0]);
+  }
+  return {
+    series: [
+      { name: "能否检出（1 = 检出）", color: "#5ad1a5", points: curve },
+      {
+        name: `当前 ${errors} 位错`,
+        color: "#e0a45c",
+        points: [[errors, odd ? 1 : 0]],
+      },
+    ],
+    xLabel: "错误位数",
+    yLabel: "检出（1/0）",
+    readouts: [
+      { label: "错误位数", value: `${errors} 位`, hint: "随机错位的个数" },
+      {
+        label: "校验位的奇偶",
+        value: odd ? "被翻成奇数" : "还是偶数",
+        hint: "校验和只看奇偶",
+      },
+      {
+        label: "能不能查出",
+        value: odd ? "查得出" : "查不出",
+        hint: "偶数位错互相抵消",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "漏检" : "检出",
+        hint: "奇偶校验只能对付奇数位错",
+        warn: failed,
+      },
+    ],
+    conclusion: failed
+      ? `${errors} 位错同时发生，校验位的奇偶一点没变：两位一起翻，校验和照旧，接收端认为没错。奇偶校验的全部本事就是「翻奇数位必被发现」——偶数位错全漏，这也是它只能检错、不能纠错的原因。`
+      : `${errors} 位错让校验位的奇偶翻转，接收端一算就知道出错了。奇偶校验只花一位冗余，能查出所有奇数位错误——但查出来也不知道错在哪，只能重传。`,
     failed,
   };
 }
@@ -8746,6 +9211,12 @@ export type KnowledgeModelKind =
   | "quant-ceiling"
   | "shannon-limit"
   | "rate-ber"
+  | "quant-noise"
+  | "tdm-load"
+  | "hold-aperture"
+  | "ham-interleave"
+  | "ham-rate"
+  | "parity-check"
   | "ofdm-papr"
   | "band-efficiency"
   | "cp-cost"
@@ -8818,6 +9289,12 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "quant-ceiling": [bitsParam],
   "shannon-limit": [kpBwParam, kpSnrParam, kpRateParam],
   "rate-ber": [kpSnrParam, kpBwParam, kpRateParam],
+  "quant-noise": [bitsParam, kpAmpParam],
+  "tdm-load": [fsParam, bitsParam, kpMuxParam],
+  "hold-aperture": [kpHoldParam],
+  "ham-interleave": [hamLevelParam, kpInterParam, kpBurstParam],
+  "ham-rate": [hamLevelParam],
+  "parity-check": [kpErrParam],
   "ofdm-papr": [kpSubsParam],
   "band-efficiency": [],
   "cp-cost": [kpCpParam],
@@ -8898,6 +9375,12 @@ export function computeKnowledgePoint(
   if (kind === "quant-ceiling") return computeQuantCeiling(params);
   if (kind === "shannon-limit") return computeShannonLimit(params);
   if (kind === "rate-ber") return computeRateReliability(params);
+  if (kind === "quant-noise") return computeQuantNoise(params);
+  if (kind === "tdm-load") return computeTdmLoad(params);
+  if (kind === "hold-aperture") return computeHoldAperture(params);
+  if (kind === "ham-interleave") return computeInterleave(params);
+  if (kind === "ham-rate") return computeCodeRate(params);
+  if (kind === "parity-check") return computeParityCheck(params);
   if (kind === "ofdm-papr") return computeOfdmPapr(params);
   if (kind === "band-efficiency") return computeBandEfficiency(params);
   if (kind === "cp-cost") return computeCpCost(params);
