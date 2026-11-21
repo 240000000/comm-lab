@@ -69,3 +69,45 @@ test("存档索引：缺存档的轮次必须写明「无单独存档」而不�
   const late = silent.filter((tag) => Number(tag.slice(1).replace(/[a-z]/g, "")) >= 175);
   assert.deepEqual(late, []);
 });
+
+// ── 两处摘要的分工：rounds 一句话账，INDEX 细节账 ─────────────────────────
+// 两份文件都写「这一轮做了什么」，各写各的必然漂移。这里只核一样东西：
+// 都写到的同一个指标，从→到的数必须一模一样；只在一处写的不算冲突。
+const rounds = readFileSync(new URL("docs/rounds.md", root), "utf8").split(/\r?\n/);
+const roundsRows = new Map();
+for (const line of rounds) {
+  const m = line.match(/^\|\s*(R\d+[a-z]?)\s*\|(.*)\|\s*$/);
+  if (m) roundsRows.set(m[1], m[2]);
+}
+
+const METRICS =
+  /(知识点|单测|测试|用例|题型|滑块|知识点数|页数|断言)\s*(?:总数?)?[^\d]{0,10}?(\d+)\s*(?:→|->|—>|–>)\s*(\d+)/g;
+const pairsOf = (text) => {
+  const out = new Map();
+  for (const m of text.matchAll(METRICS)) {
+    const key = `${m[1]} ${m[2]}→${m[3]}`;
+    out.set(m[1], key);
+  }
+  return out;
+};
+
+test("两处摘要：INDEX 每个分节在 rounds.md 里都有一行", () => {
+  const missing = sections
+    .filter((section) => !roundsRows.has(section.tag))
+    .map((section) => section.tag);
+  assert.deepEqual(missing, []);
+});
+
+test("两处摘要：都写到的同一个指标，从→到的数必须一致", () => {
+  const conflicts = [];
+  for (const section of sections) {
+    const row = roundsRows.get(section.tag) ?? "";
+    const mine = pairsOf(section.body.join("\n"));
+    const theirs = pairsOf(row);
+    for (const [metric, pair] of mine) {
+      const other = theirs.get(metric);
+      if (other && other !== pair) conflicts.push(`${section.tag} ${metric}：INDEX 写 ${pair}，rounds 写 ${other}`);
+    }
+  }
+  assert.deepEqual(conflicts, []);
+});
