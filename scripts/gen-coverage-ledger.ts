@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 /**
  * R227：覆盖总账——201 道题每道都有一处去向。
@@ -118,5 +118,22 @@ lines.push("");
 lines.push(`合计 ${assigned} 道：命中 ${hitTotal} 道、缺口 ${gapTotal} 道，与 R185 的 ${total} 行一致。`);
 lines.push("");
 
-writeFileSync(OUT, lines.join("\r\n"), "utf8");
+const text = lines.join("\r\n");
+if (process.argv.includes("--check")) {
+  // 只核对不写盘：文档与代码算出来的不一致就退出 1，并指出第一个不同的行。
+  const onDisk = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
+  if (onDisk === text) {
+    console.log(`覆盖总账已是最新：${JSON.stringify({ total, hits: hitTotal, gaps: gapTotal, destinations: rows.length })}`);
+    process.exit(0);
+  }
+  const a = onDisk.split(/\r?\n/);
+  const b = text.split("\r\n");
+  const i = a.findIndex((line, k) => line !== b[k]);
+  console.error(`覆盖总账与代码算的对不上：第 ${i + 1} 行`);
+  console.error(`  文档：${a[i] ?? "（缺这一行）"}`);
+  console.error(`  实算：${b[i] ?? "（多这一行）"}`);
+  console.error("改了源码或 R185/R226 的表，就重跑不带 --check 的那条命令重新生成。");
+  process.exit(1);
+}
+writeFileSync(OUT, text, "utf8");
 console.log(JSON.stringify({ total, hits: hitTotal, gaps: gapTotal, destinations: rows.length }));

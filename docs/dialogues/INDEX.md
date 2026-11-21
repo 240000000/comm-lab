@@ -953,3 +953,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：冒烟脚本改成自足（缺 dist 明说先 build、没服务自己起 preview 并收尾杀掉），README 与 R220 表的「怎么跑」同步，新增 `tests/smoke-script.test.ts` 四条断言；571 单测。
 - 坑：`timeout 60 npm run …` 在 Windows 上是 `timeout.exe`；`tech-report.md:439` 一行同时含「68 个文件」与「567 条」，按裸数字替换会撞，要按带单位片段换；脚本必须整份文件改完才写盘。
 - 下一步：第五张表 `node scripts/gen-coverage-ledger.ts` 按字面跑一遍，用 `git status` 看 R227-覆盖总账.md 会不会被改写。
+### R237
+
+- 存档：`docs/dialogues/2026-11-21-session-93.md`
+- 做了什么：给 `scripts/gen-coverage-ledger.ts` 加 `--check`（不写盘、逐行比对、不一致报行号退出 1），README 第五张表的命令改成 `--check` 形式，新增 `tests/coverage-ledger-doc.test.ts` 三条断言；574 单测 / 70 文件。
+- 坑：`node -e` 的双引号里写模板字符串会被 shell 吃掉 `${}`，写成空 `console.log()`；备份 cp 到 `/d/harness/work/tmp/` 失败，最后用不带 `--check` 的重新生成还原。
+- 下一步：把「每条复跑命令按字面跑一遍」写进收尾清单，跑不通就改文档或改脚本。
