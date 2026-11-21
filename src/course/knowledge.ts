@@ -1331,6 +1331,43 @@ const CH4: KnowledgePoint[] = [
     model: "thermal-noise",
     controls: KNOWLEDGE_CONTROLS["thermal-noise"],
   },
+
+  {
+    id: "4-horizon",
+    no: 4,
+    title: "视距能通多远",
+    question: "地球是圆的，50 m 的基站加上 10 m 的手机，视距能覆盖 40 km 吗？",
+    params: { h1: 50, h2: 10, reqd: 40, vbasis: 0 },
+    failParams: { h1: 50, h2: 10, reqd: 40, vbasis: 1 },
+    failNote: "把地球半径当成真值，两端合计 36.5 km，够不到 40 km——折射要按 4/3 等效半径算，系数从 3.57 变 4.12",
+    status: "ready",
+    model: "radio-horizon",
+    controls: KNOWLEDGE_CONTROLS["radio-horizon"],
+  },
+  {
+    id: "4-teq",
+    no: 4,
+    title: "噪声系数换成噪声温度",
+    question: "噪声系数 3 dB 的接收机，等效噪声温度是多少、1 MHz 带宽里噪声多大？",
+    params: { t0: 290, nf: 3, bwm: 1, tebasis: 0 },
+    failParams: { t0: 290, nf: 3, bwm: 1, tebasis: 1 },
+    failNote: "把 F 的 dB 数直接当开尔文温度，Tₑ 只剩 3.0 K，噪声功率被算低 20 dB",
+    status: "ready",
+    model: "noise-temp",
+    controls: KNOWLEDGE_CONTROLS["noise-temp"],
+  },
+  {
+    id: "4-link",
+    no: 4,
+    title: "一条链路算到底",
+    question: "发射 30 dBm、5 km 的 2.4 GHz 链路，1 MHz 带宽能拿到 10 dB 载噪比吗？",
+    params: { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 0 },
+    failParams: { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 1 },
+    failNote: "噪声只按 1 Hz 算、忘了乘带宽，C/N 被算成 87 dB，真实值只有 27 dB",
+    status: "ready",
+    model: "link-budget",
+    controls: KNOWLEDGE_CONTROLS["link-budget"],
+  },
 ];
 
 const CH5: KnowledgePoint[] = [

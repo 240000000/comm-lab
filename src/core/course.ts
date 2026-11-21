@@ -9618,6 +9618,124 @@ function computeCarrierLoop(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 4 章的解题模块：视距覆盖、噪声温度、链路预算 ---------- */
+
+const kpH1Param: CourseParam = { key: "h1", label: "发射天线高度", min: 10, max: 200, step: 5, unit: "m" };
+const kpH2Param: CourseParam = { key: "h2", label: "接收天线高度", min: 1, max: 50, step: 1, unit: "m" };
+const kpReqDistParam: CourseParam = { key: "reqd", label: "所需覆盖距离", min: 5, max: 80, step: 1, unit: "km" };
+const kpTwoWayParam = (key: string, label: string, good: string, bad: string): CourseParam => ({
+  key,
+  label,
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: [good, bad],
+});
+const kpRefrParam = kpTwoWayParam("vbasis", "地球半径口径", "按 4/3 等效半径（对）", "当成真地球半径（错）");
+const kpT0Param: CourseParam = { key: "t0", label: "参考温度 T₀", min: 200, max: 400, step: 10, unit: "K" };
+const kpNfDbParam: CourseParam = { key: "nf", label: "噪声系数 F", min: 0, max: 20, step: 1, unit: "dB" };
+const kpTeqBasisParam = kpTwoWayParam("tebasis", "温度口径", "Tₑ = T₀(F−1)（对）", "把 F 的 dB 数当温度（错）");
+const kpPtParam: CourseParam = { key: "pt", label: "发射功率", min: -10, max: 40, step: 1, unit: "dBm" };
+const kpLinkBwParam: CourseParam = { key: "bwm", label: "接收带宽", min: 0.1, max: 20, step: 0.1, unit: "MHz" };
+const kpBudgetBasisParam = kpTwoWayParam("lbbasis", "载噪比口径", "噪声功率先算再相减（对）", "把噪声系数当增益加上去（错）");
+
+/** 视距距离（km）：k = 4/3 时等价于 4.12√h，k = 1 时 3.57√h，h 以米计。 */
+const radioHorizonKm = (h: number, effective: boolean): number => {
+  const re = (effective ? 4 / 3 : 1) * 6371;
+  return Math.sqrt(2 * re * (h / 1000));
+};
+
+function computeRadioHorizon(params: Record<string, number>): CourseView {
+  const h1 = params.h1 ?? 50;
+  const h2 = params.h2 ?? 10;
+  const need = params.reqd ?? 40;
+  const effective = (params.vbasis ?? 0) === 0;
+  const d1 = radioHorizonKm(h1, effective);
+  const d2 = radioHorizonKm(h2, effective);
+  const reach = d1 + d2;
+  const failed = reach < need;
+  const points: [number, number][] = [];
+  for (let h = 10; h <= 200; h += 5) points.push([h, radioHorizonKm(h, effective) + d2]);
+  return {
+    series: [{ name: "两端视距合计", color: "#5ad1a5", points }],
+    xLabel: "发射天线高度 h₁（m）",
+    yLabel: "可达距离（km）" ,
+    readouts: [
+      { label: "发射端视距", value: `${fixed(d1, 1)} km`, hint: "√(2kR·h₁)" },
+      { label: "接收端视距", value: `${fixed(d2, 1)} km`, hint: "√(2kR·h₂)" },
+      { label: "两端合计", value: `${fixed(reach, 1)} km`, hint: "覆盖半径", warn: failed },
+      { label: "所需覆盖", value: `${fixed(need, 0)} km`, hint: failed ? "够不着" : "留有余量" },
+    ],
+    guides: [{ y: need, label: "所需距离" }],
+    conclusion: failed
+      ? `把地球半径当成真的 ${fixed(6371, 0)} km，两端视距加起来只有 ${fixed(reach, 1)} km，够不到 ${fixed(need, 0)} km 的目标。大气折射会把射线往下压，等效地球半径要乘 4/3，系数从 3.57 变成 4.12，视距才多出两成。`
+      : `按 4/3 等效地球半径算，发射端看 ${fixed(d1, 1)} km、接收端看 ${fixed(d2, 1)} km，合计 ${fixed(reach, 1)} km，覆盖 ${fixed(need, 0)} km 还留余量。这个 4/3 不是凑出来的：折射让射线沿弧线走，等效成半径更大的地球，系数就从 3.57 变成 4.12。`,
+    failed,
+  };
+}
+
+function computeNoiseTemperature(params: Record<string, number>): CourseView {
+  const t0 = params.t0 ?? 290;
+  const nf = params.nf ?? 3;
+  const bwm = params.bwm ?? 1;
+  const useTeq = (params.tebasis ?? 0) === 0;
+  const factor = Math.pow(10, nf / 10);
+  const teq = useTeq ? t0 * (factor - 1) : nf;
+  const pnDbm = -174 + 10 * Math.log10(bwm * 1e6) + 10 * Math.log10(teq / 290);
+  const failed = teq / t0 < 0.5;
+  const points: [number, number][] = [];
+  for (let f = 0; f <= 20; f += 1) points.push([f, t0 * (Math.pow(10, f / 10) - 1)]);
+  return {
+    series: [{ name: "等效噪声温度 Tₑ", color: "#e0a45c", points }],
+    xLabel: "噪声系数 F（dB）",
+    yLabel: "等效噪声温度（K）",
+    readouts: [
+      { label: "线性噪声系数", value: fixed(factor, 2), hint: "10^(F/10)" },
+      { label: "等效噪声温度", value: `${fixed(teq, 1)} K`, hint: "T₀(F−1)", warn: failed },
+      { label: "噪声功率", value: `${fixed(pnDbm, 1)} dBm`, hint: "−174 + 10lg B + 10lg(Tₑ/T₀)" },
+      { label: "本轮判据", value: failed ? "口径错" : "量级正常", hint: "Tₑ 应与 T₀ 同量级" },
+    ],
+    guides: [{ y: t0, label: "T₀" }],
+    conclusion: failed
+      ? `把 F 的 dB 数直接当成开尔文温度，Tₑ 只有 ${fixed(teq, 1)} K，比 T₀ 小了两个量级，噪声功率被算低、链路显得比实际好得多。噪声系数是功率比，必须先换成线性倍数再算 (F−1)：${nf} dB 是 ${fixed(factor, 2)} 倍，Tₑ 应为 ${fixed(t0 * (factor - 1), 1)} K。`
+      : `${nf} dB 换成线性是 ${fixed(factor, 2)} 倍，等效噪声温度 Tₑ = T₀(F−1) = ${fixed(teq, 1)} K，与室温同量级。带宽 ${fixed(bwm, 1)} MHz 时噪声功率 ${fixed(pnDbm, 1)} dBm——那 −174 dBm/Hz 的来历就是：k·T₀ 在 290 K 上正好是 −174。`,
+    failed,
+  };
+}
+
+function computeLinkBudget(params: Record<string, number>): CourseView {
+  const pt = params.pt ?? 30;
+  const dist = params.kpdist ?? 5;
+  const freq = params.kpfreq ?? 2400;
+  const bwm = params.bwm ?? 1;
+  const nf = params.nf ?? 3;
+  const rightWay = (params.lbbasis ?? 0) === 0;
+  const fspl = 32.44 + 20 * Math.log10(dist) + 20 * Math.log10(freq);
+  const pr = pt - fspl;
+  const pn = rightWay ? -174 + 10 * Math.log10(bwm * 1e6) + nf : -174 + nf;
+  const cn = pr - pn;
+  const failed = !rightWay || cn < 10;
+  const points: [number, number][] = [];
+  for (let d = 1; d <= 50; d += 1) points.push([d, -20 * Math.log10(d / dist)]);
+  return {
+    series: [{ name: "接收功率相对当前距离的变化", color: "#5ad1a5", points }],
+    xLabel: "距离（km）",
+    yLabel: "相对接收功率（dB）",
+    readouts: [
+      { label: "自由空间损耗", value: `${fixed(fspl, 1)} dB`, hint: "32.44 + 20lg d + 20lg f" },
+      { label: "接收功率", value: `${fixed(pr, 1)} dBm`, hint: "Pₜ − 路损" },
+      { label: "噪声功率", value: `${fixed(pn, 1)} dBm`, hint: "−174 + 10lg B + F" },
+      { label: "载噪比 C/N", value: `${fixed(cn, 1)} dB`, hint: "两者相减", warn: failed },
+    ],
+    guides: [{ y: 10, label: "10 dB 门限" }],
+    conclusion: failed
+      ? `噪声功率只按 1 Hz 算成 ${fixed(pn, 1)} dBm，忘了乘带宽，C/N 一下子变成 ${fixed(cn, 1)} dB，看着好得离谱。带宽 ${fixed(bwm, 1)} MHz 是 ${fixed(bwm * 1e6, 0)} 倍，噪声功率要加 10lg B；按真带宽算是 ${fixed(-174 + 10 * Math.log10(bwm * 1e6) + nf, 1)} dBm，真实 C/N 只有 ${fixed(pr - (-174 + 10 * Math.log10(bwm * 1e6) + nf), 1)} dB，刚好压在门限下面。`
+      : `发射 ${fixed(pt, 0)} dBm 经 ${fixed(dist, 1)} km、${fixed(freq, 0)} MHz 的 ${fixed(fspl, 1)} dB 路损，收到 ${fixed(pr, 1)} dBm；${fixed(bwm, 1)} MHz 带宽、${nf} dB 噪声系数对应 ${fixed(pn, 1)} dBm 噪声。相减得 C/N = ${fixed(cn, 1)} dB，高于 10 dB 门限，链路成立。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -9709,7 +9827,10 @@ export type KnowledgeModelKind =
   | "cdma-capacity"
   | "frame-sync"
   | "timing-loss"
-  | "carrier-loop";
+  | "carrier-loop"
+  | "radio-horizon"
+  | "noise-temp"
+  | "link-budget";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
@@ -9804,6 +9925,9 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "frame-sync": [kSyncBitsParam],
   "timing-loss": [kBitErrParam],
   "carrier-loop": [kLoopKindParam],
+  "radio-horizon": [kpH1Param, kpH2Param, kpReqDistParam, kpRefrParam],
+  "noise-temp": [kpT0Param, kpNfDbParam, kpLinkBwParam, kpTeqBasisParam],
+  "link-budget": [kpPtParam, kpDistParam, kpFreqParam, kpLinkBwParam, kpNfDbParam, kpBudgetBasisParam],
 };
 
 /**
@@ -9907,5 +10031,8 @@ export function computeKnowledgePoint(
   if (kind === "frame-sync") return computeFrameSync(params);
   if (kind === "timing-loss") return computeTimingLoss(params);
   if (kind === "carrier-loop") return computeCarrierLoop(params);
+  if (kind === "radio-horizon") return computeRadioHorizon(params);
+  if (kind === "noise-temp") return computeNoiseTemperature(params);
+  if (kind === "link-budget") return computeLinkBudget(params);
   return computeWalshOrth(params);
 }

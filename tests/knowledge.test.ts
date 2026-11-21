@@ -1011,3 +1011,37 @@ test("第 11、12、13 章补的八条：CRC、初态、本原、Gold、码分�
   assert.equal(carrierSq.failed, true);
   assert.equal(carrierSq.readouts[2].value, "π 的整数倍");
 });
+
+test("第 4 章三条解题模块：视距、噪声温度、链路预算", () => {
+  const horizon = computeKnowledgePoint("radio-horizon", { h1: 50, h2: 10, reqd: 40, vbasis: 0 });
+  assert.equal(horizon.failed, false);
+  assert.deepEqual(
+    horizon.readouts.map((r) => r.value),
+    ["29.1 km", "13.0 km", "42.2 km", "40 km"],
+  );
+  const horizonBad = computeKnowledgePoint("radio-horizon", { h1: 50, h2: 10, reqd: 40, vbasis: 1 });
+  assert.equal(horizonBad.failed, true);
+  assert.equal(horizonBad.readouts[2].value, "36.5 km");
+
+  const teq = computeKnowledgePoint("noise-temp", { t0: 290, nf: 3, bwm: 1, tebasis: 0 });
+  assert.equal(teq.failed, false);
+  assert.deepEqual(
+    teq.readouts.map((r) => r.value),
+    ["2.00", "288.6 K", "-114.0 dBm", "量级正常"],
+  );
+  const teqBad = computeKnowledgePoint("noise-temp", { t0: 290, nf: 3, bwm: 1, tebasis: 1 });
+  assert.equal(teqBad.failed, true);
+  assert.equal(teqBad.readouts[1].value, "3.0 K");
+  assert.equal(teqBad.readouts[3].value, "口径错");
+
+  const link = computeKnowledgePoint("link-budget", { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 0 });
+  assert.equal(link.failed, false);
+  assert.deepEqual(
+    link.readouts.map((r) => r.value),
+    ["114.0 dB", "-84.0 dBm", "-111.0 dBm", "27.0 dB"],
+  );
+  const linkBad = computeKnowledgePoint("link-budget", { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 1 });
+  assert.equal(linkBad.failed, true);
+  assert.equal(linkBad.readouts[2].value, "-171.0 dBm");
+  assert.equal(linkBad.readouts[3].value, "87.0 dB");
+});
