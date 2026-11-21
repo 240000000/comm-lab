@@ -1794,3 +1794,12 @@ test("m 序列模块：12-1 的答案能直接抄", () => {
   assert.equal(bad.readouts[1].value, "4 拍");
   assert.match(bad.conclusion, /不是本原/);
 });
+
+test("生成矩阵模块：11-16 的矩阵能直接抄", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "11-conv");
+  assert.ok(point);
+  const view = computeKnowledgePoint("convolutional-code", pointParams(point.no, point));
+  assert.equal(view.readouts[5].label, "生成矩阵（每行一条多项式）");
+  assert.equal(view.readouts[5].value, "111；101");
+  assert.equal(view.readouts[0].value, "4 个");
+});

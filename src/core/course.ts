@@ -11344,6 +11344,12 @@ function computeConvCode(params: Record<string, number>): CourseView {
       { label: "自由距离 d_free", value: `${code.dfree}` },
       { label: "编码增益", value: `${fixed(gain, 2)} dB`, answer: true, warn: failed },
       { label: "输出序列", value: encoded.join(" ") },
+      {
+        label: "生成矩阵（每行一条多项式）",
+        value: `${code.g1.toString(2).padStart(code.bigN, "0")}；${code.g2.toString(2).padStart(code.bigN, "0")}`,
+        answer: true,
+        hint: `k = ${code.k} 行、N = ${code.bigN} 列的二进制系数，行 1 是 g¹(D)`,
+      },
     ],
     conclusion: failed
       ? `N = ${code.bigN} 的码只赚 ${fixed(gain, 2)} dB，比要求的 ${fixed(required, 1)} dB 还差 ${fixed(required - gain, 2)} dB：再加寄存器也补不上这一截。`
