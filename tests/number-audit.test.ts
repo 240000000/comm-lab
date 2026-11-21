@@ -41,3 +41,26 @@ test("没人判定的行会让生成脚本炸，而不是默默放过", () => {
   assert.match(src, /--check/, "缺 --check 模式");
   assert.match(src, /process\.exit\(1\)/, "对不上时没退出非零");
 });
+
+test("整份不核的文档只有认得出的一份，而且理由写清了", () => {
+  const doc = read("docs/criteria/R244-数字覆盖.md");
+  const section = doc.split("## 三、整份不核的文档")[1].split("## 四、")[0];
+  const rows = section.split(/\r?\n/).filter((line) => /^\| `/.test(line));
+
+  // 白名单只该有「已经录完的成片稿」这一类。多一条就得在这里说清楚它为什么不算漏网。
+  assert.deepEqual(
+    rows.map((row) => row.match(/^\| `([^`]+)`/)![1]),
+    ["docs/video-script.md"],
+    "整份不核的文档清单变了：新增的要么上断言，要么在这里给出理由",
+  );
+  for (const row of rows) {
+    const why = row.split("|")[2] ?? "";
+    assert.ok(why.trim().length >= 20, `这条整份不核的理由太短，等于没写：${row}`);
+  }
+
+  const src = read("scripts/gen-number-audit.ts");
+  assert.match(src, /const EXEMPT_DOCS/, "生成脚本里没有整份不核的白名单");
+  assert.match(src, /整份不核的文档没写理由/, "白名单允许空理由");
+  assert.match(src, /整份不核的文档不能同时在逐行判定里/, "白名单可能与逐行判定重叠");
+  assert.match(src, /整份不核的文档已经不存在了/, "白名单里的文件删了也不报错");
+});

@@ -64,6 +64,26 @@ const JUDGED: Verdict[] = [
  * 子进程会继承 NODE_TEST_CONTEXT，输出格式变成内部协议，读不到「ℹ pass N」。
  * 取数用不到上下文，剔掉它即可。
  */
+/**
+ * 整份不核的文档：录完的片子、拍完的稿子，数字跟着那一刻的屏幕走。
+ * 这类文档不进上面的逐行判定——它不是「忘了核」，是「不该拿今天的代码去改昨天的成片」。
+ * 加一条必须写清理由；tests/number-audit.test.ts 会按住这张白名单，防它变成藏污纳垢的地方。
+ */
+const EXEMPT_DOCS: { path: string; why: string }[] = [
+  {
+    path: "docs/video-script.md",
+    why: "成片对照稿：对着已经录好的片子逐段写的时间轴与旁白转写，时间码、平台读数、上传日期都属于那一刻的成片；改稿不改片，拿今天的代码去核它只会逼着人把历史改掉。与仓库现状绑定的那几个读数（0 dB 误符号率、信道容量、章数）已在 tech-report 与 works-intro 上断言。",
+  },
+];
+
+for (const doc of EXEMPT_DOCS) {
+  if (!doc.why.trim()) throw new Error(`整份不核的文档没写理由：${doc.path}`);
+  if (DOCS.includes(doc.path)) throw new Error(`整份不核的文档不能同时在逐行判定里：${doc.path}`);
+  if (!existsSync(join(fileURLToPath(ROOT), doc.path))) {
+    throw new Error(`整份不核的文档已经不存在了：${doc.path}`);
+  }
+}
+
 function cleanEnv(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
@@ -150,7 +170,13 @@ for (const h of hits) {
   lines.push(`| \`${h.file}:${h.line}\` | ${text} | ${h.why} |`);
 }
 lines.push("");
-lines.push("## 三、怎么复查");
+lines.push("## 三、整份不核的文档");
+lines.push("");
+lines.push("| 文档 | 为什么不核 |");
+lines.push("| --- | --- |");
+for (const doc of EXEMPT_DOCS) lines.push(`| \`${doc.path}\` | ${doc.why} |`);
+lines.push("");
+lines.push("## 四、怎么复查");
 lines.push("");
 lines.push("```bash");
 lines.push("node scripts/check-docs.mjs --coverage   # 列出「带数字但没断言管」的行");
