@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { chapterByNo, computeKnowledgePoint } from "../src/core/course.ts";
+import {
+  chapterByNo,
+  computeKnowledgePoint,
+  KNOWLEDGE_CONTROLS,
+} from "../src/core/course.ts";
 import {
   KNOWLEDGE_POINTS,
   KNOWLEDGE_READY,
@@ -123,6 +127,54 @@ test("总账 111/111：每条知识点默认档不红、反例档红", () => {
     ok.push(item.id);
   }
   assert.equal(ok.length, 111, `总账只对上了 ${ok.length}/111`);
+});
+
+/**
+ * R193 可达性：反例值必须落在**这个知识点自己的滑块**能拨到的位置上。
+ *
+ * 「题目参数就是滑块」意味着反例得能用鼠标拖出来。两处曾经对不上：
+ * `1-capacity` 的 `rate=500` 卡在档位中间（滑块从 8 起、步长 8，只能落在 496/504），
+ * 拖到头也拨不出 500；其余键都还在章级参数表里，但知识点真正的滑块来自
+ * `controls`（模型自带的 `KNOWLEDGE_CONTROLS[kind]`），不是章级 `params`——
+ * 拿章参数表去量会得出「13-noise 的 σ=0.6 越界」这种假警报（它真正的上限是 0.9）。
+ *
+ * 只查「有滑块的键」：知识点专属、没做成滑块的键（`sym`、`basis` 之类）不在本题范围，
+ * 它们是下一轮「有几种题就几个模块」要收的账。
+ */
+test("反例值都能在知识点自己的滑块上拨到", () => {
+  const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
+  const problems: string[] = [];
+  let checked = 0;
+  for (const item of ready) {
+    const chapter = chapterByNo(item.no);
+    assert.ok(chapter, `第 ${item.no} 章不存在`);
+    const base = pointParams(item.no, item);
+    const controls =
+      item.controls ??
+      (item.model ? KNOWLEDGE_CONTROLS[item.model] : chapter.params);
+    for (const [key, value] of Object.entries(item.failParams)) {
+      const param = controls.find((one) => one.key === key);
+      if (!param) continue;
+      checked += 1;
+      const max = param.maxFor ? param.maxFor(base) : param.max;
+      if (value < param.min - 1e-9 || value > max + 1e-9) {
+        problems.push(
+          `${item.id} 的 ${key}=${value} 越出滑块区间 [${param.min}, ${max}]`,
+        );
+        continue;
+      }
+      if (param.step > 0) {
+        const steps = (value - param.min) / param.step;
+        if (Math.abs(steps - Math.round(steps)) > 1e-6) {
+          problems.push(
+            `${item.id} 的 ${key}=${value} 不在档位上（从 ${param.min} 起、步长 ${param.step}）`,
+          );
+        }
+      }
+    }
+  }
+  assert.ok(checked >= 190, `只查到 ${checked} 个带滑块的反例键，低于预期`);
+  assert.deepEqual(problems, [], `反例拖不到：\n${problems.join("\n")}`);
 });
 
 /**

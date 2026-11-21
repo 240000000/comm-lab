@@ -242,9 +242,9 @@ const CH1: KnowledgePoint[] = [
     title: "速率不能超过容量",
     question: "带宽和信噪比都够，速率是不是就能随便提？",
     params: { bw: 64, snr: 20, rate: 100 },
-    failParams: { bw: 64, snr: 20, rate: 500 },
+    failParams: { bw: 64, snr: 20, rate: 496 },
     failNote:
-      "速率提到 500 kb/s，超出容量 426 kb/s 共 74 kb/s，香农说这速率不可能无差错",
+      "速率提到 496 kb/s，超出容量 426 kb/s 共 70 kb/s，香农说这速率不可能无差错",
     status: "ready",
     model: "shannon-limit",
     controls: KNOWLEDGE_CONTROLS["shannon-limit"],
