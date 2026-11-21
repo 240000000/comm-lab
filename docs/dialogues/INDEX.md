@@ -572,3 +572,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 第 5 章 `5-amindex` / `5-dsbssb` / `5-envrc` / `5-carson` / `5-gain` / `5-pre` / `5-threshold` / `5-amfm` 八条从 0 到 8，八个模型全部新建（章层 `computeModulation` 画的是波形与频谱，讲不了门限与选择性）；知识点总数 70 → 78。
 - 坑：知识点 id 必须匹配 `/^[0-9]+-[a-z]+$/`，`5-am-index` 这种双连字符会被注册表测试直接拦下，改成 `5-amindex`；预加重的反例要「RC 太小、转折跑到带外」，不是把 RC 调大；`5-amfm` 的反例输入要低到 4 dB 才真的翻盘（8 dB 时 FM 仍赢）。
 - 下一步：R181 第 6、7 章各补 3 条。
+
+### R181
+
+- 存档：`docs/dialogues/2026-11-21-session-37.md`
+- 第 6 章补 `6-linecode` / `6-nyquist` / `6-antinoise`，第 7 章补 `7-coherent` / `7-mfsk` / `7-qpsk`，两章都从 5 条到 8 条，知识点总数 78 → 84；六个模型全部新建，复用章参数与 `KNOWLEDGE_CONTROLS` 九个控件。
+- 坑：`mfsk-band` 判据写 `> 2 * base` 时 16FSK 正好 2.00 倍（`20 > 20` 为假），改成 `> 1.5 * base` 才红；`coherent-gap` 的「同一信噪比下两曲线之比 7.68 dB」不是「同误码率多花多少」（0.71 dB），要二分求等误码率；`line-code` 默认档必须是 HDB3、反例才是 AMI。
+- 下一步：R182 第 8、9 章各补 3 条。

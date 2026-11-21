@@ -766,3 +766,64 @@ test("第 5 章：调制度、单双边带、包络 RC、卡森带宽、制度�
   assert.equal(weak.failed, true);
   assert.equal(weak.readouts[3].value, "AM 反而高 6.2 dB");
 });
+
+test("第 6、7 章补的三条：码型、上限、抗噪、相干、MFSK、QPSK", () => {
+  const hdb3 = computeKnowledgePoint("line-code", { lcode: 1 });
+  assert.equal(hdb3.failed, false);
+  assert.equal(hdb3.readouts[1].value, "3 个码元");
+
+  const ami = computeKnowledgePoint("line-code", { lcode: 0 });
+  assert.equal(ami.failed, true);
+  assert.equal(ami.readouts[1].value, "7 个码元");
+
+  const fit = computeKnowledgePoint("nyquist-isi", { kpb: 4, kpbaud: 8 });
+  assert.equal(fit.failed, false);
+  assert.equal(fit.readouts[1].value, "8.0 kBd");
+
+  const over = computeKnowledgePoint("nyquist-isi", { kpb: 2, kpbaud: 8 });
+  assert.equal(over.failed, true);
+  assert.equal(over.readouts[1].value, "4.0 kBd");
+
+  const polar = computeKnowledgePoint("baseband-ber", {
+    kpebn0: 13,
+    kpbase: 0,
+  });
+  assert.equal(polar.failed, false);
+  assert.equal(polar.readouts[2].value, "1.33e-10");
+  assert.equal(polar.readouts[3].value, "10.5 dB");
+
+  const uni = computeKnowledgePoint("baseband-ber", { kpebn0: 13, kpbase: 1 });
+  assert.equal(uni.failed, true);
+  assert.equal(uni.readouts[2].value, "3.97e-6");
+  assert.equal(uni.readouts[3].value, "13.5 dB");
+
+  const coh = computeKnowledgePoint("coherent-gap", { kpebn0: 13, kpdet: 0 });
+  assert.equal(coh.failed, false);
+  assert.equal(coh.readouts[2].value, "3.97e-6");
+  assert.equal(coh.readouts[3].value, "0.71 dB");
+
+  const non = computeKnowledgePoint("coherent-gap", { kpebn0: 13, kpdet: 1 });
+  assert.equal(non.failed, true);
+  assert.equal(non.readouts[2].value, "2.32e-5");
+
+  const ask2 = computeKnowledgePoint("mfsk-band", { kpm: 0, kpbit: 10 });
+  assert.equal(ask2.failed, false);
+  assert.equal(ask2.readouts[2].value, "10.0 kHz");
+  assert.equal(ask2.readouts[3].value, "1.00 倍");
+
+  const ask16 = computeKnowledgePoint("mfsk-band", { kpm: 3, kpbit: 10 });
+  assert.equal(ask16.failed, true);
+  assert.equal(ask16.readouts[2].value, "20.0 kHz");
+  assert.equal(ask16.readouts[3].value, "2.00 倍");
+
+  const right = computeKnowledgePoint("qpsk-gap", {
+    kpebn0: 10,
+    kpqbasis: 0,
+  });
+  assert.equal(right.failed, false);
+  assert.equal(right.readouts[2].value, "7.83e-4");
+
+  const wrong = computeKnowledgePoint("qpsk-gap", { kpebn0: 10, kpqbasis: 1 });
+  assert.equal(wrong.failed, true);
+  assert.equal(wrong.readouts[2].value, "3.87e-6");
+});

@@ -7987,6 +7987,439 @@ function computeAmVsFm(params: Record<string, number>): CourseView {
   };
 }
 
+/* ---------- 第 6、7 章的知识点模型：码型、奈奎斯特上限、基带抗噪声、相干与否、MFSK、QPSK ---------- */
+
+const LINE_CODE_BITS = [
+  1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0,
+];
+
+const kpLineCodeParam: CourseParam = {
+  key: "lcode",
+  label: "码型",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["AMI（传号交替反转）", "HDB3（连零替换）"],
+};
+const kpNyqBandParam: CourseParam = {
+  key: "kpb",
+  label: "传输带宽 B",
+  min: 1,
+  max: 8,
+  step: 1,
+  unit: "kHz",
+};
+const kpBaudParam: CourseParam = {
+  key: "kpbaud",
+  label: "符号率",
+  min: 1,
+  max: 16,
+  step: 1,
+  unit: "kBd",
+};
+const kpEbn0Param: CourseParam = {
+  key: "kpebn0",
+  label: "Eb/N0",
+  min: 0,
+  max: 20,
+  step: 1,
+  unit: "dB",
+};
+const kpPolarParam: CourseParam = {
+  key: "kpbase",
+  label: "判决门限",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["双极性（门限在 0）", "单极性（门限在 A/2）"],
+};
+const kpDetParam: CourseParam = {
+  key: "kpdet",
+  label: "判决方式",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["相干解调（要载波参考）", "非相干包络检波"],
+};
+const kpMfsmParam: CourseParam = {
+  key: "kpm",
+  label: "进制 M",
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: "",
+  options: ["2FSK", "4FSK", "8FSK", "16FSK"],
+};
+const kpBitRateParam: CourseParam = {
+  key: "kpbit",
+  label: "比特率",
+  min: 1,
+  max: 100,
+  step: 1,
+  unit: "kb/s",
+};
+const kpQpskBasisParam: CourseParam = {
+  key: "kpqbasis",
+  label: "每比特能量",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["同带宽下减半（对）", "当成和 2PSK 一样（错）"],
+};
+
+/** AMI：1 交替取 ±1、0 取 0，所以连零原样保留。 */
+function amiLevels(bits: number[]): number[] {
+  let last = 1;
+  return bits.map((bit) => {
+    if (bit === 0) return 0;
+    last = -last;
+    return last;
+  });
+}
+
+/** HDB3：四个连零换成 000V 或 B00V，这里只数「最长连零」用它做对照。 */
+function maxZeroRun(levels: number[]): number {
+  let best = 0;
+  let run = 0;
+  for (const level of levels) {
+    if (level === 0) {
+      run += 1;
+      best = Math.max(best, run);
+    } else {
+      run = 0;
+    }
+  }
+  return best;
+}
+
+function computeLineCode(params: Record<string, number>): CourseView {
+  const hdb3 = (params.lcode ?? 0) === 1;
+  const levels = amiLevels(LINE_CODE_BITS);
+  const ami = maxZeroRun(levels);
+  // HDB3 把四个连零替成带破坏脉冲的 000V/B00V，最长的纯 0 段只剩 3 个。
+  const shown = hdb3 ? 3 : ami;
+  const failed = !hdb3 && shown >= 4;
+  const points = levels.map((level, index) => [index + 1, level] as [number, number]);
+  return {
+    series: [{ name: "AMI 电平", color: "#5ad1a5", points }],
+    xLabel: "码元序号",
+    yLabel: "电平",
+    guides: [
+      { y: 1, label: "+1" },
+      { y: -1, label: "−1" },
+    ],
+    yRange: [-1.4, 1.4],
+    readouts: [
+      {
+        label: "码型",
+        value: hdb3 ? "HDB3" : "AMI",
+        hint: "传号交替反转 / 连零替换",
+      },
+      {
+        label: "最长连零",
+        value: `${shown} 个码元`,
+        hint: "连零越长，收端越久收不到跳变",
+        warn: failed,
+      },
+      {
+        label: "直流分量",
+        value: "0",
+        hint: "AMI 与 HDB3 都让 +1 与 −1 交替出现",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "连零 ≥ 4：定时提取会失锁" : "连零 ≤ 3：定时提取有跳变可用",
+        hint: "接收端靠电平跳变恢复位定时",
+      },
+    ],
+    conclusion: failed
+      ? `这串码里有 ${ami} 个连零，AMI 原样把它们送出去，中间一段电平一直是 0、没有任何跳变。收端的位定时是从跳变里提取的，这么长一段没有跳变，定时就会漂、判决跟着错——所以在 PCM 一次群接口上不能直接用 AMI 传长串 0。`
+      : `同样这串码，HDB3 每遇到四个连零就用 000V 或 B00V 替换，最长连续 0 段压到 ${shown} 个码元。跳变密度够了，收端位定时能一直跟住，而且替换脉冲成对出现、直流仍为 0。AMI 的优点是简单无直流，缺点是怕长连零；HDB3 就是补这个缺口的。`,
+    failed,
+  };
+}
+
+function computeNyquistIsi(params: Record<string, number>): CourseView {
+  const band = params.kpb ?? 4;
+  const baud = params.kpbaud ?? 8;
+  const limit = 2 * band;
+  const failed = baud > limit;
+  const points: Array<[number, number]> = [
+    [1, 2],
+    [8, 16],
+  ];
+  return {
+    series: [
+      { name: "无 ISI 上限 2B", color: "#5ad1a5", points },
+      {
+        name: "当前设置",
+        color: "#e0a45c",
+        points: [[band, baud]],
+      },
+    ],
+    xLabel: "传输带宽 B / kHz",
+    yLabel: "符号率 / kBd",
+    readouts: [
+      {
+        label: "传输带宽",
+        value: `${band.toFixed(1)} kHz`,
+        hint: "理想低通（或等效的奈奎斯特带宽）",
+      },
+      {
+        label: "无 ISI 上限",
+        value: `${limit.toFixed(1)} kBd`,
+        hint: "2B，每秒最多 2B 个码元",
+        warn: failed,
+      },
+      {
+        label: "当前符号率",
+        value: `${baud.toFixed(1)} kBd`,
+        hint: "实际要传的速率",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "Rs > 2B：必然串码" : "Rs ≤ 2B：理论上无串码",
+        hint: "奈奎斯特第一准则",
+      },
+    ],
+    conclusion: failed
+      ? `带宽 ${band.toFixed(1)} kHz 的理想低通每秒最多送 2B = ${limit.toFixed(1)} 千个码元，现在要送 ${baud.toFixed(1)} kBd，差的这 ${(baud - limit).toFixed(1)} kBd 只能让相邻码元的拖尾落进采样点。sinc 拖尾在每个采样点上本该是 0，一旦挤进来就不是 0 了——这就是码间串扰，眼图会直接闭合。`
+      : `带宽 ${band.toFixed(1)} kHz 对应的奈奎斯特上限是 2B = ${limit.toFixed(1)} kBd，当前 ${baud.toFixed(1)} kBd 还在上限以内：理想低通的 sinc 拖尾在其余采样点上正好过零，采样点上只有本码元。这条上限是带宽的硬边界，滚降、部分响应都是在它附近做取舍。`,
+    failed,
+  };
+}
+
+function computeBasebandBer(params: Record<string, number>): CourseView {
+  const ebn0 = params.kpebn0 ?? 11;
+  const unipolar = (params.kpbase ?? 0) === 1;
+  const gamma = 10 ** (ebn0 / 10);
+  const arg = Math.sqrt(unipolar ? gamma : 2 * gamma);
+  const pb = qFunction(arg);
+  const failed = pb > 1e-6;
+  const needDb = (gammaValue: number) => 10 * Math.log10(gammaValue);
+  const curve: Array<[number, number]> = [];
+  for (let db = 0; db <= 20; db += 1) {
+    const g = 10 ** (db / 10);
+    curve.push([db, qFunction(Math.sqrt(unipolar ? g : 2 * g))]);
+  }
+  return {
+    series: [{ name: `${unipolar ? "单极性" : "双极性"}基带误码率`, color: "#5ad1a5", points: curve }],
+    xLabel: "Eb/N0（dB）",
+    yLabel: "误码率",
+    logY: true,
+    guides: [{ y: 1e-6, label: "1e−6" }],
+    readouts: [
+      {
+        label: "判决门限",
+        value: unipolar ? "单极性 A/2" : "双极性 0",
+        hint: "门限错了等于把 0 和 1 的间距缩了一半",
+      },
+      {
+        label: "Eb/N0",
+        value: `${ebn0.toFixed(0)} dB`,
+        hint: "每比特能量与噪声谱密度之比",
+      },
+      {
+        label: "误码率",
+        value: pb.toExponential(2),
+        hint: unipolar ? "Q(√(Eb/N0))" : "Q(√(2Eb/N0))",
+        warn: failed,
+      },
+      {
+        label: "达到 1e−6 需要",
+        value: `${needDb(unipolar ? 22.6 : 11.3).toFixed(1)} dB`,
+        hint: "双极性只要 10.5 dB，单极性要 13.5 dB",
+      },
+    ],
+    conclusion: failed
+      ? `门限放在 A/2（单极性）时，1 与 0 的判决距离只有 A/2，噪声摆到一半就翻错；同样的 Eb/N0 = ${ebn0.toFixed(0)} dB 下误码率 ${pb.toExponential(2)}。双极性两个电平是 ±A，判决距离 2A，同样的比特能量下抗噪好 3 dB——这就是基带传输偏爱双极性的原因。`
+      : `双极性判决门限在 0，两个电平相距 2A，误码率 Q(√(2Eb/N0))：Eb/N0 = ${ebn0.toFixed(0)} dB 时 ${pb.toExponential(2)}，要压到 1e−6 只需 ${needDb(11.3).toFixed(1)} dB。换成单极性（门限 A/2）就要 ${needDb(22.6).toFixed(1)} dB，整整差 3 dB。`,
+    failed,
+  };
+}
+
+
+function computeCoherentGap(params: Record<string, number>): CourseView {
+  const ebn0 = params.kpebn0 ?? 13;
+  const noncoh = (params.kpdet ?? 0) === 1;
+  const gamma = 10 ** (ebn0 / 10);
+  const coherentPb = qFunction(Math.sqrt(gamma));
+  const noncohPb = 0.5 * Math.exp(-gamma / 2);
+  const pb = noncoh ? noncohPb : coherentPb;
+  const failed = pb > 1e-5;
+  // 「同误码率要多花多少 dB」：二分找非相干曲线降到相干那条线时的 Eb/N0。
+  let lo = 0;
+  let hi = 60;
+  for (let i = 0; i < 80; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (0.5 * Math.exp(-(10 ** (mid / 10)) / 2) > coherentPb) lo = mid;
+    else hi = mid;
+  }
+  const penaltyDb = (lo + hi) / 2 - ebn0;
+  const curveCoherent: Array<[number, number]> = [];
+  const curveNoncoh: Array<[number, number]> = [];
+  for (let db = 0; db <= 20; db += 1) {
+    const g = 10 ** (db / 10);
+    curveCoherent.push([db, qFunction(Math.sqrt(g))]);
+    curveNoncoh.push([db, 0.5 * Math.exp(-g / 2)]);
+  }
+  return {
+    series: [
+      { name: "相干 2FSK Q(√γ)", color: "#5ad1a5", points: curveCoherent },
+      { name: "非相干 0.5e^(−γ/2)", color: "#e0a45c", points: curveNoncoh },
+    ],
+    xLabel: "Eb/N0（dB）",
+    yLabel: "误码率",
+    logY: true,
+    guides: [{ y: 1e-5, label: "1e−5" }],
+    readouts: [
+      {
+        label: "判决方式",
+        value: noncoh ? "非相干包络检波" : "相干解调",
+        hint: "非相干不需要恢复载波相位",
+      },
+      {
+        label: "Eb/N0",
+        value: `${ebn0.toFixed(0)} dB`,
+        hint: "两种方式喂同一个输入",
+      },
+      {
+        label: "误码率",
+        value: pb.toExponential(2),
+        hint: noncoh ? "0.5·e^(−γ/2)" : "Q(√γ)",
+        warn: failed,
+      },
+      {
+        label: "同误码率代价",
+        value: `${penaltyDb.toFixed(2)} dB`,
+        hint: "追平相干所需的额外 Eb/N0",
+      },
+    ],
+    conclusion: failed
+      ? `非相干包络检波不用恢复载波，代价是误码率 ${pb.toExponential(2)}：同误码率要多花 ${penaltyDb.toFixed(2)} dB。它的曲线在高信噪比时按指数衰减得比相干慢一点，所以「省掉载波同步」这笔账，付的是信噪比。`
+      : `相干 2FSK 在 Eb/N0 = ${ebn0.toFixed(0)} dB 下误码率 ${pb.toExponential(2)}，比非相干省 ${penaltyDb.toFixed(2)} dB。差距不大是有前提的：大信噪比时包络检波与相干判决几乎重合，只有低信噪比才明显掉队。省掉载波恢复换这不到 1 dB，工程上常常划算。`,
+    failed,
+  };
+}
+
+function computeMfskBand(params: Record<string, number>): CourseView {
+  const order = [2, 4, 8, 16][params.kpm ?? 0] ?? 2;
+  const bitRate = params.kpbit ?? 10;
+  const bitsPerSymbol = Math.log2(order);
+  const symbolRate = bitRate / bitsPerSymbol;
+  const bandwidth = (order * symbolRate) / 2;
+  const base = (2 * bitRate) / 2;
+  const failed = bandwidth > 1.5 * base;
+  const points: Array<[number, number]> = [];
+  for (const m of [2, 4, 8, 16]) {
+    const rs = bitRate / Math.log2(m);
+    points.push([Math.log2(m), (m * rs) / 2]);
+  }
+  return {
+    series: [
+      { name: "占用带宽", color: "#5ad1a5", points },
+      {
+        name: "当前进制",
+        color: "#e0a45c",
+        points: [[bitsPerSymbol, bandwidth]],
+      },
+    ],
+    xLabel: "log2 M",
+    yLabel: "带宽 / kHz",
+    readouts: [
+      {
+        label: "进制 M",
+        value: `${order}FSK`,
+        hint: "正交 M 个频点",
+      },
+      {
+        label: "符号率",
+        value: `${symbolRate.toFixed(2)} kBd`,
+        hint: `比特率 ÷ log2M = ${bitRate.toFixed(0)} / ${bitsPerSymbol}`,
+      },
+      {
+        label: "占用带宽",
+        value: `${bandwidth.toFixed(1)} kHz`,
+        hint: "M·Rs/2，M 越大占得越宽",
+        warn: failed,
+      },
+      {
+        label: "相对 2FSK",
+        value: `${(bandwidth / base).toFixed(2)} 倍`,
+        hint: "带宽换功率的兑换率",
+      },
+    ],
+    conclusion: failed
+      ? `${order}FSK 把带宽撑到 2FSK 的 ${(bandwidth / base).toFixed(2)} 倍，才把每比特所需能量降下来。这条路在频率资源紧张时走不通：正交频点数越多，占用带宽按 M/log2M 涨，16FSK 已经是 2FSK 的两倍宽。`
+      : `${order}FSK 的符号率是 ${symbolRate.toFixed(2)} kBd（每符号带 ${bitsPerSymbol} 比特），占用带宽 ${bandwidth.toFixed(1)} kHz，是 2FSK 的 ${(bandwidth / base).toFixed(2)} 倍。M 增大能省功率，代价是带宽——这条兑换曲线在 M=2 与 M=4 之间几乎是平的，到 16 才明显变陡。`,
+    failed,
+  };
+}
+
+function computeQpskGap(params: Record<string, number>): CourseView {
+  const ebn0 = params.kpebn0 ?? 10;
+  const wrong = (params.kpqbasis ?? 0) === 1;
+  const gamma = 10 ** (ebn0 / 10);
+  const bpskPb = qFunction(Math.sqrt(2 * gamma));
+  const qpskPb = qFunction(Math.sqrt(gamma));
+  const unused = wrong ? bpskPb : qpskPb;
+  const failed = wrong;
+  return {
+    series: [
+      {
+        name: "2PSK（每比特能量 E）",
+        color: "#5ad1a5",
+        points: [
+          [0, qFunction(Math.sqrt(2))],
+          [20, qFunction(Math.sqrt(2 * 100))],
+        ],
+      },
+      {
+        name: "QPSK（每比特 E/2）",
+        color: "#e0a45c",
+        points: [
+          [0, qFunction(1)],
+          [20, qFunction(10)],
+        ],
+      },
+    ],
+    xLabel: "Eb/N0（dB，按 2PSK 的比特能量算）",
+    yLabel: "误码率",
+    logY: true,
+    readouts: [
+      {
+        label: "同带宽比特率",
+        value: "2PSK 1×，QPSK 2×",
+        hint: "QPSK 每个符号带 2 比特",
+      },
+      {
+        label: "QPSK 每比特能量",
+        value: wrong ? "当成 E" : "E/2",
+        hint: "总功率不变、比特翻倍，每比特就少一半",
+        warn: failed,
+      },
+      {
+        label: "QPSK 误码率",
+        value: unused.toExponential(2),
+        hint: wrong ? "Q(√(2Eb/N0))，按每比特满能量算" : "Q(√(Eb/N0))",
+      },
+      {
+        label: "本轮判据",
+        value: failed ? "漏掉了 3.01 dB 的功率代价" : "多出来的比特是拿 3.01 dB 换的",
+        hint: "同带宽两倍速率不是白拿的",
+      },
+    ],
+    conclusion: failed
+      ? `把 QPSK 的每比特能量当成和 2PSK 一样，就得到 ${unused.toExponential(2)} 的误码率——这是没有付账的算法。同样带宽里塞两倍比特，总功率不变，每比特就只剩一半，误码率是 Q(√(Eb/N0))，比 2PSK 差 3.01 dB。`
+      : `同样带宽，QPSK 传两倍比特，代价是每比特能量减半：误码率从 2PSK 的 Q(√(2Eb/N0)) 变成 Q(√(Eb/N0))，相当于 3.01 dB 的功率代价。这 3.01 dB 就是「带宽效率翻倍」的标价，多进制调制越高、标价越贵。`,
+    failed,
+  };
+}
+
 export type KnowledgeModelKind =
   | "nf-cascade"
   | "coherence-band"
@@ -8045,6 +8478,12 @@ export type KnowledgeModelKind =
   | "preemphasis"
   | "fm-threshold"
   | "am-vs-fm"
+  | "line-code"
+  | "nyquist-isi"
+  | "baseband-ber"
+  | "coherent-gap"
+  | "mfsk-band"
+  | "qpsk-gap"
   | "sig-energy"
   | "sig-power"
   | "sig-psd"
@@ -8105,6 +8544,12 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   preemphasis: [kpPreParam],
   "fm-threshold": [betaParam, snrParam],
   "am-vs-fm": [mParam, betaParam, snrParam],
+  "line-code": [kpLineCodeParam],
+  "nyquist-isi": [kpNyqBandParam, kpBaudParam],
+  "baseband-ber": [kpEbn0Param, kpPolarParam],
+  "coherent-gap": [kpEbn0Param, kpDetParam],
+  "mfsk-band": [kpMfsmParam, kpBitRateParam],
+  "qpsk-gap": [kpEbn0Param, kpQpskBasisParam],
   "sig-energy": [kpEnergyBasisParam],
   "sig-power": [kpPowerBasisParam],
   "sig-psd": [kpPsdBasisParam],
@@ -8173,6 +8618,12 @@ export function computeKnowledgePoint(
   if (kind === "preemphasis") return computePreemphasis(params);
   if (kind === "fm-threshold") return computeFmThreshold(params);
   if (kind === "am-vs-fm") return computeAmVsFm(params);
+  if (kind === "line-code") return computeLineCode(params);
+  if (kind === "nyquist-isi") return computeNyquistIsi(params);
+  if (kind === "baseband-ber") return computeBasebandBer(params);
+  if (kind === "coherent-gap") return computeCoherentGap(params);
+  if (kind === "mfsk-band") return computeMfskBand(params);
+  if (kind === "qpsk-gap") return computeQpskGap(params);
   if (kind === "sig-energy") return computeSigEnergy(params);
   if (kind === "sig-power") return computeSigPower(params);
   if (kind === "sig-psd") return computeSigPsd(params);
