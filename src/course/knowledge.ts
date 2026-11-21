@@ -1223,6 +1223,30 @@ const CH13: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["frame-sync"],
   },
   {
+    id: "13-barker",
+    no: 13,
+    title: "巴克码的旁瓣只有一格",
+    question: "13 位巴克码，主瓣 13、旁瓣最大 1，为什么这就是群同步想要的形状？",
+    params: { kpblen: 13, kpbert: 1, kpbpe: 0.01, kpbthr: 6, kpbwin: 4 },
+    failParams: { kpblen: 5, kpbthr: 3, kpbwin: 16 },
+    failNote:
+      "码缩到 5 位，排除力只剩 (1/2)^5，16 个同步窗口一乘，假同步概率到 50%——巴克码再漂亮也顶不住窗口堆得多",
+    status: "ready",
+    model: "barker-sync",
+    controls: KNOWLEDGE_CONTROLS["barker-sync"],
+  },  {
+    id: "13-group",
+    no: 13,
+    title: "门限抬到主瓣之上就再也同步不上",
+    question: "把判决门限调到比主瓣还高，看着更保险，为什么一个同步码也认不出？",
+    params: { kpblen: 7, kpbert: 0, kpbpe: 0.02, kpbthr: 4, kpbwin: 1 },
+    failParams: { kpblen: 7, kpbthr: 9, kpbwin: 1 },
+    failNote:
+      "主瓣 R(0) = 7 压不过门限 9：门限卡在主瓣上方，任何位移都判不出同步，漏同步率 100%——门限要卡在主瓣和旁瓣之间",
+    status: "ready",
+    model: "barker-sync",
+    controls: KNOWLEDGE_CONTROLS["barker-sync"],
+  },  {
     id: "13-timing",
     no: 13,
     title: "位定时偏一点，信噪比掉一截",

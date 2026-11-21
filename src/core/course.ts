@@ -11098,6 +11098,128 @@ function computeAnalogMod(params: Record<string, number>): CourseView {
   };
 }
 
+const kpBarkerLenParam: CourseParam = { key: "kpblen", label: "巴克码长度 N", min: 5, max: 13, step: 1, unit: "位" };
+const kpBarkerErrParam: CourseParam = { key: "kpbert", label: "允许错位数 e", min: 0, max: 3, step: 1, unit: "位" };
+const kpBarkerPeParam: CourseParam = { key: "kpbpe", label: "误码率 P_e", min: 0.001, max: 0.1, step: 0.001, unit: "" };
+const kpBarkerThrParam: CourseParam = { key: "kpbthr", label: "判决门限", min: 1, max: 13, step: 1, unit: "" };
+const kpBarkerWinParam: CourseParam = { key: "kpbwin", label: "同步窗口数", min: 1, max: 64, step: 1, unit: "个" };
+
+const BARKER_CODES: Record<number, number[]> = {
+  5: [1, 1, 1, -1, 1],
+  7: [1, 1, 1, -1, -1, 1, -1],
+  11: [1, 1, 1, -1, -1, -1, 1, -1, -1, 1, -1],
+  13: [1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1],
+};
+
+/** 把滑块上的任意长度吸到最近的巴克码长度。 */
+function barkerLenOf(value: number): number {
+  const lengths = [5, 7, 11, 13];
+  let best = lengths[0];
+  for (const n of lengths) if (Math.abs(n - value) < Math.abs(best - value)) best = n;
+  return best;
+}
+
+function barkerSidelobe(seq: number[]): number {
+  let worst = 0;
+  for (let k = 1; k < seq.length; k += 1) {
+    let sum = 0;
+    for (let i = 0; i + k < seq.length; i += 1) sum += seq[i] * seq[i + k];
+    worst = Math.max(worst, Math.abs(sum));
+  }
+  return worst;
+}
+
+function barkerBinom(n: number, k: number): number {
+  let out = 1;
+  for (let i = 0; i < k; i += 1) out = (out * (n - i)) / (i + 1);
+  return out;
+}
+
+/** 同步概率：允许错 e 位以内都算同步。 */
+function barkerSyncProb(n: number, e: number, pe: number): number {
+  let sum = 0;
+  for (let i = 0; i <= Math.min(e, n); i += 1) {
+    sum += barkerBinom(n, i) * Math.pow(pe, i) * Math.pow(1 - pe, n - i);
+  }
+  return sum;
+}
+
+function barkerClamp(value: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, value));
+}
+
+function computeBarkerSync(params: Record<string, number>): CourseView {
+  const len = barkerLenOf(params.kpblen ?? 13);
+  const seq = BARKER_CODES[len];
+  const allowErr = barkerClamp(Math.round(params.kpbert ?? 1), 0, 3);
+  const pe = barkerClamp(params.kpbpe ?? 0.01, 0.001, 0.1);
+  const threshold = barkerClamp(Math.round(params.kpbthr ?? 6), 1, 13);
+  const windows = barkerClamp(Math.round(params.kpbwin ?? 4), 1, 64);
+
+  const peak = len;
+  const side = barkerSidelobe(seq);
+  const ratio = side === 0 ? Infinity : peak / side;
+  const pSync = barkerSyncProb(len, allowErr, pe);
+  const pSync0 = barkerSyncProb(len, 0, pe);
+  const pFalse = Math.pow(0.5, len) * windows;
+
+  const missSync = peak < threshold;
+  const falseSync = pFalse > 0.01;
+  const failed = missSync || falseSync;
+
+  const series: CourseSeries[] = [];
+  const acf: [number, number][] = [];
+  for (let k = -(len - 1); k <= len - 1; k += 1) {
+    let sum = 0;
+    for (let i = 0; i < len; i += 1) {
+      const j = i + k;
+      if (j >= 0 && j < len) sum += seq[i] * seq[j];
+    }
+    acf.push([k, sum]);
+  }
+  series.push({ name: `长度 ${len} 巴克码的自相关 R(k)`, color: "#5ad1a5", points: acf, marker: true });
+  series.push({
+    name: `判决门限 ${threshold}`,
+    color: "#e0a45c",
+    dashed: true,
+    quiet: true,
+    points: [[-(len - 1), threshold], [len - 1, threshold]],
+  });
+
+  const readouts: CourseReadout[] = [
+    { label: "主瓣 R(0)", value: `${peak}`, hint: "自相关在主位移处的高度，就是码长", answer: true },
+    { label: "最大旁瓣", value: `${side}`, hint: "巴克码的卖点：旁瓣绝对值不超过 1" },
+    { label: "峰旁比", value: ratio === Infinity ? "∞" : `${fixed(ratio, 2)} : 1`, hint: "主瓣比旁瓣高多少倍" },
+    { label: "同步概率 P_s", value: `e=0：${fixed(pSync0 * 100, 2)}% ／ e=${allowErr}：${fixed(pSync * 100, 2)}%`, hint: "允许错 e 位以内都判同步" },
+    { label: "假同步概率 P_f", value: fixed(pFalse, 6), hint: `(1/2)^${len} × ${windows} 个窗口`, warn: falseSync },
+  ];
+
+  const steps = [
+    `自相关：R(0) = N = ${peak}，其余位移 |R(k)| ≤ ${side}`,
+    `同步概率：P_s = Σ(i=0..${allowErr}) C(${len},i)·${fixed(pe, 3)}^i·(1-${fixed(pe, 3)})^(${len}-i) = ${fixed(pSync * 100, 2)}%`,
+    `假同步：P_f = (1/2)^${len} × ${windows} = ${fixed(pFalse, 6)}`,
+  ];
+
+  const conclusion = missSync
+    ? `主瓣只有 ${peak}，压不过门限 ${threshold}：收端根本找不到这个码，这叫漏同步。`
+    : falseSync
+      ? `假同步概率 ${fixed(pFalse, 6)} 偏高——${len} 位码只给出 (1/2)^${len} 的排除力，${windows} 个窗口里迟早撞上一个长得像的。`
+      : `长度 ${len} 的巴克码，主瓣 ${peak}、旁瓣 ${side}，门限 ${threshold} 卡在主瓣和旁瓣之间：错 ${allowErr} 位以内仍能同步，假同步概率只有 ${fixed(pFalse, 6)}。`;
+
+  return {
+    series,
+    xLabel: "位移 k",
+    yLabel: "自相关 R(k)",
+    xRange: [-(len - 1), len - 1],
+    yRange: [-2, len + 2],
+    problem: `已知长度 N = ${len} 的巴克码、误码率 ${fixed(pe, 3)}、允许错 ${allowErr} 位、判决门限 ${threshold}、同步窗口 ${windows} 个：求自相关峰与旁瓣、同步概率、假同步概率。`,
+    steps,
+    readouts,
+    conclusion,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -11567,6 +11689,7 @@ export type KnowledgeModelKind =
   | "power-link"
   | "random-process"
   | "analog-mod"
+  | "barker-sync"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
@@ -11576,6 +11699,7 @@ export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "power-link": [kpPlPtParam, kpPlAParam, kpPlGtParam, kpPlGrParam, kpPlFParam, kpPlDParam, kpPlTParam, kpPlBParam, kpPlNfParam],
   "random-process": [kpRpMuParam, kpRpSigmaParam, kpRpAParam, kpRpBParam, kpRpModeParam, kpRpRcParam, kpRpBandParam, kpRpN0Param, kpRpSParam],
   "analog-mod": [kpAmTypeParam, kpAmCarrierParam, kpAmIndexParam, kpAmAudioParam, kpAmLoadParam, kpAmFreqParam, kpAmDevParam, kpAmNoiseParam, kpAmChanParam],
+  "barker-sync": [kpBarkerLenParam, kpBarkerErrParam, kpBarkerPeParam, kpBarkerThrParam, kpBarkerWinParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -11797,6 +11921,7 @@ export function computeKnowledgePoint(
   if (kind === "power-link") return computePowerLink(params);
   if (kind === "random-process") return computeRandomProcess(params);
   if (kind === "analog-mod") return computeAnalogMod(params);
+  if (kind === "barker-sync") return computeBarkerSync(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

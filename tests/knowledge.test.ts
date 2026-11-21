@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：121 条逐条对账，一条不漏，`121/121` 写进断言。
+ * R192 总账：123 条逐条对账，一条不漏，`123/123` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「121 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「123 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 121/121：每条知识点默认档不红、反例档红", () => {
+test("总账 123/123：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 121, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 123, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 121/121：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 121, `总账只对上了 ${ok.length}/121`);
+  assert.equal(ok.length, 123, `总账只对上了 ${ok.length}/123`);
 });
 
 /**
@@ -1578,3 +1578,40 @@ test("模拟调制模块：5-1、5-2 与 5-8 的答案能直接抄", () => {
   assert.equal(tooWide.failed, true);
   assert.match(tooWide.conclusion, /比 20 kHz 的信道还宽/);
 });
+
+test("巴克码同步模块：13-4 与 13-6 的答案能直接抄", () => {
+  const good = computeKnowledgePoint("barker-sync", {
+    kpblen: 13,
+    kpbert: 1,
+    kpbpe: 0.01,
+    kpbthr: 6,
+    kpbwin: 4,
+  });
+  assert.equal(good.failed, false);
+  assert.equal(good.readouts[0].value, "13");
+  assert.equal(good.readouts[2].value, "13.00 : 1");
+  assert.match(good.readouts[3].value, /87\.75%/);
+  assert.equal(good.readouts[4].value, "0.000488");
+  assert.match(good.conclusion, /主瓣 13、旁瓣 1/);
+
+  const falseAlarm = computeKnowledgePoint("barker-sync", {
+    kpblen: 5,
+    kpbert: 1,
+    kpbpe: 0.01,
+    kpbthr: 3,
+    kpbwin: 16,
+  });
+  assert.equal(falseAlarm.failed, true);
+  assert.match(falseAlarm.conclusion, /假同步概率 0\.500000/);
+
+  const tooHigh = computeKnowledgePoint("barker-sync", {
+    kpblen: 7,
+    kpbert: 0,
+    kpbpe: 0.02,
+    kpbthr: 9,
+    kpbwin: 1,
+  });
+  assert.equal(tooHigh.failed, true);
+  assert.match(tooHigh.conclusion, /压不过门限 9/);
+});
+
