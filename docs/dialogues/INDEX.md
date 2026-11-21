@@ -617,7 +617,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 ### R187
 
-- 存档：docs/dialogues/2026-11-21-session-43.md
+- 存档：无单独存档（R187 与 R188 共用 `docs/dialogues/2026-11-21-session-43.md`，那份存档的标题写的是 R188；内容见 `git show R187`）
 - 做了什么：`CourseView` 加 `problem` / `steps`，`CourseReadout` 加 `answer`；渲染出「这道题在问」条与算式块；样板屏 `10-quant`（台阶 0.0078、SQNR 49.9 dB、实测 48.5 dB）。
 - 坑：算式里的数字必须与同一轮 compute 同源，写死文案会在换参数后与题面脱节。
 - 下一步：按章给 107 条补题面、算式、答案卡，先第 10、11 章。
@@ -761,7 +761,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 下一步：拿真题整轮验收（题干数字拨进滑块、照读数抄答案），并清掉知识库里残留的错配命中。
 
 ### R208
-- 存档：docs/dialogues/2026-11-21-session-64.md
+- 存档：无单独存档（R208 只改了 INDEX 与答案卡，没写单独存档；内容见 `git show R208` 与 `docs/criteria/R208-验收答案卡.md`）
 - 做了什么：把「拿真题抄答案」做成可复跑的验收——16 个题型各挑一道真题、期望值全写手算闭式解，`tests/exercise-answers.test.ts` 逐条复算；答案卡抽成 `src/course/exerciseCards.ts` 并生成 `docs/criteria/R208-验收答案卡.md`，再用 `tests/answer-card-doc.test.ts` 双向防漂移。
 - 坑：手挑参数时把 5-1 的 A0 写成 1 V、7-6 的参数键写成 kpebn、13-3 直接拿 45° 当默认档，单测连红四条——期望值要按题干给的数量拨，不能用「看着顺眼」的数。
 - 下一步：清知识库错配命中（11-21 → 5-amfm、2-3 → 4-friis、10-19 → 5-amindex）。
@@ -932,3 +932,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：rounds.md 四列并两列（轮次 / 说明），去掉逐行重复的 tag 列与占位的 commit 列；check-docs 的轮次表正则改单列，232 行仍与 git tag -l 对齐。
 - 坑：显示宽度要按 CJK 记 2 算；正则少改一处会让 tagSet 全是 undefined，报错指向「不是仓库里的 tag」，离真因很远。
 - 下一步：rounds 说明列与 dialogues 存档两处各写一版「这一轮做了什么」，看是否让前者指向后者。
+### R234
+
+- 存档：docs/dialogues/2026-11-21-session-90.md
+- 做了什么：存档索引从「人写的」变成「可核的」——修掉 R187 指错文件（那份存档首行是 R188）与 R208 指向不存在的 session-64 两处断链，改成「无单独存档（去处）」显式声明；新增 dialogue-index 四条断言（路径存在、首行同轮次、分节不重复、R175 之后不许留空）。
+- 坑：41 个早期分节根本没有存档行，阈值只能卡在 R175；存档首行有三种格式，断言只能要求含轮次号；R187/R188 共用一份存档属既成事实，写清去处比抹平更诚实。
+- 下一步：rounds 说明列与 INDEX「做了什么」仍是两版叙述，看是否让 rounds 行尾标注存档文件名，让「查这一轮」只去一处。
