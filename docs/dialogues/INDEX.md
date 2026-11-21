@@ -1042,3 +1042,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：静态扫出 12 条「参数算得出来、页面却没控件」的知识点，补上 τ / 脉冲形状 / 滚降 / 阶数 / Eb/N0；把 `computeKnowledgePoint` 末尾冒充 Walsh 的兜底分支改成显式的「没有模型」视图，新增 `params-reachable` 两条断言。
 - 坑：`spectrum` 的键不带引号，`grep "spectrum"` 找不到它；给光谱页加「信噪比」被体检当场抓出真死滑块；`CourseSeries.points` 是二元组不是 `{x,y}`。
 - 下一步：真页上点按钮与开关、看切档前后图有没有变。
+
+### R250
+
+- 存档：`docs/dialogues/2026-11-21-session-106.md`
+- 做了什么：新建 `scripts/click-audit.mjs` 与 `npm run smoke:clicks`，五条用例在真页上点按钮、比整页文字变没变（5/5 有变化）；体检表落 `docs/criteria/R250-真页点击.md`，四条断言钉住「表 ↔ 脚本 ↔ 页面按钮」。
+- 坑：用例只断言「页面变了」，变了不等于变对了；`--check` 不适合浏览器活；README 命令表插一行会让数字覆盖表的行号整体后移，得重生成。
+- 下一步：切档（16/64QAM、CP 长短、码率档）也要点一遍。
