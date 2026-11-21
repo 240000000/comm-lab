@@ -840,3 +840,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：按 `onFail` 的口径（章默认值打底 + `failParams`）把 18 个题型逐个复算一遍——默认档 18/18 不判红、点「让它失效」后 18/18 判红，共 27 条读数会变红；生成 `docs/criteria/R219-反例真页表.md`，并用真页点按抽查了 `2-sine`、`7-threshold`、`13-capacity` 三处，`.readout.warn` 分别 0→2、0→2、0→1。
 - 坑：点按后要等一拍再读 DOM，React 状态更新不是同步的。
 - 下一步：把 18 条真页 URL 做成一次跑完的冒烟脚本。
+
+### R220
+
+- 存档：docs/dialogues/2026-11-21-session-76.md
+- 做了什么：新增 `scripts/smoke-pages.mjs`——自起 headless Edge、按 `QUESTION_TYPES` 逐个打开真页、点「让它失效」再点回默认，断言标红读数 0 → N → 0；18/18 通过。配 `npm run smoke:pages`、`docs/criteria/R220-真页冒烟.md`、`tests/smoke-doc.test.ts`。
+- 坑：冒烟依赖 preview 的 `--base=/comm-lab/`，base 不对会白屏并伪装成「点失效没变红」。
+- 下一步：把文字判断型读数与数值读数分开标注。
