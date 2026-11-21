@@ -367,6 +367,19 @@ const CH6: KnowledgePoint[] = [
     status: "ready",
   },
   {
+    id: "6-longzero",
+    no: 6,
+    title: "一串长连零怎么传",
+    question: "序列 1011000000000101 用 AMI 传，中间 9 个连零会不会把位定时饿死？换成 HDB3 又变成什么样？",
+    params: { kpbw: 45061, kpbwl: 16, kpbc: 1, kpbcd: 0, kpbbr: 2400 },
+    failParams: { kpbc: 0 },
+    failNote:
+      "AMI 碰上 9 个连零，中间九个码元全是 0 电平、一次跳变都没有，收端抽不出位定时",
+    model: "linecode-waveform",
+    controls: KNOWLEDGE_CONTROLS["linecode-waveform"],
+    status: "ready",
+  },
+  {
     id: "6-nyquist",
     no: 6,
     title: "奈奎斯特上限",
@@ -451,6 +464,19 @@ const CH7: KnowledgePoint[] = [
     failNote: "切到 FSK 基准，增益归零：两条曲线落在同一条 Q(√γ) 上",
     model: "band-gain",
     controls: KNOWLEDGE_CONTROLS["band-gain"],
+    status: "ready",
+  },
+  {
+    id: "7-diffcode",
+    no: 7,
+    title: "差分码与相位差",
+    question: "绝对码 011010 送进 2DPSK，差分码 b_n 是什么？为什么收端只认相位差就不怕载波反相？",
+    params: { kpbw: 26, kpbwl: 6, kpbc: 3, kpbcd: 0, kpbbr: 1200 },
+    failParams: { kpbc: 3, kpbcd: 1 },
+    failNote:
+      "改回绝对编码就退化成 2PSK：收端载波一反过来，0 和 π 分不清，整段数据全反",
+    model: "linecode-waveform",
+    controls: KNOWLEDGE_CONTROLS["linecode-waveform"],
     status: "ready",
   },
   {

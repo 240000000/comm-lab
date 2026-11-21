@@ -10223,6 +10223,275 @@ function computeBlockCyclic(params: Record<string, number>): CourseView {
   };
 }
 
+const kpBitsParam: CourseParam = {
+  key: "kpbw",
+  label: "码元序列（16 位按位读）",
+  min: 0,
+  max: 65535,
+  step: 1,
+  unit: "",
+};
+
+const kpLenParam: CourseParam = {
+  key: "kpbwl",
+  label: "序列长度",
+  min: 4,
+  max: 16,
+  step: 1,
+  unit: "位",
+};
+
+const kpCodeParam: CourseParam = {
+  key: "kpbc",
+  label: "码型",
+  min: 0,
+  max: 3,
+  step: 1,
+  unit: "",
+  options: ["AMI 码", "HDB3 码", "双相码", "差分 2DPSK"],
+};
+
+const kpDiffParam: CourseParam = {
+  key: "kpbcd",
+  label: "2DPSK 的编码方式",
+  min: 0,
+  max: 1,
+  step: 1,
+  unit: "",
+  options: ["差分编码", "绝对编码"],
+};
+
+const kpLineBaudParam: CourseParam = {
+  key: "kpbbr",
+  label: "码元速率",
+  min: 500,
+  max: 9600,
+  step: 100,
+  unit: "Bd",
+};
+
+/** 把整数按定长拆成比特，最高位在前。 */
+function lwBitsOf(value: number, len: number): number[] {
+  const mask = (1 << len) - 1;
+  const v = Math.abs(Math.round(value)) & mask;
+  const out: number[] = [];
+  for (let i = len - 1; i >= 0; i -= 1) out.push((v >> i) & 1);
+  return out;
+}
+
+/** 最长连零：决定 AMI 这类码还能不能从波形里抽出位定时。 */
+function lwLongestZeroRun(bits: number[]): number {
+  let best = 0;
+  let run = 0;
+  for (const bit of bits) {
+    run = bit === 0 ? run + 1 : 0;
+    if (run > best) best = run;
+  }
+  return best;
+}
+
+/** AMI：1 交替正负，0 给 0 电平。 */
+function lwAmiLevels(bits: number[]): number[] {
+  let sign = 1;
+  return bits.map((bit) => {
+    if (bit === 0) return 0;
+    const level = sign;
+    sign = -sign;
+    return level;
+  });
+}
+
+/**
+ * HDB3：每 4 个连零换成 000V 或 B00V，V 与上一个脉冲同极性（破坏 AMI 的交替），
+ * B 负责把直流拉回来。替换后保证任意连零不超过 3 个。
+ */
+function lwHdb3Levels(bits: number[]): { levels: number[]; marks: string[] } {
+  const levels: number[] = [];
+  const marks: string[] = [];
+  let sign = 1;
+  let sinceSub = 0;
+  let i = 0;
+  const push = (level: number, mark: string) => {
+    levels.push(level);
+    marks.push(mark);
+  };
+  while (i < bits.length) {
+    if (bits[i] === 1) {
+      const level = sign;
+      sign = -sign;
+      sinceSub += 1;
+      push(level, level > 0 ? "+1" : "−1");
+      i += 1;
+      continue;
+    }
+    let run = 0;
+    while (i + run < bits.length && bits[i + run] === 0) run += 1;
+    if (run < 4) {
+      for (let j = 0; j < run; j += 1) push(0, "0");
+      i += run;
+      continue;
+    }
+    const groups = Math.floor(run / 4);
+    const rest = run % 4;
+    for (let g = 0; g < groups; g += 1) {
+      if (sinceSub % 2 === 0) {
+        push(0, "0");
+        push(0, "0");
+        push(0, "0");
+        const v = sign;
+        push(v, v > 0 ? "+V" : "−V");
+        sinceSub = 0;
+      } else {
+        const b = sign;
+        push(b, b > 0 ? "+B" : "−B");
+        push(0, "0");
+        push(0, "0");
+        const v = b;
+        push(v, v > 0 ? "+V" : "−V");
+        sinceSub = 0;
+      }
+      i += 4;
+    }
+    for (let j = 0; j < rest; j += 1) push(0, "0");
+    i += rest;
+  }
+  return { levels, marks };
+}
+
+/** 双相码：0 画 +1→−1，1 画 −1→+1，每个码元中间必有一次跳变。 */
+function lwManchesterLevels(bits: number[]): number[] {
+  const out: number[] = [];
+  for (const bit of bits) {
+    if (bit === 0) {
+      out.push(1, -1);
+    } else {
+      out.push(-1, 1);
+    }
+  }
+  return out;
+}
+
+/**
+ * 差分编码：b_n = a_n ⊕ b_{n−1}，b_{−1} = 0。
+ * 2DPSK 传的是相位差，所以收端只看相邻码元有没有翻相，不怕整段反相。
+ */
+function lwDifferentialBits(bits: number[]): number[] {
+  const out: number[] = [];
+  let prev = 0;
+  for (const bit of bits) {
+    const b = bit ^ prev;
+    out.push(b);
+    prev = b;
+  }
+  return out;
+}
+
+function computeLinecodeWaveform(params: Record<string, number>): CourseView {
+  const len = Math.min(16, Math.max(4, Math.round(params.kpbwl ?? 16)));
+  const code = Math.min(3, Math.max(0, Math.round(params.kpbc ?? 1)));
+  const diff = Math.round(params.kpbcd ?? 0);
+  const baud = Math.round(params.kpbbr ?? 2400);
+  const bits = lwBitsOf(params.kpbw ?? 0b1011000000000101, len);
+  const bitText = bits.join("");
+  const zeros = lwLongestZeroRun(bits);
+
+  let levels: number[];
+  let codeText: string;
+  let name: string;
+  let timing: string;
+
+  if (code === 0) {
+    levels = lwAmiLevels(bits);
+    codeText = levels.map((v) => (v > 0 ? "+1" : v < 0 ? "−1" : "0")).join(" ");
+    name = "AMI 码";
+    timing = zeros >= 4 ? `最长连零 ${zeros} 个` : `最长连零 ${zeros} 个，跳变够密`;
+  } else if (code === 1) {
+    const hdb = lwHdb3Levels(bits);
+    levels = hdb.levels;
+    codeText = hdb.marks.join(" ");
+    name = "HDB3 码";
+    const longest = lwLongestZeroRun(hdb.marks.map((m) => (m === "0" ? 0 : 1)));
+    timing = `替换后最长连零 ${longest} 个`;
+  } else if (code === 2) {
+    levels = lwManchesterLevels(bits);
+    codeText = levels.map((v) => (v > 0 ? "+1" : "−1")).join(" ");
+    name = "双相码";
+    timing = "每个码元中间必有一次跳变";
+  } else {
+    const b = diff === 1 ? bits : lwDifferentialBits(bits);
+    levels = b.map((bit) => (bit === 1 ? -1 : 1));
+    codeText = b.join(" ");
+    name = diff === 1 ? "绝对编码 2PSK" : "差分编码 2DPSK";
+    timing = diff === 1 ? "载波整段反相就 0/π 全反" : "只看相邻码元有没有翻相";
+  }
+
+  const failed =
+    (code === 0 && zeros >= 4) || (code === 3 && diff === 1);
+
+  const series: CourseSeries[] = [];
+  const wave: [number, number][] = [];
+  const stepCount = code === 2 ? 2 : 1;
+  for (let i = 0; i < levels.length; i += 1) {
+    const x0 = i / stepCount;
+    const x1 = (i + 1) / stepCount;
+    wave.push([x0, levels[i]]);
+    wave.push([x1, levels[i]]);
+  }
+  series.push({ name: name + " 波形", color: "#5ad1a5", points: wave, bold: true });
+
+  const readouts: CourseReadout[] = [
+    { label: "码元序列", value: bitText, hint: `${len} 位，最高位在最左` },
+    { label: "编码结果", value: codeText, hint: name, warn: failed, answer: !failed },
+    {
+      label: "最长连零",
+      value: `${zeros} 个`,
+      hint: "AMI 超过 3 个就要出事",
+      warn: code === 0 && zeros >= 4,
+    },
+    { label: "位定时", value: timing, hint: "收端从跳变里把时钟抽出来" },
+    { label: "码元速率", value: `${baud} Bd`, hint: "一个码元占 1/" + baud + " 秒" },
+  ];
+
+  const steps: string[] = [
+    `码元序列 ${bitText}（${len} 位）`,
+    code === 1
+      ? `每 4 个连零换成 000V 或 B00V，替换后最长连零 ${lwLongestZeroRun(levels.map((v) => (v === 0 ? 0 : 1)))} 个`
+      : `按 ${name} 的规则逐位映射，最长连零 ${zeros} 个`,
+    failed
+      ? "连零或相位模糊吃掉了收端要的参考，这一档解不出来"
+      : "跳变或相位差够用，收端能把时钟与相位锁回去",
+  ];
+
+  let conclusion: string;
+  if (code === 0 && zeros >= 4) {
+    conclusion = `AMI 碰上 ${zeros} 个连零，中间没有跳变可用，位定时会漂——这就是 HDB3 要替换 0000 的原因。`;
+  } else if (code === 3 && diff === 1) {
+    conclusion = `绝对编码的 2PSK 靠载波相位本身判决，收端载波一反过来 0 和 π 就分不清——改成差分编码只认相邻码元的相位差。`;
+  } else if (code === 1) {
+    conclusion = `HDB3 把每 4 个连零换成 000V 或 B00V，输出 ${codeText}，最长连零压到 ${lwLongestZeroRun(levels.map((v) => (v === 0 ? 0 : 1)))} 个，收端始终有跳变可用。`;
+  } else if (code === 2) {
+    conclusion = `双相码每个码元中间必跳一次，序列 ${bitText} 的编码结果是 ${codeText}，代价是带宽翻倍。`;
+  } else {
+    conclusion = `差分编码先把 ${bitText} 变成 b_n = ${codeText}，2DPSK 只传相邻码元的相位差，载波反相也不影响判决。`;
+  }
+
+  return {
+    series,
+    xLabel: "码元",
+    yLabel: "电平",
+    xRange: [0, levels.length / stepCount],
+    yRange: [-1.6, 1.6],
+    problem:
+      code === 3
+        ? "给定绝对码，写出 2DPSK 的差分码 b_n 并画出相位（电平）波形"
+        : "给定 0/1 序列，按所选码型写出编码结果并画出波形",
+    steps,
+    readouts,
+    conclusion,
+    failed,
+  };
+}
+
 const kpFsParam: CourseParam = {
   key: "kpfs",
   label: "抽样频率 f_s",
@@ -10688,11 +10957,13 @@ export type KnowledgeModelKind =
   | "rate-budget"
   | "ber-answer"
   | "block-cyclic"
+  | "linecode-waveform"
   | "bw-rolloff";
 
 /** 十四类知识点各自要显示的滑块：不出现在章参数表里，只在这些入口出现。 */
 export const KNOWLEDGE_CONTROLS: Record<KnowledgeModelKind, CourseParam[]> = {
   "block-cyclic": [kpBnParam, kpBkParam, kpBeParam],
+  "linecode-waveform": [kpBitsParam, kpLenParam, kpCodeParam, kpDiffParam, kpLineBaudParam],
   "bw-rolloff": [kpBwRateParam, kpBwOrderParam, kpRolloffParam, kpChanBwParam],
   "nf-cascade": [kpNfBasisParam],
   "coherence-band": [kpDelayParam, kpSymRateParam],
@@ -10910,6 +11181,7 @@ export function computeKnowledgePoint(
   if (kind === "rate-budget") return computeRateBudget(params);
   if (kind === "ber-answer") return computeBerAnswer(params);
   if (kind === "block-cyclic") return computeBlockCyclic(params);
+  if (kind === "linecode-waveform") return computeLinecodeWaveform(params);
   if (kind === "bw-rolloff") return computeRolloffBandwidth(params);
   return computeWalshOrth(params);
 }

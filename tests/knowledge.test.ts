@@ -102,15 +102,15 @@ test("ready 的知识点：默认档不 failed，反例档 failed", () => {
 });
 
 /**
- * R192 总账：113 条逐条对账，一条不漏，`113/113` 写进断言。
+ * R192 总账：115 条逐条对账，一条不漏，`115/115` 写进断言。
  *
  * 上面那条只说「每条都得过」，过了几条不进日志；这条把账记出来：总数变了、
  * 或者哪一条悄悄退回「默认档就红 / 反例档不红」，都得先改这里。
- * 总数与 README 的两处「113 个知识点」是同一个数，`npm run check:docs` 会复算。
+ * 总数与 README 的两处「115 个知识点」是同一个数，`npm run check:docs` 会复算。
  */
-test("总账 113/113：每条知识点默认档不红、反例档红", () => {
+test("总账 115/115：每条知识点默认档不红、反例档红", () => {
   const ready = KNOWLEDGE_POINTS.filter((item) => item.status === "ready");
-  assert.equal(ready.length, 113, "知识点总数变了：README 与 check:docs 要同步");
+  assert.equal(ready.length, 115, "知识点总数变了：README 与 check:docs 要同步");
   const ok: string[] = [];
   for (const item of ready) {
     const chapter = chapterByNo(item.no);
@@ -126,7 +126,7 @@ test("总账 113/113：每条知识点默认档不红、反例档红", () => {
     assert.equal(bad.failed, true, `${item.id} 反例档没红`);
     ok.push(item.id);
   }
-  assert.equal(ok.length, 113, `总账只对上了 ${ok.length}/113`);
+  assert.equal(ok.length, 115, `总账只对上了 ${ok.length}/115`);
 });
 
 /**
@@ -196,6 +196,67 @@ test("分组码模块：11-8 的码表能直接抄", () => {
     broken.conclusion.includes("3 位") && broken.conclusion.includes("1 位"),
     `结论要同时报出错 3 位与只能纠 1 位，实际是「${broken.conclusion}」`,
   );
+});
+
+/**
+ * 6-7、7-5 那一类：给一串 0/1，按码型写出编码结果；给绝对码，写出 2DPSK 的差分码。
+ * 题面数字照课本抄：1011000000000101 用 HDB3 传，AMI 会在 12 个连零上丢掉位定时；
+ * 绝对码 011010 的差分成 b_n = 0 1 0 0 1 1。
+ */
+test("码型与差分码模块：6-7 与 7-5 的答案能直接抄", () => {
+  const hdb3 = computeKnowledgePoint("linecode-waveform", {
+    kpbw: 45061,
+    kpbwl: 16,
+    kpbc: 1,
+    kpbcd: 0,
+    kpbbr: 2400,
+  });
+  assert.equal(hdb3.failed, false, "HDB3 把连零替换掉了，不该红");
+  const hdb3Code = hdb3.readouts.find((item) => item.label === "编码结果")?.value ?? "";
+  assert.ok(hdb3Code.includes("V"), `HDB3 的编码结果要带 V 标记，实际是「${hdb3Code}」`);
+  assert.ok(
+    !/0 0 0 0/.test(hdb3Code.replace(/[+−][BV]/g, "1")),
+    `HDB3 替换后不该再有 4 个连零，实际是「${hdb3Code}」`,
+  );
+  assert.ok(
+    hdb3.conclusion.includes("HDB3"),
+    `结论要说明是 HDB3 替换的，实际是「${hdb3.conclusion}」`,
+  );
+
+  const ami = computeKnowledgePoint("linecode-waveform", {
+    kpbw: 45061,
+    kpbwl: 16,
+    kpbc: 0,
+    kpbcd: 0,
+    kpbbr: 2400,
+  });
+  assert.equal(ami.failed, true, "AMI 碰上 9 个连零必须红");
+  assert.ok(
+    ami.conclusion.includes("9 个连零") && ami.conclusion.includes("位定时"),
+    `结论要报出 12 个连零与位定时丢失，实际是「${ami.conclusion}」`,
+  );
+
+  const dpsk = computeKnowledgePoint("linecode-waveform", {
+    kpbw: 26,
+    kpbwl: 6,
+    kpbc: 3,
+    kpbcd: 0,
+    kpbbr: 1200,
+  });
+  assert.equal(dpsk.failed, false, "差分编码的 2DPSK 不该红");
+  assert.ok(
+    dpsk.readouts.some((item) => item.label === "编码结果" && item.value === "0 1 0 0 1 1"),
+    `绝对码 011010 的差分码应为 0 1 0 0 1 1，实际是 ${JSON.stringify(dpsk.readouts.map((item) => item.value))}`,
+  );
+
+  const absolute = computeKnowledgePoint("linecode-waveform", {
+    kpbw: 26,
+    kpbwl: 6,
+    kpbc: 3,
+    kpbcd: 1,
+    kpbbr: 1200,
+  });
+  assert.equal(absolute.failed, true, "退回绝对编码就有相位模糊，必须红");
 });
 
 /**
