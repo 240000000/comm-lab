@@ -10213,6 +10213,12 @@ function computeBlockCyclic(params: Record<string, number>): CourseView {
         }`,
         warn: !corrected,
       },
+      {
+        label: "生成多项式 g(x)",
+        value: code.gText,
+        hint: `deg g = n − k = ${code.n - code.k}，(${code.n}, ${code.k}) 循环码`,
+        answer: true,
+      },
     ],
     conclusion: mismatch
       ? `n = ${n}、k = ${k} 这套参数没有配套的生成多项式：码长与校验位要跟 g(x) 的次数对上，n − k 必须等于 deg g(x)。`

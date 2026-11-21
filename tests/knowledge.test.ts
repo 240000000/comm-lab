@@ -1803,3 +1803,13 @@ test("生成矩阵模块：11-16 的矩阵能直接抄", () => {
   assert.equal(view.readouts[5].value, "111；101");
   assert.equal(view.readouts[0].value, "4 个");
 });
+
+test("生成多项式展开：11-1 的 g(x) 能直接抄", () => {
+  const point = KNOWLEDGE_POINTS.find((item) => item.id === "11-block");
+  assert.ok(point);
+  const view = computeKnowledgePoint("block-cyclic", pointParams(point.no, point));
+  assert.equal(view.readouts[5].label, "生成多项式 g(x)");
+  assert.equal(view.readouts[5].value, "g(x) = x³ + x + 1");
+  assert.ok(view.readouts[5].hint?.includes("deg g = n − k = 3"));
+  assert.equal(view.readouts[0].value, "16 个");
+});
