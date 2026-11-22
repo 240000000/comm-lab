@@ -1094,6 +1094,422 @@
         "when": "tau/T > 1",
         "note": "脉宽 2.0 ms 比周期 1.5 ms 还长，占空比 1.33 > 1：这串脉冲画不出来，包络公式也就不成立。"
       }
+    },
+    {
+      "id": "1-entropy",
+      "no": 15,
+      "title": "熵不是错误多少，是不确定性多大",
+      "question": "误码率 0.1 时每符号的熵是多少？把它拖到 0.9，熵会变成两倍吗？",
+      "params": [
+        {
+          "key": "p",
+          "label": "误码率 p",
+          "min": 0,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "p",
+        "yLabel": "H(p) / bit",
+        "from": "0.002",
+        "to": "0.998",
+        "count": 200,
+        "curves": [
+          {
+            "label": "二元熵 H(p)",
+            "expr": "-(x*log2(max(x,1e-12)) + (1-x)*log2(max(1-x,1e-12)))",
+            "bold": true
+          }
+        ],
+        "markerX": "p"
+      },
+      "readouts": [
+        {
+          "label": "熵 H(p)",
+          "expr": "-(p*log2(max(p,1e-12)) + (1-p)*log2(max(1-p,1e-12)))",
+          "unit": "bit",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "最大熵",
+          "expr": "1",
+          "unit": "bit",
+          "digits": 1
+        },
+        {
+          "label": "离最大熵还差",
+          "expr": "1 + p*log2(max(p,1e-12)) + (1-p)*log2(max(1-p,1e-12))",
+          "unit": "bit",
+          "digits": 4
+        }
+      ],
+      "conclusion": "熵只跟「有多不确定」有关：p=0.1 和 p=0.9 一样不确定，曲线在 p=0.5 处才到顶。",
+      "fail": {
+        "params": {
+          "p": 0.9
+        },
+        "when": "p > 0.5",
+        "note": "p 超过 0.5 之后曲线开始往回走：0.9 的熵和 0.1 一样大，别把它当成错误率的线性刻度。"
+      }
+    },
+    {
+      "id": "1-mutual",
+      "no": 16,
+      "title": "二元对称信道的互信息",
+      "question": "交叉概率 0.05 的二元对称信道，每用一次能传多少信息？把 q 拖到 0.5 会怎样？",
+      "params": [
+        {
+          "key": "q",
+          "label": "交叉概率 q",
+          "min": 0,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "q",
+        "yLabel": "I(X;Y) / bit",
+        "from": "0.002",
+        "to": "0.998",
+        "count": 200,
+        "curves": [
+          {
+            "label": "互信息 1 − H(q)",
+            "expr": "1 + x*log2(max(x,1e-12)) + (1-x)*log2(max(1-x,1e-12))",
+            "bold": true
+          }
+        ],
+        "markerX": "q"
+      },
+      "readouts": [
+        {
+          "label": "互信息 I",
+          "expr": "1 + q*log2(max(q,1e-12)) + (1-q)*log2(max(1-q,1e-12))",
+          "unit": "bit/符号",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "输出熵 H(Y)",
+          "expr": "1",
+          "unit": "bit",
+          "digits": 1
+        },
+        {
+          "label": "q = 0.5 时还剩",
+          "expr": "0",
+          "unit": "bit",
+          "digits": 1
+        }
+      ],
+      "conclusion": "q=0 时每符号 1 bit 全用上；q=0.5 时输出和输入无关，互信息掉到 0。",
+      "fail": {
+        "params": {
+          "q": 0.5
+        },
+        "when": "q > 0.45",
+        "note": "交叉概率到 0.5，输出与输入完全无关，互信息是 0——这条路走不通，不是「传得慢一点」。"
+      }
+    },
+    {
+      "id": "1-nyquist",
+      "no": 17,
+      "title": "奈奎斯特带宽：速率除以二",
+      "question": "8 kBd 的 2PSK 至少占多少带宽？手上只有 2 kHz，够吗？",
+      "params": [
+        {
+          "key": "Rb",
+          "label": "码元速率",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kBd",
+          "default": 8
+        },
+        {
+          "key": "B",
+          "label": "手上带宽",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "码元速率 / kBd",
+        "yLabel": "最小带宽 / kHz",
+        "from": "1",
+        "to": "20",
+        "count": 80,
+        "curves": [
+          {
+            "label": "至少需要 Rb/2",
+            "expr": "x/2",
+            "bold": true
+          }
+        ],
+        "markerX": "Rb"
+      },
+      "readouts": [
+        {
+          "label": "至少需要",
+          "expr": "Rb/2",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "手上带宽",
+          "expr": "B",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "差多少",
+          "expr": "Rb/2 - B",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "理想奈奎斯特带宽是码元速率的一半；2PSK 一个符号一个比特，所以 8 kBd 要 4 kHz。",
+      "fail": {
+        "params": {
+          "B": 2
+        },
+        "when": "Rb/2 > B",
+        "note": "速率一旦超过 2 倍带宽，就算再好的成形滤波器也压不回去：这是带宽的硬墙。"
+      }
+    },
+    {
+      "id": "4-shadow",
+      "no": 18,
+      "title": "阴影余量够不够一个 σ",
+      "question": "阴影标准差 6 dB、只留 3 dB 余量，中断概率有多大？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "阴影标准差",
+          "min": 2,
+          "max": 12,
+          "step": 1,
+          "unit": "dB",
+          "default": 6
+        },
+        {
+          "key": "margin",
+          "label": "余量",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "unit": "dB",
+          "default": 7
+        }
+      ],
+      "figure": {
+        "xLabel": "余量 / dB",
+        "yLabel": "中断概率",
+        "from": "0",
+        "to": "12",
+        "count": 120,
+        "logY": true,
+        "curves": [
+          {
+            "label": "Q(余量/σ)",
+            "expr": "q(x/sigma)",
+            "bold": true
+          }
+        ],
+        "markerX": "margin"
+      },
+      "readouts": [
+        {
+          "label": "中断概率",
+          "expr": "q(margin/sigma)",
+          "digits": 6,
+          "answer": true
+        },
+        {
+          "label": "余量是几个 σ",
+          "expr": "margin/sigma",
+          "digits": 2
+        },
+        {
+          "label": "要 1% 中断至少留",
+          "expr": "2.33*sigma",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "中断概率只由「余量 / σ」决定：想压到 1%，余量得 2.33σ。",
+      "fail": {
+        "params": {
+          "margin": 1
+        },
+        "when": "margin/sigma < 1",
+        "note": "余量不到一个 σ，中断概率 16% 以上——这时候谈「覆盖 99%」是没有依据的。"
+      }
+    },
+    {
+      "id": "4-friis",
+      "no": 19,
+      "title": "第一级增益压住第二级噪声",
+      "question": "两级链路，第一级噪声系数 2 dB、增益 20 dB，第二级 5 dB：总噪声系数是多少？把第一级增益压到 1 dB 呢？",
+      "params": [
+        {
+          "key": "F1",
+          "label": "第一级噪声系数",
+          "min": 1,
+          "max": 6,
+          "step": 0.5,
+          "unit": "dB",
+          "default": 2
+        },
+        {
+          "key": "G1",
+          "label": "第一级增益",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "unit": "dB",
+          "default": 20
+        },
+        {
+          "key": "F2",
+          "label": "第二级噪声系数",
+          "min": 3,
+          "max": 12,
+          "step": 0.5,
+          "unit": "dB",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "第一级增益 / dB",
+        "yLabel": "总噪声系数 / dB",
+        "from": "0",
+        "to": "30",
+        "count": 120,
+        "curves": [
+          {
+            "label": "Friis 级联",
+            "expr": "10*log10(pow(10,F1/10) + (pow(10,F2/10) - 1)/pow(10,x/10))",
+            "bold": true
+          },
+          {
+            "label": "只有第一级",
+            "expr": "F1",
+            "dashed": true
+          }
+        ],
+        "markerX": "G1"
+      },
+      "readouts": [
+        {
+          "label": "总噪声系数",
+          "expr": "10*log10(pow(10,F1/10) + (pow(10,F2/10) - 1)/pow(10,G1/10))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "线性 F 合计",
+          "expr": "pow(10,F1/10) + (pow(10,F2/10) - 1)/pow(10,G1/10)",
+          "digits": 3
+        },
+        {
+          "label": "第二级多贡献",
+          "expr": "10*log10(pow(10,F1/10) + (pow(10,F2/10) - 1)/pow(10,G1/10)) - F1",
+          "unit": "dB",
+          "digits": 3
+        }
+      ],
+      "conclusion": "后级噪声先被前级增益除掉再相加：第一级增益越大，总噪声系数越贴近 F1。",
+      "fail": {
+        "params": {
+          "G1": 1
+        },
+        "when": "G1 < 5",
+        "note": "第一级只放 1 dB 增益，第二级的（F2−1）几乎原样加进来，总噪声系数一下跳到 3.6 dB——前级增益在这条链上是「护栏」。"
+      }
+    },
+    {
+      "id": "4-thermal",
+      "no": 20,
+      "title": "热噪声：带宽每翻十倍涨 10 dB",
+      "question": "290 K、10 MHz 带宽的热噪声功率是多少 dBm？换成 100 MHz 会涨多少？",
+      "params": [
+        {
+          "key": "T",
+          "label": "温度",
+          "min": 100,
+          "max": 600,
+          "step": 10,
+          "unit": "K",
+          "default": 290
+        },
+        {
+          "key": "B",
+          "label": "带宽",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "带宽 / MHz",
+        "yLabel": "噪声功率 / dBm",
+        "from": "1",
+        "to": "100",
+        "count": 120,
+        "logX": true,
+        "logY": false,
+        "curves": [
+          {
+            "label": "kTB",
+            "expr": "10*log10(1.38e-23*x*1e6*T*1000)",
+            "bold": true
+          }
+        ],
+        "markerX": "B"
+      },
+      "readouts": [
+        {
+          "label": "噪声功率",
+          "expr": "10*log10(1.38e-23*B*1e6*T*1000)",
+          "unit": "dBm",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "290 K 的功率谱密度",
+          "expr": "-174",
+          "unit": "dBm/Hz",
+          "digits": 0
+        },
+        {
+          "label": "从 1 MHz 起涨了",
+          "expr": "10*log10(B)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "kTB 在双对数图上是一条 1 dB/dB 的直线：带宽翻十倍，噪声涨 10 dB。",
+      "fail": {
+        "params": {
+          "B": 100
+        },
+        "when": "B > 50",
+        "note": "带宽过 50 MHz，「−174 dBm/Hz 加一条常数」这种估法误差就很显眼了，要把带宽项老老实实乘进去。"
+      }
     }
   ]
 }
