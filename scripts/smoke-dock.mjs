@@ -176,6 +176,65 @@ if (!jump || !/^#\/course\?no=\d+&kp=[0-9]+-[a-z]+$/.test(jump)) {
   console.log(`点击结果：${jump} → hash ${landed.hash}，选中「${landed.active}」，读数 ${landed.readouts} 个`);
 }
 
+// 四、声音开关：点一下要真关（文案、aria-pressed、形象回 idle）
+await click(".assistant-voice");
+await wait(900);
+const voice = await evaluate(`(() => {
+  const button = document.querySelector('.assistant-voice');
+  const avatar = document.querySelector('.assistant-avatar');
+  return JSON.stringify({
+    text: button ? button.textContent.trim() : null,
+    pressed: button ? button.getAttribute('aria-pressed') : null,
+    state: avatar ? avatar.getAttribute('aria-label') : null,
+  });
+})()`);
+const voiceState = JSON.parse(voice);
+if (!voiceState.text || !voiceState.text.includes("关")) problems.push(`点了「声音 开」文案没变成「声音 关」：${voiceState.text}`);
+if (voiceState.pressed !== "false") problems.push(`点了「声音 开」aria-pressed 还是 ${voiceState.pressed}`);
+if (!voiceState.state || !voiceState.state.endsWith("idle")) {
+  problems.push(`关掉声音后形象没回 idle：${voiceState.state}`);
+}
+console.log(`声音开关：${voiceState.text} / aria-pressed=${voiceState.pressed} / 形象=${voiceState.state}`);
+
+// 五、窄屏：375 宽打开面板，不能被右边或下边切掉
+await send("Emulation.setDeviceMetricsOverride", {
+  width: 375,
+  height: 667,
+  deviceScaleFactor: 1,
+  mobile: true,
+});
+await send("Page.navigate", { url: base });
+await wait(2200);
+await click(".assistant-dock-toggle");
+await wait(700);
+const narrow = JSON.parse(
+  await evaluate(`(() => {
+    const panel = document.querySelector('.assistant-dock');
+    if (!panel) return JSON.stringify({ missing: true });
+    const r = panel.getBoundingClientRect();
+    return JSON.stringify({
+      left: Math.round(r.left),
+      top: Math.round(r.top),
+      right: Math.round(r.right),
+      bottom: Math.round(r.bottom),
+      vw: innerWidth,
+      vh: innerHeight,
+    });
+  })()`),
+);
+if (narrow.missing) {
+  problems.push("窄屏点开后没有面板");
+} else {
+  if (narrow.left < 0 || narrow.right > narrow.vw) {
+    problems.push(`窄屏面板左右出界：${narrow.left}–${narrow.right} / 视口 ${narrow.vw}`);
+  }
+  if (narrow.top < 0 || narrow.bottom > narrow.vh) {
+    problems.push(`窄屏面板上下出界：${narrow.top}–${narrow.bottom} / 视口 ${narrow.vh}`);
+  }
+  console.log(`窄屏面板：${narrow.left},${narrow.top} → ${narrow.right},${narrow.bottom}（视口 ${narrow.vw}×${narrow.vh}）`);
+}
+await send("Emulation.clearDeviceMetricsOverride");
+
 socket.close();
 browser.kill();
 // Windows 上刚退出的 Edge 还攥着 profile 里的文件，删不掉就算了，别让清理把结论吞掉
@@ -191,4 +250,4 @@ if (problems.length) {
   for (const line of problems) console.error(`  - ${line}`);
   process.exit(1);
 }
-console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏`);
+console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏；声音能关、窄屏不出界`);

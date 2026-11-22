@@ -1100,3 +1100,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`src/labs/dockPlacement.ts`（先认交互控件再认抓手）、`tests/dock-placement.test.ts` 11→13 条、新增 `scripts/smoke-dock.mjs` 与 `npm run smoke:dock`。
 - 结果：`#/course?no=6&kp=6-eye` 落地、选中「知识点眼图」、读数 3 个；八页小窗全在；641 条测试全绿。
 - 存档：`docs/dialogues/2026-11-22-session-113.md`
+
+### R258
+
+- 这一轮：把「声音 开/关」与「窄屏打开面板」两条人眼验收变成 `npm run smoke:dock` 的第四、五步。
+- 改动：`scripts/smoke-dock.mjs`（声音文案/aria-pressed/形象回 idle；`Emulation.setDeviceMetricsOverride` 375×667 后查面板四边）、`README.md:54` 命令表描述。
+- 结果：声音关掉后 `aria-pressed=false`、形象回 idle；窄屏面板 43,235→363,655（视口 375×667）不出界；641 条测试不变。
+- 存档：`docs/dialogues/2026-11-22-session-114.md`
