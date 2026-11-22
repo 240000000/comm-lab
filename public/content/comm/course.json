@@ -5336,6 +5336,574 @@
         "when": "sigma*sigma/(2*max(0.01,1-k)) > 0.4",
         "note": "把 σ 抬到 0.6，理论稳态残余 0.45 弧度越过 0.4——不是噪声调大了让它变红，是「sin θ ≈ θ」这一步从那里开始不成立。"
       }
+    },
+    {
+      "id": "2-energy",
+      "no": 76,
+      "title": "能量在频域怎么算",
+      "question": "同一个信号，按频谱算能量，直接加 |X(f)| 和先平方再加 |X(f)|²，结果对得上吗？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "default": 2,
+          "unit": "V"
+        },
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "ms"
+        },
+        {
+          "key": "ebasis",
+          "label": "频域怎么加",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "能量谱密度",
+        "from": "0",
+        "to": "3",
+        "count": 241,
+        "curves": [
+          {
+            "label": "能量谱密度（对 |X| 平方）",
+            "expr": "A*A*tau/(1+pow(2*pi*x*tau,2))"
+          },
+          {
+            "label": "只加 |X|（漏平方）",
+            "expr": "A*sqrt(tau/(1+pow(2*pi*x*tau,2)))",
+            "dashed": true
+          }
+        ],
+        "markerX": "0"
+      },
+      "readouts": [
+        {
+          "label": "能量谱峰值",
+          "expr": "A*A*tau",
+          "unit": "V²·ms",
+          "digits": 2
+        },
+        {
+          "label": "总能量（帕塞瓦尔）",
+          "expr": "A*A*tau/2",
+          "unit": "V²·ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "只加幅度算出来的能量",
+          "expr": "A/(4*pi*sqrt(tau))",
+          "unit": "V²·ms",
+          "digits": 3
+        },
+        {
+          "label": "误差",
+          "expr": "100*(1 - (A/(4*pi*sqrt(tau)))/(A*A*tau/2))",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "能量的定义是 |x(t)|² 的积分，频域就必须先平方再加；只加幅度等于把单位从 V²/Hz 换成 V/Hz，数量级全错。",
+      "fail": {
+        "params": {
+          "ebasis": 1
+        },
+        "when": "ebasis > 0.5",
+        "note": "按「幅度直接加」算，A=2、τ=1 ms 时总能量从 2.00 掉到 0.159，少了 92%——量纲都不对了。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "7-phase",
+      "no": 77,
+      "title": "相位参考偏了要付多少 dB",
+      "question": "相位参考偏了 40°，相当于损失多少 dB？偏到 45° 又剩多少？",
+      "params": [
+        {
+          "key": "phaseDeg",
+          "label": "相位误差",
+          "min": 0,
+          "max": 60,
+          "step": 1,
+          "default": 10,
+          "unit": "°"
+        }
+      ],
+      "figure": {
+        "xLabel": "相位误差 / °",
+        "yLabel": "损失 / dB",
+        "from": "0",
+        "to": "60",
+        "count": 241,
+        "curves": [
+          {
+            "label": "-20lg|cos φ|",
+            "expr": "-20*log10(max(0.02,abs(cos(pi*x/180))))"
+          },
+          {
+            "label": "3 dB 线",
+            "expr": "3",
+            "dashed": true
+          }
+        ],
+        "markerX": "phaseDeg"
+      },
+      "readouts": [
+        {
+          "label": "损失",
+          "expr": "-20*log10(max(0.02,abs(cos(pi*phaseDeg/180))))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "相关器输出剩多少",
+          "expr": "abs(cos(pi*phaseDeg/180))",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "换成等效信噪比损失",
+          "expr": "-10*log10(pow(abs(cos(pi*phaseDeg/180)),2))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "相干解调是乘同相载波再积分，相位误差相当于把有用分量乘 cos φ；45° 时只剩 0.707，功率掉一半，正好 3 dB。",
+      "fail": {
+        "params": {
+          "phaseDeg": 45
+        },
+        "when": "phaseDeg >= 45",
+        "note": "偏到 45°，相关器只捡回 0.50 的功率，3 dB 就再也补不回来。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "7-coherent",
+      "no": 78,
+      "title": "省掉载波恢复值不值",
+      "question": "不用相干解调、改包络检波，同样误码率要多花几 dB？",
+      "params": [
+        {
+          "key": "ebn0Db",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "非相干多花的 dB",
+        "from": "0",
+        "to": "20",
+        "count": 241,
+        "curves": [
+          {
+            "label": "包络检波 vs 相干",
+            "expr": "10*log10(1 + 2/pow(10,x/10))"
+          },
+          {
+            "label": "1 dB 线",
+            "expr": "1",
+            "dashed": true
+          }
+        ],
+        "markerX": "ebn0Db"
+      },
+      "readouts": [
+        {
+          "label": "多花的代价",
+          "expr": "10*log10(1 + 2/pow(10,ebn0Db/10))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "Eb/N0 每升 10 dB 代价缩几倍",
+          "expr": "pow(10,10/10)",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "代价压到 0.1 dB 需要",
+          "expr": "10*log10(20)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "非相干检波在低信噪比时明显吃亏，高信噪比时趋近 0 dB——所以「省掉载波恢复」的账，要看你工作在哪个区间。",
+      "fail": {
+        "params": {
+          "ebn0Db": 4
+        },
+        "when": "ebn0Db < 6",
+        "note": "Eb/N0 掉到 4 dB，包络检波要多花 1.7 dB，比「差 1 dB 以内」的说法大得多。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "10-compand",
+      "no": 79,
+      "title": "压扩买回来多少动态范围",
+      "question": "A 律压扩对小信号能买回多少 dB？A 取小了会怎样？",
+      "params": [
+        {
+          "key": "A",
+          "label": "压缩参数 A",
+          "min": 1,
+          "max": 200,
+          "step": 0.2,
+          "default": 87.6
+        }
+      ],
+      "figure": {
+        "xLabel": "A",
+        "yLabel": "小信号改善 / dB",
+        "from": "1",
+        "to": "200",
+        "count": 241,
+        "curves": [
+          {
+            "label": "20lg[A/ln(1+A)]",
+            "expr": "20*log10(max(0.01,x/ln(1+x)))"
+          },
+          {
+            "label": "A=87.6 标准",
+            "expr": "24.1",
+            "dashed": true
+          }
+        ],
+        "markerX": "A"
+      },
+      "readouts": [
+        {
+          "label": "小信号改善",
+          "expr": "20*log10(max(0.01,A/ln(1+A)))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "均匀量化级数 2^8",
+          "expr": "256",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "等效非均匀级数",
+          "expr": "256*(A/ln(1+A))",
+          "unit": "级",
+          "digits": 0
+        }
+      ],
+      "conclusion": "A 律把量化间隔按信号大小缩放，小信号等效级数被放大 A/ln(1+A) 倍（87.6 时约 16 倍、24 dB）；A 调到 1 附近这条曲线就贴零了，等于没压扩。",
+      "fail": {
+        "params": {
+          "A": 2
+        },
+        "when": "A < 10",
+        "note": "A=2 时改善只剩 3.7 dB，压扩名存实亡。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "3-sigma",
+      "no": 80,
+      "title": "平均多少样本才够稳",
+      "question": "样本数翻十倍，均值的起伏降到多少？要压到 1% 以下需要多少样本？",
+      "params": [
+        {
+          "key": "N",
+          "label": "样本数 N",
+          "min": 10,
+          "max": 100000,
+          "step": 10,
+          "default": 100
+        },
+        {
+          "key": "sigma",
+          "label": "单次起伏 σ",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "N（对数轴）",
+        "yLabel": "均值起伏 / σ",
+        "from": "10",
+        "to": "100000",
+        "count": 241,
+        "logX": true,
+        "curves": [
+          {
+            "label": "1/√N",
+            "expr": "1/sqrt(max(x,1))"
+          },
+          {
+            "label": "1% 线",
+            "expr": "0.01",
+            "dashed": true
+          }
+        ],
+        "markerX": "N"
+      },
+      "readouts": [
+        {
+          "label": "均值起伏",
+          "expr": "sigma/sqrt(N)",
+          "unit": "",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "相对起伏",
+          "expr": "100/sqrt(N)",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "压到 1% 需要",
+          "expr": "10000",
+          "unit": "个",
+          "digits": 0
+        }
+      ],
+      "conclusion": "独立样本平均，起伏按 1/√N 缩：样本翻十倍只降 3.2 倍，翻 100 倍才降 10 倍——想稳十倍就得百倍样本。",
+      "fail": {
+        "params": {
+          "N": 20
+        },
+        "when": "N < 100",
+        "note": "只取 20 个样本，起伏还有 22%，比 10% 的工程要求大一倍。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "3-acf",
+      "no": 81,
+      "title": "相关时间决定了能不能再快",
+      "question": "自相关掉到 1/e 要多久？采样间隔比它短很多有意义吗？",
+      "params": [
+        {
+          "key": "tau0",
+          "label": "相关时间 τ0",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "default": 1,
+          "unit": "ms"
+        }
+      ],
+      "figure": {
+        "xLabel": "τ / ms",
+        "yLabel": "归一化自相关",
+        "from": "0",
+        "to": "5",
+        "count": 241,
+        "curves": [
+          {
+            "label": "exp(-|τ|/τ0)",
+            "expr": "exp(-abs(x)/max(0.01,tau0))"
+          },
+          {
+            "label": "1/e",
+            "expr": "0.3679",
+            "dashed": true
+          }
+        ],
+        "markerX": "tau0"
+      },
+      "readouts": [
+        {
+          "label": "相关时间",
+          "expr": "tau0",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "1/e 处的自相关",
+          "expr": "exp(-tau0/max(0.01,tau0))",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "采样间隔若要「几乎不相关」",
+          "expr": "3*tau0",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "相关时间以上 колебания 基本无关；采样间隔远小于 τ0 只是重复记录同一段起伏，不会带来新信息。",
+      "fail": {
+        "params": {
+          "tau0": 5
+        },
+        "when": "tau0 > 4",
+        "note": "τ0 拖到 5 ms，1/e 点跑到 5 ms，采样间隔再密也是同一段信号。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "4-coherence",
+      "no": 82,
+      "title": "相干带宽够不够",
+      "question": "时延展宽 1 μs 时相干带宽是多少？信号带宽超过它会发生什么？",
+      "params": [
+        {
+          "key": "sigmaTau",
+          "label": "时延展宽 σ_τ",
+          "min": 0.05,
+          "max": 2,
+          "step": 0.05,
+          "default": 0.5,
+          "unit": "μs"
+        },
+        {
+          "key": "B",
+          "label": "信号带宽 B",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "default": 0.2,
+          "unit": "MHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "σ_τ / μs",
+        "yLabel": "相干带宽 / MHz",
+        "from": "0.05",
+        "to": "2",
+        "count": 241,
+        "curves": [
+          {
+            "label": "B_c = 1/(5σ_τ)",
+            "expr": "1/(5*max(0.01,x))"
+          },
+          {
+            "label": "信号带宽 B",
+            "expr": "B",
+            "dashed": true
+          }
+        ],
+        "markerX": "sigmaTau"
+      },
+      "readouts": [
+        {
+          "label": "相干带宽",
+          "expr": "1/(5*max(0.01,sigmaTau))",
+          "unit": "MHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "信号带宽",
+          "expr": "B",
+          "unit": "MHz",
+          "digits": 2
+        },
+        {
+          "label": "带宽比",
+          "expr": "B*5*max(0.01,sigmaTau)",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "B_c = 1/(5σ_τ)；信号带宽比它宽就是频率选择性衰落，得均衡；比它窄才是平坦衰落，一个复系数就够。",
+      "fail": {
+        "params": {
+          "sigmaTau": 1,
+          "B": 4
+        },
+        "when": "B > 1/(5*max(0.01,sigmaTau))",
+        "note": "σ_τ=1 μs 时相干带宽只有 0.2 MHz，4 MHz 的信号已经深陷频率选择性衰落，不能当平坦处理。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "9-integrate",
+      "no": 83,
+      "title": "积分窗不是整码元就漏能量",
+      "question": "积分窗取 1 个码元正好，取 0.7 或 1.3 个码元会损失多少 dB？",
+      "params": [
+        {
+          "key": "win",
+          "label": "积分窗宽",
+          "min": 0.3,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "码元"
+        }
+      ],
+      "figure": {
+        "xLabel": "窗宽 / 码元",
+        "yLabel": "损失 / dB",
+        "from": "0.3",
+        "to": "2",
+        "count": 241,
+        "curves": [
+          {
+            "label": "-20lg|sinc(Δ)|",
+            "expr": "-20*log10(max(0.02,abs(sin(pi*(x-1))/(pi*(x-1)+1e-9))))"
+          },
+          {
+            "label": "1 dB 线",
+            "expr": "1",
+            "dashed": true
+          }
+        ],
+        "markerX": "win"
+      },
+      "readouts": [
+        {
+          "label": "损失",
+          "expr": "-20*log10(max(0.02,abs(sin(pi*(win-1))/(pi*(win-1)+1e-9))))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "收到的能量比例",
+          "expr": "pow(abs(sin(pi*(win-1))/(pi*(win-1)+1e-9)),2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "还能容忍的窗宽偏差",
+          "expr": "0.31",
+          "unit": "码元",
+          "digits": 2
+        }
+      ],
+      "conclusion": "匹配滤波要求积分窗正好覆盖一个码元；短了丢能量，长了把相邻码元也算进来——两种都按 sinc 掉。",
+      "fail": {
+        "params": {
+          "win": 1.5
+        },
+        "when": "abs(win - 1) >= 0.4",
+        "note": "窗宽 1.5 个码元（偏 0.5）只剩 0.41 的能量，损失 3.9 dB，比 1 dB 的设计余量大得多。"
+      },
+      "status": "ready"
     }
   ]
 }
