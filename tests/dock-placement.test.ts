@@ -27,9 +27,25 @@ function fakeNode(
 }
 
 test('按在抓手里的图标上也算拖（头像画在 canvas 里，用户按的就是它）', () => {
-  const icon = fakeNode([], 'button')
+  const icon = fakeNode()
   const handle = fakeNode([icon], null)
+  // 真页里 closest('button') 找到的就是抓手自己那个 <button>
+  icon.closest = () => handle
   assert.equal(startsDrag(icon as never, handle as never), true)
+})
+
+test('按在面板里的链接上不拖窗，链接要能点开', () => {
+  const link = fakeNode()
+  const handle = fakeNode([link], null)
+  link.closest = () => link
+  assert.equal(startsDrag(link as never, handle as never), false)
+})
+
+test('按在输入框上不拖窗', () => {
+  const input = fakeNode()
+  const handle = fakeNode([input], null)
+  input.closest = () => input
+  assert.equal(startsDrag(input as never, handle as never), false)
 })
 
 test('默认落在右下角，离边 22px', () => {

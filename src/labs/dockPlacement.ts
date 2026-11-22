@@ -65,8 +65,12 @@ export function startsDrag(
 ): boolean {
   if (!pressed) return false;
   if (pressed === handle) return true;
-  // 抓手里头还有东西：收起态的头像画在 <canvas> 上，用户按的十有八九就是它。
-  // 「按在抓手自己的子孙上」和「按在抓手自己身上」一样，都该拖。
+  // 按住的这块地方本身是交互控件吗？是的话，只有当它自己就是抓手（收起态那个按钮）时才拖。
+  // 面板里的「打开这一屏 →」、输入框、朗读按钮都得能点——一旦在这里判成拖，
+  // 抓手会 setPointerCapture，click 就落到抓手身上，链接永远点不开。
+  const control = pressed.closest("button, a, input, textarea, select, label");
+  if (control) return control === handle;
+  // 抓手里的非交互部分（收起态的头像 canvas 画在按钮里）照样能拖。
   if (
     handle &&
     typeof handle === "object" &&
@@ -76,5 +80,5 @@ export function startsDrag(
   ) {
     return true;
   }
-  return !pressed.closest("button, a, input, textarea");
+  return true;
 }

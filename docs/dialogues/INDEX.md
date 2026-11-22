@@ -1093,3 +1093,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：真页验拖动后刷新与换页都记得住（1070,421）、窄屏 375 不压输入框；查出并修掉「按头像本身拖不动」——抓手是 `<button>`、头像画在其中的 `<canvas>` 上，旧的 `pressed === handle` 判据把这种情况当成按按钮。
 - 坑：`startsDrag` 要认「抓手里的子孙节点」（`handle.contains`）；CDP 拖拽坐标取元素中心，按边角会得出假结论。
 - 下一步：验「打开这一屏 →」跳到对应知识点，而不只是跳到课程首页。
+
+### R257
+
+- 这一轮：验小窗里「打开这一屏 →」点下去是不是真落到知识点那一屏，顺手修掉「拖拽把点击吃掉」。
+- 改动：`src/labs/dockPlacement.ts`（先认交互控件再认抓手）、`tests/dock-placement.test.ts` 11→13 条、新增 `scripts/smoke-dock.mjs` 与 `npm run smoke:dock`。
+- 结果：`#/course?no=6&kp=6-eye` 落地、选中「知识点眼图」、读数 3 个；八页小窗全在；641 条测试全绿。
+- 存档：`docs/dialogues/2026-11-22-session-113.md`

@@ -45,16 +45,17 @@
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，2.6 秒；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（639 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
+| `npm test`（641 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run build` | 产出 `dist/`，构建时 `base` 自动切成 `/comm-lab/`；先跑 `tsc` 再打包，两套检查都要过 |
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
 | `npm run smoke:pages` | 起无头浏览器逐页点「让它失效」，把十九个题型的真页走一遍；要先 `npm run preview` 才有页面可点 |
 | `npm run smoke:clicks` | 起无头浏览器点几个按钮（噪声开关、翻位、换种子、让失效），看整页文字变没变；要先 `npm run build`，没服务时它自己起 preview |
+| `npm run smoke:dock` | 无头浏览器走一遍助教链：八页都有小窗 → 问一句 → 点「打开这一屏 →」落到对的知识点 |
 | `npm run dev` | 起 Vite 开发服务器，200 ms 内 ready；改页面时用这个，热更新 |
 | `npm run preview` | 预览 `dist/` 里的构建产物，`base` 是 `/comm-lab/`，所以地址要带这一层 |
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，639 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，641 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
 
@@ -76,7 +77,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 639 条用例
+├── tests/               Node test runner，当前 641 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -123,4 +124,4 @@ comm-lab/
 
 ---
 
-当前 639 条用例，`npm run check:docs` 187 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 641 条用例，`npm run check:docs` 210 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
