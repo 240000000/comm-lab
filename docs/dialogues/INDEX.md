@@ -1107,3 +1107,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`scripts/smoke-dock.mjs`（声音文案/aria-pressed/形象回 idle；`Emulation.setDeviceMetricsOverride` 375×667 后查面板四边）、`README.md:54` 命令表描述。
 - 结果：声音关掉后 `aria-pressed=false`、形象回 idle；窄屏面板 43,235→363,655（视口 375×667）不出界；641 条测试不变。
 - 存档：`docs/dialogues/2026-11-22-session-114.md`
+
+### R259
+
+- 这一轮：连问两句 → 收起 → 再展开 → 追问与「下一个」，看多轮上下文会不会丢。
+- 改动：`scripts/smoke-dock.mjs` 加「二·五」多轮步（追问接住第 6 章、收起展开行数不变、「下一个」含「换一屏」）、`tests/assistant-talk.test.ts` 12 条（命中→追问→下一个，pointId 落到 `6-eq`）。
+- 结果：上下文没丢（5 行不变）；642 条测试；check:docs 210/0。
+- 存档：`docs/dialogues/2026-11-22-session-115.md`

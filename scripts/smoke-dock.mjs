@@ -150,6 +150,39 @@ await evaluate(`(() => {
 })()`);
 await wait(2000);
 
+// 二·五、多轮：追问要接住上一屏，收起再展开不能把上下文丢了
+const say = async (text) => {
+  await evaluate(`(() => {
+    const input = document.querySelector('.assistant-dock-form input');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, ${JSON.stringify(text)});
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('.assistant-dock-form').requestSubmit();
+    return true;
+  })()`);
+  await wait(1800);
+  return evaluate(`(() => {
+    const lines = [...document.querySelectorAll('.assistant-line')];
+    return lines.length ? lines[lines.length - 1].textContent.trim() : null;
+  })()`);
+};
+const lineCount = () => evaluate(`document.querySelectorAll('.assistant-line').length`);
+
+const detail = await say('再说细一点');
+if (!detail || !detail.includes('第 6 章') || !detail.includes('要你回答的是')) {
+  problems.push(`追问「再说细一点」没接住上一屏：${detail}`);
+}
+const before = await lineCount();
+await click('.assistant-dock-close');
+await wait(500);
+await click('.assistant-dock-toggle');
+await wait(600);
+const after = await lineCount();
+if (after !== before) problems.push(`收起再展开后对话记录变了：${before} 行 → ${after} 行`);
+const step = await say('下一个');
+if (!step || !step.includes('换一屏')) problems.push(`收起再展开后「下一个」不认上一屏：${step}`);
+console.log(`多轮：追问接住第 6 章、收起再展开 ${before} 行没丢、「下一个」→ ${step ? step.slice(0, 18) : '（空）'}…`);
+
 const jump = await evaluate(`(() => {
   const a = document.querySelector('.assistant-jump');
   return a ? a.getAttribute('href') : null;
@@ -250,4 +283,4 @@ if (problems.length) {
   for (const line of problems) console.error(`  - ${line}`);
   process.exit(1);
 }
-console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏；声音能关、窄屏不出界`);
+console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏；追问接得住、收起不丢、声音能关、窄屏不出界`);

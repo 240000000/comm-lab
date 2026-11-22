@@ -100,3 +100,26 @@ test('「香农公式怎么用」要走进信道容量那一屏，不能被「�
   assert.equal(answer.pointId, '1-capacity')
   assert.match(answer.text, /第 1 章/)
 })
+
+test('多轮：命中 → 追问 → 下一个，上下文一路接住', () => {
+  const turns: { who: 'me' | 'ai'; text: string; pointId?: string }[] = []
+
+  const first = answerFor('眼图为什么会闭上', turns)
+  assert.equal(first.kind, 'hit')
+  if (first.kind !== 'hit') return
+  turns.push({ who: 'me', text: '眼图为什么会闭上' }, { who: 'ai', text: first.text, pointId: first.pointId })
+
+  const detail = answerFor('再说细一点', turns)
+  assert.equal(detail.kind, 'detail')
+  if (detail.kind !== 'detail') return
+  assert.equal(detail.pointId, first.pointId)
+  turns.push({ who: 'me', text: '再说细一点' }, { who: 'ai', text: detail.text, pointId: detail.pointId })
+
+  // 追问完再问「下一个」，还得从这一屏往后数，不能因为多了一轮就丢掉位置
+  const next = answerFor('下一个', turns)
+  assert.equal(next.kind, 'next')
+  if (next.kind !== 'next') return
+  assert.notEqual(next.pointId, first.pointId)
+  assert.equal(next.pointId, '6-eq')
+  assert.match(next.text, /第 6 章/)
+})
