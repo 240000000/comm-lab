@@ -6272,6 +6272,492 @@
         "note": "偏 0.2 个码元，眼开到只剩 0.6，损失 4.4 dB——比 3 dB 的设计余量还大。"
       },
       "status": "ready"
+    },
+    {
+      "id": "2-power",
+      "no": 89,
+      "title": "功率是平均值，不是总能量",
+      "question": "窗里累积的平方和，除以多少才是功率？窗长变了功率变不变？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "N",
+          "label": "窗长",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "default": 100,
+          "unit": "点"
+        },
+        {
+          "key": "pbasis",
+          "label": "按功率算",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "窗长 / 点",
+        "yLabel": "功率 / W",
+        "from": "10",
+        "to": "1000",
+        "count": 241,
+        "curves": [
+          {
+            "label": "A²/2（正确）",
+            "expr": "A*A/2"
+          },
+          {
+            "label": "累积能量（没除窗长）",
+            "expr": "A*A/2*x",
+            "dashed": true
+          }
+        ],
+        "markerX": "N"
+      },
+      "readouts": [
+        {
+          "label": "功率",
+          "expr": "A*A/2",
+          "unit": "W",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "窗内能量",
+          "expr": "A*A/2*N",
+          "unit": "J",
+          "digits": 1
+        },
+        {
+          "label": "不除窗长算出来的「功率」",
+          "expr": "A*A/2*N",
+          "unit": "W",
+          "digits": 1
+        }
+      ],
+      "conclusion": "功率是「平均」功率：窗内平方和除以窗长。窗长加倍，能量加倍，功率不变——曲线是平的才对。",
+      "fail": {
+        "params": {
+          "pbasis": 0
+        },
+        "when": "pbasis < 0.5",
+        "note": "不除窗长，功率跟着窗长线性涨：100 点时 0.5 W，1000 点时 500 W，同一路信号算出两个功率。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "1-sample",
+      "no": 90,
+      "title": "稀有事件要多少样本才看得见",
+      "question": "误码率 1e−2，抓 100 个样本够不够？要几倍才稳？",
+      "params": [
+        {
+          "key": "p",
+          "label": "事件概率",
+          "min": 0.001,
+          "max": 0.2,
+          "step": 0.001,
+          "default": 0.01
+        },
+        {
+          "key": "N",
+          "label": "样本量",
+          "min": 10,
+          "max": 2000,
+          "step": 10,
+          "default": 400,
+          "unit": "个"
+        }
+      ],
+      "figure": {
+        "xLabel": "样本量 / 个",
+        "yLabel": "至少出现一次的概率",
+        "from": "10",
+        "to": "2000",
+        "count": 241,
+        "curves": [
+          {
+            "label": "1−(1−p)^N",
+            "expr": "1 - pow(1-p, x)"
+          },
+          {
+            "label": "95% 线",
+            "expr": "0.95",
+            "dashed": true
+          }
+        ],
+        "markerX": "N"
+      },
+      "readouts": [
+        {
+          "label": "至少出现一次的概率",
+          "expr": "1 - pow(1-p, N)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "要 95% 把握需要样本量",
+          "expr": "ln(0.05)/ln(1-p)",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "经验法则 3/p",
+          "expr": "3/p",
+          "unit": "个",
+          "digits": 0
+        }
+      ],
+      "conclusion": "稀有事件按 1−(1−p)^N 累积：p=1e−2 要 300 个才有 95% 把握看到，p=1e−3 要 3000 个。经验法则就是 3/p。",
+      "fail": {
+        "params": {
+          "N": 100
+        },
+        "when": "p*N < 3",
+        "note": "100 个样本、p=1e−2，命中概率只有 63%——测到 0 个错不能说明误码率合格。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "5-envrc",
+      "no": 91,
+      "title": "包络检波的时间常数上下都有界",
+      "question": "RC 太大和太小分别坏在哪？1 kHz 载波、5 kHz 调制该怎么取？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "载波频率",
+          "min": 100,
+          "max": 2000,
+          "step": 50,
+          "default": 1000,
+          "unit": "kHz"
+        },
+        {
+          "key": "fm",
+          "label": "调制频率",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "unit": "kHz"
+        },
+        {
+          "key": "RC",
+          "label": "检波时间常数",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "default": 10,
+          "unit": "μs"
+        }
+      ],
+      "figure": {
+        "xLabel": "RC / μs",
+        "yLabel": "跟踪误差",
+        "from": "1",
+        "to": "200",
+        "count": 241,
+        "curves": [
+          {
+            "label": "跟不上包络的部分",
+            "expr": "max(0, 2*pi*fm*RC/1000 - 1)"
+          },
+          {
+            "label": "1（失真上限）",
+            "expr": "1",
+            "dashed": true
+          }
+        ],
+        "markerX": "RC"
+      },
+      "readouts": [
+        {
+          "label": "上界 1/(2π f_m)",
+          "expr": "1000/(2*pi*fm)",
+          "unit": "μs",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "载波周期",
+          "expr": "1000/fc",
+          "unit": "μs",
+          "digits": 2
+        },
+        {
+          "label": "上界是载波周期的几倍",
+          "expr": "fc/(2*pi*fm)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "RC 下界由载波定（放电要慢于载波周期）、上界由调制定（要跟得上包络）：1/(2πfc) ≪ RC ≪ 1/(2πfm)。载波 1 MHz、调制 5 kHz 时上界只有 31.8 μs。",
+      "fail": {
+        "params": {
+          "RC": 200
+        },
+        "when": "2*pi*fm*RC/1000 > 1",
+        "note": "RC=200 μs 是上界 31.8 μs 的 6 倍：二极管还没放到下一个峰就来了，输出是斜切的对角线，不是包络。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "5-amfm",
+      "no": 92,
+      "title": "弱信号时 AM 反而赢 FM",
+      "question": "调频不是抗噪更好吗？为什么输入信噪比很低、β 也很小时 AM 赢了？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "default": 0.7
+        },
+        {
+          "key": "beta",
+          "label": "调频指数 β",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 2
+        },
+        {
+          "key": "snrIn",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 15,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "输入信噪比 / dB",
+        "yLabel": "输出信噪比 / dB",
+        "from": "0",
+        "to": "30",
+        "count": 241,
+        "curves": [
+          {
+            "label": "AM 输出",
+            "expr": "x + 10*log10(m*m/(2+m*m))"
+          },
+          {
+            "label": "FM 输出",
+            "expr": "x + 10*log10(3*beta*beta*(beta+1))"
+          }
+        ],
+        "markerX": "snrIn"
+      },
+      "readouts": [
+        {
+          "label": "AM 增益",
+          "expr": "10*log10(m*m/(2+m*m))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "FM 增益",
+          "expr": "10*log10(3*beta*beta*(beta+1))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "谁赢（正数 FM 赢）",
+          "expr": "10*log10(3*beta*beta*(beta+1)) - 10*log10(m*m/(2+m*m))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "FM 的增益 3β²(β+1) 靠带宽换：β=2 时约 14.8 dB，β=0.5 时只有 4.8 dB。弱信号下 FM 还有门限效应，所以低 β、低信噪比时 AM 反而占便宜。",
+      "fail": {
+        "params": {
+          "beta": 0.5
+        },
+        "when": "10*log10(3*beta*beta*(beta+1)) < 6",
+        "note": "β=0.5 的窄带调频增益只有 4.8 dB，带宽还要 2(β+1)=3 倍——不比调制度拉满的 AM 划算。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "7-threshold",
+      "no": 93,
+      "title": "OOK 的最佳门限不是正中",
+      "question": "两符号不等概时，门限该往哪边挪？挪错要付多少代价？",
+      "params": [
+        {
+          "key": "A",
+          "label": "有光时幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "sigma",
+          "label": "噪声 σ",
+          "min": 0.05,
+          "max": 0.6,
+          "step": 0.05,
+          "default": 0.2,
+          "unit": "V"
+        },
+        {
+          "key": "p0",
+          "label": "发 0 的概率",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.5
+        },
+        {
+          "key": "th",
+          "label": "判决门限",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "default": 0.5,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "门限 / V",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "1.5",
+        "count": 241,
+        "logY": true,
+        "curves": [
+          {
+            "label": "P_e(th)",
+            "expr": "p0*q(x/sigma) + (1-p0)*q((A-x)/sigma)"
+          }
+        ],
+        "markerX": "th"
+      },
+      "readouts": [
+        {
+          "label": "最佳门限",
+          "expr": "A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6))",
+          "unit": "V",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "当前门限的误码率",
+          "expr": "p0*q(th/sigma) + (1-p0)*q((A-th)/sigma)",
+          "digits": 8
+        },
+        {
+          "label": "最佳门限的误码率",
+          "expr": "p0*q((A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6)))/sigma) + (1-p0)*q((A-(A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6))))/sigma)",
+          "digits": 8
+        }
+      ],
+      "conclusion": "门限要往「大概率符号」那边挪：V_opt = A/2 + σ²/A·ln[P(0)/P(1)]。等概时才是 A/2；σ 越小、A 越大，偏移越小。",
+      "fail": {
+        "params": {
+          "th": 1.0
+        },
+        "when": "abs(th - (A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6)))) > 0.15",
+        "note": "门限拉到 1.0 V（峰值高度），误码率从 1e−2 量级掉到 0.3——等于把有光判成没光。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "8-mc",
+      "no": 94,
+      "title": "多载波的实测线比理论低一截",
+      "question": "OFDM 每子载波都工作在理论曲线上吗？实测点该落在哪？",
+      "params": [
+        {
+          "key": "ebn0Db",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 14,
+          "step": 1,
+          "default": 10,
+          "unit": "dB"
+        },
+        {
+          "key": "carriers",
+          "label": "子载波数",
+          "min": 64,
+          "max": 2048,
+          "step": 64,
+          "default": 512
+        },
+        {
+          "key": "basis",
+          "label": "按实测线看",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "14",
+        "count": 241,
+        "logY": true,
+        "curves": [
+          {
+            "label": "单载波理论",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          },
+          {
+            "label": "实测（约 1.5 倍）",
+            "expr": "1.5*q(sqrt(2*pow(10,x/10)))",
+            "dashed": true
+          }
+        ],
+        "markerX": "ebn0Db"
+      },
+      "readouts": [
+        {
+          "label": "理论误码率",
+          "expr": "q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8
+        },
+        {
+          "label": "实测（区间估计）",
+          "expr": "1.5*q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8,
+          "answer": true
+        },
+        {
+          "label": "差多少倍",
+          "expr": "1.5",
+          "digits": 2
+        }
+      ],
+      "conclusion": "OFDM 的理想曲线是「所有子载波都完美同步」的画法；实际有相位噪声、频偏、峰均比回退，实测点会偏到理论线上方。看实测点要先问它是哪条线。",
+      "fail": {
+        "params": {
+          "basis": 0
+        },
+        "when": "basis < 0.5",
+        "note": "拿单载波理论线去对 OFDM 实测点，差 1.5 倍（约 1.8 dB）就判「实现有问题」——其实差的是模型。"
+      },
+      "status": "ready"
     }
   ]
 }
