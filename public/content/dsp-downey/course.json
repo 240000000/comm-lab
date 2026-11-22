@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "id": "dsp-downey",
+  "major": "通信工程",
+  "course": "数字信号处理",
+  "textbook": "Downey《Think DSP》",
+  "title": "Think DSP · 用 Python 想信号",
+  "subtitle": "从合成信号到卷积滤波，一本书的四个入口",
+  "source": "https://greenteapress.com/thinkdsp/thinkdsp.pdf（CC BY-NC-SA 4.0）",
+  "points": [
+    {
+      "id": "td-signal",
+      "no": 1,
+      "title": "方波只留基波就变成正弦",
+      "question": "把谐波一个个加回去，波形是慢慢变方的，还是突然变方的？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "f0",
+          "label": "基频",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 1,
+          "unit": "kHz"
+        },
+        {
+          "key": "harmonic",
+          "label": "保留到第几阶",
+          "min": 1,
+          "max": 5,
+          "step": 2,
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "3",
+        "count": 361,
+        "curves": [
+          {
+            "label": "谐波叠加（到指定阶）",
+            "expr": "A*(sin(2*pi*f0*x) + min(harmonic,3)/3*sin(2*pi*3*f0*x) + min(harmonic,5)/5*sin(2*pi*5*f0*x))"
+          },
+          {
+            "label": "基波",
+            "expr": "A*sin(2*pi*f0*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波幅度",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "三次谐波幅度",
+          "expr": "A/3",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "五次谐波幅度",
+          "expr": "A/5",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "保留到第几阶",
+          "expr": "harmonic",
+          "unit": "阶",
+          "digits": 0
+        },
+        {
+          "label": "基波周期",
+          "expr": "1/f0",
+          "unit": "ms",
+          "digits": 3
+        }
+      ],
+      "conclusion": "方波的第 k 次谐波幅度是 4A/(kπ)：1、1/3、1/5… 一路衰减。只留基波是纯正弦，加上 3 次才出现平顶，5 次以后边沿才立起来——「变方」是无穷多个谐波一点点堆出来的。",
+      "fail": {
+        "params": {
+          "harmonic": 1
+        },
+        "when": "harmonic < 2",
+        "note": "只留基波：波形是纯正弦，平顶和陡沿都没有。要方波就得把 1、3、5、7… 全加回来。"
+      }
+    },
+    {
+      "id": "td-spec",
+      "no": 2,
+      "title": "窗太短，谱线会糊在一起",
+      "question": "方波的谐波明明在 f0、3f0、5f0，为什么 1 个周期都不到的窗里读数全变了？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "f0",
+          "label": "基频",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 1,
+          "unit": "kHz"
+        },
+        {
+          "key": "T",
+          "label": "分析窗长",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.2,
+          "default": 2,
+          "unit": "ms"
+        },
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "6",
+        "count": 241,
+        "bars": true,
+        "x": [
+          "f0",
+          "3*f0",
+          "5*f0"
+        ],
+        "curves": [
+          {
+            "label": "谐波幅度",
+            "expr": "A/x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率 1/T",
+          "expr": "1/T",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "一个窗里有几个周期",
+          "expr": "T*f0",
+          "digits": 2
+        },
+        {
+          "label": "基频处要点",
+          "expr": "f0",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "频率分辨率是 1/T：窗长 2 ms 时只能分辨 0.5 kHz，谐波间隔 f0=1 kHz 还分得开；窗缩到 0.2 ms，分辨率 5 kHz，谱线全糊成一片。",
+      "fail": {
+        "params": {
+          "T": 0.2
+        },
+        "when": "T*f0 < 1",
+        "note": "一个周期都没装够：分辨率 5 kHz，f0=1 kHz 的谐波全落在同一个格子里，读到的「谱线」是泄漏出来的假线。"
+      }
+    },
+    {
+      "id": "td-noise",
+      "no": 3,
+      "title": "白噪声的功率不是 0.707²",
+      "question": "均匀分布在 ±1 之间的白噪声，均方值是多少？按正弦的 0.707 算会错多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "A",
+          "label": "噪声幅度",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "basis",
+          "label": "按噪声功率算",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "样本序号",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "200",
+        "count": 401,
+        "curves": [
+          {
+            "label": "均匀噪声±A",
+            "expr": "A*sin(17.3*x) * cos(1.7*x)"
+          },
+          {
+            "label": "±A 边界",
+            "expr": "A",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "均方值 A²/3",
+          "expr": "A*A/3",
+          "unit": "V²",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "RMS",
+          "expr": "A/sqrt(3)",
+          "unit": "V",
+          "digits": 4
+        },
+        {
+          "label": "若按正弦 A²/2",
+          "expr": "A*A/2",
+          "unit": "V²",
+          "digits": 4
+        }
+      ],
+      "conclusion": "均匀分布 U(−A,A) 的均方值是 A²/3，RMS 是 0.577A——不是正弦的 A/√2=0.707A。噪声的功率按它的分布算，不能套正弦的 1/2。",
+      "fail": {
+        "params": {
+          "basis": 0
+        },
+        "when": "basis < 0.5",
+        "note": "拿正弦的 A²/2 去套均匀噪声：0.500 对 0.333，功率高报 1.5 倍（1.76 dB）。"
+      }
+    },
+    {
+      "id": "td-conv",
+      "no": 4,
+      "title": "平均一下，噪声真的变小了",
+      "question": "200 个点做移动平均，噪声的 RMS 降到原来的几分之一？为什么波形也被磨平了？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "w",
+          "label": "窗宽",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "default": 8,
+          "unit": "点"
+        },
+        {
+          "key": "sigma",
+          "label": "原始噪声 RMS",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "窗宽 / 点",
+        "yLabel": "平滑后 RMS / V",
+        "from": "1",
+        "to": "64",
+        "count": 241,
+        "logX": true,
+        "curves": [
+          {
+            "label": "RMS ∝ 1/√w",
+            "expr": "sigma/sqrt(x)"
+          },
+          {
+            "label": "原始 RMS",
+            "expr": "sigma",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平滑后 RMS",
+          "expr": "sigma/sqrt(w)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "降了几倍",
+          "expr": "sqrt(w)",
+          "digits": 2
+        },
+        {
+          "label": "换算成 dB",
+          "expr": "-10*log10(w)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "移动平均是低通卷积：白噪声经过 w 点平均，RMS 降到 1/√w（w=64 时 8 倍、−18 dB），代价是高频细节一起被磨掉——这就是「卷积=滤波」最直观的一次。",
+      "fail": {
+        "params": {
+          "w": 1
+        },
+        "when": "w < 2",
+        "note": "窗宽 1 点等于不平均：RMS 还是全幅，波形毛刺一个都没少。平均要在「降噪」和「保留细节」之间挑窗宽。"
+      }
+    }
+  ]
+}

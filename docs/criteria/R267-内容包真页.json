@@ -39,6 +39,19 @@
     "listOk": true
   },
   {
+    "pack": "dsp-downey",
+    "points": 4,
+    "expect": 4,
+    "readouts": 5,
+    "warnDefault": 0,
+    "slider": "3",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
+  },
+  {
     "pack": "circuit",
     "points": 2,
     "expect": 2,

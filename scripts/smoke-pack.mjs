@@ -10,6 +10,7 @@ const PACKS = [
   { id: 'signals', label: '信号与系统', expect: 3 },
   { id: 'dsp', label: '数字信号处理', expect: 2 },
   { id: 'comm', label: '通信原理', expect: 94 },
+  { id: 'dsp-downey', label: 'Think DSP', expect: 4 },
   { id: 'circuit', label: '电路分析', expect: 2 },
 ]
 

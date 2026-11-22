@@ -20,6 +20,15 @@
       "path": "dsp/course.json"
     },
     {
+      "id": "dsp-downey",
+      "title": "Think DSP · 用 Python 想信号",
+      "subtitle": "同是数字信号处理，换一本书的四个入口",
+      "major": "通信工程",
+      "course": "数字信号处理",
+      "textbook": "Downey《Think DSP》",
+      "path": "dsp-downey/course.json"
+    },
+    {
       "id": "comm",
       "title": "通信原理 · 从容量到误码率",
       "subtitle": "从信噪比预算到误码率，一路算下去",
