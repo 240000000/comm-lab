@@ -1695,6 +1695,699 @@
         "when": "timing >= 0.45",
         "note": "偏到 0.45 个码元，两条跳变沿正好压到采样点上，眼高只剩 0.1 V；再偏一点眼图整个闭上"
       }
+    },
+    {
+      "id": "5-carson",
+      "no": 23,
+      "title": "卡森带宽里那两个边带",
+      "question": "β = 2 的调频信号，只按两倍频偏给带宽够不够？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "调制指数 β",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "default": 2
+        },
+        {
+          "key": "fm",
+          "label": "最高调制频率 f_m",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 3,
+          "unit": "kHz"
+        },
+        {
+          "key": "basis",
+          "label": "带宽取法（0 卡森 / 1 只算两倍频偏）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "调制指数 β",
+        "yLabel": "带宽 / kHz",
+        "from": "0.5",
+        "to": "4",
+        "count": 141,
+        "markerX": "beta",
+        "markerLabel": "现在的 β",
+        "curves": [
+          {
+            "label": "卡森带宽 2(β+1)f_m",
+            "expr": "2*(x+1)*fm"
+          },
+          {
+            "label": "只算两倍频偏 2βf_m",
+            "expr": "2*x*fm",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "调制指数 β",
+          "expr": "beta",
+          "digits": 1
+        },
+        {
+          "label": "卡森带宽",
+          "expr": "2*(beta+1)*fm",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": "B_C = 2(Δf + f_m)"
+        },
+        {
+          "label": "只算两倍频偏少掉",
+          "expr": "2*fm",
+          "unit": "kHz",
+          "digits": 1,
+          "hint": "每侧少一个第一边带"
+        }
+      ],
+      "conclusion": "卡森公式把两倍频偏之外的两个第一边带也算进来了。只按两倍频偏给带宽，两个第一边带就被削掉——β 越大，少掉的相对份额越小，但绝对带宽 2f_m 始终存在。",
+      "fail": {
+        "params": {
+          "basis": 1
+        },
+        "when": "basis > 0.5",
+        "note": "只算 2Δf，比卡森带宽少了两个第一边带：β = 2、f_m = 3 kHz 时少掉 6 kHz，占卡森带宽的三分之一"
+      }
+    },
+    {
+      "id": "8-penalty",
+      "no": 24,
+      "title": "每上一阶要几 dB",
+      "question": "16QAM 换 64QAM，同一条误码率要多花几 dB？",
+      "params": [
+        {
+          "key": "k",
+          "label": "每符号比特数",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "每符号比特数 k",
+        "yLabel": "比 16QAM 多花的 SNR / dB",
+        "from": "2",
+        "to": "8",
+        "count": 121,
+        "markerX": "k",
+        "markerLabel": "现在的阶数",
+        "curves": [
+          {
+            "label": "相对 16QAM 的额外 SNR",
+            "expr": "10*log10((pow(2,x)-1)/15)"
+          },
+          {
+            "label": "4 dB 工程预算",
+            "expr": "4",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "星座阶数",
+          "expr": "pow(2,k)",
+          "digits": 0,
+          "hint": "M = 2^k"
+        },
+        {
+          "label": "比 16QAM 多花",
+          "expr": "10*log10((pow(2,k)-1)/15)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "判决距离缩到",
+          "expr": "(sqrt(pow(2,4))-1)/(sqrt(pow(2,k))-1)",
+          "digits": 2,
+          "hint": "归一化最小距离之比，越小越脆"
+        }
+      ],
+      "conclusion": "每上一阶（比特数 +1），理论 SNR 要多 3 dB 左右，实际因为方形星座的最小距离还要再紧一点：16QAM → 64QAM 是 4.35 dB。",
+      "fail": {
+        "params": {
+          "k": 6
+        },
+        "when": "10*log10((pow(2,k)-1)/15) > 4",
+        "note": "64QAM 每上一阶要 4.35 dB，超过 4 dB 的工程预算：按老预算配链路，误码率压不到目标"
+      }
+    },
+    {
+      "id": "8-efficiency",
+      "no": 25,
+      "title": "每赫兹能塞几个比特",
+      "question": "二十兆赫的带宽，凭什么装下四十兆的比特？",
+      "params": [
+        {
+          "key": "k",
+          "label": "每符号比特数",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.35
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "频谱效率 / (bit/s/Hz)",
+        "from": "0",
+        "to": "1",
+        "count": 121,
+        "markerX": "alpha",
+        "markerLabel": "现在的 α",
+        "curves": [
+          {
+            "label": "实际频谱效率 k/(1+α)",
+            "expr": "k/(1+x)"
+          },
+          {
+            "label": "理论上界 k",
+            "expr": "k",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频谱效率",
+          "expr": "k/(1+alpha)",
+          "unit": "bit/s/Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "20 MHz 能传",
+          "expr": "20*k/(1+alpha)",
+          "unit": "Mb/s",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "滚降吃掉的比例",
+          "expr": "alpha/(1+alpha)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "带宽不是白扔的：升余弦滚降把带宽扩成 (1+α) 倍，换来的是一点码间干扰都没有。α 越小越省带宽，但时域拖尾越长、对定时越敏感。",
+      "fail": {
+        "params": {
+          "alpha": 0.7
+        },
+        "when": "alpha >= 0.6",
+        "note": "滚降系数过半，频谱效率掉到 2.35 bit/s/Hz 以下：20 MHz 里塞不下 47 Mb/s 的题目要求"
+      }
+    },
+    {
+      "id": "8-cp",
+      "no": 26,
+      "title": "循环前缀吃掉多少速率",
+      "question": "循环前缀把符号前面又抄了一遍，这笔时间花得值吗？",
+      "params": [
+        {
+          "key": "cp",
+          "label": "前缀占符号的比例 T_g/T_s",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "前缀比例 T_g/T_s",
+        "yLabel": "有效载荷占比",
+        "from": "0",
+        "to": "0.5",
+        "count": 121,
+        "markerX": "cp",
+        "markerLabel": "现在的比例",
+        "curves": [
+          {
+            "label": "有效载荷 1/(1+cp)",
+            "expr": "1/(1+x)"
+          },
+          {
+            "label": "没有前缀时的 1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "前缀占符号",
+          "expr": "cp*100",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "有效载荷",
+          "expr": "1/(1+cp)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "速率损失",
+          "expr": "-10*log10(1/(1+cp))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "循环前缀把符号时长拉长到 (1+cp) 倍，速率按 1/(1+cp) 掉——但它把多径拖尾整段挡在符号之外，省下的是均衡器的复杂度。",
+      "fail": {
+        "params": {
+          "cp": 0.45
+        },
+        "when": "cp >= 0.4",
+        "note": "前缀拉到 0.45，有效载荷只剩 0.69（−1.6 dB）：三成时间白送，多径没那么重时根本不值"
+      }
+    },
+    {
+      "id": "9-sample",
+      "no": 27,
+      "title": "采样时刻的代价",
+      "question": "采样点偏了 0.2 个码元，白丢多少 dB？",
+      "params": [
+        {
+          "key": "dt",
+          "label": "采样偏移（码元）",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "采样偏移 / 码元",
+        "yLabel": "失配损失 / dB",
+        "from": "-0.5",
+        "to": "0.5",
+        "count": 161,
+        "markerX": "dt",
+        "markerLabel": "现在的偏移",
+        "curves": [
+          {
+            "label": "−20lg ρ（矩形脉冲）",
+            "expr": "-20*log10(max(0.001, 1-abs(x)))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "采样偏移",
+          "expr": "abs(dt)*100",
+          "unit": "% 码元",
+          "digits": 0
+        },
+        {
+          "label": "归一化相关 ρ",
+          "expr": "max(0, 1-abs(dt))",
+          "digits": 3,
+          "answer": true,
+          "hint": "矩形脉冲的匹配滤波输出，偏移 dt 就少 dt 的份额"
+        },
+        {
+          "label": "白丢",
+          "expr": "-20*log10(max(0.001, 1-abs(dt)))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "采样时刻偏了，匹配滤波器的输出就按 ρ = 1 − |dt| 掉，等效 Eb/N0 少 −20lgρ。偏 0.2 个码元已经丢 1.94 dB，比把发射功率翻倍还亏。",
+      "fail": {
+        "params": {
+          "dt": 0.4
+        },
+        "when": "abs(dt) >= 0.4",
+        "note": "偏到 0.4 个码元 ρ 只剩 0.6，白丢 4.44 dB——这时候再谈「信噪比够不够」已经没意义了"
+      }
+    },
+    {
+      "id": "9-rho",
+      "no": 28,
+      "title": "归一化相关与失配损失",
+      "question": "滤波器没错，凭什么采样一偏就丢 dB？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.35
+        },
+        {
+          "key": "dt",
+          "label": "采样偏移（码元）",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "采样偏移 / 码元",
+        "yLabel": "失配损失 / dB",
+        "from": "-0.5",
+        "to": "0.5",
+        "count": 161,
+        "markerX": "dt",
+        "markerLabel": "现在的偏移",
+        "curves": [
+          {
+            "label": "升余弦的 −20lg|ρ|",
+            "expr": "-20*log10(max(0.001, abs(sin(pi*x)/(pi*x+1e-9) * cos(pi*alpha*x)/(1 - pow(2*alpha*x,2) + 1e-9))))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "滚降系数 α",
+          "expr": "alpha",
+          "digits": 2
+        },
+        {
+          "label": "归一化相关 |ρ|",
+          "expr": "abs(sin(pi*dt)/(pi*dt+1e-9) * cos(pi*alpha*dt)/(1 - pow(2*alpha*dt,2) + 1e-9))",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "失配损失",
+          "expr": "-20*log10(max(0.001, abs(sin(pi*dt)/(pi*dt+1e-9) * cos(pi*alpha*dt)/(1 - pow(2*alpha*dt,2) + 1e-9))))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "ρ 是「实际输出」与「理想输出」的归一化相关：采样偏一点，ρ 就掉一点，等效信噪比按 −20lg|ρ| 打折。升余弦的 ρ 比矩形脉冲平缓，滚降越大越耐偏移。",
+      "fail": {
+        "params": {
+          "dt": 0.45
+        },
+        "when": "abs(dt) > 0.4",
+        "note": "偏到 0.45 个码元时 ρ 只剩一半左右，−20lgρ 超过 5 dB：这段损失在链路预算里根本没算"
+      }
+    },
+    {
+      "id": "10-quant",
+      "no": 29,
+      "title": "量化位数与 6.02n + 1.76",
+      "question": "每多一位量化，信噪比为什么刚好涨 6 dB？",
+      "params": [
+        {
+          "key": "bits",
+          "label": "量化位数 n",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "量化位数 n",
+        "yLabel": "量化信噪比 / dB",
+        "from": "4",
+        "to": "16",
+        "count": 121,
+        "markerX": "bits",
+        "markerLabel": "现在的位数",
+        "curves": [
+          {
+            "label": "6.02n + 1.76",
+            "expr": "6.02*x + 1.76"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化级数",
+          "expr": "pow(2,bits)",
+          "digits": 0,
+          "hint": "M = 2^n"
+        },
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "每多一位涨",
+          "expr": "6.02",
+          "unit": "dB",
+          "digits": 2,
+          "hint": "满幅正弦假设下"
+        }
+      ],
+      "conclusion": "量化误差均匀落在 ±Δ/2 里，功率是 Δ²/12；满幅正弦功率是 (MΔ)²/8，一比就得到 6.02n + 1.76 dB。位数每加一，级数翻倍，噪声功率掉到四分之一，正好 6 dB。",
+      "fail": {
+        "params": {
+          "bits": 5
+        },
+        "when": "bits < 6",
+        "note": "位数低于 6 时量化信噪比不到 32 dB：题目要求 40 dB 的语音质量，靠位数已经撑不住"
+      }
+    },
+    {
+      "id": "10-tdm",
+      "no": 30,
+      "title": "复用的路数是拿带宽换的",
+      "question": "八路语音复接已经占了 128 kHz，再翻到三十二路会怎样？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "抽样频率 f_s",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "default": 4,
+          "unit": "kHz"
+        },
+        {
+          "key": "bits",
+          "label": "每样值比特数",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "default": 8
+        },
+        {
+          "key": "mux",
+          "label": "复用路数",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "复用路数",
+        "yLabel": "总码率 / kb/s",
+        "from": "1",
+        "to": "64",
+        "count": 127,
+        "markerX": "mux",
+        "markerLabel": "现在的路数",
+        "curves": [
+          {
+            "label": "总码率 f_s·n·mux",
+            "expr": "fs*bits*x"
+          },
+          {
+            "label": "链路能力 1024 kb/s",
+            "expr": "1024",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "复用路数",
+          "expr": "mux",
+          "digits": 0
+        },
+        {
+          "label": "总码率",
+          "expr": "fs*bits*mux",
+          "unit": "kb/s",
+          "digits": 0,
+          "answer": true,
+          "hint": "R_b = f_s·n·mux"
+        },
+        {
+          "label": "最小带宽",
+          "expr": "fs*bits*mux/2",
+          "unit": "kHz",
+          "digits": 0,
+          "answer": true,
+          "hint": "基带传输取码率一半"
+        }
+      ],
+      "conclusion": "每多一路就多 f_s·n 个比特每秒，带宽跟着翻。八路占 128 kHz，三十二路就是 512 kHz——复用从来不是免费的。",
+      "fail": {
+        "params": {
+          "mux": 32
+        },
+        "when": "fs*bits*mux >= 1024",
+        "note": "三十二路把码率顶到 1024 kb/s：链路只剩一半余量，再想扩路就得换高一个量级的信道"
+      }
+    },
+    {
+      "id": "10-hold",
+      "no": 31,
+      "title": "零阶保持把高频压掉一截",
+      "question": "DAC 出来明明是阶梯波，为什么高频端会矮一截？",
+      "params": [
+        {
+          "key": "hold",
+          "label": "保持时间 T_h/T_s",
+          "min": 0.1,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "f / f_s",
+        "yLabel": "幅频响应",
+        "from": "0",
+        "to": "0.5",
+        "count": 161,
+        "markerX": "0.5",
+        "markerLabel": "奈奎斯特频率",
+        "curves": [
+          {
+            "label": "零阶保持 |Sa(πfT_h)|",
+            "expr": "abs(sin(pi*x*hold)/(pi*x*hold + 1e-12))"
+          },
+          {
+            "label": "理想保持 1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "保持时间",
+          "expr": "hold*100",
+          "unit": "% T_s",
+          "digits": 0
+        },
+        {
+          "label": "f_s/2 处增益",
+          "expr": "abs(sin(pi*0.5*hold)/(pi*0.5*hold))",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "f_s/2 处掉",
+          "expr": "20*log10(abs(sin(pi*0.5*hold)/(pi*0.5*hold)))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "零阶保持等效成一个宽 T_h 的矩形窗，频域乘上 Sa 函数：频率越高衰减越大，f_s/2 处先掉一截，后面还要靠补偿滤波器找回来。",
+      "fail": {
+        "params": {
+          "hold": 0.45
+        },
+        "when": "hold > 0.4",
+        "note": "保持到 0.45 个抽样间隔，奈奎斯特频率处掉到 0.62（−4.2 dB）：高频端已经明显矮一截，不补偿就直接失真"
+      }
+    },
+    {
+      "id": "8-fragile",
+      "no": 32,
+      "title": "阶数越高越脆",
+      "question": "同样的 12 dB，16QAM 还行，256QAM 为什么就崩了？",
+      "params": [
+        {
+          "key": "k",
+          "label": "每符号比特数",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "cnrDb",
+          "label": "载噪比 C/N",
+          "min": 6,
+          "max": 20,
+          "step": 1,
+          "default": 12,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "每符号比特数 k",
+        "yLabel": "需要的每符号 SNR / dB",
+        "from": "2",
+        "to": "8",
+        "count": 121,
+        "markerX": "k",
+        "markerLabel": "现在的阶数",
+        "curves": [
+          {
+            "label": "10lg((M−1)/3)",
+            "expr": "10*log10((pow(2,x)-1)/3)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "星座阶数",
+          "expr": "pow(2,k)",
+          "digits": 0
+        },
+        {
+          "label": "需要的每符号 SNR",
+          "expr": "10*log10((pow(2,k)-1)/3)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "判决距离相对 16QAM",
+          "expr": "(sqrt(pow(2,4))-1)/(sqrt(pow(2,k))-1)",
+          "digits": 2,
+          "answer": true,
+          "hint": "同样平均功率下，点数越多最小距离越小"
+        }
+      ],
+      "conclusion": "平均功率固定时，点数翻四倍，最小距离就缩一半：判决门限之间的空隙越来越窄，同样的噪声更容易把点推过界。这就是高阶调制「更脆」的原因。",
+      "fail": {
+        "params": {
+          "k": 8
+        },
+        "when": "k >= 8",
+        "note": "256QAM 在同样 12 dB 下每个点只分到 1/16 的判决距离：噪声一推就过界，误码率直接崩"
+      }
     }
   ]
 }

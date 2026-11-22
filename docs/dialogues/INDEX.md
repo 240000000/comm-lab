@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R273 · 十条曲线题一次搬进内容包
+
+- 存档：`docs/dialogues/2026-11-22-session-129.md`
+- 内容包不加任何原语，纯 JSON 迁入 10 条曲线题，通信原理包 32 点、全站 39 点。
+- 门禁：665 测试、lint 0/0、主包 366.48 kB、check:docs 210/0、真页 `smoke-pack` 4/4。
+
 ### R272 · 眼图：十几条波形叠在一张图上
 
 - 存档：`docs/dialogues/2026-11-22-session-128.md`
