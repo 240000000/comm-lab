@@ -140,3 +140,17 @@ test("内容包：规范文档点名了每一份包与每一个知识点", () =>
     }
   }
 });
+
+test("内容包：散点组画成只画点的 series（星座图）", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points.find((one) => one.id === "7-qpsk")!;
+  const view = viewOfPoint(point, defaultsOf(point));
+  assert.equal(view.series.length, 1);
+  assert.equal(view.series[0]!.marker, true);
+  assert.equal(view.series[0]!.points.length, 8);
+  assert.equal(view.failed, false);
+  const broken = viewOfPoint(point, failPresetOf(point));
+  assert.equal(broken.failed, true);
+  assert.ok(broken.readouts.some((readout) => readout.warn));
+});

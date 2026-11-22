@@ -33,6 +33,15 @@ export interface PackCurve {
   marker?: boolean;
 }
 
+/** 一组散点：星座图、眼图取样点这类「只有点、没有连线」的图。 */
+export interface PackScatter {
+  label: string;
+  /** 每个点的横纵坐标都是表达式，可以引用参数。 */
+  at: Array<{ x: string; y: string }>;
+  color?: string;
+  bold?: boolean;
+}
+
 export interface PackFigure {
   xLabel: string;
   yLabel: string;
@@ -47,6 +56,8 @@ export interface PackFigure {
    */
   x?: string[];
   curves: PackCurve[];
+  /** 散点组：每组画成一组点（星座图一类），可以只有它、没有曲线。 */
+  scatter?: PackScatter[];
   logX?: boolean;
   logY?: boolean;
   /** 条形图（离散分布、码重分布一类）。 */
@@ -246,8 +257,23 @@ export function validatePack(pack: CoursePack): string[] {
       } else if (!Number.isInteger(count) || count < 8 || count > 2001) {
         problems.push(`${at} 的 count 要在 8..2001 之间，实际是 ${count}`);
       }
-      if (!Array.isArray(figure.curves) || figure.curves.length === 0) {
-        problems.push(`${at} 的 figure.curves 是空的`);
+      if (Array.isArray(figure.scatter)) {
+        figure.scatter.forEach((group, index) => {
+          if (!nonEmpty(group.label)) problems.push(`${at} 的第 ${index + 1} 组散点缺 label`);
+          if (!Array.isArray(group.at) || group.at.length === 0) {
+            problems.push(`${at} 的第 ${index + 1} 组散点是空的`);
+            return;
+          }
+          if (group.at.length > 4096) problems.push(`${at} 的第 ${index + 1} 组散点最多 4096 个`);
+          group.at.forEach((one, at2) => {
+            const error = checkExpr(one.x, keys) ?? checkExpr(one.y, keys);
+            if (error) problems.push(`${at} 的第 ${index + 1} 组散点第 ${at2 + 1} 个算不了：${error}`);
+          });
+        });
+      }
+      const hasScatter = Array.isArray(figure.scatter) && figure.scatter.length > 0;
+      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter) {
+        problems.push(`${at} 的 figure 既没有曲线也没有散点`);
       } else {
         const labels = new Set<string>();
         if (Array.isArray(figure.x)) {

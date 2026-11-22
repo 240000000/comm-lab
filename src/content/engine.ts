@@ -97,7 +97,7 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     }
   }
 
-  return figure.curves.map((curve, index) => {
+  const curves: CourseSeries[] = figure.curves.map((curve, index) => {
     const points: Array<[number, number]> = [];
     for (const x of positions) {
       let y: number;
@@ -118,6 +118,28 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     if (curve.marker) series.marker = true;
     return series;
   });
+
+  const scatter = figure.scatter ?? [];
+  scatter.forEach((group, index) => {
+    const points: Array<[number, number]> = group.at.map((one) => {
+      const x = evaluateExpr(one.x, params);
+      const y = evaluateExpr(one.y, params);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        throw new Error(`知识点「${point.id}」的「${group.label}」里有点算不出有限值`);
+      }
+      return [x, y];
+    });
+    const series: CourseSeries = {
+      name: group.label,
+      color: group.color ?? PALETTE[(curves.length + index) % PALETTE.length],
+      points,
+      marker: true,
+    };
+    if (group.bold) series.bold = true;
+    curves.push(series);
+  });
+
+  return curves;
 }
 
 /**
