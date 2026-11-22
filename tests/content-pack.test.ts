@@ -168,3 +168,10 @@ test("内容包：叠画组展开成 N 条折线（眼图）", () => {
   assert.equal(broken.failed, true);
   assert.ok(broken.readouts.some((readout) => readout.warn));
 });
+
+test("内容包：副标题里不许写死点数（点数会变，必须由页面现算）", () => {
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    assert.doesNotMatch(pack.subtitle ?? "", /[0-9]+\s*个知识点/, `${pack.id} 的 subtitle 里写死了点数`);
+  }
+});

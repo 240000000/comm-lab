@@ -5,7 +5,7 @@
   "course": "电路分析",
   "textbook": "邱关源《电路》",
   "title": "电路分析 · 一阶与谐振",
-  "subtitle": "2 个知识点，同样只有 JSON",
+  "subtitle": "一阶充电与串联谐振，同样只有 JSON",
   "source": "通信工程专业的电路基础课，用来验证引擎不只会算通信原理",
   "points": [
     {
@@ -14,9 +14,33 @@
       "title": "RC 充电多久才算稳",
       "question": "2 kΩ 配 1 μF，时间常数多少、多久到 63%？要 20 ms 内进稳态，电容最大能取多少？",
       "params": [
-        { "key": "R", "label": "电阻 R", "min": 1, "max": 10, "step": 1, "unit": "kΩ", "default": 2 },
-        { "key": "C", "label": "电容 C", "min": 1, "max": 10, "step": 1, "unit": "μF", "default": 1 },
-        { "key": "U", "label": "电源电压 U", "min": 1, "max": 12, "step": 1, "unit": "V", "default": 5 }
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 2
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "μF",
+          "default": 1
+        },
+        {
+          "key": "U",
+          "label": "电源电压 U",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        }
       ],
       "figure": {
         "xLabel": "时间 / ms",
@@ -27,19 +51,52 @@
         "markerX": "R*C",
         "markerLabel": "一个时间常数 τ",
         "curves": [
-          { "label": "u_C(t)", "expr": "U*(1 - exp(-x/(R*C)))", "bold": true },
-          { "label": "稳态 U", "expr": "U", "dashed": true }
+          {
+            "label": "u_C(t)",
+            "expr": "U*(1 - exp(-x/(R*C)))",
+            "bold": true
+          },
+          {
+            "label": "稳态 U",
+            "expr": "U",
+            "dashed": true
+          }
         ]
       },
       "readouts": [
-        { "label": "时间常数 τ", "expr": "R*C", "unit": "ms", "digits": 1, "answer": true, "hint": "kΩ × μF = ms" },
-        { "label": "到 63% 用时", "expr": "R*C", "unit": "ms", "digits": 1 },
-        { "label": "到 95% 用时", "expr": "3*R*C", "unit": "ms", "digits": 1 },
-        { "label": "进稳态（5τ）", "expr": "5*R*C", "unit": "ms", "digits": 1 }
+        {
+          "label": "时间常数 τ",
+          "expr": "R*C",
+          "unit": "ms",
+          "digits": 1,
+          "answer": true,
+          "hint": "kΩ × μF = ms"
+        },
+        {
+          "label": "到 63% 用时",
+          "expr": "R*C",
+          "unit": "ms",
+          "digits": 1
+        },
+        {
+          "label": "到 95% 用时",
+          "expr": "3*R*C",
+          "unit": "ms",
+          "digits": 1
+        },
+        {
+          "label": "进稳态（5τ）",
+          "expr": "5*R*C",
+          "unit": "ms",
+          "digits": 1
+        }
       ],
       "conclusion": "一阶 RC 的一切都由 τ=RC 决定：约 1τ 到 63%、3τ 到 95%、5τ 进稳态；R 或 C 任一变大，整个过程就按比例变慢。",
       "fail": {
-        "params": { "C": 5, "R": 10 },
+        "params": {
+          "C": 5,
+          "R": 10
+        },
         "when": "5*R*C > 20",
         "note": "10 kΩ 配 5 μF，τ=50 ms，进稳态要 250 ms——题目只给 20 ms，这就是把 τ 估小了的代价。"
       }
@@ -50,9 +107,33 @@
       "title": "串联谐振的频率和 Q 值",
       "question": "100 μH 配 100 pF，谐振在多少 MHz？50 Ω 时 Q 是多少、还选得出频率吗？",
       "params": [
-        { "key": "L", "label": "电感 L", "min": 10, "max": 500, "step": 10, "unit": "μH", "default": 100 },
-        { "key": "C", "label": "电容 C", "min": 10, "max": 500, "step": 10, "unit": "pF", "default": 100 },
-        { "key": "R", "label": "回路电阻 R", "min": 10, "max": 500, "step": 10, "unit": "Ω", "default": 50 }
+        {
+          "key": "L",
+          "label": "电感 L",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "μH",
+          "default": 100
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "pF",
+          "default": 100
+        },
+        {
+          "key": "R",
+          "label": "回路电阻 R",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "Ω",
+          "default": 50
+        }
       ],
       "figure": {
         "xLabel": "频率 / MHz",
@@ -68,17 +149,40 @@
             "expr": "1/sqrt(1 + pow((1000/R*sqrt(L/C))*(x/(159.155/sqrt(L*C)) - (159.155/sqrt(L*C))/x), 2))",
             "bold": true
           },
-          { "label": "0.707", "expr": "0.707", "dashed": true }
+          {
+            "label": "0.707",
+            "expr": "0.707",
+            "dashed": true
+          }
         ]
       },
       "readouts": [
-        { "label": "谐振频率 f0", "expr": "159.155/sqrt(L*C)", "unit": "MHz", "digits": 3, "answer": true, "hint": "f0 = 1/(2π√(LC))，单位取 μH 与 pF 时系数是 159.155" },
-        { "label": "品质因数 Q", "expr": "1000/R*sqrt(L/C)", "unit": "", "digits": 1 },
-        { "label": "3 dB 带宽", "expr": "(159.155/sqrt(L*C))/(1000/R*sqrt(L/C))", "unit": "MHz", "digits": 3 }
+        {
+          "label": "谐振频率 f0",
+          "expr": "159.155/sqrt(L*C)",
+          "unit": "MHz",
+          "digits": 3,
+          "answer": true,
+          "hint": "f0 = 1/(2π√(LC))，单位取 μH 与 pF 时系数是 159.155"
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "1000/R*sqrt(L/C)",
+          "unit": "",
+          "digits": 1
+        },
+        {
+          "label": "3 dB 带宽",
+          "expr": "(159.155/sqrt(L*C))/(1000/R*sqrt(L/C))",
+          "unit": "MHz",
+          "digits": 3
+        }
       ],
       "conclusion": "串联谐振只由 L 和 C 定频率，Q 由 R 定选择性：R 越小 Q 越大、峰越尖、带宽越窄。",
       "fail": {
-        "params": { "R": 300 },
+        "params": {
+          "R": 300
+        },
         "when": "(1000/R*sqrt(L/C)) < 10",
         "note": "R 到 300 Ω 时 Q 掉到 3 左右，峰已经塌成一条缓坡——选频能力没了，这时谈 f0 只剩名义值。"
       }

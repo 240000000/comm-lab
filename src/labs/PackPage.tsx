@@ -110,7 +110,8 @@ export function PackPage() {
         </p>
         <h1>{pack.title}</h1>
         <p className="lede">
-          {pack.subtitle ?? pack.source ?? '这一页的所有公式都写在 JSON 里。'}
+          {pack.points.length} 个知识点，全部写在 JSON 里
+          {pack.subtitle ? ` · ${pack.subtitle}` : ''}
         </p>
       </header>
 
