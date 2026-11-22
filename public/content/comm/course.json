@@ -6758,6 +6758,421 @@
         "note": "拿单载波理论线去对 OFDM 实测点，差 1.5 倍（约 1.8 dB）就判「实现有问题」——其实差的是模型。"
       },
       "status": "ready"
+    },
+    {
+      "id": "6-eq",
+      "no": 95,
+      "title": "一个抽头压不住多径拖尾",
+      "question": "均衡器只给一个抽头，多径拖尾还剩多少？抽头加到几个才压得住？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "均衡器抽头数",
+          "min": 1,
+          "max": 7,
+          "step": 1,
+          "default": 5,
+          "unit": "个"
+        }
+      ],
+      "figure": {
+        "xLabel": "抽头数",
+        "yLabel": "残余拖尾比例",
+        "from": "1",
+        "to": "7",
+        "count": 61,
+        "curves": [
+          {
+            "label": "残余拖尾",
+            "expr": "max(0, 1 - 0.2*x)"
+          },
+          {
+            "label": "能接受的残量",
+            "expr": "0.2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "残余拖尾比例",
+          "expr": "max(0, 1 - 0.2*taps)",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "存住几个符号的拖尾",
+          "expr": "5*taps",
+          "unit": "符号",
+          "digits": 0
+        },
+        {
+          "label": "要到几个抽头才低于两成",
+          "expr": "4",
+          "unit": "个",
+          "digits": 0
+        }
+      ],
+      "conclusion": "每个抽头压掉两成拖尾，抽头不够就留着残余 ISI。",
+      "fail": {
+        "params": {
+          "taps": 2
+        },
+        "when": "max(0, 1 - 0.2*taps) > 0.3",
+        "note": "两个抽头只压掉四成，残余拖尾 0.6——这时的眼睛已经被拖尾盖住了。"
+      }
+    },
+    {
+      "id": "7-power",
+      "no": 96,
+      "title": "链路预算：发射功率够不够走 10 km",
+      "question": "30 dBm 发射、两端各 10 dBi、2 GHz 走 10 km，接收功率还剩多少 dBm？",
+      "params": [
+        {
+          "key": "pt",
+          "label": "发射功率",
+          "min": 20,
+          "max": 40,
+          "step": 1,
+          "default": 30,
+          "unit": "dBm"
+        },
+        {
+          "key": "d",
+          "label": "距离",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "km"
+        }
+      ],
+      "figure": {
+        "xLabel": "距离 / km",
+        "yLabel": "接收功率 / dBm",
+        "from": "1",
+        "to": "20",
+        "count": 121,
+        "curves": [
+          {
+            "label": "接收功率",
+            "expr": "pt + 20 - (32.44 + 20*log10(2000) + 20*log10(x))"
+          },
+          {
+            "label": "接收灵敏度",
+            "expr": "-90",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "接收功率",
+          "expr": "pt + 20 - (32.44 + 20*log10(2000) + 20*log10(d))",
+          "unit": "dBm",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "自由空间损耗",
+          "expr": "32.44 + 20*log10(2000) + 20*log10(d)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "还有多少余量",
+          "expr": "pt + 20 - (32.44 + 20*log10(2000) + 20*log10(d)) + 90",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "2 GHz 每公里衰减靠 20lg d 那一项，距离翻倍多 6 dB。",
+      "fail": {
+        "params": {
+          "pt": 20,
+          "d": 20
+        },
+        "when": "pt + 20 - (32.44 + 20*log10(2000) + 20*log10(d)) < -80",
+        "note": "20 dBm 走 20 km 只剩约 −84.5 dBm，比 −80 dBm 的灵敏度还低，链路是断的。"
+      }
+    },
+    {
+      "id": "5-modpower",
+      "no": 97,
+      "title": "调制度上去，功率多几成",
+      "question": "单音 AM 的调制度从 0.5 提到 1，总功率多几成？再往上会怎样？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度",
+          "min": 0,
+          "max": 1.4,
+          "step": 0.05,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "调制度 m",
+        "yLabel": "总功率 / 载波功率",
+        "from": "0",
+        "to": "1.4",
+        "count": 141,
+        "curves": [
+          {
+            "label": "总功率比",
+            "expr": "1 + x*x/2"
+          },
+          {
+            "label": "纯载波",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总功率比",
+          "expr": "1 + m*m/2",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "边带占的比例",
+          "expr": "(m*m/2)/(1 + m*m/2)",
+          "digits": 3
+        },
+        {
+          "label": "效率",
+          "expr": "m*m/(2 + m*m)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "单音 AM 边带只吃 m²/2，m=1 时也不过三分之一。",
+      "fail": {
+        "params": {
+          "m": 1.2
+        },
+        "when": "m > 1",
+        "note": "m 超过 1 是过调制：包络在峰值处翻折，边带功率公式也不再成立。"
+      }
+    },
+    {
+      "id": "5-fmband",
+      "no": 98,
+      "title": "调频带宽：卡森公式管不管得住",
+      "question": "频偏 5 kHz、最高调制 1 kHz 的 FM 占多宽？调制频率拉高到 5 kHz 呢？",
+      "params": [
+        {
+          "key": "df",
+          "label": "频偏",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 5,
+          "unit": "kHz"
+        },
+        {
+          "key": "fm",
+          "label": "最高调制频率",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 1,
+          "unit": "kHz"
+        },
+        {
+          "key": "bch",
+          "label": "信道带宽",
+          "min": 10,
+          "max": 40,
+          "step": 1,
+          "default": 20,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "调制频率 / kHz",
+        "yLabel": "带宽 / kHz",
+        "from": "0.5",
+        "to": "5",
+        "count": 91,
+        "curves": [
+          {
+            "label": "卡森带宽 2(Δf+fm)",
+            "expr": "2*(df + x)"
+          },
+          {
+            "label": "信道带宽",
+            "expr": "bch",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "卡森带宽",
+          "expr": "2*(df + fm)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "调频指数 β",
+          "expr": "df/fm",
+          "digits": 2
+        },
+        {
+          "label": "制度增益",
+          "expr": "3*pow(df/fm, 2)*(df/fm + 1)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "宽带的代价是带宽，换来的是 3β²(β+1) 的增益。",
+      "fail": {
+        "params": {
+          "df": 15,
+          "fm": 5
+        },
+        "when": "2*(df + fm) > bch",
+        "note": "15 kHz 频偏配 5 kHz 调制要 40 kHz 带宽，20 kHz 信道装不下。"
+      }
+    },
+    {
+      "id": "3-psd",
+      "no": 99,
+      "title": "白噪声过带通还剩多少功率",
+      "question": "单边功率谱密度 1 nW/Hz 的白噪声过 10 kHz 带通，输出多大功率？带通拉到 20 kHz 呢？",
+      "params": [
+        {
+          "key": "n0",
+          "label": "单边功率谱密度",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "default": 1,
+          "unit": "nW/Hz"
+        },
+        {
+          "key": "bw",
+          "label": "带通带宽",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "带宽 / kHz",
+        "yLabel": "输出噪声功率 / μW",
+        "from": "1",
+        "to": "20",
+        "count": 96,
+        "curves": [
+          {
+            "label": "输出噪声功率",
+            "expr": "n0*x"
+          },
+          {
+            "label": "预算上限",
+            "expr": "50",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出噪声功率",
+          "expr": "n0*bw",
+          "unit": "μW",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "等效噪声电压（50 Ω）",
+          "expr": "sqrt(1000*n0*bw)",
+          "unit": "mV",
+          "digits": 3
+        },
+        {
+          "label": "还差多少到上限",
+          "expr": "50 - n0*bw",
+          "unit": "μW",
+          "digits": 2
+        }
+      ],
+      "conclusion": "白噪声的输出功率只认带宽，nW/Hz 乘 kHz 正好是 μW。",
+      "fail": {
+        "params": {
+          "n0": 5,
+          "bw": 20
+        },
+        "when": "n0*bw > 50",
+        "note": "5 nW/Hz 乘 20 kHz 是 100 μW，超了预算一倍。"
+      }
+    },
+    {
+      "id": "13-sync",
+      "no": 100,
+      "title": "相位差几十度相当于掉几 dB",
+      "question": "载波同步差 10°、45°，等效信噪比各掉多少？差到多少就不能用了？",
+      "params": [
+        {
+          "key": "phaseDeg",
+          "label": "相位误差",
+          "min": 0,
+          "max": 80,
+          "step": 1,
+          "default": 10,
+          "unit": "°"
+        }
+      ],
+      "figure": {
+        "xLabel": "相位误差 / 度",
+        "yLabel": "等效损失 / dB",
+        "from": "0",
+        "to": "80",
+        "count": 161,
+        "curves": [
+          {
+            "label": "−20lg|cos φ|",
+            "expr": "-20*log10(max(0.02, abs(cos(x*pi/180))))"
+          },
+          {
+            "label": "3 dB 线",
+            "expr": "3",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位损失",
+          "expr": "-20*log10(max(0.02, abs(cos(phaseDeg*pi/180))))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "余弦剩多少",
+          "expr": "abs(cos(phaseDeg*pi/180))",
+          "digits": 3
+        },
+        {
+          "label": "还剩多少度可用（到 3 dB）",
+          "expr": "45 - phaseDeg",
+          "unit": "°",
+          "digits": 0
+        }
+      ],
+      "conclusion": "相位误差按 cos φ 压信号，3 dB 对应 45°，过了这条线误码率就收不住。",
+      "fail": {
+        "params": {
+          "phaseDeg": 50
+        },
+        "when": "-20*log10(max(0.02, abs(cos(phaseDeg*pi/180)))) > 3",
+        "note": "50° 时 cos 只剩 0.643，损失 3.84 dB——等效信噪比白掉将近 4 dB。"
+      }
     }
   ]
 }
