@@ -3748,6 +3748,489 @@
         "when": "d < 3",
         "note": "码距 2 只能检 1 位错、纠不了：错 1 位就落到邻居码字旁边，收端没有唯一解。"
       }
+    },
+    {
+      "id": "2-conv",
+      "no": 54,
+      "title": "两个矩形卷起来有多宽",
+      "question": "两个矩形脉冲各自的宽度是 1.5 ms，把它们卷起来，结果是多宽？宽度会相乘吗？",
+      "params": [
+        {
+          "key": "tau1",
+          "label": "第一个矩形宽度",
+          "min": 0.5,
+          "max": 2.5,
+          "step": 0.5,
+          "default": 1.5,
+          "unit": "ms"
+        },
+        {
+          "key": "tau2",
+          "label": "第二个矩形宽度",
+          "min": 0.5,
+          "max": 2.5,
+          "step": 0.5,
+          "default": 1.5,
+          "unit": "ms"
+        },
+        {
+          "key": "cbasis",
+          "label": "宽度怎么算（0=相加，1=相乘）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "卷积结果",
+        "from": "-(tau1+tau2)/2",
+        "to": "(tau1+tau2)/2",
+        "count": 241,
+        "curves": [
+          {
+            "label": "卷积波形",
+            "expr": "max(0, min(min(x + (tau1+tau2)/2, tau1), min(tau2, (tau1+tau2)/2 - x)) / max(tau1,tau2))"
+          }
+        ],
+        "markerX": "0",
+        "markerLabel": "峰"
+      },
+      "readouts": [
+        {
+          "label": "卷积结果的宽度",
+          "expr": "tau1 + tau2",
+          "unit": "ms",
+          "digits": 2,
+          "hint": "宽度相加，不是相乘",
+          "answer": true
+        },
+        {
+          "label": "峰在哪",
+          "expr": "0",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "宽度相乘会得到",
+          "expr": "tau1*tau2",
+          "unit": "ms",
+          "digits": 2,
+          "hint": "相乘算出来的宽度偏小",
+          "warnWhen": "cbasis > 0.5"
+        }
+      ],
+      "conclusion": "两个矩形卷积的宽度是两者相加；只有把它们看成独立的两段才需要相乘。",
+      "fail": {
+        "params": {
+          "cbasis": 1
+        },
+        "when": "cbasis > 0.5",
+        "note": "按乘法算成 2.25 ms，实际是 3.0 ms——卷积把宽度相加"
+      }
+    },
+    {
+      "id": "3-filter",
+      "no": 55,
+      "title": "白噪声过一阶低通，方差为什么变大",
+      "question": "白噪声过一阶低通，输出方差为什么反而比输入大？相关越强，放大多少倍？",
+      "params": [
+        {
+          "key": "rho",
+          "label": "相邻样本的相关系数",
+          "min": 0.2,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.6
+        },
+        {
+          "key": "fbasis",
+          "label": "放大倍数按哪条算（0=不漏项，1=当成不变）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "相关系数 ρ",
+        "yLabel": "方差放大倍数",
+        "from": "0",
+        "to": "1",
+        "count": 161,
+        "curves": [
+          {
+            "label": "1/(1−ρ²)",
+            "expr": "1/(1 - pow(min(x,0.999),2))"
+          },
+          {
+            "label": "当成不变（1）",
+            "expr": "1",
+            "dashed": true
+          }
+        ],
+        "logY": true,
+        "markerX": "rho",
+        "markerLabel": "当前 ρ"
+      },
+      "readouts": [
+        {
+          "label": "方差放大倍数",
+          "expr": "1/(1 - pow(min(rho,0.999),2))",
+          "digits": 2,
+          "hint": "低通把样本变相关，方差被 1/(1−ρ²) 放大",
+          "answer": true
+        },
+        {
+          "label": "相关系数",
+          "expr": "rho",
+          "digits": 2
+        },
+        {
+          "label": "漏掉这一项会差",
+          "expr": "10*log10(1/(1 - pow(min(rho,0.999),2)))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "输出的每个样本是过去样本的加权和，权重把方差累加；相关越强，放大越多。",
+      "fail": {
+        "params": {
+          "rho": 0.9
+        },
+        "when": "rho > 0.85",
+        "note": "ρ = 0.9 时放大到 5.26 倍（7.2 dB），把输出方差当成输入方差会低估一个数量级"
+      }
+    },
+    {
+      "id": "4-horizon",
+      "no": 56,
+      "title": "视距到底能传多远",
+      "question": "50 m 的基站加 10 m 的手机，视距能覆盖 40 km 吗？按真地球半径还是 4/3 等效半径算？",
+      "params": [
+        {
+          "key": "h1",
+          "label": "基站高度",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "default": 50,
+          "unit": "m"
+        },
+        {
+          "key": "h2",
+          "label": "手机高度",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "m"
+        },
+        {
+          "key": "reqd",
+          "label": "要求的覆盖距离",
+          "min": 5,
+          "max": 60,
+          "step": 5,
+          "default": 30,
+          "unit": "km"
+        },
+        {
+          "key": "vbasis",
+          "label": "地球半径按哪个算（0=4/3 等效，1=真值）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "距离 / km",
+        "yLabel": "需要的（√h₁+√h₂）",
+        "from": "0",
+        "to": "60",
+        "count": 161,
+        "curves": [
+          {
+            "label": "这条链路需要的高度和",
+            "expr": "reqd/3.57",
+            "dashed": true
+          },
+          {
+            "label": "4/3 等效半径撑得住",
+            "expr": "x/3.57"
+          }
+        ],
+        "markerX": "reqd",
+        "markerLabel": "要求距离"
+      },
+      "readouts": [
+        {
+          "label": "最大视距",
+          "expr": "(3.57 - 0.48*vbasis)*(sqrt(h1) + sqrt(h2))",
+          "unit": "km",
+          "digits": 1,
+          "hint": "4/3 等效地球半径，系数 3.57",
+          "answer": true
+        },
+        {
+          "label": "要求距离",
+          "expr": "reqd",
+          "unit": "km",
+          "digits": 1
+        },
+        {
+          "label": "余量",
+          "expr": "(3.57 - 0.48*vbasis)*(sqrt(h1) + sqrt(h2)) - reqd",
+          "unit": "km",
+          "digits": 1
+        }
+      ],
+      "conclusion": "视距由两端高度开方后相加再乘系数决定；用真地球半径会低估，必须按 4/3 等效半径。",
+      "fail": {
+        "params": {
+          "vbasis": 1,
+          "reqd": 40
+        },
+        "when": "(3.57 - 0.48*vbasis)*(sqrt(h1) + sqrt(h2)) < reqd",
+        "note": "按真地球半径只有 31.6 km，够不到 40 km——折射要按 4/3 等效半径算"
+      }
+    },
+    {
+      "id": "6-shape",
+      "no": 57,
+      "title": "理想低通撑得住多快的码元",
+      "question": "理想低通截止 10 kHz，码元间隔 50 μs，第一过零点在哪、最多能跑多快？间隔压到 40 μs 会怎样？",
+      "params": [
+        {
+          "key": "B",
+          "label": "理想低通截止频率",
+          "min": 5,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "kHz"
+        },
+        {
+          "key": "T",
+          "label": "码元间隔",
+          "min": 20,
+          "max": 100,
+          "step": 10,
+          "default": 50,
+          "unit": "μs"
+        }
+      ],
+      "figure": {
+        "xLabel": "码元间隔 T / μs",
+        "yLabel": "需要的带宽 / kHz",
+        "from": "20",
+        "to": "100",
+        "count": 161,
+        "curves": [
+          {
+            "label": "理想低通需要 B = 1/(2T)",
+            "expr": "500/x"
+          },
+          {
+            "label": "能给的带宽",
+            "expr": "B",
+            "dashed": true
+          }
+        ],
+        "markerX": "T",
+        "markerLabel": "当前 T"
+      },
+      "readouts": [
+        {
+          "label": "最少需要带宽",
+          "expr": "500/T",
+          "unit": "kHz",
+          "digits": 2,
+          "hint": "理想低通里 B = 1/(2T)",
+          "answer": true
+        },
+        {
+          "label": "还能跑多快",
+          "expr": "2*B",
+          "unit": "kBd",
+          "digits": 1
+        },
+        {
+          "label": "带宽余量",
+          "expr": "B - 500/T",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "理想低通的过零点间隔决定不需要 ISI 的码元速率上限 2B；速率再高，相邻码元就压进采样点。",
+      "fail": {
+        "params": {
+          "T": 40
+        },
+        "when": "500/T > B",
+        "note": "T = 40 μs 时速率 25 kBd 超过理想低通撑得住的 20 kBd：过零点间距对不上，相邻码元压进采样点"
+      }
+    },
+    {
+      "id": "6-rolloff",
+      "no": 58,
+      "title": "升余弦的带宽账",
+      "question": "升余弦 B = 10 kHz、滚降 0.5、码元间隔 100 μs，最大无 ISI 速率是多少？间隔压到 70 μs 还行吗？",
+      "params": [
+        {
+          "key": "B",
+          "label": "可用带宽",
+          "min": 5,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "kHz"
+        },
+        {
+          "key": "alpha",
+          "label": "滚降系数",
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "default": 0.5
+        },
+        {
+          "key": "T",
+          "label": "码元间隔",
+          "min": 50,
+          "max": 150,
+          "step": 10,
+          "default": 100,
+          "unit": "μs"
+        }
+      ],
+      "figure": {
+        "xLabel": "码元间隔 T / μs",
+        "yLabel": "需要的带宽 / kHz",
+        "from": "50",
+        "to": "150",
+        "count": 161,
+        "curves": [
+          {
+            "label": "升余弦需要 (1+α)/(2T)",
+            "expr": "(1 + alpha)*500/x"
+          },
+          {
+            "label": "能给的带宽",
+            "expr": "B",
+            "dashed": true
+          }
+        ],
+        "markerX": "T",
+        "markerLabel": "当前 T"
+      },
+      "readouts": [
+        {
+          "label": "最少需要带宽",
+          "expr": "(1 + alpha)*500/T",
+          "unit": "kHz",
+          "digits": 2,
+          "hint": "升余弦 B = (1+α)/(2T)",
+          "answer": true
+        },
+        {
+          "label": "最大无 ISI 速率",
+          "expr": "2*B/(1 + alpha)",
+          "unit": "kBd",
+          "digits": 2
+        },
+        {
+          "label": "带宽余量",
+          "expr": "B - (1 + alpha)*500/T",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "滚降买的不是省带宽，而是让冲激响应尾巴落得更快；同样的 B，α 越大能跑的速率越低。",
+      "fail": {
+        "params": {
+          "T": 70
+        },
+        "when": "(1 + alpha)*500/T > B",
+        "note": "T = 70 μs 时速率 14.29 kBd 超过升余弦的 13.33 kBd（2B/(1+α)）：滚降多花的带宽在这里现形"
+      }
+    },
+    {
+      "id": "7-band",
+      "no": 59,
+      "title": "2FSK 为什么占两倍带宽",
+      "question": "同样的比特率，2PSK 占多宽？换成 2FSK 为什么直接翻倍，频谱效率掉到多少？",
+      "params": [
+        {
+          "key": "Rb",
+          "label": "比特率",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "kBd"
+        },
+        {
+          "key": "scheme",
+          "label": "调制方式（0=2PSK，1=2FSK）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "比特率 / kBd",
+        "yLabel": "占用带宽 / kHz",
+        "from": "0",
+        "to": "20",
+        "count": 161,
+        "curves": [
+          {
+            "label": "2PSK：占 Rb",
+            "expr": "x"
+          },
+          {
+            "label": "2FSK：占 2Rb",
+            "expr": "2*x",
+            "dashed": true
+          }
+        ],
+        "markerX": "Rb",
+        "markerLabel": "当前比特率"
+      },
+      "readouts": [
+        {
+          "label": "当前占用带宽",
+          "expr": "Rb*(1 + scheme)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "频谱效率",
+          "expr": "1/(1 + scheme)",
+          "unit": "bit/s/Hz",
+          "digits": 2,
+          "hint": "2PSK 是 1 bit/s/Hz，2FSK 砍半"
+        },
+        {
+          "label": "比 2PSK 多占",
+          "expr": "Rb*scheme",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "2FSK 用两个频点表示 0 和 1，两条支路各占一份带宽；频谱效率因此只有 2PSK 的一半。",
+      "fail": {
+        "params": {
+          "scheme": 1
+        },
+        "when": "scheme > 0.5",
+        "note": "FSK 两条支路各占 Rb，频带利用率直接砍半——同样带宽下能传的比特少一半"
+      }
     }
   ]
 }
