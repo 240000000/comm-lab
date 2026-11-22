@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R275 · 内容包有了入口，也有了进度账本
+
+- 存档：`docs/dialogues/2026-11-22-session-131.md`
+- 课程视图右上角加「内容包实验室」链接进 `#/pack`；新增 `src/content/migration.ts` + `scripts/gen-migration-ledger.ts` + `docs/criteria/R275-迁移进度.md`（39/136 已迁，`--check` 可核对）。
+- 门禁：668 测试、lint 0/0（204 文件）、主包 366.48 kB、check:docs 210/0、真页 smoke-pack 4/4。
+
 ### R274 · 十三条跨门限的题
 
 - 存档：`docs/dialogues/2026-11-22-session-130.md`

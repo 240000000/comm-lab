@@ -1311,6 +1311,9 @@ export function CoursePage() {
             <a className="limits-hint" href="#/limits?part=course">
               已知限制 · 查看
             </a>
+            <a className="limits-hint" href="#/pack">
+              内容包实验室 · 另开的课，也能拖能判错 →
+            </a>
           </header>
 
           <section className="textbook-bar">
