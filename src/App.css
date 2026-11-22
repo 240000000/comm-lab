@@ -2985,6 +2985,39 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 13px;
 }
 
+.course-major {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.course-pack {
+  display: block;
+  padding: 3px 0 3px 8px;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+}
+
+.course-pack:hover {
+  color: var(--accent, #2563eb);
+}
+
+.course-pack.active {
+  border-left-color: var(--accent, #2563eb);
+  font-weight: 600;
+}
+
+.course-textbook {
+  display: block;
+  font-size: 11px;
+  color: var(--dim);
+}
+
 .course-import-bar {
   display: flex;
   flex-wrap: wrap;

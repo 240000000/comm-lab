@@ -3205,6 +3205,549 @@
         "when": "fs < 2*fmax",
         "note": "6 kHz 低于 8 kHz，副本落在 2 kHz 处，和 2 kHz 以内的分量混在一起"
       }
+    },
+    {
+      "id": "1-snr",
+      "no": 46,
+      "title": "S/N 与 Eb/N0 差多少",
+      "question": "同一个链路，为什么两种信噪比读数能差出 6 dB？",
+      "params": [
+        {
+          "key": "snr",
+          "label": "S/N",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "dB"
+        },
+        {
+          "key": "bw",
+          "label": "带宽 B",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "default": 64,
+          "unit": "kHz"
+        },
+        {
+          "key": "rate",
+          "label": "比特率 R_b",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "default": 16,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "比特率 R_b / kb/s",
+        "yLabel": "差值 Δ / dB",
+        "from": "8",
+        "to": "128",
+        "curves": [
+          {
+            "label": "Eb/N0 − S/N = 10lg(B/R_b)",
+            "expr": "10*log10(bw/x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "两种读数的差值 Δ",
+          "expr": "10*log10(bw/rate)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "E_b/N0 = S/N × B/R_b"
+        },
+        {
+          "label": "链路 S/N",
+          "expr": "snr",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "每比特能量比噪声",
+          "expr": "snr + 10*log10(bw/rate)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "E_b/N0 与 S/N 差的是 B/R_b：带宽越宽、比特率越低，这个换算差越大。",
+      "fail": {
+        "params": {
+          "rate": 128,
+          "bw": 64
+        },
+        "when": "rate > bw",
+        "note": "比特率 128 kb/s 已经高过 64 kHz 带宽，Eb/N0 反比 S/N 低 3 dB——再按「Eb/N0 总比 S/N 高」算就错。"
+      }
+    },
+    {
+      "id": "2-narrow",
+      "no": 47,
+      "title": "窄脉冲反而更费带宽",
+      "question": "把脉冲做窄一点，占的带宽会跟着窄吗？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉冲宽度 τ",
+          "min": 0.1,
+          "max": 3,
+          "step": 0.1,
+          "default": 1.5,
+          "unit": "ms"
+        }
+      ],
+      "figure": {
+        "xLabel": "脉冲宽度 τ / ms",
+        "yLabel": "带宽 B / kHz",
+        "from": "0.1",
+        "to": "3",
+        "curves": [
+          {
+            "label": "B ≈ 1/τ",
+            "expr": "1/max(x,1e-9)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "占的带宽 B",
+          "expr": "1/tau",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "时宽带宽积约等于 1"
+        },
+        {
+          "label": "时宽带宽积",
+          "expr": "tau*(1/tau)",
+          "digits": 2
+        },
+        {
+          "label": "比 τ=1.5 ms 宽几倍",
+          "expr": "1.5/max(tau,1e-9)",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "窄脉冲在时间上短，在频率上就必须宽：做窄不是省带宽，是拿带宽换时间分辨率。",
+      "fail": {
+        "params": {
+          "tau": 0.2
+        },
+        "when": "tau < 0.5",
+        "note": "τ=0.2 ms 时带宽 5 kHz，是 τ=1.5 ms（0.67 kHz）的 7 倍多：越窄越费带宽。"
+      }
+    },
+    {
+      "id": "2-sidelobe",
+      "no": 48,
+      "title": "想压旁瓣得换形状",
+      "question": "旁瓣压不下去，是不是把幅度调小就行？",
+      "params": [
+        {
+          "key": "shape",
+          "label": "频谱形状（0 矩形 / 1 三角 / 2 升余弦）",
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f·τ",
+        "yLabel": "包络 / 相对值",
+        "from": "0.01",
+        "to": "6",
+        "curves": [
+          {
+            "label": "包络",
+            "expr": "pow(abs(sin(pi*x)/(pi*x+1e-9)), 1 + shape)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一旁瓣电平",
+          "expr": "-(13.2 + 13.3*shape)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "矩形 −13.2 dB，三角约 −26.5 dB"
+        },
+        {
+          "label": "幅度缩放改变的是什么",
+          "expr": "0*shape",
+          "unit": "dB",
+          "digits": 0,
+          "hint": "只改整体高度，旁瓣比值不变"
+        },
+        {
+          "label": "旁瓣比主瓣低多少倍",
+          "expr": "pow(10, (13.2 + 13.3*shape)/20)",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "旁瓣由包络形状决定，不由幅度决定：矩形 −13.2 dB，三角 −26.5 dB。",
+      "fail": {
+        "params": {
+          "shape": 0
+        },
+        "when": "shape < 0.5",
+        "note": "矩形脉冲第一旁瓣只压到 −13.2 dB，邻道一有信号就漏进来——调幅度压不下去。"
+      }
+    },
+    {
+      "id": "2-line",
+      "no": 49,
+      "title": "谱线隔多远一根",
+      "question": "周期信号的谱为什么是一根根线，间隔由什么决定？",
+      "params": [
+        {
+          "key": "T",
+          "label": "周期 T",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "default": 1,
+          "unit": "ms"
+        },
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 1,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f / kHz",
+        "yLabel": "谱线幅度 / V",
+        "from": "0",
+        "to": "5",
+        "bars": true,
+        "x": [
+          "1/T",
+          "2/T",
+          "3/T",
+          "4/T",
+          "5/T"
+        ],
+        "curves": [
+          {
+            "label": "谱线",
+            "expr": "A"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谱线间隔",
+          "expr": "1/T",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "间隔 = 1/周期"
+        },
+        {
+          "label": "有几根落在 5 kHz 以内",
+          "expr": "floor(5*T)",
+          "unit": "根",
+          "digits": 0
+        },
+        {
+          "label": "周期",
+          "expr": "T",
+          "unit": "ms",
+          "digits": 1
+        }
+      ],
+      "conclusion": "周期信号是离散谱，谱线落在 n/T 上，间隔只由周期定；幅度决定每根线多高。",
+      "fail": {
+        "params": {
+          "T": 2
+        },
+        "when": "1/T < 0.6",
+        "note": "T=2 ms 时谱线只隔 0.5 kHz，一根根挤在一起——间隔由周期定，与幅度无关。"
+      }
+    },
+    {
+      "id": "7-rolloff",
+      "no": 50,
+      "title": "信道带宽够不够用",
+      "question": "滚降系数从 0.35 调到 1，同样的码元速率要多占多少带宽？",
+      "params": [
+        {
+          "key": "rs",
+          "label": "码元速率 R_s",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 4,
+          "unit": "kBd"
+        },
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.35
+        },
+        {
+          "key": "bch",
+          "label": "信道带宽预算",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "default": 4,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "带宽 / kHz",
+        "from": "0",
+        "to": "1",
+        "curves": [
+          {
+            "label": "B = R_s(1+α)/2",
+            "expr": "rs*(1+x)/2"
+          },
+          {
+            "label": "预算",
+            "expr": "bch",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "需要的带宽",
+          "expr": "rs*(1+alpha)/2",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "基带升余弦 B = R_s(1+α)/2"
+        },
+        {
+          "label": "离预算还剩",
+          "expr": "bch - rs*(1+alpha)/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "α 全用掉要多占",
+          "expr": "rs*0.5",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "滚降越小越省带宽，α=0 时恰好是奈奎斯特带宽 R_s/2；α 拉到 1，带宽翻倍。",
+      "fail": {
+        "params": {
+          "alpha": 1,
+          "rs": 8
+        },
+        "when": "rs*(1+alpha)/2 > bch",
+        "note": "α=1、8 kBd 要 8 kHz，比 4 kHz 预算多整整一倍：滚降不是白拿的。"
+      }
+    },
+    {
+      "id": "7-mfsk",
+      "no": 51,
+      "title": "MFSK 的带宽账",
+      "question": "多进制多占的带宽，到底换来了什么？",
+      "params": [
+        {
+          "key": "m",
+          "label": "进制 log2M",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "进制 log2M",
+        "yLabel": "相对 R_s",
+        "from": "1",
+        "to": "4",
+        "curves": [
+          {
+            "label": "带宽 M·R_s/2",
+            "expr": "pow(2,x)/2"
+          },
+          {
+            "label": "频带效率 2log2M/M",
+            "expr": "2*x/pow(2,x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "带宽（以 R_s 计）",
+          "expr": "pow(2,m)/2",
+          "unit": "×R_s",
+          "digits": 2,
+          "answer": true,
+          "hint": "正交 MFSK 带宽 M·R_s/2"
+        },
+        {
+          "label": "频带效率",
+          "expr": "2*m/pow(2,m)",
+          "unit": "bit/s/Hz",
+          "digits": 2
+        },
+        {
+          "label": "每符号几个比特",
+          "expr": "m",
+          "unit": "bit",
+          "digits": 0
+        }
+      ],
+      "conclusion": "MFSK 用带宽换能量：M 每翻一倍，带宽翻倍、每赫兹的效率反而下降。",
+      "fail": {
+        "params": {
+          "m": 4
+        },
+        "when": "m > 3",
+        "note": "16FSK 带宽是 2FSK 的 8 倍，只换来 4 bit/符号——M 大了这笔账不划算。"
+      }
+    },
+    {
+      "id": "9-mf",
+      "no": 52,
+      "title": "匹配滤波器的增益",
+      "question": "滤波器的形状凭什么由发送波形自己决定？",
+      "params": [
+        {
+          "key": "bt",
+          "label": "时宽带宽积 B·T",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时宽带宽积 B·T",
+        "yLabel": "峰值增益 / dB",
+        "from": "0.5",
+        "to": "10",
+        "logX": true,
+        "curves": [
+          {
+            "label": "10lg(2BT)",
+            "expr": "10*log10(2*x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值信噪比增益",
+          "expr": "10*log10(2*bt)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "匹配滤波给 2E/N0"
+        },
+        {
+          "label": "等价于信噪比提高",
+          "expr": "2*bt",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "波形能量 E",
+          "expr": "bt",
+          "unit": "×N0",
+          "digits": 1
+        }
+      ],
+      "conclusion": "匹配滤波器的冲激响应就是发送波形的镜像：增益只由波形能量（2BT）决定，形状不是随便挑的。",
+      "fail": {
+        "params": {
+          "bt": 0.5
+        },
+        "when": "bt < 1",
+        "note": "BT=0.5 时增益只有 0 dB：波形太短，匹配滤波和直接积分一样，白拿不到增益。"
+      }
+    },
+    {
+      "id": "11-distance",
+      "no": 53,
+      "title": "码距决定能纠几位",
+      "question": "两个码字最少差 3 位，这套码能纠几位错？错 2 位会怎样？",
+      "params": [
+        {
+          "key": "d",
+          "label": "最小码距 d",
+          "min": 2,
+          "max": 9,
+          "step": 1,
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "最小码距 d",
+        "yLabel": "能纠的位数 t",
+        "from": "2",
+        "to": "9",
+        "bars": true,
+        "x": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ],
+        "curves": [
+          {
+            "label": "t = ⌊(d−1)/2⌋",
+            "expr": "floor((x-1)/2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "能纠正几位",
+          "expr": "floor((d-1)/2)",
+          "unit": "位",
+          "digits": 0,
+          "answer": true,
+          "hint": "t = ⌊(d−1)/2⌋"
+        },
+        {
+          "label": "能检出几位",
+          "expr": "d-1",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "还差多少才多纠一位",
+          "expr": "d - (2*floor((d-1)/2)+1)",
+          "unit": "位",
+          "digits": 0
+        }
+      ],
+      "conclusion": "纠错能力只看码距：d=3 纠 1 位、d=5 纠 2 位；错到 t 位以上就会纠成邻居码字。",
+      "fail": {
+        "params": {
+          "d": 2
+        },
+        "when": "d < 3",
+        "note": "码距 2 只能检 1 位错、纠不了：错 1 位就落到邻居码字旁边，收端没有唯一解。"
+      }
     }
   ]
 }

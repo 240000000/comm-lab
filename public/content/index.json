@@ -4,7 +4,7 @@
     {
       "id": "signals",
       "title": "信号与系统 · 抽样、卷积与一阶低通",
-      "subtitle": "3 个知识点",
+      "subtitle": "抽样、卷积、一阶低通三个入口",
       "major": "通信工程",
       "course": "信号与系统",
       "textbook": "奥本海姆《信号与系统》",
@@ -13,7 +13,7 @@
     {
       "id": "dsp",
       "title": "数字信号处理 · 量化与线性相位 FIR",
-      "subtitle": "2 个知识点",
+      "subtitle": "量化台阶与线性相位 FIR",
       "major": "通信工程",
       "course": "数字信号处理",
       "textbook": "程佩青《数字信号处理》",
@@ -22,7 +22,7 @@
     {
       "id": "comm",
       "title": "通信原理 · 从容量到误码率",
-      "subtitle": "6 个知识点",
+      "subtitle": "从信噪比预算到误码率，一路算下去",
       "major": "通信工程",
       "course": "通信原理",
       "textbook": "樊昌信《通信原理》",
@@ -31,7 +31,7 @@
     {
       "id": "circuit",
       "title": "电路分析 · 一阶与谐振",
-      "subtitle": "2 个知识点",
+      "subtitle": "一阶充电与串联谐振",
       "major": "通信工程",
       "course": "电路分析",
       "textbook": "邱关源《电路》",
