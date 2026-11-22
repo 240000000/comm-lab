@@ -2388,6 +2388,823 @@
         "when": "k >= 8",
         "note": "256QAM 在同样 12 dB 下每个点只分到 1/16 的判决距离：噪声一推就过界，误码率直接崩"
       }
+    },
+    {
+      "id": "5-dsbssb",
+      "no": 33,
+      "title": "单边带的带宽是不是也按两倍算",
+      "question": "消息最高 1.5 kHz，DSB 要 3 kHz 带宽；换成 SSB 之后还是 3 kHz 吗？",
+      "params": [
+        {
+          "key": "fm",
+          "label": "消息最高频率",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 1.5,
+          "unit": "kHz"
+        },
+        {
+          "key": "basis",
+          "label": "带宽取法（0=各算各的，1=都按 2f_m）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "消息最高频率 f_m / kHz",
+        "yLabel": "带宽 / kHz",
+        "from": "0.5",
+        "to": "3",
+        "count": 61,
+        "curves": [
+          {
+            "label": "DSB 带宽 2f_m",
+            "expr": "2*x"
+          },
+          {
+            "label": "SSB 带宽 f_m",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "SSB 带宽",
+          "expr": "fm",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "比 DSB 省下的带宽",
+          "expr": "fm",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "SSB 只送一个边带，带宽是 DSB 的一半，也正是 f_m。",
+      "fail": {
+        "params": {
+          "basis": 1
+        },
+        "when": "basis > 0.5",
+        "note": "把 SSB 也按 2f_m 算，带宽就多报了一倍——单边带省掉的正是那一个边带"
+      }
+    },
+    {
+      "id": "5-gain",
+      "no": 34,
+      "title": "为什么省略 (β+1) 会差出好几 dB",
+      "question": "β = 2 时用 3β² 估算调频制度增益，为什么和书上的值差出 4.8 dB？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "调频指数 β",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 2
+        },
+        {
+          "key": "gbasis",
+          "label": "用哪条式子（0=3β²(β+1)，1=3β²）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "调频指数 β",
+        "yLabel": "制度增益",
+        "from": "0.5",
+        "to": "3",
+        "count": 61,
+        "curves": [
+          {
+            "label": "精确 3β²(β+1)",
+            "expr": "3*x*x*(x+1)"
+          },
+          {
+            "label": "省略 (β+1) 的 3β²",
+            "expr": "3*x*x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "精确制度增益",
+          "expr": "3*beta*beta*(beta+1)",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "省略式的结果",
+          "expr": "3*beta*beta",
+          "digits": 1
+        },
+        {
+          "label": "少算了几 dB",
+          "expr": "10*log10(beta+1)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "β 不很大时 (β+1) 不能省：β = 2 差 4.8 dB，β 越大差得越少。",
+      "fail": {
+        "params": {
+          "gbasis": 1
+        },
+        "when": "gbasis > 0.5",
+        "note": "β = 2 时 3β² = 12、精确值 36，少算 4.8 dB——小调频指数下这个省略不成立"
+      }
+    },
+    {
+      "id": "5-pre",
+      "no": 35,
+      "title": "预加重的转折点得落在带内",
+      "question": "消息最高 1.5 kHz，预加重 RC 取 200 µs，它真的把高频三角噪声压下去了吗？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "预加重时间常数 τ",
+          "min": 20,
+          "max": 300,
+          "step": 10,
+          "default": 200,
+          "unit": "µs"
+        },
+        {
+          "key": "fm",
+          "label": "消息最高频率",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 1.5,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "时间常数 τ / µs",
+        "yLabel": "频率 / kHz",
+        "from": "20",
+        "to": "300",
+        "count": 113,
+        "logY": true,
+        "curves": [
+          {
+            "label": "预加重转折 159.2/τ",
+            "expr": "159.155/x"
+          },
+          {
+            "label": "消息最高频率 f_m",
+            "expr": "fm",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "预加重转折频率",
+          "expr": "159.155/tau",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "转折比 f_m 高几倍",
+          "expr": "159.155/tau/fm",
+          "digits": 2
+        }
+      ],
+      "conclusion": "转折频率要落在消息带内或边缘，加重才在有用的频段上起作用。",
+      "fail": {
+        "params": {
+          "tau": 20
+        },
+        "when": "159.155/tau > 2*fm",
+        "note": "τ 取 20 µs，转折跑到 7.96 kHz，比 1.5 kHz 的带边高一个数量级——带内等于没加重"
+      }
+    },
+    {
+      "id": "5-threshold",
+      "no": 36,
+      "title": "输入信噪比跌破门限，制度增益就不作数了",
+      "question": "输入信噪比掉到 12 dB，还能拿制度增益直接乘吗？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "调频指数 β",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 2
+        },
+        {
+          "key": "snrIn",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 25,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "输入信噪比 / dB",
+        "yLabel": "输出信噪比 / dB",
+        "from": "0",
+        "to": "30",
+        "count": 61,
+        "curves": [
+          {
+            "label": "按制度增益放大的输出 SNR",
+            "expr": "x + 10*log10(3*beta*beta*(beta+1))"
+          },
+          {
+            "label": "门限 10lg[3β²(β+1)]",
+            "expr": "10*log10(3*beta*beta*(beta+1))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "门限",
+          "expr": "10*log10(3*beta*beta*(beta+1))",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "输入比门限高几 dB",
+          "expr": "snrIn - 10*log10(3*beta*beta*(beta+1))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "门限以下进入阈值效应，输出信噪比断崖式下跌，制度增益不再成立。",
+      "fail": {
+        "params": {
+          "snrIn": 8
+        },
+        "when": "snrIn - 10*log10(3*beta*beta*(beta+1)) < 2",
+        "note": "输入 8 dB 比 15.6 dB 的门限还低 7.6 dB，早进了阈值区"
+      }
+    },
+    {
+      "id": "6-spec",
+      "no": 37,
+      "title": "滚降压到最小，旁瓣还压得住吗",
+      "question": "把滚降系数从 0.35 压到 0.05，省下来的带宽真能省下来吗？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.35
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "相对占用带宽",
+        "from": "0",
+        "to": "0.9",
+        "count": 91,
+        "curves": [
+          {
+            "label": "占用带宽 (1+α)R_s",
+            "expr": "1+x"
+          },
+          {
+            "label": "奈奎斯特带宽 R_s",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "占用带宽",
+          "expr": "(1+alpha)",
+          "unit": "×R_s",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "第一旁瓣衰减（经验式）",
+          "expr": "-20*log10(max(alpha,0.02)) - 7",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "滚降越小越省带宽，但旁瓣衰减越差，对定时和滤波器的要求越高。",
+      "fail": {
+        "params": {
+          "alpha": 0.05
+        },
+        "when": "alpha < 0.1",
+        "note": "α 到 0.05，旁瓣只压下去十几个 dB，省下的 0.3R_s 得拿滤波器阶数和定时精度去换"
+      }
+    },
+    {
+      "id": "6-nyquist",
+      "no": 38,
+      "title": "给定带宽，符号率最多多少",
+      "question": "信道带宽只有 4 kHz，8 kBd 的符号率塞得进去吗？",
+      "params": [
+        {
+          "key": "B",
+          "label": "信道带宽",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 4,
+          "unit": "kHz"
+        },
+        {
+          "key": "baud",
+          "label": "符号率",
+          "min": 2,
+          "max": 20,
+          "step": 1,
+          "default": 8,
+          "unit": "kBd"
+        }
+      ],
+      "figure": {
+        "xLabel": "符号率 / kBd",
+        "yLabel": "带宽 / kHz",
+        "from": "2",
+        "to": "20",
+        "count": 91,
+        "markerX": "baud",
+        "markerLabel": "当前符号率",
+        "curves": [
+          {
+            "label": "理论上限 2B",
+            "expr": "2*B"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "理论符号率上限",
+          "expr": "2*B",
+          "unit": "kBd",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "还差多少",
+          "expr": "2*B - baud",
+          "unit": "kBd",
+          "digits": 1
+        }
+      ],
+      "conclusion": "理想低通下符号率上限是 2B，滚降、滤波和定时都要占余量。",
+      "fail": {
+        "params": {
+          "B": 2
+        },
+        "when": "baud > 2*B",
+        "note": "带宽压到 2 kHz，上限只有 4 kBd，8 kBd 已经超了一倍"
+      }
+    },
+    {
+      "id": "6-antinoise",
+      "no": 39,
+      "title": "单极性为什么更怕噪声",
+      "question": "同样的 Eb/N0，单极性码的误码率为什么比双极性差 3 dB？",
+      "params": [
+        {
+          "key": "ebn0",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 16,
+          "step": 0.5,
+          "default": 13,
+          "unit": "dB"
+        },
+        {
+          "key": "base",
+          "label": "按哪种码算（0=双极性，1=单极性）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "16",
+        "count": 161,
+        "logY": true,
+        "curves": [
+          {
+            "label": "双极性 q(√(2Eb/N0))",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          },
+          {
+            "label": "单极性 q(√(Eb/N0))",
+            "expr": "q(sqrt(pow(10,x/10)))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "双极性误码率",
+          "expr": "q(sqrt(2*pow(10,ebn0/10)))",
+          "digits": 8,
+          "answer": true
+        },
+        {
+          "label": "单极性误码率",
+          "expr": "q(sqrt(pow(10,ebn0/10)))",
+          "digits": 8
+        }
+      ],
+      "conclusion": "单极性的两电平距离只有双极性的一半，同样的 Eb 要多吃 3 dB。",
+      "fail": {
+        "params": {
+          "base": 1
+        },
+        "when": "base > 0.5",
+        "note": "按单极性算，同样的 Eb/N0 误码率高出一个数量级——判决门限挪到 A/2 就是这个代价"
+      }
+    },
+    {
+      "id": "8-headroom",
+      "no": 40,
+      "title": "256QAM 要把 Eb/N0 抬到多少",
+      "question": "从 16QAM 提到 64QAM，Eb/N0 得多留几 dB 余量？",
+      "params": [
+        {
+          "key": "mod",
+          "label": "每符号比特数 k",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "ebn0Db",
+          "label": "实际 Eb/N0",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 20,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "每符号比特数 k",
+        "yLabel": "需要的 Eb/N0 / dB",
+        "from": "2",
+        "to": "8",
+        "count": 61,
+        "markerX": "mod",
+        "markerLabel": "当前阶数",
+        "curves": [
+          {
+            "label": "10lg((M−1)/3)，M = 2^k",
+            "expr": "10*log10((pow(2,x)-1)/3)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "这个阶数需要的 Eb/N0",
+          "expr": "10*log10((pow(2,mod)-1)/3)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "还剩多少余量",
+          "expr": "ebn0Db - 10*log10((pow(2,mod)-1)/3)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "阶数每涨 4 倍（k 加 2），需要的 Eb/N0 多约 6 dB，余量就是这么被吃掉的。",
+      "fail": {
+        "params": {
+          "ebn0Db": 0
+        },
+        "when": "ebn0Db < 10*log10((pow(2,mod)-1)/3)",
+        "note": "k = 4 时需要 2.2 dB，实际 0 dB——判决距离已经不够，误码率压不下去"
+      }
+    },
+    {
+      "id": "8-papr",
+      "no": 41,
+      "title": "子载波越多，峰均比越高",
+      "question": "256 个子载波并排，功放为什么不敢贴着饱和点推？",
+      "params": [
+        {
+          "key": "subs",
+          "label": "子载波个数",
+          "min": 1,
+          "max": 256,
+          "step": 1,
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "子载波个数",
+        "yLabel": "回退需求 / dB",
+        "from": "1",
+        "to": "256",
+        "count": 161,
+        "logX": true,
+        "curves": [
+          {
+            "label": "经验回退 7 + 1.5lgN",
+            "expr": "7 + 1.5*log10(max(x,1))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "需要的回退",
+          "expr": "7 + 1.5*log10(max(subs,1))",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "子载波个数",
+          "expr": "subs",
+          "digits": 0
+        }
+      ],
+      "conclusion": "多载波叠出来的峰值远高于平均功率，回退越多功放效率越低。",
+      "fail": {
+        "params": {
+          "subs": 256
+        },
+        "when": "subs > 64",
+        "note": "256 个子载波要留 10 多 dB 回退，功放长期工作在低效区，这就是 OFDM 的 PAPR 代价"
+      }
+    },
+    {
+      "id": "9-ber",
+      "no": 42,
+      "title": "Eb/N0 抬 3 dB 能降几个数量级",
+      "question": "2PSK 的 Eb/N0 从 8 dB 抬到 11 dB，误码率降几个数量级？",
+      "params": [
+        {
+          "key": "ebn0Db",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 12,
+          "step": 0.5,
+          "default": 8,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "12",
+        "count": 121,
+        "logY": true,
+        "markerX": "ebn0Db",
+        "markerLabel": "当前工作点",
+        "curves": [
+          {
+            "label": "2PSK q(√(2Eb/N0))",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前误码率",
+          "expr": "q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8,
+          "answer": true
+        },
+        {
+          "label": "抬 3 dB 后的误码率",
+          "expr": "q(sqrt(2*pow(10,(ebn0Db+3)/10)))",
+          "digits": 8
+        },
+        {
+          "label": "降了几个数量级",
+          "expr": "log10(q(sqrt(2*pow(10,ebn0Db/10))) / q(sqrt(2*pow(10,(ebn0Db+3)/10))))",
+          "digits": 2
+        }
+      ],
+      "conclusion": "对 Q 函数，Eb/N0 每加 1 dB 误码率大约降到原来的三分之一。",
+      "fail": {
+        "params": {
+          "ebn0Db": 4
+        },
+        "when": "ebn0Db < 6",
+        "note": "4 dB 时误码率还在百分之一量级，靠这点的信噪比不敢谈「几个数量级」"
+      }
+    },
+    {
+      "id": "9-threshold",
+      "no": 43,
+      "title": "判决门限凭什么正好在零",
+      "question": "等概双极性信号的判决门限凭什么取零？挪 0.6 V 会怎样？",
+      "params": [
+        {
+          "key": "offset",
+          "label": "门限偏移",
+          "min": -2,
+          "max": 2,
+          "step": 0.1,
+          "default": 0,
+          "unit": "V"
+        },
+        {
+          "key": "sigma",
+          "label": "噪声标准差 σ",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.1,
+          "default": 0.3,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "门限偏移 / V",
+        "yLabel": "误码率",
+        "from": "-2",
+        "to": "2",
+        "count": 161,
+        "logY": true,
+        "markerX": "offset",
+        "markerLabel": "当前门限",
+        "curves": [
+          {
+            "label": "双极性误码率",
+            "expr": "0.5*q((1-x)/sigma) + 0.5*q((1+x)/sigma)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "判决门限偏移",
+          "expr": "offset",
+          "unit": "V",
+          "digits": 1
+        },
+        {
+          "label": "误码率",
+          "expr": "0.5*q((1-offset)/sigma) + 0.5*q((1+offset)/sigma)",
+          "digits": 8,
+          "answer": true
+        }
+      ],
+      "conclusion": "等概时门限在两眼正中（双极性就是 0 V），偏一点误码率就抬头。",
+      "fail": {
+        "params": {
+          "offset": 0.6
+        },
+        "when": "abs(offset) > 0.3",
+        "note": "门限挪 0.6 V，误码率从万分之一跳到百分之几——等概的前提被打破了"
+      }
+    },
+    {
+      "id": "10-noise",
+      "no": 44,
+      "title": "信号只用到两成满量程，量化信噪比掉多少",
+      "question": "8 位量化、满量程 1 V，信号峰值只给 0.2 V，信噪比掉多少 dB？",
+      "params": [
+        {
+          "key": "amp",
+          "label": "信号峰值",
+          "min": 0.02,
+          "max": 2,
+          "step": 0.02,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "bits",
+          "label": "量化位数",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "信号峰值 / V",
+        "yLabel": "量化信噪比 / dB",
+        "from": "0.02",
+        "to": "2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "满量程 1 V 时的 6.02n+1.76+20lgA",
+            "expr": "6.02*bits + 1.76 + 20*log10(max(x,1e-6))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*bits + 1.76 + 20*log10(max(amp,1e-6))",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "比满量程少用几 dB",
+          "expr": "-20*log10(max(amp,1e-6))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "每少用一半满量程掉 6 dB，位数给不了这个损失。",
+      "fail": {
+        "params": {
+          "amp": 0.02
+        },
+        "when": "amp < 0.1",
+        "note": "只用到 2% 满量程，白丢了 34 dB——换多少位都补不回来"
+      }
+    },
+    {
+      "id": "10-minrate",
+      "no": 45,
+      "title": "抽样频率最低能给到多少",
+      "question": "最高频率 4 kHz，抽样频率给 6 kHz 行不行？",
+      "params": [
+        {
+          "key": "fmax",
+          "label": "信号最高频率",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "default": 4,
+          "unit": "kHz"
+        },
+        {
+          "key": "fs",
+          "label": "抽样频率",
+          "min": 2,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "抽样频率 / kHz",
+        "yLabel": "频率 / kHz",
+        "from": "2",
+        "to": "20",
+        "count": 91,
+        "markerX": "fs",
+        "markerLabel": "当前抽样率",
+        "curves": [
+          {
+            "label": "最低抽样率 2f_max",
+            "expr": "2*fmax"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最低抽样率",
+          "expr": "2*fmax",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "第一次副本落在",
+          "expr": "fs - fmax",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "抽样率低于 2f_max，副本会压进基带，混叠之后再也分不开。",
+      "fail": {
+        "params": {
+          "fs": 6
+        },
+        "when": "fs < 2*fmax",
+        "note": "6 kHz 低于 8 kHz，副本落在 2 kHz 处，和 2 kHz 以内的分量混在一起"
+      }
     }
   ]
 }
