@@ -4761,6 +4761,581 @@
         "when": "wave >= 1",
         "note": "半正弦能量只有 0.500，峰值信噪比掉 3.0 dB——差的不是形状，是能量没归一化"
       }
+    },
+    {
+      "id": "2-psd",
+      "no": 68,
+      "title": "能量谱和功率谱密度差在哪儿",
+      "question": "同一个 |X|²，凭什么有时叫能量谱、有时叫功率谱密度？差的那 6 dB 从哪来？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉宽",
+          "min": 1,
+          "max": 3,
+          "step": 0.1,
+          "default": 1.5,
+          "unit": "ms"
+        },
+        {
+          "key": "psdbasis",
+          "label": "算法（0=功率谱要除周期，1=不除）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "谱密度",
+        "from": "0",
+        "to": "3",
+        "count": 161,
+        "curves": [
+          {
+            "label": "能量谱 |X|²",
+            "expr": "tau*exp(-pow(x,2))"
+          },
+          {
+            "label": "功率谱密度（除周期）",
+            "expr": "0.5*exp(-pow(x,2))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "能量谱峰值",
+          "expr": "tau",
+          "unit": "V²·s",
+          "digits": 2
+        },
+        {
+          "label": "功率谱密度峰值",
+          "expr": "(1-psdbasis)*0.5 + psdbasis*tau",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "两者差",
+          "expr": "20*log10(tau/max(0.5,1e-9))",
+          "unit": "dB",
+          "digits": 2,
+          "hint": "不除周期就没有这 6 dB"
+        }
+      ],
+      "conclusion": "能量谱是「一次脉冲的总能量怎么分布」，量纲带秒；功率谱密度是「功率怎么按频率分布」，得先把能量除成平均功率。",
+      "fail": {
+        "params": {
+          "psdbasis": 1
+        },
+        "when": "psdbasis > 0.5",
+        "note": "功率谱不除周期，峰值 2.25 和能量谱一模一样，本该差的 6.02 dB 没了。"
+      }
+    },
+    {
+      "id": "2-auto",
+      "no": 69,
+      "title": "自相关反变换该喂 |X| 还是 |X|²",
+      "question": "自相关与功率谱互为傅氏对，那反变换该喂 |X|² 还是 |X|？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉宽",
+          "min": 1,
+          "max": 3,
+          "step": 0.1,
+          "default": 1.5,
+          "unit": "ms"
+        },
+        {
+          "key": "abasis",
+          "label": "算法（0=喂 |X|²，1=喂 |X|）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "滞后 τ",
+        "yLabel": "自相关",
+        "from": "-3",
+        "to": "3",
+        "count": 161,
+        "curves": [
+          {
+            "label": "喂 |X|²（对的）",
+            "expr": "tau*exp(-pow(x,2))"
+          },
+          {
+            "label": "喂 |X|（错的）",
+            "expr": "sqrt(tau)*exp(-pow(x,2))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "R(0)",
+          "expr": "(1-abasis)*tau + abasis*sqrt(tau)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "差的倍数",
+          "expr": "tau/max(sqrt(tau),1e-9)",
+          "digits": 2,
+          "hint": "正解是错的 abasis=1 那一档的这么多倍"
+        }
+      ],
+      "conclusion": "功率谱是 |X|²，反变换回来才是自相关；喂 |X| 会把峰值压低、旁瓣也变形。",
+      "fail": {
+        "params": {
+          "abasis": 1
+        },
+        "when": "abasis > 0.5",
+        "note": "用 |X| 反变换，R(0) 只剩 2.559，峰值跑偏、曲线也不再左右对称。"
+      }
+    },
+    {
+      "id": "1-capacity",
+      "no": 70,
+      "title": "带宽信噪比都够，速率能不能随便提",
+      "question": "带宽和信噪比都够，速率是不是就能随便提？它能提到多少？",
+      "params": [
+        {
+          "key": "bw",
+          "label": "带宽",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "default": 64,
+          "unit": "kHz"
+        },
+        {
+          "key": "snr",
+          "label": "信噪比",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 20,
+          "unit": "dB"
+        },
+        {
+          "key": "rate",
+          "label": "速率",
+          "min": 1,
+          "max": 1000,
+          "step": 1,
+          "default": 100,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "带宽 / kHz",
+        "yLabel": "容量 / kb·s⁻¹",
+        "from": "1",
+        "to": "100",
+        "count": 161,
+        "curves": [
+          {
+            "label": "香农容量 C = B·log₂(1+SNR)",
+            "expr": "x*log2(1 + pow(10,snr/10))"
+          },
+          {
+            "label": "当前速率",
+            "expr": "rate",
+            "dashed": true
+          }
+        ],
+        "markerX": "bw",
+        "markerLabel": "当前带宽"
+      },
+      "readouts": [
+        {
+          "label": "容量上限",
+          "expr": "bw*log2(1 + pow(10,snr/10))",
+          "unit": "kb/s",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "当前速率",
+          "expr": "rate",
+          "unit": "kb/s",
+          "digits": 0
+        },
+        {
+          "label": "离上限还差",
+          "expr": "rate/(bw*log2(1 + pow(10,snr/10)))",
+          "digits": 2
+        }
+      ],
+      "conclusion": "香农给的是上限：超过它的速率，再好的编码也做不到无差错。",
+      "fail": {
+        "params": {
+          "rate": 496
+        },
+        "when": "rate > bw*log2(1 + pow(10,snr/10))",
+        "note": "速率提到 496 kb/s，超出容量 426 kb/s 共 70 kb/s，香农说这速率不可能无差错。"
+      }
+    },
+    {
+      "id": "1-rate",
+      "no": 71,
+      "title": "功率不变传快十几倍，误码率涨多少",
+      "question": "功率不变，传快十几倍，误码率会涨到什么程度？",
+      "params": [
+        {
+          "key": "snr",
+          "label": "信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "default": 10,
+          "unit": "dB"
+        },
+        {
+          "key": "bw",
+          "label": "带宽",
+          "min": 8,
+          "max": 128,
+          "step": 1,
+          "default": 64,
+          "unit": "kHz"
+        },
+        {
+          "key": "rate",
+          "label": "速率",
+          "min": 8,
+          "max": 2048,
+          "step": 8,
+          "default": 64,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "速率 / kb·s⁻¹",
+        "yLabel": "误码率",
+        "from": "8",
+        "to": "2048",
+        "count": 161,
+        "logY": true,
+        "curves": [
+          {
+            "label": "每比特信噪比掉下去",
+            "expr": "q(sqrt(2*pow(10,(snr - 10*log10(x/bw))/10)))"
+          }
+        ],
+        "markerX": "rate",
+        "markerLabel": "当前速率"
+      },
+      "readouts": [
+        {
+          "label": "每比特信噪比",
+          "expr": "snr - 10*log10(rate/bw)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "误码率",
+          "expr": "q(sqrt(2*pow(10,(snr - 10*log10(rate/bw))/10)))",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "比 64 kb/s 时差几个数量级",
+          "expr": "log10(q(sqrt(2*pow(10,(snr - 10*log10(rate/bw))/10)))) - log10(q(sqrt(2*pow(10,(snr - 10*log10(64/bw))/10))))",
+          "digits": 1
+        }
+      ],
+      "conclusion": "功率固定，速率越快每比特分到的能量越少，误码率按 Q 函数往外坠。",
+      "fail": {
+        "params": {
+          "rate": 1024
+        },
+        "when": "snr - 10*log10(rate/bw) < 0",
+        "note": "速率从 64 提到 1024 kb/s，每比特信噪比掉到 −2.0 dB，误码率涨到 10⁻¹ 量级。"
+      }
+    },
+    {
+      "id": "7-ask",
+      "no": 72,
+      "title": "2ASK 那 3 dB 丢在哪",
+      "question": "同样的 Eb/N0，2ASK 为什么比 2PSK 差 3 dB？门限再歪一点会怎样？",
+      "params": [
+        {
+          "key": "scheme",
+          "label": "方式（0=2ASK，1=2PSK）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        },
+        {
+          "key": "thresholdShift",
+          "label": "门限偏移（比例）",
+          "min": -0.2,
+          "max": 0.2,
+          "step": 0.02,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "门限偏移 / 归一化",
+        "yLabel": "相对损失 / dB",
+        "from": "-0.2",
+        "to": "0.2",
+        "count": 161,
+        "curves": [
+          {
+            "label": "极性不同带来的 3 dB",
+            "expr": "3*min(scheme,1)"
+          },
+          {
+            "label": "门限歪掉的额外损失",
+            "expr": "3*min(scheme,1) + 20*abs(x)",
+            "dashed": true
+          }
+        ],
+        "markerX": "thresholdShift",
+        "markerLabel": "当前偏移"
+      },
+      "readouts": [
+        {
+          "label": "判决门限",
+          "expr": "(1+thresholdShift)/2",
+          "digits": 2,
+          "hint": "归一化到 A"
+        },
+        {
+          "label": "相对 2PSK 的总损失",
+          "expr": "3*min(scheme,1) + 20*abs(thresholdShift)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "2ASK 是单极性，一半发、一半不发，噪声方差减半的好处全被门限吃掉；2PSK 双极性，判决只看符号。",
+      "fail": {
+        "params": {
+          "thresholdShift": 0.2
+        },
+        "when": "abs(thresholdShift) > 0.15",
+        "note": "单极性判决门限吊在 A/2，噪声方差减半的便宜占不到，3 dB 白丢。"
+      }
+    },
+    {
+      "id": "7-gain",
+      "no": 73,
+      "title": "2PSK 省下的 3.01 dB 怎么算",
+      "question": "2PSK 省下的 3.01 dB 是怎么算出来的？换成 FSK 基准呢？",
+      "params": [
+        {
+          "key": "scheme",
+          "label": "方式（0=ASK，1=FSK，2=PSK）",
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "12",
+        "count": 161,
+        "logY": true,
+        "curves": [
+          {
+            "label": "Q(√(2Eb/N0))",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          },
+          {
+            "label": "2ASK/2FSK 的曲线",
+            "expr": "q(sqrt(pow(10,x/10)))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相对基准的增益",
+          "expr": "3*max(0,scheme-1)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "拿到这点增益靠的是什么",
+          "expr": "max(0,scheme-1)",
+          "digits": 0,
+          "hint": "1 = 双极性判决省下来的"
+        }
+      ],
+      "conclusion": "2PSK 的两点间隔是 2A，2ASK/2FSK 只有 A；同样的 Eb/N0 下差 3.01 dB。",
+      "fail": {
+        "params": {
+          "scheme": 1
+        },
+        "when": "scheme < 2",
+        "note": "切到 FSK 基准，增益归零：两条曲线落在同一条 Q(√γ) 上。"
+      }
+    },
+    {
+      "id": "13-budget",
+      "no": 74,
+      "title": "1 GHz 拉 1000 km 还剩多少",
+      "question": "1 GHz、1000 km、40 dBm、两端各 20 dBi，接收功率与载噪比是多少？发射功率降到 0 dBm 还够不够？",
+      "params": [
+        {
+          "key": "pt",
+          "label": "发射功率",
+          "min": 0,
+          "max": 40,
+          "step": 1,
+          "default": 40,
+          "unit": "dBm"
+        },
+        {
+          "key": "f",
+          "label": "频率",
+          "min": 1,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "GHz"
+        },
+        {
+          "key": "d",
+          "label": "距离",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "default": 1000,
+          "unit": "km"
+        }
+      ],
+      "figure": {
+        "xLabel": "距离 / km",
+        "yLabel": "接收功率 / dBm",
+        "from": "10",
+        "to": "1000",
+        "count": 161,
+        "logX": true,
+        "curves": [
+          {
+            "label": "自由空间损耗后的接收功率",
+            "expr": "pt + 40 - (32.44 + 20*log10(f*1000) + 20*log10(x))"
+          },
+          {
+            "label": "−100 dBm 门限",
+            "expr": "-100",
+            "dashed": true
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "当前距离"
+      },
+      "readouts": [
+        {
+          "label": "自由空间损耗",
+          "expr": "32.44 + 20*log10(f*1000) + 20*log10(d)",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "接收功率",
+          "expr": "pt + 40 - (32.44 + 20*log10(f*1000) + 20*log10(d))",
+          "unit": "dBm",
+          "digits": 1,
+          "answer": true
+        }
+      ],
+      "conclusion": "损耗按 20lg d 长，1000 km 就是 120 dB 起；发射功率降 40 dB，接收端直接掉到门限以下。",
+      "fail": {
+        "params": {
+          "pt": 0
+        },
+        "when": "pt + 40 - (32.44 + 20*log10(f*1000) + 20*log10(d)) < -100",
+        "note": "发射功率降到 0 dBm：接收功率只剩 −190 dBm 上下，离 −100 dBm 门限差一大截。"
+      }
+    },
+    {
+      "id": "13-noise",
+      "no": 75,
+      "title": "噪声灌进来，末段残接收不到零",
+      "question": "噪声一直灌进来，末段残余为什么收不到 0？σ 抬到 0.6 会怎样？",
+      "params": [
+        {
+          "key": "k",
+          "label": "环路增益",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.6
+        },
+        {
+          "key": "theta0",
+          "label": "初始相位差",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 2
+        },
+        {
+          "key": "sigma",
+          "label": "噪声标准差",
+          "min": 0.05,
+          "max": 0.6,
+          "step": 0.05,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代次数",
+        "yLabel": "相位残余 / rad",
+        "from": "0",
+        "to": "30",
+        "count": 161,
+        "curves": [
+          {
+            "label": "收敛轨迹",
+            "expr": "theta0*pow(1-k,x)"
+          },
+          {
+            "label": "噪声地板 σ²/(2(1−k))",
+            "expr": "sigma*sigma/(2*max(0.01,1-k))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "无噪声时的剩余",
+          "expr": "theta0*pow(1-k,30)",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "噪声地板",
+          "expr": "sigma*sigma/(2*max(0.01,1-k))",
+          "unit": "rad",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "没有噪声时残余按 (1−k)^n 掉到零；噪声在环里不断灌，最终被 σ²/(2(1−k)) 托住，永远到不了 0。",
+      "fail": {
+        "params": {
+          "sigma": 0.6
+        },
+        "when": "sigma*sigma/(2*max(0.01,1-k)) > 0.4",
+        "note": "把 σ 抬到 0.6，理论稳态残余 0.45 弧度越过 0.4——不是噪声调大了让它变红，是「sin θ ≈ θ」这一步从那里开始不成立。"
+      }
     }
   ]
 }
