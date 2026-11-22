@@ -65,5 +65,16 @@ export function startsDrag(
 ): boolean {
   if (!pressed) return false;
   if (pressed === handle) return true;
+  // 抓手里头还有东西：收起态的头像画在 <canvas> 上，用户按的十有八九就是它。
+  // 「按在抓手自己的子孙上」和「按在抓手自己身上」一样，都该拖。
+  if (
+    handle &&
+    typeof handle === "object" &&
+    "contains" in handle &&
+    typeof (handle as { contains: unknown }).contains === "function" &&
+    (handle as { contains(node: unknown): boolean }).contains(pressed)
+  ) {
+    return true;
+  }
   return !pressed.closest("button, a, input, textarea");
 }

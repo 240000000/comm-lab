@@ -16,6 +16,22 @@ const PANEL: DockBox = { width: 320, height: 420 }
 const DESKTOP = { width: 1440, height: 900 }
 const SMALL = { width: 320, height: 480 }
 
+function fakeNode(
+  inside: unknown[] = [],
+  closestMatch: unknown = null,
+): { closest(sel: string): unknown; contains(node: unknown): boolean } {
+  return {
+    closest: () => closestMatch,
+    contains: (node) => inside.includes(node) || node === undefined,
+  }
+}
+
+test('按在抓手里的图标上也算拖（头像画在 canvas 里，用户按的就是它）', () => {
+  const icon = fakeNode([], 'button')
+  const handle = fakeNode([icon], null)
+  assert.equal(startsDrag(icon as never, handle as never), true)
+})
+
 test('默认落在右下角，离边 22px', () => {
   const spot = defaultSpot(PHONE, DESKTOP)
   assert.equal(spot.left, 1440 - 64 - 22)
