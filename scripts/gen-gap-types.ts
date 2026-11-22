@@ -36,7 +36,7 @@ const KIND_META: Record<Kind, { title: string; why: string }> = {
 const KINDS: Record<string, Kind> = {
   "1-1": "concept", "1-2": "concept", "1-3": "concept", "1-4": "concept",
   "1-5": "concept", "1-6": "concept", "1-7": "concept", "1-8": "concept",
-  "1-9": "concept", "1-10": "concept", "1-11": "concept", "1-12": "no-input",
+  "1-9": "concept", "1-10": "concept", "1-11": "concept",
   "1-13": "concept",
   "2-1": "concept", "2-2": "concept", "2-3": "concept", "2-4": "draw",
   "2-7": "concept", "2-8": "concept", "2-10": "ocr",
@@ -52,7 +52,7 @@ const KINDS: Record<string, Kind> = {
   "8-18": "draw",
   "10-15": "concept", "10-16": "concept", "10-20": "concept", "10-21": "concept",
   "10-22": "concept", "10-24": "concept", "10-25": "concept",
-  "11-15": "no-input", "11-17": "concept", "11-18": "concept", "11-19": "concept",
+  "11-15": "ocr", "11-17": "concept", "11-18": "concept", "11-19": "concept",
   "11-22": "draw", "11-25": "ocr",
   "12-15": "concept", "12-22": "concept", "12-23": "concept",
   "13-16": "compare", "13-17": "concept",

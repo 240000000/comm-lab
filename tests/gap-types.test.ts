@@ -43,7 +43,7 @@ function summary() {
   return out;
 }
 
-test("缺口分型表：67 条缺口一条不漏、一条不多", () => {
+test("缺口分型表：65 条缺口一条不漏、一条不多", () => {
   const gaps = r185Rows().filter((r) => r.hit === "缺口").map((r) => r.no);
   const rows = docRows();
   assert.equal(new Set(rows.map((r) => r.no)).size, rows.length, "分型表里有重复题号");

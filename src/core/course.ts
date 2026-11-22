@@ -12436,6 +12436,12 @@ xLabel: "复用路数",
         hint: `预算 ${KP_LINK_BUDGET_KHZ} kHz 减去所需`,
         warn: failed,
       },
+      {
+        label: "码元速率与信息速率",
+        value: `${fixed(fs, 1)} kBd → ${fixed(perChannel / 1000, 1)} kb/s`,
+        hint: `R_b = R_s × log₂M，M = 2^${bits} = ${Math.pow(2, bits)}`,
+        answer: true,
+      },
     ],
     conclusion: failed
       ? `要 ${fixed(bw, 1)} kHz，比预算 ${KP_LINK_BUDGET_KHZ} kHz 多 ${fixed(bw - KP_LINK_BUDGET_KHZ, 1)} kHz：要么减路数、要么降位深、要么换码率更高的纠错码。`

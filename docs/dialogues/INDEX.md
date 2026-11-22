@@ -1153,3 +1153,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 新增第 4 章知识点 `4-capacity`（复用 `shannon-limit`），R185 里 `4-18` 由缺口转命中。
 - 账本：命中 134→135、缺口 67→66、覆盖率 66.7%→67.2%；缺口分型「缺输入口」3→2。
 - 门禁：652 测试、lint 0/0、主包 365.44 kB、check:docs 210/0、smoke:dock 八项。
+### R266 · 「缺输入口」清零
+
+- 存档：`docs/dialogues/2026-11-22-session-122.md`
+- `1-12` 转命中：`computeRateBudget` 末尾加「码元速率与信息速率」读数（`8.0 kBd → 64.0 kb/s`，`answer: true`），第 1 章新增知识点 `1-baud`（反例 16 路，超预算 256 kHz）。
+- 账本：命中 135→136、缺口 66→65、覆盖率 67.2%→67.7%；缺口分型「缺输入口」2→0、OCR 3→4。
+- 门禁：652 测试、lint 0/0、主包 366.06 kB、check:docs 210/0、smoke:dock 八项、smoke:pages 19/19。

@@ -86,7 +86,6 @@ for (const k of strays) {
 }
 for (const k of gapOrder) {
   const list = byType.get(k) ?? [];
-  if (list.length === 0) continue;
   rows.push({ key: k, label: k, list });
 }
 
@@ -111,7 +110,7 @@ lines.push("");
 lines.push("| 去向 | 题数 | 题号 |");
 lines.push("| --- | --- | --- |");
 for (const r of rows) {
-  lines.push(`| ${r.label} | ${r.list.length} | ${r.list.join("、")} |`);
+  lines.push(`| ${r.label} | ${r.list.length} | ${r.list.length ? r.list.join("、") : "—"} |`);
 }
 lines.push(`| 合计 | ${assigned} | — |`);
 lines.push("");
