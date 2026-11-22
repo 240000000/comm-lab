@@ -53,8 +53,10 @@ test("内容包：每条知识点默认不红、反例必红，读数都算得�
     assert.equal(normal.failed, false, `${where} 默认就红了`);
     assert.ok(normal.readouts.length > 0, `${where} 没有读数`);
     assert.ok(normal.series.length >= 1, `${where} 没有曲线`);
+    // 显式横坐标（figure.x）是谱线/散点，本来就只有几根；均匀采样的曲线才要求密。
+    const least = point.figure.x && point.figure.x.length > 0 ? 2 : 8;
     for (const series of normal.series) {
-      assert.ok(series.points.length >= 8, `${where}「${series.name}」点数太少`);
+      assert.ok(series.points.length >= least, `${where}「${series.name}」点数太少`);
     }
     for (const readout of normal.readouts) {
       assert.notEqual(readout.value, "—", `${where} 的「${readout.label}」算不出数字`);
@@ -66,6 +68,41 @@ test("内容包：每条知识点默认不红、反例必红，读数都算得�
       `${where} 判红了却没有标红的读数`,
     );
   }
+});
+
+test("内容包：显式横坐标落在谱线上，marker 只画点", () => {
+  const pack = readJson<CoursePack>("comm/course.json");
+  const sine = pack.points.find((one) => one.id === "2-sine");
+  assert.ok(sine, "comm 包里应该有 2-sine");
+  const view = viewOfPoint(sine, defaultsOf(sine));
+  assert.equal(view.bars, true, "谱线要画成柱");
+  assert.deepEqual(
+    view.series[0].points.map(([x]) => x),
+    [-2, 2],
+    "两根谱线要正好落在 ±f0，不能均匀采样",
+  );
+
+  const scatter: PackPoint = {
+    id: "scatter",
+    no: 1,
+    title: "散点",
+    question: "只画点？",
+    params: [{ key: "A", label: "幅度", min: 1, max: 2, step: 1, default: 1, unit: "V" }],
+    figure: {
+      xLabel: "I",
+      yLabel: "Q",
+      from: "-2",
+      to: "2",
+      x: ["-1", "1"],
+      curves: [{ label: "星座", expr: "A", marker: true }],
+    },
+    readouts: [{ label: "点数", expr: "2", digits: 0 }],
+    conclusion: "只画点。",
+    fail: { params: { A: 2 }, when: "A > 1", note: "点变多了。" },
+  };
+  const dots = viewOfPoint(scatter, defaultsOf(scatter));
+  assert.equal(dots.series[0].marker, true, "marker 曲线要透传成只画点");
+  assert.deepEqual(dots.series[0].points.map(([x]) => x), [-1, 1]);
 });
 
 test("内容包：参数键错、判据写坏、缺反例，校验器都要点名", () => {

@@ -29,6 +29,8 @@ export interface PackCurve {
   color?: string;
   dashed?: boolean;
   bold?: boolean;
+  /** 只画点、不连线（星座图、散点用）。 */
+  marker?: boolean;
 }
 
 export interface PackFigure {
@@ -39,6 +41,11 @@ export interface PackFigure {
   to: string;
   /** 采样点数，缺省 161，限制在 8..2001；也可以写成表达式（比如 "N"）。 */
   count?: number | string;
+  /**
+   * 显式横坐标列表，每一项都是表达式（可以引用参数）。
+   * 给了它就按这些位置画（谱线、离散频点），不再均匀采样。
+   */
+  x?: string[];
   curves: PackCurve[];
   logX?: boolean;
   logY?: boolean;
@@ -243,6 +250,14 @@ export function validatePack(pack: CoursePack): string[] {
         problems.push(`${at} 的 figure.curves 是空的`);
       } else {
         const labels = new Set<string>();
+        if (Array.isArray(figure.x)) {
+          if (figure.x.length === 0) problems.push(`${at} 的 figure.x 是空的`);
+          if (figure.x.length > 64) problems.push(`${at} 的 figure.x 最多 64 个位置`);
+          figure.x.forEach((one, index) => {
+            const error = checkExpr(one ?? "", allowed);
+            if (error) problems.push(`${at} 的 figure.x[${index}] 算不了：${error}`);
+          });
+        }
         for (const curve of figure.curves) {
           if (!nonEmpty(curve?.label)) problems.push(`${at} 有一条曲线没有 label`);
           if (labels.has(curve?.label ?? "")) problems.push(`${at} 的曲线 label 重复：${curve.label}`);

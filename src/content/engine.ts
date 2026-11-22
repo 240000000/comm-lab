@@ -75,17 +75,31 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
   if (to <= from) {
     throw new Error(`知识点「${point.id}」的横轴区间不成立：${from} .. ${to}`);
   }
-  const rawCount = figure.count ?? DEFAULT_COUNT;
-  const count = Math.max(
-    8,
-    Math.min(2001, Math.round(typeof rawCount === "string" ? evaluateExpr(rawCount, params) : rawCount)),
-  );
-  const step = (to - from) / (count - 1);
+  let positions: number[];
+  if (figure.x && figure.x.length > 0) {
+    positions = figure.x.map((one, index) => {
+      const x = evaluateExpr(one, params);
+      if (!Number.isFinite(x)) {
+        throw new Error(`知识点「${point.id}」的第 ${index + 1} 个横坐标算不出有限值`);
+      }
+      return x;
+    });
+  } else {
+    const rawCount = figure.count ?? DEFAULT_COUNT;
+    const count = Math.max(
+      8,
+      Math.min(2001, Math.round(typeof rawCount === "string" ? evaluateExpr(rawCount, params) : rawCount)),
+    );
+    const step = (to - from) / (count - 1);
+    positions = [];
+    for (let i = 0; i < count; i += 1) {
+      positions.push(i === count - 1 ? to : from + step * i);
+    }
+  }
 
   return figure.curves.map((curve, index) => {
     const points: Array<[number, number]> = [];
-    for (let i = 0; i < count; i += 1) {
-      const x = i === count - 1 ? to : from + step * i;
+    for (const x of positions) {
       let y: number;
       try {
         y = evaluateExpr(curve.expr, { ...params, x });
@@ -101,6 +115,7 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     };
     if (curve.dashed) series.dashed = true;
     if (curve.bold) series.bold = true;
+    if (curve.marker) series.marker = true;
     return series;
   });
 }
