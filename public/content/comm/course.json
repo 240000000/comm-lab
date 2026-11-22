@@ -5904,6 +5904,374 @@
         "note": "窗宽 1.5 个码元（偏 0.5）只剩 0.41 的能量，损失 3.9 dB，比 1 dB 的设计余量大得多。"
       },
       "status": "ready"
+    },
+    {
+      "id": "7-diffcode",
+      "no": 84,
+      "title": "差分译码的代价是翻倍",
+      "question": "差分编码省掉载波恢复，代价是多少？误码率为什么翻倍？",
+      "params": [
+        {
+          "key": "ebn0Db",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 14,
+          "step": 1,
+          "default": 8,
+          "unit": "dB"
+        },
+        {
+          "key": "diff",
+          "label": "用差分译码",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "14",
+        "count": 241,
+        "logY": true,
+        "curves": [
+          {
+            "label": "相干 2PSK",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          },
+          {
+            "label": "差分译码（约 2 倍）",
+            "expr": "2*q(sqrt(2*pow(10,x/10)))",
+            "dashed": true
+          }
+        ],
+        "markerX": "ebn0Db"
+      },
+      "readouts": [
+        {
+          "label": "相干误码率",
+          "expr": "q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8
+        },
+        {
+          "label": "差分后误码率",
+          "expr": "2*q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8,
+          "answer": true
+        },
+        {
+          "label": "代价",
+          "expr": "10*log10(2)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "差分译码把「本码元判错」变成「这一对码元都错」，单比特错翻成双比特错，误码率大约乘 2，换来的是不用恢复载波相位。",
+      "fail": {
+        "params": {
+          "diff": 1
+        },
+        "when": "diff > 0.5",
+        "note": "只多花 3 dB 就能省掉载波恢复，但误码率确实翻倍——两件事要一起说清楚。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "13-frame",
+      "no": 85,
+      "title": "帧同步头占多少开销",
+      "question": "帧长多短的时候，同步头会把速率吃掉一大块？",
+      "params": [
+        {
+          "key": "N",
+          "label": "帧长（不含同步头）",
+          "min": 20,
+          "max": 2000,
+          "step": 20,
+          "default": 200,
+          "unit": "bit"
+        },
+        {
+          "key": "h",
+          "label": "同步头长度",
+          "min": 8,
+          "max": 64,
+          "step": 4,
+          "default": 16,
+          "unit": "bit"
+        }
+      ],
+      "figure": {
+        "xLabel": "帧长 / bit",
+        "yLabel": "同步开销",
+        "from": "20",
+        "to": "2000",
+        "count": 241,
+        "curves": [
+          {
+            "label": "h/(N+h)",
+            "expr": "h/(x+h)"
+          },
+          {
+            "label": "10% 线",
+            "expr": "0.1",
+            "dashed": true
+          }
+        ],
+        "markerX": "N"
+      },
+      "readouts": [
+        {
+          "label": "同步开销",
+          "expr": "100*h/(N+h)",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "有效载荷比例",
+          "expr": "100*N/(N+h)",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "开销压到 5% 需要帧长",
+          "expr": "19*h",
+          "unit": "bit",
+          "digits": 0
+        }
+      ],
+      "conclusion": "同步头是按帧摊的固定开销：帧越长摊得越薄。短帧如果配长同步头，接近一半带宽都花在同步上。",
+      "fail": {
+        "params": {
+          "h": 60
+        },
+        "when": "h/(N+h) > 0.1",
+        "note": "60 bit 同步头配 200 bit 帧，开销 23%，比 10% 的工程线高出一倍多。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "13-detect",
+      "no": 86,
+      "title": "门限抬高就漏检",
+      "question": "判决门限比信号峰值还高时，检测概率掉成多少？",
+      "params": [
+        {
+          "key": "A",
+          "label": "信号幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "sigma",
+          "label": "噪声 σ",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.3,
+          "unit": "V"
+        },
+        {
+          "key": "th",
+          "label": "判决门限",
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "default": 0.6,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "门限 / V",
+        "yLabel": "检测概率 P_d",
+        "from": "0",
+        "to": "3",
+        "count": 241,
+        "curves": [
+          {
+            "label": "P_d = Q[(th−A)/σ]",
+            "expr": "q((x - A)/sigma)"
+          },
+          {
+            "label": "0.9 线",
+            "expr": "0.9",
+            "dashed": true
+          }
+        ],
+        "markerX": "th"
+      },
+      "readouts": [
+        {
+          "label": "检测概率",
+          "expr": "q((th - A)/sigma)",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "虚警概率",
+          "expr": "q(th/sigma)",
+          "digits": 6
+        },
+        {
+          "label": "最佳门限（等概等代价）",
+          "expr": "A/2",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "conclusion": "门限抬高压虚警、丢检测；等概等代价时 A/2 最优。门限一旦超过 A，检测概率就掉到 50% 以下。",
+      "fail": {
+        "params": {
+          "th": 1.8
+        },
+        "when": "th > A",
+        "note": "门限 1.8 V 高过信号峰值 1 V，检测概率只剩 0.0038。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "3-rayleigh",
+      "no": 87,
+      "title": "瑞利分布不是高斯",
+      "question": "包络为什么会服从瑞利分布？它和高斯差在哪？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "分量 σ",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "default": 1
+        },
+        {
+          "key": "rbasis",
+          "label": "按瑞利算",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "包络 / V",
+        "yLabel": "概率密度",
+        "from": "0",
+        "to": "4",
+        "count": 241,
+        "curves": [
+          {
+            "label": "瑞利 pdf",
+            "expr": "x/(sigma*sigma)*exp(-x*x/(2*sigma*sigma))"
+          },
+          {
+            "label": "同等功率的高斯 pdf",
+            "expr": "exp(-pow(x-1.2533*sigma,2)/(2*0.4292*sigma*sigma))/(sqrt(2*pi*0.4292)*sigma)",
+            "dashed": true
+          }
+        ],
+        "markerX": "1.2533*sigma"
+      },
+      "readouts": [
+        {
+          "label": "最可能的包络值",
+          "expr": "sigma",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "平均包络",
+          "expr": "1.2533*sigma",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "中位数",
+          "expr": "1.1774*sigma",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "conclusion": "两路独立高斯叠加取包络，幅度是瑞利分布：非负、单峰、拖长尾。它没有负值，不能用零均值高斯去套。",
+      "fail": {
+        "params": {
+          "rbasis": 0
+        },
+        "when": "rbasis < 0.5",
+        "note": "把包络当高斯，会算出包络为负的概率——物理上不存在的东西。"
+      },
+      "status": "ready"
+    },
+    {
+      "id": "13-timing",
+      "no": 88,
+      "title": "采样偏一点就掉几 dB",
+      "question": "采样时刻偏 0.1、0.2 个码元，各损失多少 dB？",
+      "params": [
+        {
+          "key": "dt",
+          "label": "采样偏差",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.05,
+          "unit": "码元"
+        }
+      ],
+      "figure": {
+        "xLabel": "采样偏差 / 码元",
+        "yLabel": "损失 / dB",
+        "from": "-0.5",
+        "to": "0.5",
+        "count": 241,
+        "curves": [
+          {
+            "label": "-20lg(1−2|Δ|)",
+            "expr": "-20*log10(max(0.02,1-2*abs(x)))"
+          },
+          {
+            "label": "3 dB 线",
+            "expr": "3",
+            "dashed": true
+          }
+        ],
+        "markerX": "dt"
+      },
+      "readouts": [
+        {
+          "label": "损失",
+          "expr": "-20*log10(max(0.02,1-2*abs(dt)))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "眼开度剩下的比例",
+          "expr": "1-2*abs(dt)",
+          "digits": 2
+        },
+        {
+          "label": "损失压到 1 dB 的容差",
+          "expr": "0.055",
+          "unit": "码元",
+          "digits": 3
+        }
+      ],
+      "conclusion": "矩形脉冲的样本值随定时偏差线性掉：偏 0.1 个码元就丢 1.9 dB，偏 0.2 丢 4.4 dB。定时误差是最贵的误差来源之一。",
+      "fail": {
+        "params": {
+          "dt": 0.2
+        },
+        "when": "abs(dt) >= 0.2",
+        "note": "偏 0.2 个码元，眼开到只剩 0.6，损失 4.4 dB——比 3 dB 的设计余量还大。"
+      },
+      "status": "ready"
     }
   ]
 }
