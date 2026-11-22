@@ -209,6 +209,49 @@ if (!jump || !/^#\/course\?no=\d+&kp=[0-9]+-[a-z]+$/.test(jump)) {
   console.log(`点击结果：${jump} → hash ${landed.hash}，选中「${landed.active}」，读数 ${landed.readouts} 个`);
 }
 
+// 三·五、从这一屏点「让它失效」，再点「回到默认」：三条读数必须原样回来
+async function clickButton(label) {
+  const box = await evaluate(`(() => {
+    const el = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+    if (!el) return null;
+    // 这两个按钮在大屏上排在 1500px 开外，不先滚进视口，鼠标事件会打在视口外
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  })()`);
+  if (!box) throw new Error(`找不到按钮「${label}」`);
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
+  }
+  await wait(500);
+}
+
+const readoutsNow = async () =>
+  JSON.parse(
+    await evaluate(`JSON.stringify({
+      values: [...document.querySelectorAll('.readout')].map((n) => n.innerText.replace(/\\s+/g, ' ').trim()),
+      warn: document.querySelectorAll('.readout.warn').length,
+      conclusion: (document.querySelector('.course-conclusion') || document.querySelector('.conclusion') || {}).innerText || '',
+    })`),
+  );
+
+const startState = await readoutsNow();
+await clickButton('让它失效');
+const failState = await readoutsNow();
+await clickButton('回到默认');
+const resetState = await readoutsNow();
+
+if (JSON.stringify(failState.values) === JSON.stringify(startState.values)) {
+  problems.push('点了「让它失效」读数一条都没变，这一屏可能没接住反例档');
+}
+if (failState.warn === 0) problems.push('点了「让它失效」没有一条读数被标红');
+if (JSON.stringify(resetState.values) !== JSON.stringify(startState.values)) {
+  problems.push('点了「回到默认」读数没有原样回来');
+}
+if (resetState.warn !== 0) problems.push(`点了「回到默认」还有 ${resetState.warn} 条读数标红`);
+if (resetState.conclusion !== startState.conclusion) problems.push('点了「回到默认」结论没回到原样');
+console.log(`反向再回正：失效后 ${failState.warn} 条标红 → 回到默认 ${resetState.warn} 条标红、${resetState.values.length} 条读数逐条一致`);
+
 // 四、声音开关：点一下要真关（文案、aria-pressed、形象回 idle）
 await click(".assistant-voice");
 await wait(900);
@@ -283,4 +326,4 @@ if (problems.length) {
   for (const line of problems) console.error(`  - ${line}`);
   process.exit(1);
 }
-console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏；追问接得住、收起不丢、声音能关、窄屏不出界`);
+console.log(`✔ 助教链路通：${routes.length} 页都有小窗，问一句能跳到那一屏；追问接得住、收起不丢、失效能回正、声音能关、窄屏不出界`);

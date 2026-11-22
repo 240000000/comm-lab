@@ -155,6 +155,10 @@ test('第 6 章眼图：默认张着、反例闭上，两个读数带理论对�
   assert.ok(!at8.conclusion.includes('判决等于猜'), '8 dB 误码率为 0，不能说判决等于猜')
   assert.ok(at8.conclusion.includes('收窄'), `8 dB 应说成「还开着但收窄」，实际「${at8.conclusion}」`)
 
+  // 默认档本身就是 1.70（不是满开 2.00），结论不能说「从默认档收窄」——那是把读者当前站的位置当成了更宽的地方。
+  assert.ok(base.conclusion.includes('满开'), `默认档结论该跟满开比，实际「${base.conclusion}」`)
+  assert.ok(!base.conclusion.includes('从默认档'), '默认档不是「收窄之前」的状态，不许写成从默认档收窄')
+
   // 4 dB 真正闭眼：必须由 eyeHeight < 0.6 触发，而不是信噪比硬阈值。
   const at4 = chapter.compute({ ...chapter.defaults, eyeSnrDb: 4 })
   assert.equal(at4.failed, true, '4 dB 应判失败')

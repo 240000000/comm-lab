@@ -1114,3 +1114,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`scripts/smoke-dock.mjs` 加「二·五」多轮步（追问接住第 6 章、收起展开行数不变、「下一个」含「换一屏」）、`tests/assistant-talk.test.ts` 12 条（命中→追问→下一个，pointId 落到 `6-eq`）。
 - 结果：上下文没丢（5 行不变）；642 条测试；check:docs 210/0。
 - 存档：`docs/dialogues/2026-11-22-session-115.md`
+
+### R260
+
+- 这一轮：从助教小窗跳到 `#/course?no=6&kp=6-eye` 后，点「让它失效」再点「回到默认」，看读数/标红/结论能否原样回来。
+- 改动：`scripts/smoke-dock.mjs` 加「三·五」步；`src/core/course.ts:1026` 的结论由「从默认档收窄」改成「比满开收窄」；`tests/course.test.ts` 加两条断言。
+- 结果：三态读数逐条复原；642 条测试；check:docs 210/0。
+- 存档：`docs/dialogues/2026-11-22-session-116.md`

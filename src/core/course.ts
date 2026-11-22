@@ -1023,7 +1023,7 @@ function computeEye(params: Record<string, number>): CourseView {
           ? `误码率 ${fmtBer(ber)} 是理论值的十倍以上，这一批确实判错了；峰值 ISI ${isi.toFixed(3)}，眼高还有 ${eyeHeight.toFixed(2)}。`
           : isi > 0.85
             ? `峰值 ISI ${isi.toFixed(3)}，脉冲尾巴拖到邻近码元上，判决点上的余量快被吃光了。`
-            : `还开着，只是开口从默认档收窄了：眼高 ${eyeHeight.toFixed(2)}、峰值 ISI ${isi.toFixed(3)}、误码率 ${fmtBer(ber)}，三条线一条都没踩。`,
+            : `还开着，只是开口比满开收窄了：眼高 ${eyeHeight.toFixed(2)}、峰值 ISI ${isi.toFixed(3)}、误码率 ${fmtBer(ber)}，三条线一条都没踩。`,
     failed,
   };
 }

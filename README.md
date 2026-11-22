@@ -51,7 +51,7 @@
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
 | `npm run smoke:pages` | 起无头浏览器逐页点「让它失效」，把十九个题型的真页走一遍；要先 `npm run preview` 才有页面可点 |
 | `npm run smoke:clicks` | 起无头浏览器点几个按钮（噪声开关、翻位、换种子、让失效），看整页文字变没变；要先 `npm run build`，没服务时它自己起 preview |
-| `npm run smoke:dock` | 无头浏览器走一遍助教链：八页都有小窗 → 问一句 → 点「打开这一屏 →」落到对的知识点 → 声音能关、375 宽打开面板不出界 |
+| `npm run smoke:dock` | 无头浏览器走一遍助教链：八页都有小窗 → 问一句 → 点「打开这一屏 →」落到对的知识点 → 「让它失效」再「回到默认」读数原样回来 → 声音能关、375 宽打开面板不出界 |
 | `npm run dev` | 起 Vite 开发服务器，200 ms 内 ready；改页面时用这个，热更新 |
 | `npm run preview` | 预览 `dist/` 里的构建产物，`base` 是 `/comm-lab/`，所以地址要带这一层 |
 
