@@ -28,8 +28,13 @@ test("每个从习题里长出来的模块都能指回真题，孤儿模块要�
   for (const type of QUESTION_TYPES) {
     if (type.orphan) {
       assert.equal(type.anchors.length, 0, `孤儿题型 ${type.id} 不该有锚点`);
+      // 零锚点必须给出理由：不然「故意留着」和「登记时写漏了」长得一模一样。
+      assert.ok(type.reason, `孤儿题型 ${type.id} 没写 reason：说不清为什么没有锚点`);
+      assert.ok((type.reason ?? "").length >= 30, `孤儿题型 ${type.id} 的 reason 太短，等于没解释`);
+      assert.match(type.reason ?? "", /\d+-\d+/, `孤儿题型 ${type.id} 的 reason 里没点出要补哪一类题（形如 10-x）`);
       continue;
     }
+    assert.equal(type.reason, undefined, `非孤儿题型 ${type.id} 不该写 reason`);
     assert.ok(type.anchors.length >= 1, `题型 ${type.id} 没有题目锚点`);
     for (const anchor of type.anchors) {
       assert.match(anchor, /^\d+-\d+$/, `题号格式不对：${anchor}`);

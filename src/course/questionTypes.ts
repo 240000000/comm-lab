@@ -4,8 +4,9 @@
  * 登记口径（三条）：
  * 1. 只登记「从习题里长出来」的模块——题面给定的量就是滑块，屏幕上的读数就是答案；
  * 2. `model` 必须同时出现在 core/course.ts 的 `KNOWLEDGE_CONTROLS` 里，否则页面上没有滑块；
- * 3. `anchors` 是这本书里的真题编号（章-题），`orphan: true` 表示在 201 道里找不到锚点，
- *    这种模块留着是因为它接的是「题型的骨架」，需要在后续补题（见 docs/criteria/R196）。
+ * 3. `anchors` 是这本书里的真题编号（章-题），`orphan: true` 表示在 201 道里找不到锚点；
+ *    孤儿必须同时写 `reason`——说清「为什么 201 道里没有它能接的题、补题要补哪一类」，
+ *    否则一个零锚点的模块和「写漏了」长得一模一样（见 docs/criteria/R196 与 R226 的缺口分型）。
  */
 import type { KnowledgeModelKind } from "../core/course.ts";
 
@@ -16,6 +17,8 @@ export type QuestionType = {
   chapter: number;
   anchors: string[];
   orphan?: boolean;
+  /** 孤儿专用：为什么没有锚点、补题要补成什么样。非孤儿不许写。 */
+  reason?: string;
 };
 
 export const QUESTION_TYPES: QuestionType[] = [
@@ -30,7 +33,18 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "ook-threshold", model: "ook-threshold", title: "OOK 最佳门限", chapter: 7, anchors: ["7-6"] },
   { id: "phase-map", model: "phase-map", title: "QPSK/QDPSK 相位映射", chapter: 7, anchors: ["7-13", "7-14"] },
   { id: "sample-spec", model: "sample-spec", title: "抽样定理", chapter: 10, anchors: ["10-1", "10-2"] },
-  { id: "rate-budget", model: "rate-budget", title: "码率预算", chapter: 10, anchors: [], orphan: true },
+  {
+    id: "rate-budget",
+    model: "rate-budget",
+    title: "码率预算",
+    chapter: 10,
+    anchors: [],
+    orphan: true,
+    reason:
+      "201 道里没有「抽样率 × 位数 × 复用路数 → 要占多宽信道」这种算账题：10-1~10-8 问的是量化信噪比、压扩增益与抽样定理，" +
+      "10-11~10-15 问的是 PCM 编码与分帧，第 5 章的复用题（5-18）只问概念、不给数。补题方向：一道 10-x 的「一帧 PCM 传多远要多大带宽」，" +
+      "给定 f_s、每样值位数、复用路数与码率折算，问所需带宽——正是这个模块的三条滑块。",
+  },
   { id: "code-distance", model: "code-distance", title: "码距与纠错能力", chapter: 11, anchors: ["11-2", "11-3", "11-4"] },
   { id: "block-cyclic", model: "block-cyclic", title: "分组码与循环码", chapter: 11, anchors: ["11-1", "11-5", "11-8"] },
   { id: "convolutional-code", model: "convolutional-code", title: "卷积码与 TCM", chapter: 11, anchors: ["11-16", "11-21", "11-22"] },
