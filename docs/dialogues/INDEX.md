@@ -1134,3 +1134,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 学到的：零锚点不解释，等于把窟窿伪装成设计。
 - 存档：`docs/dialogues/2026-11-22-session-118.md`
 - 对应提交：`docs/criteria/R196` §4.5 同步说明
+
+### R263
+- 做了什么：CI 在 test 之前加 lint，五步顺序与两个前提（fetch-depth 0、Node 24）都写进测试。
+- 学到的：本地跑得再勤，CI 少一步就等于没有那一步。
+- 存档：`docs/dialogues/2026-11-22-session-119.md`
+- 对应提交：`.github/workflows/deploy.yml`

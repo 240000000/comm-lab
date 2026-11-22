@@ -32,7 +32,7 @@
 
 R93 把书架从内存搬进 IndexedDB，取舍只有三条：目录与原件分成两个 store，几百 KB 的目录不该和上百兆的 blob 共用一个事务；写操作先改内存快照、再异步落盘，界面立刻可用；落盘失败只在面板留一行字，不回滚内存——用户的书架不能因为一次写盘失败而倒退。
 
-这条约束还留下过一个已知缺口：到 R23 为止，CI 只跑 build 与 Pages 部署，没有跑测试。测试靠本地 `npm test`，提交前自觉跑。R24 把这一步补上了：workflow 现在依次跑 `npm ci`、`npm test`、`npm run check:docs`、`npm run build`，任何一步失败都不上传产物；Node 版本也从 22 提到 24，与本机验证过的 v24.18.0 同一条线，免得在 Actions 上踩 `node --test` 跑 `.ts` 的版本差异。写在这里是为了让读者知道——R23 之前，"CI 绿"确实不等于"测试绿"。
+这条约束还留下过一个已知缺口：到 R23 为止，CI 只跑 build 与 Pages 部署，没有跑测试。测试靠本地 `npm test`，提交前自觉跑。R24 把这一步补上了：workflow 现在依次跑 `npm ci`、`npm run lint`、`npm test`、`npm run check:docs`、`npm run build`，任何一步失败都不上传产物；Node 版本也从 22 提到 24，与本机验证过的 v24.18.0 同一条线，免得在 Actions 上踩 `node --test` 跑 `.ts` 的版本差异。写在这里是为了让读者知道——R23 之前，"CI 绿"确实不等于"测试绿"。
 
 
 ### 1.2 core 与 labs 分层
@@ -411,7 +411,7 @@ npm run dev
 | `git clone --depth 1` | 6.42 s | 只取最新一次提交 |
 | `npm ci` | 1.95 s | 装 28 个包（lockfile 里另有 62 条平台二进制记录） |
 | `npm run build` | 1.22 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 3.0 s | 649 条用例 |
+| `npm test` | 3.0 s | 652 条用例 |
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 
@@ -431,12 +431,12 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 649 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 761.8 kB、gzip 262.2 kB，`index-*.css` 62,949 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 652 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 761.8 kB、gzip 262.2 kB，`index-*.css` 62,949 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，84 个文件、`npm test` 报 649 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 2.5 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，85 个文件、`npm test` 报 652 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 2.5 s。
 
 代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 90 条 `node_modules/` 记录，其余 62 条是 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
@@ -469,7 +469,7 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。这一条不是自证，上面三条命令就是证据。
 
-代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 649 条测试。
+代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 652 条测试。
 
 "运行时不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四页各点一遍，除了本地静态文件没有任何请求；`src/` 里搜不到 `fetch`、`XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
 
@@ -514,7 +514,7 @@ R20 是短片返工，三次提交三种文件大小：R20 降码率（QAM 那�
 
 85 次提交里 37 次没打 tag：R1–R10 那段 12 次，其中 9 次是修正类（逐条见 `docs/dialogues/INDEX.md`），另 3 次是初始骨架、CI 配置与 README 首版（`dc27b93`、`63bbf6c`、`ec219b6`），不计入轮次；R11 之后的 25 次是存档补写、INDEX、图注与短片修复，逐条列在 `docs/dialogues/INDEX.md`。
 
-每个 tag 都对应一次推送到 `main`。R24 起 GitHub Actions 依次跑 `npm ci`、`npm test`、`npm run check:docs`、`npm run build`，全绿才上传 Pages；R9、R10 那两次的 `conclusion` 也是 `success`（当时 CI 还只跑 build，理由见 2.1）。
+每个 tag 都对应一次推送到 `main`。R24 起 GitHub Actions 依次跑 `npm ci`、`npm run lint`、`npm test`、`npm run check:docs`、`npm run build`，全绿才上传 Pages；R9、R10 那两次的 `conclusion` 也是 `success`（当时 CI 还只跑 build，理由见 2.1）。
 
 tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag。原因很实际：`git show R6` 能看到那一轮是做什么的、改了哪些文件，评委不用先 checkout 再猜；轻量 tag 只是一个指针，指向的那次提交可能是一堆混在一起的改动。仓库里的推送顺序也是固定的：先提交、再打 tag、最后 `git push --tags origin HEAD:main`，这样远端不会出现"tag 指向一个还没推上去的提交"的状态。
 
