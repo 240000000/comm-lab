@@ -246,7 +246,7 @@ test("R217 把最后 6 条待补输入口逐条写成「留缺口」，且那 6 
   const hit = list.filter((row) => row.hit !== "缺口").length;
   assert.equal(list.length, 201, "逐题行数应为 201");
   assert.ok(
-    section.includes("命中 " + hit + "/201 不变、缺口 " + (list.length - hit) + " 不变"),
+    section.includes("命中 " + hit + "/201") && section.includes("缺口 " + (list.length - hit)),
     "R217 的总数句与逐题行对不上",
   );
 });

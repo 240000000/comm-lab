@@ -1146,3 +1146,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 学到的：Rollup 4 的 manualChunks 只收函数；页面异步到货后，固定 sleep 的检查必然翻车。
 - 存档：`docs/dialogues/2026-11-22-session-120.md`
 - 对应提交：`src/App.tsx`、`vite.config.ts`
+
+### R265 · 4-18 那道题有地方可去了
+
+- 存档：`docs/dialogues/2026-11-22-session-121.md`
+- 新增第 4 章知识点 `4-capacity`（复用 `shannon-limit`），R185 里 `4-18` 由缺口转命中。
+- 账本：命中 134→135、缺口 67→66、覆盖率 66.7%→67.2%；缺口分型「缺输入口」3→2。
+- 门禁：652 测试、lint 0/0、主包 365.44 kB、check:docs 210/0、smoke:dock 八项。

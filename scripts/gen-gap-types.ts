@@ -44,7 +44,7 @@ const KINDS: Record<string, Kind> = {
   "4-1": "concept", "4-2": "concept", "4-3": "concept", "4-5": "concept",
   "4-8": "concept", "4-10": "concept", "4-11": "concept", "4-12": "concept",
   "4-13": "concept", "4-14": "concept", "4-15": "concept", "4-16": "concept",
-  "4-17": "concept", "4-18": "no-input",
+  "4-17": "concept",
   "5-9": "ocr", "5-10": "concept", "5-11": "concept", "5-13": "compare",
   "5-14": "concept", "5-16": "concept", "5-18": "concept",
   "6-6": "compare", "6-10": "draw",

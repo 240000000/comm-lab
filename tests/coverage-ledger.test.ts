@@ -96,6 +96,6 @@ test("R227 覆盖总账：缺口五类与 R226 一致，题型行数与登记表
   const counts = new Map(rows.map((r) => [r.label, r.count] as const));
   assert.deepEqual(
     ["概念题", "画图题", "比较题", "缺输入口", "OCR 残缺"].map((k) => counts.get(k)),
-    [54, 4, 3, 3, 3],
+    [54, 4, 3, 2, 3],
   );
 });

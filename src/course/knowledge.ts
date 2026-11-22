@@ -1685,6 +1685,19 @@ const CH4: KnowledgePoint[] = [
     controls: KNOWLEDGE_CONTROLS["noise-temp"],
   },
   {
+    id: "4-capacity",
+    no: 4,
+    title: "连续信道的容量由谁定",
+    question: "连续信道的容量由哪几个参量决定？现在这条线上还剩多少余量？",
+    params: { bw: 64, snr: 20, rate: 100 },
+    failParams: { bw: 64, snr: 20, rate: 496 },
+    failNote:
+      "带宽 64 kHz、S/N 20 dB 时容量只有 426 kb/s，速率硬提就翻过那条线",
+    status: "ready",
+    model: "shannon-limit",
+    controls: KNOWLEDGE_CONTROLS["shannon-limit"],
+  },
+  {
     id: "4-link",
     no: 4,
     title: "一条链路算到底",
