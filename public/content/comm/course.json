@@ -4231,6 +4231,536 @@
         "when": "scheme > 0.5",
         "note": "FSK 两条支路各占 Rb，频带利用率直接砍半——同样带宽下能传的比特少一半"
       }
+    },
+    {
+      "id": "1-quant",
+      "no": 60,
+      "title": "采样采得再准，位数少了也白搭",
+      "question": "采样采得再准，量化位数少了会不会白搭？12 位降到 6 位，信噪比掉多少？",
+      "params": [
+        {
+          "key": "bits",
+          "label": "量化位数",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "量化位数 n",
+        "yLabel": "理论 SQNR / dB",
+        "from": "4",
+        "to": "16",
+        "count": 121,
+        "curves": [
+          {
+            "label": "6.02n + 1.76",
+            "expr": "6.02*x + 1.76"
+          }
+        ],
+        "markerX": "bits",
+        "markerLabel": "当前位数"
+      },
+      "readouts": [
+        {
+          "label": "理论信噪比",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "hint": "均匀量化，满量程正弦",
+          "answer": true
+        },
+        {
+          "label": "台阶高度",
+          "expr": "1/pow(2,bits)",
+          "digits": 5
+        }
+      ],
+      "conclusion": "每多 1 位，信噪比多 6.02 dB；位数不够，采样再准也补不回来。",
+      "fail": {
+        "params": {
+          "bits": 6
+        },
+        "when": "bits < 8",
+        "note": "位数从 12 降到 6，理论 SQNR 从 74.0 dB 掉到 37.9 dB，台阶高从 0.00049 涨到 0.03125"
+      }
+    },
+    {
+      "id": "3-white",
+      "no": 61,
+      "title": "白噪声的自相关为什么是根冲激",
+      "question": "为什么白噪声的自相关是一根冲激、谱是一条平线？过一阶低通以后变成什么样？",
+      "params": [
+        {
+          "key": "kind",
+          "label": "噪声种类（0=白，1=一阶低通）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        },
+        {
+          "key": "rho",
+          "label": "低通后的相邻相关",
+          "min": 0.5,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.8
+        }
+      ],
+      "figure": {
+        "xLabel": "滞后 m",
+        "yLabel": "自相关",
+        "from": "0",
+        "to": "10",
+        "count": 161,
+        "curves": [
+          {
+            "label": "白噪声：只有 m=0 有值",
+            "expr": "(1-kind)*exp(-pow(10*x,2))"
+          },
+          {
+            "label": "低通：ρ^m",
+            "expr": "kind*pow(rho,x)",
+            "dashed": true
+          }
+        ],
+        "markerX": "0",
+        "markerLabel": "m=0"
+      },
+      "readouts": [
+        {
+          "label": "m=1 处的自相关",
+          "expr": "(1-kind)*exp(-100) + kind*rho",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "白噪声的谱",
+          "expr": "1-kind",
+          "digits": 0,
+          "hint": "1 = 各频率等功率；0 = 已经不平了"
+        }
+      ],
+      "conclusion": "白噪声各时刻独立，自相关只在零滞后有值；过一阶低通后样本相关，自相关变成 ρ^m 的尾巴。",
+      "fail": {
+        "params": {
+          "kind": 1
+        },
+        "when": "kind > 0.5",
+        "note": "一阶低通档的相邻样本相关系数接近 0.9，自相关不再是一根冲激，谱也不是平的"
+      }
+    },
+    {
+      "id": "4-nf",
+      "no": 62,
+      "title": "两级噪声系数不是相加",
+      "question": "两级各 2 dB 和 4 dB，链路总噪声系数是 6 dB 吗？第一级增益给到 20 dB 又怎样？",
+      "params": [
+        {
+          "key": "nf1",
+          "label": "第一级噪声系数",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "default": 2,
+          "unit": "dB"
+        },
+        {
+          "key": "nf2",
+          "label": "第二级噪声系数",
+          "min": 1,
+          "max": 8,
+          "step": 0.5,
+          "default": 4,
+          "unit": "dB"
+        },
+        {
+          "key": "g1",
+          "label": "第一级增益",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 20,
+          "unit": "dB"
+        },
+        {
+          "key": "nfbasis",
+          "label": "算法（0=级联，1=直接相加）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "第一级增益 / dB",
+        "yLabel": "总噪声系数 / dB",
+        "from": "0",
+        "to": "30",
+        "count": 121,
+        "curves": [
+          {
+            "label": "Friis 级联",
+            "expr": "10*log10(pow(10,nf1/10) + (pow(10,nf2/10)-1)/pow(10,x/10))"
+          },
+          {
+            "label": "直接相加（错）",
+            "expr": "nf1+nf2",
+            "dashed": true
+          }
+        ],
+        "markerX": "g1",
+        "markerLabel": "当前增益"
+      },
+      "readouts": [
+        {
+          "label": "级联总噪声系数",
+          "expr": "10*log10(pow(10,nf1/10) + (pow(10,nf2/10)-1)/pow(10,g1/10))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "直接相加会得到",
+          "expr": "nf1+nf2",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "后级被压掉多少",
+          "expr": "10*log10(pow(10,nf2/10)-1) - g1",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "Friis：后级的噪声要先除以第一级增益，再和自己相加；增益够大时总噪声系数就贴着第一级。",
+      "fail": {
+        "params": {
+          "nfbasis": 1
+        },
+        "when": "nfbasis > 0.5",
+        "note": "直接相加得 6.00 dB，Friis 级联只有 2.04 dB，后级的噪声被第一级 20 dB 增益压掉了"
+      }
+    },
+    {
+      "id": "4-doppler",
+      "no": 63,
+      "title": "跑起来以后，信道还稳多久",
+      "question": "120 km/h 时相干时间还剩多少，够发完一帧吗？",
+      "params": [
+        {
+          "key": "v",
+          "label": "车速",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "default": 10,
+          "unit": "km/h"
+        },
+        {
+          "key": "fc",
+          "label": "载频",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "default": 2,
+          "unit": "GHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "车速 / km·h⁻¹",
+        "yLabel": "相干时间 / ms",
+        "from": "10",
+        "to": "200",
+        "count": 121,
+        "logY": true,
+        "curves": [
+          {
+            "label": "相干时间 0.423/f_d",
+            "expr": "423/(x*fc*0.925926)"
+          }
+        ],
+        "markerX": "v",
+        "markerLabel": "当前车速"
+      },
+      "readouts": [
+        {
+          "label": "多普勒频移",
+          "expr": "v*fc*0.925926",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "相干时间",
+          "expr": "423/(v*fc*0.925926)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "一帧 10 ms 内能撑住吗",
+          "expr": "423/(v*fc*0.925926)/10",
+          "digits": 2,
+          "hint": "小于 1 说明帧头估的信道到帧尾就不作数了"
+        }
+      ],
+      "conclusion": "车速越高多普勒越大，相干时间越短；相干时间短过一帧，就不能拿帧头估的信道撑完这一帧。",
+      "fail": {
+        "params": {
+          "v": 120
+        },
+        "when": "423/(v*fc*0.925926) < 10",
+        "note": "多普勒 266.7 Hz、相干时间 1.59 ms，比 10 ms 一帧还短，帧头估的信道到帧尾就不作数了"
+      }
+    },
+    {
+      "id": "9-rxband",
+      "no": 64,
+      "title": "接收带宽不是越宽越保险",
+      "question": "带宽多给一点不是更保险吗？压到信号带宽的 0.6 倍又损失多少？",
+      "params": [
+        {
+          "key": "rxB",
+          "label": "接收带宽 / 信号带宽",
+          "min": 0.4,
+          "max": 2,
+          "step": 0.05,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "带宽比 B_rx/B_s",
+        "yLabel": "损失 / dB",
+        "from": "0.4",
+        "to": "2",
+        "count": 161,
+        "curves": [
+          {
+            "label": "削掉高频 + 多进噪声",
+            "expr": "max(0, -10*log10(min(x,1))) + 10*log10(max(x,1))"
+          }
+        ],
+        "markerX": "rxB",
+        "markerLabel": "当前带宽比"
+      },
+      "readouts": [
+        {
+          "label": "总损失",
+          "expr": "max(0, -10*log10(min(rxB,1))) + 10*log10(max(rxB,1))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "被削掉的高频比例",
+          "expr": "max(0, 1-rxB)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "带宽压窄会削掉信号高频，放宽又多进噪声；匹配滤波那个宽度才是最省的。",
+      "fail": {
+        "params": {
+          "rxB": 0.6
+        },
+        "when": "rxB < 0.7",
+        "note": "反例把带宽压到信号带宽的 0.6 倍，损失 4.44 dB：连带信号高频分量一起削掉了"
+      }
+    },
+    {
+      "id": "10-alias",
+      "no": 65,
+      "title": "抽样率掉下去，多出来的频率是哪来的",
+      "question": "抽样率降到 2 倍最高频率以下，多出来的那些频率是哪来的？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "抽样率 / 最高频率",
+          "min": 1,
+          "max": 4,
+          "step": 0.1,
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "f_s / f_max",
+        "yLabel": "重建后看到的频率 / f_max",
+        "from": "1",
+        "to": "4",
+        "count": 151,
+        "curves": [
+          {
+            "label": "落回来的频率 |1 - round(1/f_s)·f_s|",
+            "expr": "abs(1 - round(1/x)*x)"
+          }
+        ],
+        "markerX": "fs",
+        "markerLabel": "当前抽样率"
+      },
+      "readouts": [
+        {
+          "label": "重建后看到的频率",
+          "expr": "abs(1 - round(1/fs)*fs)",
+          "unit": "×f_max",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "混叠误差",
+          "expr": "abs(abs(1 - round(1/fs)*fs) - 1)",
+          "digits": 2,
+          "hint": "0 表示和原信号对得上"
+        }
+      ],
+      "conclusion": "抽样率低于 2 倍最高频率，高频会折回来冒充低频；折回来的频率与原频率不同，重建波形就变样了。",
+      "fail": {
+        "params": {
+          "fs": 1.2
+        },
+        "when": "fs < 2",
+        "note": "fs 掉到 2 倍以下后混叠误差迅速变大——重建波形和原波形已经不是一条线"
+      }
+    },
+    {
+      "id": "4-teq",
+      "no": 66,
+      "title": "噪声温度不是噪声系数",
+      "question": "噪声系数 3 dB 的接收机，等效噪声温度是多少、1 MHz 带宽里噪声多大？",
+      "params": [
+        {
+          "key": "nf",
+          "label": "噪声系数",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "default": 3,
+          "unit": "dB"
+        },
+        {
+          "key": "bw",
+          "label": "带宽",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 1,
+          "unit": "MHz"
+        },
+        {
+          "key": "tebasis",
+          "label": "算法（0=换算，1=直接当开尔文）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "噪声系数 / dB",
+        "yLabel": "等效噪声温度 / K",
+        "from": "1",
+        "to": "10",
+        "count": 121,
+        "curves": [
+          {
+            "label": "T_e = 290·(F−1)",
+            "expr": "290*(pow(10,x/10)-1)"
+          }
+        ],
+        "markerX": "nf",
+        "markerLabel": "当前噪声系数"
+      },
+      "readouts": [
+        {
+          "label": "等效噪声温度",
+          "expr": "(1-tebasis)*290*(pow(10,nf/10)-1) + tebasis*nf",
+          "unit": "K",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "噪声功率 kTB",
+          "expr": "10*log10(1.38e-14*(290 + (1-tebasis)*290*(pow(10,nf/10)-1) + tebasis*nf)*bw)",
+          "unit": "dBm",
+          "digits": 2
+        }
+      ],
+      "conclusion": "噪声系数是相对 290 K 的倍数，换算成噪声温度要按 T_e = T₀(F−1)；把 dB 数直接当开尔文会让噪声算低一大截。",
+      "fail": {
+        "params": {
+          "tebasis": 1
+        },
+        "when": "tebasis > 0.5",
+        "note": "把 F 的 dB 数直接当开尔文温度，Tₑ 只剩 3.0 K，噪声功率被算低 20 dB"
+      }
+    },
+    {
+      "id": "9-wave",
+      "no": 67,
+      "title": "换波形，峰值信噪比为什么不动",
+      "question": "换一种波形，峰值信噪比为什么一点不动？半正弦为什么掉 3 dB？",
+      "params": [
+        {
+          "key": "wave",
+          "label": "波形（0=矩形，1=三角，2=半正弦）",
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "default": 0
+        },
+        {
+          "key": "ebn0Db",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 12,
+          "step": 1,
+          "default": 8,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "波形（0 矩形 / 1 三角 / 2 半正弦）",
+        "yLabel": "峰值信噪比损失 / dB",
+        "from": "0",
+        "to": "2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "能量没归一化带来的损失",
+            "expr": "3*min(x,1)"
+          }
+        ],
+        "markerX": "wave",
+        "markerLabel": "当前波形"
+      },
+      "readouts": [
+        {
+          "label": "波形能量（归一化后）",
+          "expr": "1 - 0.5*min(wave,1)",
+          "digits": 2
+        },
+        {
+          "label": "峰值信噪比损失",
+          "expr": "3*min(wave,1)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "损失后的 Eb/N0",
+          "expr": "ebn0Db - 3*min(wave,1)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "匹配滤波的峰值信噪比只由 Eb/N0 决定；换了形状却忘了把能量归一化，才会凭空多出几 dB 的损失。",
+      "fail": {
+        "params": {
+          "wave": 2
+        },
+        "when": "wave >= 1",
+        "note": "半正弦能量只有 0.500，峰值信噪比掉 3.0 dB——差的不是形状，是能量没归一化"
+      }
     }
   ]
 }
