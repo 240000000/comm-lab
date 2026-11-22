@@ -8,6 +8,8 @@ import {
   clampSpot,
   DOCK_SPOT_KEY,
   defaultSpot,
+  KEY_STEP,
+  nudgeSpot,
   parseSpot,
   startsDrag,
   stringifySpot,
@@ -62,6 +64,20 @@ export function AssistantDock() {
     linesRef.current = lines
   }, [lines])
   useEffect(() => () => stopSpeak.current(), [])
+
+  // 键盘用户也得能把它关掉：展开时按 Esc 收起，和点那个 × 一样。
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      stopSpeak.current()
+      setMouth(0)
+      setState('idle')
+      setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   const box = open ? OPEN_BOX : SHUT_BOX
 
@@ -198,7 +214,21 @@ export function AssistantDock() {
       style={style}
       onPointerDown={beginDrag}
     >
-      <header className="assistant-dock-head assistant-dock-grip">
+      <header
+        className="assistant-dock-head assistant-dock-grip"
+        tabIndex={0}
+        role="button"
+        aria-label="标题栏：方向键挪位置，Esc 收起"
+        onKeyDown={(event) => {
+          const dx = event.key === 'ArrowLeft' ? -KEY_STEP : event.key === 'ArrowRight' ? KEY_STEP : 0
+          const dy = event.key === 'ArrowUp' ? -KEY_STEP : event.key === 'ArrowDown' ? KEY_STEP : 0
+          if (!dx && !dy) return
+          event.preventDefault()
+          const next = nudgeSpot(spot, box, view, dx, dy)
+          setSpotState(next)
+          persistSpot(next)
+        }}
+      >
         <AssistantAvatar state={state} size={40} compact mouth={mouth} />
         <div>
           <strong>通信原理助教</strong>

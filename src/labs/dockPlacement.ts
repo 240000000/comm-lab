@@ -82,3 +82,21 @@ export function startsDrag(
   }
   return true;
 }
+
+/** 键盘挪一步的距离（像素）：够看清在动，又不至于一下跳出屏幕。 */
+export const KEY_STEP = 24;
+
+/**
+ * 键盘挪窗：方向键按一下挪一格，仍然是「先挪再夹」。
+ *
+ * 鼠标拖用的是同一套夹取，所以键盘和拖拽不会给出两种边界行为。
+ */
+export function nudgeSpot(
+  spot: DockSpot,
+  box: DockBox,
+  view: DockView,
+  dx: number,
+  dy: number,
+): DockSpot {
+  return clampSpot({ left: spot.left + dx, top: spot.top + dy }, box, view);
+}

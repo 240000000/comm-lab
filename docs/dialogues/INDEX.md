@@ -1121,3 +1121,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 改动：`scripts/smoke-dock.mjs` 加「三·五」步；`src/core/course.ts:1026` 的结论由「从默认档收窄」改成「比满开收窄」；`tests/course.test.ts` 加两条断言。
 - 结果：三态读数逐条复原；642 条测试；check:docs 210/0。
 - 存档：`docs/dialogues/2026-11-22-session-116.md`
+
+### R261
+
+- 轮次：R261
+- 主题：文档点名的文件要真在；键盘能挪窗、能 Esc 收起
+- 一句话：README 说许可见 LICENSE 却从没有这个文件，补上并加存在性断言；助教小窗补键盘操作，进冒烟
+- 存档：`docs/dialogues/2026-11-22-session-117.md`

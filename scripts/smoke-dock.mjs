@@ -272,6 +272,47 @@ if (!voiceState.state || !voiceState.state.endsWith("idle")) {
 }
 console.log(`声音开关：${voiceState.text} / aria-pressed=${voiceState.pressed} / 形象=${voiceState.state}`);
 
+// 四·五、键盘：方向键挪得动，Esc 收得掉
+const leftBefore = JSON.parse(
+  await evaluate(`(() => {
+    const panel = document.querySelector('.assistant-dock');
+    return JSON.stringify(panel ? Math.round(panel.getBoundingClientRect().left) : null);
+  })()`),
+);
+await evaluate(`(() => {
+  const grip = document.querySelector('.assistant-dock-grip');
+  if (grip) grip.focus();
+  return 'ok';
+})()`);
+for (const type of ["keyDown", "keyUp"]) {
+  await send("Input.dispatchKeyEvent", { type, key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37, nativeVirtualKeyCode: 37 });
+}
+await wait(300);
+const leftAfter = JSON.parse(
+  await evaluate(`(() => {
+    const panel = document.querySelector('.assistant-dock');
+    return JSON.stringify(panel ? Math.round(panel.getBoundingClientRect().left) : null);
+  })()`),
+);
+if (leftBefore === null || leftAfter === null) problems.push('键盘挪窗：找不到小窗');
+else if (leftAfter >= leftBefore) problems.push(`按两次左方向键没往左挪：${leftBefore} → ${leftAfter}`);
+else console.log(`键盘挪窗：左方向键 ${leftBefore} → ${leftAfter}`);
+
+await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+await wait(400);
+const afterEsc = JSON.parse(
+  await evaluate(`(() => {
+    return JSON.stringify({
+      panel: !!document.querySelector('.assistant-dock'),
+      toggle: !!document.querySelector('.assistant-dock-toggle'),
+    });
+  })()`),
+);
+if (afterEsc.panel) problems.push('按 Esc 之后小窗还开着');
+if (!afterEsc.toggle) problems.push('按 Esc 之后收起态按钮没回来');
+console.log(`Esc 收起：小窗=${afterEsc.panel} 收起按钮=${afterEsc.toggle}`);
+
 // 五、窄屏：375 宽打开面板，不能被右边或下边切掉
 await send("Emulation.setDeviceMetricsOverride", {
   width: 375,
