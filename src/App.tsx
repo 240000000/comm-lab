@@ -1,14 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { currentRoute, type Route } from './router'
-import { QamPage } from './labs/QamPage'
-import { ConvPage } from './labs/ConvPage'
-import { OfdmPage } from './labs/OfdmPage'
-import { MissionPage } from './labs/MissionPage'
 import { AssistantDock } from "./labs/AssistantDock.tsx";
-import { CoursePage } from './labs/CoursePage'
-import SolvePage from './labs/SolvePage'
-import { LimitsPage } from './labs/LimitsPage'
+// 七个页面各走各包：首页只加载壳与它自己，进哪一页才拉那一页的算法与留白。
+// 之前八个 return 全是静态 import，首屏把课程、OFDM、答题全都一起下载了。
+const QamPage = lazy(() => import('./labs/QamPage').then((m) => ({ default: m.QamPage })))
+const ConvPage = lazy(() => import('./labs/ConvPage').then((m) => ({ default: m.ConvPage })))
+const OfdmPage = lazy(() => import('./labs/OfdmPage').then((m) => ({ default: m.OfdmPage })))
+const MissionPage = lazy(() => import('./labs/MissionPage').then((m) => ({ default: m.MissionPage })))
+const CoursePage = lazy(() => import('./labs/CoursePage').then((m) => ({ default: m.CoursePage })))
+const SolvePage = lazy(() => import('./labs/SolvePage'))
+const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default: m.LimitsPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { bookById, nextBookId } from './course/shelf'
@@ -124,7 +126,7 @@ function PageShell({ children }: { children: ReactNode }) {
   const [embed] = useState(() => isEmbed());
   return (
     <>
-      {children}
+      <Suspense fallback={<p className="route-loading">正在装这一页…</p>}>{children}</Suspense>
       {embed ? null : <AssistantDock />}
     </>
   );

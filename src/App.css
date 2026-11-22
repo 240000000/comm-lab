@@ -3784,6 +3784,17 @@ video::-webkit-media-controls-overlay-play-button {
 }
 
 /* ---- 2D 助教：五帧位图（public/assistant/*.webp）画在一张 canvas 上 ---- */
+/* 懒加载的页面在下载中会先看到这一行，别让整页空一下 */
+.route-loading {
+  margin: 64px auto;
+  max-width: 520px;
+  padding: 0 24px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-3, #6f6b60);
+  text-align: center;
+}
+
 .assistant-avatar {
   display: block;
   border-radius: 14px;

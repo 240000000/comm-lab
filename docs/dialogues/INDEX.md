@@ -1140,3 +1140,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 学到的：本地跑得再勤，CI 少一步就等于没有那一步。
 - 存档：`docs/dialogues/2026-11-22-session-119.md`
 - 对应提交：`.github/workflows/deploy.yml`
+
+### R264
+- 做了什么：七个页面按路由懒加载、React 拆成独立块，主包 761.8 kB → 365.05 kB；冒烟脚本改成等条件成立。
+- 学到的：Rollup 4 的 manualChunks 只收函数；页面异步到货后，固定 sleep 的检查必然翻车。
+- 存档：`docs/dialogues/2026-11-22-session-120.md`
+- 对应提交：`src/App.tsx`、`vite.config.ts`

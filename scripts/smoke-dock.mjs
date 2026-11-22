@@ -92,6 +92,19 @@ async function evaluate(expression) {
   return result.value;
 }
 
+/**
+ * 页面是懒加载的：切路由之后，那一页的分块要过一会儿才到，Suspense 先渲染占位。
+ * 固定 sleep 会赌运气——这里改成「等到条件成立再往下走」，超时才判失败。
+ */
+async function waitFor(expression, timeout = 8000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if (await evaluate(expression)) return true;
+    if (Date.now() > deadline) return false;
+    await wait(120);
+  }
+}
+
 /** 按元素中心点一下：React 的 onClick 认真实的鼠标事件。 */
 async function click(selector) {
   const box = await evaluate(`(() => {
@@ -123,7 +136,7 @@ await send("Page.navigate", { url: base });
 await wait(2200);
 for (const route of routes) {
   await evaluate(`location.hash = ${JSON.stringify(route.hash)}; true`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('.assistant-dock-toggle')`);
   const found = await evaluate(`(() => {
     const toggle = document.querySelector('.assistant-dock-toggle');
     const canvas = toggle ? toggle.querySelector('canvas') : null;
@@ -192,7 +205,8 @@ if (!jump || !/^#\/course\?no=\d+&kp=[0-9]+-[a-z]+$/.test(jump)) {
 } else {
   // 三、点它，落到那一屏
   await click(".assistant-jump");
-  await wait(1500);
+  // 课程页现在也是按路由拆出去的，给它时间把分块装上再读
+  await waitFor(`!!document.querySelector('.course-preset')`);
   const landed = JSON.parse(
     await evaluate(`(() => {
       const active = document.querySelector('.course-preset.is-active');
