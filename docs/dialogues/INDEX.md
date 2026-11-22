@@ -1077,3 +1077,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 做了什么：数字人搬进全站——`App.tsx` 加 `PageShell` 统一挂载、拖拽 + localStorage 记忆位置、`answerFor(q, turns)` 多轮、canvas 五帧形象。
 - 坑：`KNOWLEDGE_READY` 是条数不是数组；收起态头像本身是 `<button>`，拖动判据要允许「按的就是抓手自己」。
 - 下一步：知识库 31 → 47 条，追问顺着条目里的「相关」跳。
+
+
+### R255
+
+- 存档：`docs/dialogues/2026-11-22-session-111.md`
+- 做了什么：八页逐页读助教画布（8/8 有图），新增 `tests/assistant-mount.test.ts` 五条——七个路由分支与首页都必须包 `PageShell`、课程页不许再挂一份、多轮追问必须落同一屏。
+- 坑：`<PageShell>` 在 `App.tsx` 里出现八次，静态断言要按分支切片而不是全文件搜；模板字符串里不能写宽度说明符。
+- 下一步：验「拖过之后刷新还记得」，以及窄屏下小窗会不会盖住输入框。
