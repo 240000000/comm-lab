@@ -1164,3 +1164,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 内容包引擎落地：`src/content/{expr,schema,engine,packs}.ts` + `#/pack?id=…` 页面，四门课 13 个知识点全部由 JSON 驱动（信号与系统 3 / 数字信号处理 2 / 通信原理 6 / 电路分析 2）。
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
+
+### R268 · 六条真题搬进内容包
+
+- 存档：`docs/dialogues/2026-11-22-session-124.md`
+- 通信原理包新增 6 条由老引擎迁来的真题（`5-amindex`、`7-pe`、`8-rolloff`、`13-gain`、`13-speed`、`3-gaussout`），id 与题号沿用原知识点，判据复现原 `failParams`。
+- 账本：内容包知识点 13 → 19（通信原理 6 → 12）；测试 662 条不变（新增 1 条规范文档对账被既有用例覆盖）。
+- 门禁：tsc 0 错、lint 0/0、662 单测、主包 366.48 kB、check:docs 210/0、真页 4/4。

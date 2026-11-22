@@ -14,9 +14,33 @@
       "title": "带宽和信噪比，谁更值钱",
       "question": "20 kHz 带宽、10 dB 信噪比，最多能传多少 kb/s？把速率要到 200 kb/s 还够吗？",
       "params": [
-        { "key": "B", "label": "带宽 B", "min": 1, "max": 100, "step": 1, "unit": "kHz", "default": 20 },
-        { "key": "snr", "label": "信噪比 SNR", "min": 0, "max": 30, "step": 1, "unit": "dB", "default": 10 },
-        { "key": "rate", "label": "想要的速率", "min": 1, "max": 1000, "step": 1, "unit": "kb/s", "default": 50 }
+        {
+          "key": "B",
+          "label": "带宽 B",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 20
+        },
+        {
+          "key": "snr",
+          "label": "信噪比 SNR",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "dB",
+          "default": 10
+        },
+        {
+          "key": "rate",
+          "label": "想要的速率",
+          "min": 1,
+          "max": 1000,
+          "step": 1,
+          "unit": "kb/s",
+          "default": 50
+        }
       ],
       "figure": {
         "xLabel": "信噪比 / dB",
@@ -27,17 +51,39 @@
         "markerX": "snr",
         "markerLabel": "现在这一档",
         "curves": [
-          { "label": "容量 C", "expr": "B*log2(1 + pow(10, x/10))" }
+          {
+            "label": "容量 C",
+            "expr": "B*log2(1 + pow(10, x/10))"
+          }
         ]
       },
       "readouts": [
-        { "label": "容量 C", "expr": "B*log2(1 + pow(10, snr/10))", "unit": "kb/s", "digits": 1, "answer": true, "hint": "C = B·log₂(1+S/N)" },
-        { "label": "已用掉的速率", "expr": "rate", "unit": "kb/s", "digits": 1 },
-        { "label": "还剩多少", "expr": "B*log2(1 + pow(10, snr/10)) - rate", "unit": "kb/s", "digits": 1 }
+        {
+          "label": "容量 C",
+          "expr": "B*log2(1 + pow(10, snr/10))",
+          "unit": "kb/s",
+          "digits": 1,
+          "answer": true,
+          "hint": "C = B·log₂(1+S/N)"
+        },
+        {
+          "label": "已用掉的速率",
+          "expr": "rate",
+          "unit": "kb/s",
+          "digits": 1
+        },
+        {
+          "label": "还剩多少",
+          "expr": "B*log2(1 + pow(10, snr/10)) - rate",
+          "unit": "kb/s",
+          "digits": 1
+        }
       ],
       "conclusion": "容量随带宽线性长、随信噪比对数量级长；速率一旦超过容量，无论怎么编码都传不过去。",
       "fail": {
-        "params": { "rate": 200 },
+        "params": {
+          "rate": 200
+        },
         "when": "rate > B*log2(1 + pow(10, snr/10))",
         "note": "此时想要的速率已经越过香农容量，图上那条曲线就是上限——再好的编码也压不进这条线以上。"
       }
@@ -48,9 +94,33 @@
       "title": "2.4 GHz 能传多远",
       "question": "2.4 GHz、20 dBm 发射，接收机灵敏度 −100 dBm，10 km 处够不够？拉到多远就不够了？",
       "params": [
-        { "key": "f", "label": "频率 f", "min": 100, "max": 6000, "step": 100, "unit": "MHz", "default": 2400 },
-        { "key": "d", "label": "距离 d", "min": 1, "max": 100, "step": 1, "unit": "km", "default": 8 },
-        { "key": "pt", "label": "发射功率", "min": 0, "max": 40, "step": 1, "unit": "dBm", "default": 20 }
+        {
+          "key": "f",
+          "label": "频率 f",
+          "min": 100,
+          "max": 6000,
+          "step": 100,
+          "unit": "MHz",
+          "default": 2400
+        },
+        {
+          "key": "d",
+          "label": "距离 d",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "km",
+          "default": 8
+        },
+        {
+          "key": "pt",
+          "label": "发射功率",
+          "min": 0,
+          "max": 40,
+          "step": 1,
+          "unit": "dBm",
+          "default": 20
+        }
       ],
       "figure": {
         "xLabel": "距离 / km",
@@ -61,17 +131,39 @@
         "markerX": "d",
         "markerLabel": "现在这一档",
         "curves": [
-          { "label": "自由空间损耗", "expr": "32.44 + 20*log10(f) + 20*log10(x)" }
+          {
+            "label": "自由空间损耗",
+            "expr": "32.44 + 20*log10(f) + 20*log10(x)"
+          }
         ]
       },
       "readouts": [
-        { "label": "自由空间损耗", "expr": "32.44 + 20*log10(f) + 20*log10(d)", "unit": "dB", "digits": 1, "hint": "FSPL = 32.44 + 20lg f(MHz) + 20lg d(km)" },
-        { "label": "接收功率", "expr": "pt - (32.44 + 20*log10(f) + 20*log10(d))", "unit": "dBm", "digits": 1, "answer": true },
-        { "label": "链路余量", "expr": "pt - (32.44 + 20*log10(f) + 20*log10(d)) + 100", "unit": "dB", "digits": 1 }
+        {
+          "label": "自由空间损耗",
+          "expr": "32.44 + 20*log10(f) + 20*log10(d)",
+          "unit": "dB",
+          "digits": 1,
+          "hint": "FSPL = 32.44 + 20lg f(MHz) + 20lg d(km)"
+        },
+        {
+          "label": "接收功率",
+          "expr": "pt - (32.44 + 20*log10(f) + 20*log10(d))",
+          "unit": "dBm",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "链路余量",
+          "expr": "pt - (32.44 + 20*log10(f) + 20*log10(d)) + 100",
+          "unit": "dB",
+          "digits": 1
+        }
       ],
       "conclusion": "自由空间损耗每前进十倍距离多 20 dB；接收功率等于发射功率减去损耗，灵敏度一破就断链。",
       "fail": {
-        "params": { "d": 60 },
+        "params": {
+          "d": 60
+        },
         "when": "pt - (32.44 + 20*log10(f) + 20*log10(d)) < -100",
         "note": "距离拉到 60 km，接收功率已经掉到 −100 dBm 以下，正是灵敏度的底线——这就是链路预算要留余量的原因。"
       }
@@ -82,9 +174,33 @@
       "title": "AM 调制度超过 1 会怎样",
       "question": "载波幅度 5 V、调制信号让包络上下摆动，调制度 0.5 时总功率多少？调到 1.4 会出什么事？",
       "params": [
-        { "key": "A0", "label": "载波幅度 A₀", "min": 1, "max": 10, "step": 1, "unit": "V", "default": 5 },
-        { "key": "m", "label": "调制度 m", "min": 0.1, "max": 1.5, "step": 0.1, "unit": "", "default": 0.5 },
-        { "key": "fm", "label": "调制频率 f_m", "min": 1, "max": 10, "step": 1, "unit": "kHz", "default": 4 }
+        {
+          "key": "A0",
+          "label": "载波幅度 A₀",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0.1,
+          "max": 1.5,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "fm",
+          "label": "调制频率 f_m",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kHz",
+          "default": 4
+        }
       ],
       "figure": {
         "xLabel": "归一化时间 t/T_m",
@@ -93,19 +209,50 @@
         "to": "2",
         "count": 241,
         "curves": [
-          { "label": "包络 A₀(1+m sin)", "expr": "A0*(1 + m*sin(2*pi*x))", "bold": true },
-          { "label": "已调波", "expr": "A0*(1 + m*sin(2*pi*x))*cos(20*pi*x)", "dashed": true }
+          {
+            "label": "包络 A₀(1+m sin)",
+            "expr": "A0*(1 + m*sin(2*pi*x))",
+            "bold": true
+          },
+          {
+            "label": "已调波",
+            "expr": "A0*(1 + m*sin(2*pi*x))*cos(20*pi*x)",
+            "dashed": true
+          }
         ]
       },
       "readouts": [
-        { "label": "载波功率（50 Ω 上）", "expr": "A0*A0/100", "unit": "W", "digits": 2 },
-        { "label": "总功率", "expr": "A0*A0/100*(1 + m*m/2)", "unit": "W", "digits": 2, "answer": true },
-        { "label": "调制效率", "expr": "m*m/(2 + m*m)", "unit": "", "digits": 2 },
-        { "label": "带宽", "expr": "2*fm", "unit": "kHz", "digits": 1 }
+        {
+          "label": "载波功率（50 Ω 上）",
+          "expr": "A0*A0/100",
+          "unit": "W",
+          "digits": 2
+        },
+        {
+          "label": "总功率",
+          "expr": "A0*A0/100*(1 + m*m/2)",
+          "unit": "W",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "调制效率",
+          "expr": "m*m/(2 + m*m)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "带宽",
+          "expr": "2*fm",
+          "unit": "kHz",
+          "digits": 1
+        }
       ],
       "conclusion": "AM 总功率是载波功率乘 (1+m²/2)，边带只占其中一小部分；m 越大边带越多，但过 1 就过调制。",
       "fail": {
-        "params": { "m": 1.4 },
+        "params": {
+          "m": 1.4
+        },
         "when": "m > 1",
         "note": "m 超过 1 时包络穿过零轴，包络检波会翻相——图上那个凹陷就是过调制，解调出来不是原来的信号。"
       }
@@ -116,8 +263,24 @@
       "title": "FM 的带宽不是 2Δf",
       "question": "最大频偏 50 kHz、调制频率 5 kHz，卡森带宽是多少？信道只有 180 kHz，频偏能开到多大？",
       "params": [
-        { "key": "df", "label": "最大频偏 Δf", "min": 5, "max": 200, "step": 5, "unit": "kHz", "default": 50 },
-        { "key": "fm", "label": "调制频率 f_m", "min": 1, "max": 20, "step": 1, "unit": "kHz", "default": 5 }
+        {
+          "key": "df",
+          "label": "最大频偏 Δf",
+          "min": 5,
+          "max": 200,
+          "step": 5,
+          "unit": "kHz",
+          "default": 50
+        },
+        {
+          "key": "fm",
+          "label": "调制频率 f_m",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 5
+        }
       ],
       "figure": {
         "xLabel": "最大频偏 / kHz",
@@ -128,17 +291,39 @@
         "markerX": "df",
         "markerLabel": "现在这一档",
         "curves": [
-          { "label": "卡森带宽 2(Δf+f_m)", "expr": "2*(x + fm)" }
+          {
+            "label": "卡森带宽 2(Δf+f_m)",
+            "expr": "2*(x + fm)"
+          }
         ]
       },
       "readouts": [
-        { "label": "调频指数 β", "expr": "df/fm", "unit": "", "digits": 1 },
-        { "label": "卡森带宽", "expr": "2*(df + fm)", "unit": "kHz", "digits": 1, "answer": true, "hint": "B = 2(β+1)f_m" },
-        { "label": "比窄带 FM 宽几倍", "expr": "(df + fm)/fm", "unit": "倍", "digits": 1 }
+        {
+          "label": "调频指数 β",
+          "expr": "df/fm",
+          "unit": "",
+          "digits": 1
+        },
+        {
+          "label": "卡森带宽",
+          "expr": "2*(df + fm)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": "B = 2(β+1)f_m"
+        },
+        {
+          "label": "比窄带 FM 宽几倍",
+          "expr": "(df + fm)/fm",
+          "unit": "倍",
+          "digits": 1
+        }
       ],
       "conclusion": "FM 带宽是 2(Δf+f_m)，不是 2Δf；频偏越大抗噪越好，但占的带宽也跟着线性长。",
       "fail": {
-        "params": { "df": 120 },
+        "params": {
+          "df": 120
+        },
         "when": "2*(df + fm) > 180",
         "note": "频偏开到 120 kHz 时卡森带宽已经 250 kHz，越过 180 kHz 的信道——抗噪换来的带宽，账要算在信道里。"
       }
@@ -149,9 +334,33 @@
       "title": "PCM 的位数、速率和信噪比",
       "question": "8 kHz 抽样、8 位量化，比特率多少、量化信噪比多少？位与抽样率都拉满，64 kb/s 信道还塞得下吗？",
       "params": [
-        { "key": "b", "label": "量化位数 b", "min": 4, "max": 12, "step": 1, "unit": "bit", "default": 8 },
-        { "key": "fs", "label": "抽样率 f_s", "min": 4, "max": 16, "step": 1, "unit": "kHz", "default": 8 },
-        { "key": "channel", "label": "信道速率", "min": 1, "max": 200, "step": 1, "unit": "kb/s", "default": 64 }
+        {
+          "key": "b",
+          "label": "量化位数 b",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "bit",
+          "default": 8
+        },
+        {
+          "key": "fs",
+          "label": "抽样率 f_s",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        },
+        {
+          "key": "channel",
+          "label": "信道速率",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "unit": "kb/s",
+          "default": 64
+        }
       ],
       "figure": {
         "xLabel": "量化位数 / bit",
@@ -162,17 +371,40 @@
         "markerX": "b",
         "markerLabel": "现在这一档",
         "curves": [
-          { "label": "SQNR ≈ 6.02b + 1.76", "expr": "6.02*x + 1.76" }
+          {
+            "label": "SQNR ≈ 6.02b + 1.76",
+            "expr": "6.02*x + 1.76"
+          }
         ]
       },
       "readouts": [
-        { "label": "量化信噪比", "expr": "6.02*b + 1.76", "unit": "dB", "digits": 1, "answer": true, "hint": "每多一位，信噪比多 6 dB" },
-        { "label": "比特率", "expr": "b*fs", "unit": "kb/s", "digits": 1 },
-        { "label": "信道余量", "expr": "channel - b*fs", "unit": "kb/s", "digits": 1 }
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*b + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "每多一位，信噪比多 6 dB"
+        },
+        {
+          "label": "比特率",
+          "expr": "b*fs",
+          "unit": "kb/s",
+          "digits": 1
+        },
+        {
+          "label": "信道余量",
+          "expr": "channel - b*fs",
+          "unit": "kb/s",
+          "digits": 1
+        }
       ],
       "conclusion": "每多一位量化，信噪比多 6 dB，比特率也多一倍；位数不是白给的，都要从信道里扣。",
       "fail": {
-        "params": { "b": 12, "fs": 16 },
+        "params": {
+          "b": 12,
+          "fs": 16
+        },
         "when": "b*fs > channel",
         "note": "12 位 × 16 kHz = 192 kb/s，超过 64 kb/s 的信道——量化精度和信道速率，只能二选一。"
       }
@@ -183,8 +415,24 @@
       "title": "OOK 的门限该放在哪",
       "question": "幅度 1 V、噪声标准差 0.2 V 的 OOK，最佳门限是多少、误码率多少？噪声大到 0.5 V 还可用吗？",
       "params": [
-        { "key": "A", "label": "脉冲幅度 A", "min": 0.5, "max": 3, "step": 0.1, "unit": "V", "default": 1 },
-        { "key": "sigma", "label": "噪声标准差 σ", "min": 0.05, "max": 0.5, "step": 0.01, "unit": "V", "default": 0.2 }
+        {
+          "key": "A",
+          "label": "脉冲幅度 A",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "sigma",
+          "label": "噪声标准差 σ",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "V",
+          "default": 0.2
+        }
       ],
       "figure": {
         "xLabel": "判决门限 / V",
@@ -196,19 +444,476 @@
         "markerX": "A/2",
         "markerLabel": "最佳门限 A/2",
         "curves": [
-          { "label": "误码率随门限", "expr": "0.5*q((A - x)/sigma) + 0.5*q(x/sigma)", "bold": true }
+          {
+            "label": "误码率随门限",
+            "expr": "0.5*q((A - x)/sigma) + 0.5*q(x/sigma)",
+            "bold": true
+          }
         ]
       },
       "readouts": [
-        { "label": "最佳门限", "expr": "A/2", "unit": "V", "digits": 2 },
-        { "label": "误码率", "expr": "0.5*q(A/(2*sigma))", "unit": "", "digits": 5, "answer": true, "hint": "等概时门限取 A/2，P_e = Q(A/2σ)" },
-        { "label": "信噪比 A/σ", "expr": "A/sigma", "unit": "", "digits": 2 }
+        {
+          "label": "最佳门限",
+          "expr": "A/2",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "误码率",
+          "expr": "0.5*q(A/(2*sigma))",
+          "unit": "",
+          "digits": 5,
+          "answer": true,
+          "hint": "等概时门限取 A/2，P_e = Q(A/2σ)"
+        },
+        {
+          "label": "信噪比 A/σ",
+          "expr": "A/sigma",
+          "unit": "",
+          "digits": 2
+        }
       ],
       "conclusion": "等概 OOK 的最佳门限就在 A/2，误码率只看 A/2σ 这个比值——噪声一涨，门限不动也不够用了。",
       "fail": {
-        "params": { "sigma": 0.5 },
+        "params": {
+          "sigma": 0.5
+        },
         "when": "0.5*q(A/(2*sigma)) > 0.01",
         "note": "σ 涨到 0.5 V 时 A/σ 只剩 2，误码率越过 1%，门限再怎么挪也救不回来——错的是信噪比，不是门限。"
+      }
+    },
+    {
+      "id": "5-amindex",
+      "no": 7,
+      "title": "调制度压到 1 以内才不翻",
+      "question": "调制度 1.4 时，包络检波器读到的还是消息形状吗？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "3",
+        "count": 361,
+        "curves": [
+          {
+            "label": "调幅包络",
+            "expr": "1 + m*sin(2*pi*x)"
+          },
+          {
+            "label": "消息波形",
+            "expr": "m*sin(2*pi*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值包络",
+          "expr": "1 + m",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "调制效率",
+          "expr": "m*m/(2 + m*m)",
+          "unit": "",
+          "digits": 3,
+          "hint": "m²/(2+m²)，单音调幅的最高效率是 1/3"
+        },
+        {
+          "label": "过调制余量",
+          "expr": "1 - m",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "包络检波只跟包络走：m ≤ 1 时包络形状就是消息，m > 1 时正负包络交叉，检出来的是包络而不是消息。",
+      "fail": {
+        "params": {
+          "m": 1.4
+        },
+        "when": "m > 1",
+        "note": "m = 1.4 时包络在过零点翻折，检波输出多出一层谐波，恢复出来的不是原消息。"
+      }
+    },
+    {
+      "id": "7-pe",
+      "no": 8,
+      "title": "给定 Eb/N0，误码率是这么多",
+      "question": "Eb/N0 = 11 dB 时 2PSK 的理论误码率是多少？离 1e−5 还差几个数量级？",
+      "params": [
+        {
+          "key": "ebn0",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 16,
+          "step": 1,
+          "unit": "dB",
+          "default": 11
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "16",
+        "count": 161,
+        "logY": true,
+        "markerX": "ebn0",
+        "curves": [
+          {
+            "label": "2PSK 理论误码率",
+            "expr": "q(sqrt(2*pow(10,x/10)))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "误码率",
+          "expr": "q(sqrt(2*pow(10,ebn0/10)))",
+          "unit": "",
+          "digits": 8
+        },
+        {
+          "label": "lg(误码率)",
+          "expr": "log10(q(sqrt(2*pow(10,ebn0/10))))",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "离 1e−5 还差几个数量级",
+          "expr": "log10(q(sqrt(2*pow(10,ebn0/10)))/1e-5)",
+          "unit": "",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "2PSK 的误码率只由 Eb/N0 决定：Pe = Q(√(2Eb/N0))。要 1e−5 大约需要 9.6 dB，往下每 1 dB 差不多改善一个数量级。",
+      "fail": {
+        "params": {
+          "ebn0": 8
+        },
+        "when": "q(sqrt(2*pow(10,ebn0/10))) > 1e-5",
+        "note": "8 dB 时 Pe ≈ 1.9e−4，离 1e−5 差一个半数量级——「11 dB 就够」的直觉在这里不成立。"
+      }
+    },
+    {
+      "id": "8-rolloff",
+      "no": 9,
+      "title": "滚降换带宽",
+      "question": "滚降系数从 0.35 压到 0.05，省下来的带宽真能省下来吗？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.35
+        },
+        {
+          "key": "rs",
+          "label": "码元速率",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kBd",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "所需带宽 / kHz",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "markerX": "alpha",
+        "curves": [
+          {
+            "label": "升余弦所需带宽",
+            "expr": "rs*(1+x)"
+          },
+          {
+            "label": "理想矩形下限",
+            "expr": "rs",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "所需带宽",
+          "expr": "rs*(1+alpha)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "相对下限的倍数",
+          "expr": "1 + alpha",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "每 Hz 能传",
+          "expr": "1/(1 + alpha)",
+          "unit": "Bd/Hz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "升余弦占的带宽是 Rs(1+α)：α 越小越省带宽，但 α = 0 是理想矩形滤波器，时域无限长、物理上做不出来。",
+      "fail": {
+        "params": {
+          "alpha": 0
+        },
+        "when": "alpha < 0.1",
+        "note": "α = 0 只在书本里存在：滤波器要无限陡、冲激响应无限长，实际系统省不下这块带宽。"
+      }
+    },
+    {
+      "id": "13-gain",
+      "no": 10,
+      "title": "增益超过 2 就散架",
+      "question": "环路增益给到 2 以上，相位为什么反而越追越远？",
+      "params": [
+        {
+          "key": "k",
+          "label": "环路增益 K",
+          "min": 0,
+          "max": 2.4,
+          "step": 0.2,
+          "unit": "",
+          "default": 0.6
+        },
+        {
+          "key": "theta0",
+          "label": "初始相差",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "rad",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代步数",
+        "yLabel": "相位误差 / rad",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "误差 θ0(1−K)^k",
+            "expr": "theta0*pow(1-k,x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每步收缩因子",
+          "expr": "abs(1-k)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "第 10 步的误差",
+          "expr": "theta0*pow(abs(1-k),10)",
+          "unit": "rad",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "稳定条件",
+          "expr": "abs(1-k)",
+          "unit": "",
+          "digits": 2,
+          "hint": "|1−K| < 1 才收敛，也就是 0 < K < 2"
+        }
+      ],
+      "conclusion": "一阶环路每步把误差乘上 (1−K)：0 < K < 2 时收缩，K ≥ 2 时每步放大，相位越过目标再也不会回头。",
+      "fail": {
+        "params": {
+          "k": 2.4
+        },
+        "when": "abs(1-k) >= 1",
+        "note": "K = 2.4 时 |1−K| = 1.4，误差每步放大 1.4 倍：环路自激，不是「追得更快」。"
+      }
+    },
+    {
+      "id": "13-speed",
+      "no": 11,
+      "title": "增益太小，稳却追不上",
+      "question": "增益压到 0.05，为什么 30 步还进不了判定带？",
+      "params": [
+        {
+          "key": "k",
+          "label": "环路增益 K",
+          "min": 0.05,
+          "max": 0.6,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        },
+        {
+          "key": "theta0",
+          "label": "初始相差",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "rad",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代步数",
+        "yLabel": "相位误差 / rad",
+        "from": "0",
+        "to": "30",
+        "count": 31,
+        "curves": [
+          {
+            "label": "误差 θ0(1−K)^k",
+            "expr": "theta0*pow(1-k,x)"
+          },
+          {
+            "label": "10% 判定带",
+            "expr": "0.1*theta0",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每步收缩因子",
+          "expr": "1 - k",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "30 步后的误差",
+          "expr": "theta0*pow(1-k,30)",
+          "unit": "rad",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "进 10% 判定带还要几步",
+          "expr": "ln(0.1)/ln(1-k)",
+          "unit": "步",
+          "digits": 0
+        }
+      ],
+      "conclusion": "K 小收敛稳但慢：每步只缩 5%，30 步才缩到 21%，还在判定带外面。",
+      "fail": {
+        "params": {
+          "k": 0.05
+        },
+        "when": "pow(1-k,30) > 0.1",
+        "note": "K = 0.05 时 0.95³⁰ = 0.21：30 步后误差还有 21%，判定带进不去。"
+      }
+    },
+    {
+      "id": "3-gaussout",
+      "no": 12,
+      "title": "经过系统之后还剩什么",
+      "question": "输入均值 0、标准差 1 V 的高斯过程，过 Y = aX + b（a = 2、b = 1 V）：输出均值、标准差各是多少？a 取 0 会怎样？",
+      "params": [
+        {
+          "key": "a",
+          "label": "增益 a",
+          "min": 0,
+          "max": 3,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "b",
+          "label": "偏置 b",
+          "min": -1,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "mu",
+          "label": "输入均值",
+          "min": -1,
+          "max": 1,
+          "step": 1,
+          "unit": "V",
+          "default": 0
+        },
+        {
+          "key": "sigma",
+          "label": "输入标准差",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "电压 / V",
+        "yLabel": "概率密度",
+        "from": "-4",
+        "to": "8",
+        "count": 301,
+        "curves": [
+          {
+            "label": "输入分布",
+            "expr": "exp(-pow(x-mu,2)/(2*sigma*sigma))/(sigma*sqrt(2*pi))",
+            "dashed": true
+          },
+          {
+            "label": "输出分布",
+            "expr": "exp(-pow(x-(a*mu+b),2)/(2*(abs(a)+0.001)*(abs(a)+0.001)*sigma*sigma))/((abs(a)+0.001)*sigma*sqrt(2*pi))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出均值",
+          "expr": "a*mu + b",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "输出标准差",
+          "expr": "abs(a)*sigma",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "输出方差",
+          "expr": "a*a*sigma*sigma",
+          "unit": "V²",
+          "digits": 2
+        }
+      ],
+      "conclusion": "线性变换只搬位置、缩放宽度：E[Y] = aμ + b，σ_Y = |a|σ。a = 0 时输出退化成常数 b，概率密度变成一个冲激，不再是高斯。",
+      "fail": {
+        "params": {
+          "a": 0
+        },
+        "when": "abs(a) < 0.001",
+        "note": "a = 0 把随机性整个抹掉：输出恒为 b，方差 0，密度函数退化成一个冲激——「还是高斯」这句话就不成立了。"
       }
     }
   ]
