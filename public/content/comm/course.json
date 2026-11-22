@@ -1621,6 +1621,80 @@
         "when": "gray < 0.5",
         "note": "把编码切到自然码：绕一圈相邻点会差 3 个比特，解错一个点就错三位——这就是格雷码存在的理由。"
       }
+    },
+    {
+      "id": "6-isi",
+      "no": 22,
+      "title": "采样点偏一点，眼图就闭上了",
+      "question": "采样时刻偏 0.1 个码元，相邻码元还分得开吗？",
+      "params": [
+        {
+          "key": "A",
+          "label": "码元幅度",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "timing",
+          "label": "采样偏离",
+          "min": 0,
+          "max": 0.6,
+          "step": 0.05,
+          "unit": "码元",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / 码元",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "2",
+        "curves": [],
+        "traces": [
+          {
+            "label": "眼图（12 条波形叠画）",
+            "expr": "A*tanh(30*sin(pi*(x - timing)))",
+            "from": "0",
+            "to": "2",
+            "count": 241,
+            "traces": 12,
+            "offset": "k/12"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "采样点偏离",
+          "expr": "timing*100",
+          "unit": "% 码元",
+          "digits": 0
+        },
+        {
+          "label": "眼高",
+          "expr": "A*max(0, 1 - 2*abs(timing))",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "采样点越靠近跳变沿，上下两条轨迹越挤，眼高按 1−2×偏离 掉"
+        },
+        {
+          "label": "还能容忍的偏离",
+          "expr": "0.5 - abs(timing)",
+          "unit": "码元",
+          "digits": 2
+        }
+      ],
+      "conclusion": "眼图的横轴是时间、纵轴是幅度，十二条波形叠在一起，中间那块空白就是「采样时刻」——偏得越多空白越窄，偏到半个码元就整个闭上，相邻码元分不开了。",
+      "fail": {
+        "params": {
+          "timing": 0.45
+        },
+        "when": "timing >= 0.45",
+        "note": "偏到 0.45 个码元，两条跳变沿正好压到采样点上，眼高只剩 0.1 V；再偏一点眼图整个闭上"
+      }
     }
   ]
 }

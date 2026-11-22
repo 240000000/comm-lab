@@ -154,3 +154,17 @@ test("内容包：散点组画成只画点的 series（星座图）", () => {
   assert.equal(broken.failed, true);
   assert.ok(broken.readouts.some((readout) => readout.warn));
 });
+
+test("内容包：叠画组展开成 N 条折线（眼图）", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points.find((one) => one.id === "6-isi")!;
+  const view = viewOfPoint(point, defaultsOf(point));
+  assert.equal(view.series.length, 12);
+  assert.equal(view.series[0]!.marker, undefined);
+  assert.ok(view.series[0]!.points.length > 100);
+  assert.equal(view.failed, false);
+  const broken = viewOfPoint(point, failPresetOf(point));
+  assert.equal(broken.failed, true);
+  assert.ok(broken.readouts.some((readout) => readout.warn));
+});

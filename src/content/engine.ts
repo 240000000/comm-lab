@@ -119,6 +119,43 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     return series;
   });
 
+  const traces = figure.traces ?? [];
+  traces.forEach((group, groupIndex) => {
+    const traceCount = Math.max(1, Math.min(64, Math.round(evaluateExpr(String(group.traces), params))));
+    const rawCount = group.count ?? 121;
+    const samples = Math.max(
+      8,
+      Math.min(501, Math.round(typeof rawCount === "string" ? evaluateExpr(rawCount, params) : rawCount)),
+    );
+    const start = evaluateExpr(group.from, params);
+    const end = evaluateExpr(group.to, params);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+      throw new Error(`知识点「${point.id}」的「${group.label}」横轴区间不成立`);
+    }
+    const step = (end - start) / (samples - 1);
+    const color = group.color ?? PALETTE[(curves.length + groupIndex) % PALETTE.length];
+    for (let k = 0; k < traceCount; k += 1) {
+      const offset = group.offset ? evaluateExpr(group.offset, { ...params, k }) : 0;
+      if (!Number.isFinite(offset)) {
+        throw new Error(`知识点「${point.id}」的「${group.label}」第 ${k + 1} 条波形平移量算不出有限值`);
+      }
+      const points: Array<[number, number]> = [];
+      for (let i = 0; i < samples; i += 1) {
+        const x = i === samples - 1 ? end : start + step * i;
+        let y: number;
+        try {
+          y = evaluateExpr(group.expr, { ...params, x: x + offset, k });
+        } catch {
+          y = Number.NaN;
+        }
+        points.push([x, y]);
+      }
+      const series: CourseSeries = { name: group.label, color, points };
+      if (group.dashed) series.dashed = true;
+      curves.push(series);
+    }
+  });
+
   const scatter = figure.scatter ?? [];
   scatter.forEach((group, index) => {
     const points: Array<[number, number]> = group.at.map((one) => {

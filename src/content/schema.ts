@@ -42,6 +42,27 @@ export interface PackScatter {
   bold?: boolean;
 }
 
+/**
+ * 一组叠画的短波形（眼图、多径叠加一类）。
+ * 每条波形第 k 条把 `x` 平移 offset(k) 后再代进 expr，画在同一个坐标系里。
+ */
+export interface PackTraceGroup {
+  label: string;
+  /** 纵坐标表达式；作用域是参数 + `x` + `k`（第几条波形，从 0 数）。 */
+  expr: string;
+  /** 横轴起止，表达式。 */
+  from: string;
+  to: string;
+  /** 每条波形的点数，缺省 121，限制 8..501。 */
+  count?: number | string;
+  /** 叠几条，限制 1..64。 */
+  traces: number | string;
+  /** 第 k 条波形的横轴平移量，表达式（用 `k`）；缺省不平移。 */
+  offset?: string;
+  color?: string;
+  dashed?: boolean;
+}
+
 export interface PackFigure {
   xLabel: string;
   yLabel: string;
@@ -58,6 +79,8 @@ export interface PackFigure {
   curves: PackCurve[];
   /** 散点组：每组画成一组点（星座图一类），可以只有它、没有曲线。 */
   scatter?: PackScatter[];
+  /** 叠画的短波形（眼图一类），每条一个 series。 */
+  traces?: PackTraceGroup[];
   logX?: boolean;
   logY?: boolean;
   /** 条形图（离散分布、码重分布一类）。 */
@@ -271,9 +294,35 @@ export function validatePack(pack: CoursePack): string[] {
           });
         });
       }
+      if (Array.isArray(figure.traces)) {
+        const withK = new Set([...keys, "k"]);
+        figure.traces.forEach((group, index) => {
+          const name = `${at} 的第 ${index + 1} 组叠画`;
+          if (!nonEmpty(group.label)) problems.push(`${name}缺 label`);
+          const errors = [
+            checkExpr(group.expr, withK),
+            checkExpr(group.from, keys),
+            checkExpr(group.to, keys),
+            group.offset ? checkExpr(group.offset, withK) : null,
+          ].filter((one): one is string => Boolean(one));
+          if (errors.length > 0) problems.push(`${name}的表达式算不了：${errors[0]}`);
+          const traces = Number(group.traces);
+          if (!Number.isFinite(traces) || traces < 1 || traces > 64) {
+            problems.push(`${name}的 traces 要在 1..64 之间，实际是 ${group.traces}`);
+          }
+          const count = group.count ?? 121;
+          if (typeof count === "string") {
+            const error = checkExpr(count, keys);
+            if (error) problems.push(`${name}的 count 算不了：${error}`);
+          } else if (!Number.isInteger(count) || count < 8 || count > 501) {
+            problems.push(`${name}的 count 要在 8..501 之间，实际是 ${count}`);
+          }
+        });
+      }
       const hasScatter = Array.isArray(figure.scatter) && figure.scatter.length > 0;
-      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter) {
-        problems.push(`${at} 的 figure 既没有曲线也没有散点`);
+      const hasTraces = Array.isArray(figure.traces) && figure.traces.length > 0;
+      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter && !hasTraces) {
+        problems.push(`${at} 的 figure 既没有曲线、散点，也没有叠画`);
       } else {
         const labels = new Set<string>();
         if (Array.isArray(figure.x)) {
