@@ -2,7 +2,8 @@
  * 手写 hash 路由。
  *
  * 约定：
- * - 首页是 `#/`，课程视图是 `#/course`，QAM 页是 `#/qam`，卷积码页是 `#/conv`，
+ * - 首页是 `#/`，课程视图是 `#/course`，内容包是 `#/pack`（可带 `?id=signals`），
+ *   QAM 页是 `#/qam`，卷积码页是 `#/conv`，
  *   OFDM 页是 `#/ofdm`，任务模式是 `#/mission`，答题模式是 `#/solve`，
  *   已知限制页是 `#/limits`（可带 `?part=import|solve|course|labs|privacy` 定位到小节）；
  * - 只靠 location.hash + hashchange 驱动，不引第三方路由库、不存额外状态，
@@ -10,7 +11,7 @@
  * - 空 hash 与未知路径一律回首页，避免手敲错地址出现空白页。
  */
 
-export type Route = 'home' | 'course' | 'qam' | 'conv' | 'ofdm' | 'mission' | 'solve' | 'limits'
+export type Route = 'home' | 'course' | 'pack' | 'qam' | 'conv' | 'ofdm' | 'mission' | 'solve' | 'limits'
 
 /**
  * 把 location.hash 解析成路由名。纯函数，不碰 window，便于单测。
@@ -23,6 +24,7 @@ export function parseHash(hash: string): Route {
   const withoutQuery = at === -1 ? hash : hash.slice(0, at)
   const path = withoutQuery.replace(/^#/, '').replace(/\/+$/, '')
   if (path === '/course') return 'course'
+  if (path === '/pack') return 'pack'
   if (path === '/qam') return 'qam'
   if (path === '/conv') return 'conv'
   if (path === '/ofdm') return 'ofdm'
@@ -35,4 +37,18 @@ export function parseHash(hash: string): Route {
 /** 当前地址对应的路由。 */
 export function currentRoute(): Route {
   return parseHash(window.location.hash)
+}
+
+/**
+ * 内容包页面要显示的包 id：`#/pack?id=signals` → `signals`，没写就返回空串
+ * （页面据此显示第一份包，地址栏保持干净）。
+ */
+export function parsePackQuery(hash: string): { id: string; point: string } {
+  const at = hash.indexOf('?')
+  const query = at === -1 ? '' : hash.slice(at + 1)
+  const params = new URLSearchParams(query)
+  return {
+    id: (params.get('id') ?? '').trim(),
+    point: (params.get('kp') ?? '').trim(),
+  }
 }

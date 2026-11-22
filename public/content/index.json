@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "packs": [
+    {
+      "id": "signals",
+      "title": "信号与系统 · 抽样、卷积与一阶低通",
+      "subtitle": "3 个知识点",
+      "major": "通信工程",
+      "course": "信号与系统",
+      "textbook": "奥本海姆《信号与系统》",
+      "path": "signals/course.json"
+    },
+    {
+      "id": "dsp",
+      "title": "数字信号处理 · 量化与线性相位 FIR",
+      "subtitle": "2 个知识点",
+      "major": "通信工程",
+      "course": "数字信号处理",
+      "textbook": "程佩青《数字信号处理》",
+      "path": "dsp/course.json"
+    },
+    {
+      "id": "comm",
+      "title": "通信原理 · 从容量到误码率",
+      "subtitle": "6 个知识点",
+      "major": "通信工程",
+      "course": "通信原理",
+      "textbook": "樊昌信《通信原理》",
+      "path": "comm/course.json"
+    },
+    {
+      "id": "circuit",
+      "title": "电路分析 · 一阶与谐振",
+      "subtitle": "2 个知识点",
+      "major": "通信工程",
+      "course": "电路分析",
+      "textbook": "邱关源《电路》",
+      "path": "circuit/course.json"
+    }
+  ]
+}

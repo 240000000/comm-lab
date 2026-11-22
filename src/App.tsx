@@ -11,6 +11,8 @@ const MissionPage = lazy(() => import('./labs/MissionPage').then((m) => ({ defau
 const CoursePage = lazy(() => import('./labs/CoursePage').then((m) => ({ default: m.CoursePage })))
 const SolvePage = lazy(() => import('./labs/SolvePage'))
 const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default: m.LimitsPage })))
+// 内容包页单独一块：它只读 JSON + 通用引擎，不进主包。
+const PackPage = lazy(() => import('./labs/PackPage').then((m) => ({ default: m.PackPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { bookById, nextBookId } from './course/shelf'
@@ -186,6 +188,14 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  if (route === 'pack') {
+    return (
+      <PageShell>
+        <PackPage />
+      </PageShell>
+    )
+  }
 
   if (route === 'qam') {
     return (

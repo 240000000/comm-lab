@@ -1159,3 +1159,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - `1-12` 转命中：`computeRateBudget` 末尾加「码元速率与信息速率」读数（`8.0 kBd → 64.0 kb/s`，`answer: true`），第 1 章新增知识点 `1-baud`（反例 16 路，超预算 256 kHz）。
 - 账本：命中 135→136、缺口 66→65、覆盖率 67.2%→67.7%；缺口分型「缺输入口」2→0、OCR 3→4。
 - 门禁：652 测试、lint 0/0、主包 366.06 kB、check:docs 210/0、smoke:dock 八项、smoke:pages 19/19。
+### R267 · 加一门课不用改代码
+- 存档：`docs/dialogues/2026-11-22-session-123.md`
+- 内容包引擎落地：`src/content/{expr,schema,engine,packs}.ts` + `#/pack?id=…` 页面，四门课 13 个知识点全部由 JSON 驱动（信号与系统 3 / 数字信号处理 2 / 通信原理 6 / 电路分析 2）。
+- 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
+- 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。

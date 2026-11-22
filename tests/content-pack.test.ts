@@ -1,0 +1,105 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { defaultsOf, failPresetOf, viewOfPoint } from "../src/content/engine.ts";
+import { groupPacks } from "../src/content/packs.ts";
+import { validateManifest, validatePack } from "../src/content/schema.ts";
+import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
+
+const root = fileURLToPath(new URL("../public/content/", import.meta.url));
+
+function readJson<T>(rel: string): T {
+  return JSON.parse(readFileSync(root + rel, "utf8")) as T;
+}
+
+const manifest = readJson<PackManifest>("index.json");
+
+test("内容包：清单与包文件都过校验，一个错都不许有", () => {
+  assert.deepEqual(validateManifest(manifest), []);
+  assert.ok(manifest.packs.length >= 2, "至少要两份包，才看得出「同专业多门课」");
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    assert.deepEqual(validatePack(pack), [], `${entry.path} 有问题`);
+    assert.equal(pack.schema, 1);
+    assert.equal(pack.id, entry.id, `${entry.path} 的 id 与清单不一致`);
+    assert.equal(pack.course, entry.course, `${entry.path} 的课程与清单不一致`);
+    assert.ok(pack.points.length > 0, `${entry.path} 里没有知识点`);
+  }
+});
+
+test("内容包：同一专业下挂多门课，分组是「专业 → 课程 → 包」", () => {
+  const groups = groupPacks(manifest.packs);
+  const comm = groups.find((g) => g.major === "通信工程");
+  assert.ok(comm, "样例包应该都挂在通信工程这个专业下");
+  assert.ok(comm.courses.length >= 2, "同一专业下至少两门课");
+  const courses = comm.courses.map((c) => c.course);
+  assert.deepEqual(courses, [...new Set(courses)], "课程不该重复出现");
+  for (const course of comm.courses) {
+    assert.ok(course.packs.length > 0, `${course.course} 下没有包`);
+  }
+});
+
+test("内容包：每条知识点默认不红、反例必红，读数都算得出数字", () => {
+  const points: Array<{ pack: CoursePack; point: PackPoint }> = [];
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    for (const point of pack.points) points.push({ pack, point });
+  }
+  assert.ok(points.length >= 5, "样例包至少 5 条知识点");
+  for (const { pack, point } of points) {
+    const where = `${pack.id}/${point.id}`;
+    const normal = viewOfPoint(point, defaultsOf(point));
+    assert.equal(normal.failed, false, `${where} 默认就红了`);
+    assert.ok(normal.readouts.length > 0, `${where} 没有读数`);
+    assert.ok(normal.series.length >= 1, `${where} 没有曲线`);
+    for (const series of normal.series) {
+      assert.ok(series.points.length >= 8, `${where}「${series.name}」点数太少`);
+    }
+    for (const readout of normal.readouts) {
+      assert.notEqual(readout.value, "—", `${where} 的「${readout.label}」算不出数字`);
+    }
+    const broken = viewOfPoint(point, failPresetOf(point));
+    assert.equal(broken.failed, true, `${where} 给了反例却没红`);
+    assert.ok(
+      broken.readouts.some((r) => r.warn),
+      `${where} 判红了却没有标红的读数`,
+    );
+  }
+});
+
+test("内容包：参数键错、判据写坏、缺反例，校验器都要点名", () => {
+  const base = readJson<CoursePack>("signals/course.json");
+  const clone = (): CoursePack => JSON.parse(JSON.stringify(base)) as CoursePack;
+
+  const missingFail = clone();
+  delete (missingFail.points[0] as Partial<PackPoint>).fail;
+  assert.ok(validatePack(missingFail).some((e) => e.includes("fail")));
+
+  const badReadout = clone();
+  badReadout.points[0]!.readouts[0]!.expr = "nope * 2";
+  assert.ok(validatePack(badReadout).some((e) => e.includes("nope")));
+
+  const offGrid = clone();
+  offGrid.points[0]!.params[0]!.default = offGrid.points[0]!.params[0]!.min + 0.123;
+  assert.ok(validatePack(offGrid).some((e) => e.includes("档")));
+
+  const dupNo = clone();
+  dupNo.points[1]!.no = dupNo.points[0]!.no;
+  assert.ok(validatePack(dupNo).some((e) => e.includes("no")));
+
+  const noQuestion = clone();
+  noQuestion.points[0]!.question = "没有问号的题干";
+  assert.ok(validatePack(noQuestion).some((e) => e.includes("？")));
+});
+
+test("内容包：规范文档点名了每一份包与每一个知识点", () => {
+  const doc = readFileSync(new URL("../docs/criteria/R267-内容包规范.md", import.meta.url), "utf8");
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    assert.ok(doc.includes(entry.course), `规范文档没写课程「${entry.course}」`);
+    for (const point of pack.points) {
+      assert.ok(doc.includes(point.id), `规范文档没写知识点「${point.id}」`);
+    }
+  }
+});

@@ -1,0 +1,63 @@
+/**
+ * 内容包的加载器：清单与包都是**运行时拉取的 JSON**，不 import 进 bundle。
+ *
+ * 这样加一门课的完整动作就是：往 `public/content/` 放两个 JSON、在清单里加一行。
+ * 不经过 `npm run build`，也不改任何 TS。
+ */
+
+import type { CoursePack, PackManifest, PackManifestEntry } from "./schema.ts";
+import { validateManifest, validatePack } from "./schema.ts";
+
+function contentBase(): string {
+  const base = import.meta.env.BASE_URL || "/";
+  return `${base.endsWith("/") ? base : `${base}/`}content/`;
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, { cache: "no-cache" });
+  } catch (error) {
+    throw new Error(`读不到 ${url}：${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!response.ok) throw new Error(`读不到 ${url}：HTTP ${response.status}`);
+  return response.json() as Promise<unknown>;
+}
+
+/** 读清单；坏清单直接报出来，不静默跳过。 */
+export async function loadManifest(): Promise<PackManifestEntry[]> {
+  const manifest = (await fetchJson(`${contentBase()}index.json`)) as PackManifest;
+  const problems = validateManifest(manifest);
+  if (problems.length > 0) throw new Error(`内容包清单有问题：\n${problems.join("\n")}`);
+  return manifest.packs;
+}
+
+/** 读一个包；坏包直接报出来，并带上校验器给的全部原因。 */
+export async function loadPack(entry: PackManifestEntry): Promise<CoursePack> {
+  const pack = (await fetchJson(`${contentBase()}${entry.path}`)) as CoursePack;
+  const problems = validatePack(pack);
+  if (problems.length > 0) throw new Error(`内容包「${entry.id}」有问题：\n${problems.join("\n")}`);
+  return pack;
+}
+
+/** 选课页要的分组：专业 → 课程 → 包。 */
+export interface PackGroup {
+  major: string;
+  courses: Array<{ course: string; packs: PackManifestEntry[] }>;
+}
+
+export function groupPacks(packs: PackManifestEntry[]): PackGroup[] {
+  const majors = new Map<string, Map<string, PackManifestEntry[]>>();
+  for (const pack of packs) {
+    const major = pack.major?.trim() || "未分专业";
+    const course = pack.course?.trim() || "未分课程";
+    if (!majors.has(major)) majors.set(major, new Map());
+    const courses = majors.get(major)!;
+    if (!courses.has(course)) courses.set(course, []);
+    courses.get(course)!.push(pack);
+  }
+  return [...majors.entries()].map(([major, courses]) => ({
+    major,
+    courses: [...courses.entries()].map(([course, list]) => ({ course, packs: list })),
+  }));
+}

@@ -1,0 +1,260 @@
+/**
+ * 内容包页面：把所有课程都当成「一份 JSON + 一套通用引擎」来跑。
+ *
+ * 页面上没有一行课内公式——滑块来自 `params`，曲线来自 `figure`，
+ * 读数来自 `readouts`，红不红来自 `fail.when`。所以加一门课只是往
+ * `public/content/` 里多放一个目录，再在清单里登记一行。
+ */
+import { useEffect, useMemo, useState } from 'react'
+import type { CourseSeries } from '../core/course'
+import { CourseChart } from './CourseChart'
+import {
+  defaultsOf,
+  failPresetOf,
+  paramsOf,
+  viewOfPoint,
+} from '../content/engine'
+import { groupPacks, loadManifest, loadPack } from '../content/packs'
+import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
+import { parsePackQuery } from '../router'
+
+type Status =
+  | { kind: 'loading' }
+  | { kind: 'ready'; pack: CoursePack; entries: PackManifestEntry[] }
+  | { kind: 'failed'; message: string }
+
+type Tuning = { point: string; params: Record<string, number> }
+
+const SERIES_COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2']
+
+function seriesOfView(view: ReturnType<typeof viewOfPoint>): CourseSeries[] {
+  return view.series
+}
+
+export function PackPage() {
+  const query = parsePackQuery(window.location.hash)
+  const [status, setStatus] = useState<Status>({ kind: 'loading' })
+  const [pointId, setPointId] = useState(query.point)
+  const [tuning, setTuning] = useState<Tuning | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      try {
+        const entries = await loadManifest()
+        const entry =
+          entries.find((one) => one.id === query.id) ?? entries[0]
+        if (!entry) throw new Error('内容包清单是空的：public/content/index.json 里没有登记任何包')
+        const pack = await loadPack(entry)
+        if (!alive) return
+        setStatus({ kind: 'ready', pack, entries })
+      } catch (error) {
+        if (!alive) return
+        setStatus({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [query.id])
+
+  const point: PackPoint | null = useMemo(() => {
+    if (status.kind !== 'ready') return null
+    const found = status.pack.points.find((one) => one.id === pointId)
+    return found ?? status.pack.points[0] ?? null
+  }, [status, pointId])
+
+  const params = point
+    ? (tuning && tuning.point === point.id ? tuning.params : defaultsOf(point))
+    : {}
+  const view = point ? viewOfPoint(point, params) : null
+
+  if (status.kind === 'loading') {
+    return (
+      <main className="lab course">
+        <p className="lede">正在读内容包…</p>
+      </main>
+    )
+  }
+
+  if (status.kind === 'failed') {
+    return (
+      <main className="lab course">
+        <a className="back" href="#/">
+          ← 返回首页
+        </a>
+        <header className="lab-head">
+          <p className="eyebrow">内容包读不出来</p>
+          <h1>这份 JSON 没通过自检</h1>
+          <p className="lede">{status.message}</p>
+        </header>
+      </main>
+    )
+  }
+
+  const pack = status.pack
+  const shown = point
+  const groups = groupPacks(status.entries)
+  const failed = view?.failed ?? false
+
+  return (
+    <main className="lab course">
+      <a className="back" href="#/">
+        ← 返回首页
+      </a>
+      <header className="lab-head">
+        <p className="eyebrow">
+          {pack.major ? `${pack.major} · ` : ''}
+          {pack.course}
+          {pack.textbook ? ` · ${pack.textbook}` : ''}
+        </p>
+        <h1>{pack.title}</h1>
+        <p className="lede">
+          {pack.subtitle ?? pack.source ?? '这一页的所有公式都写在 JSON 里。'}
+        </p>
+      </header>
+
+      <nav className="course-tree" aria-label="课程与知识点">
+        {groups.map((group) => (
+          <div key={group.major}>
+            <p className="course-major">{group.major}</p>
+            {group.courses.map((course) => (
+              <div key={`${group.major}-${course.course}`}>
+                <p className="course-title">{course.course}</p>
+                {course.packs.map((one) => (
+                  <a
+                    key={one.id}
+                    className={`course-pack${one.id === pack.id ? ' active' : ''}`}
+                    href={`#/pack?id=${one.id}`}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      window.location.hash = `#/pack?id=${one.id}`
+                    }}
+                  >
+                    {one.title}
+                    {one.textbook ? <span className="course-textbook">{one.textbook}</span> : null}
+                  </a>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+        <p className="course-title">{pack.course} · 这一本里的知识点</p>
+        {pack.points.map((item) => (
+          <a
+            key={item.id}
+            className={`course-item${item.id === shown?.id ? ' active' : ''}`}
+            href={`#/pack?id=${pack.id}&kp=${item.id}`}
+            onClick={(event) => {
+              event.preventDefault()
+              setPointId(item.id)
+              window.history.replaceState(null, '', `#/pack?id=${pack.id}&kp=${item.id}`)
+            }}
+          >
+            <span className="course-no">{item.no}</span>
+            <span className="course-title">{item.title}</span>
+          </a>
+        ))}
+      </nav>
+
+      {shown && view ? (
+        <section className="course-main pane-enter">
+          <p className="course-question">{shown.question}</p>
+
+          <div className="course-presets">
+            <button
+              type="button"
+              className={`course-preset${!failed ? ' is-active' : ''}`}
+              onClick={() => {
+                setTuning({ point: shown.id, params: defaultsOf(shown) })
+              }}
+            >
+              回到默认
+            </button>
+            <button
+              type="button"
+              className={`course-preset${failed ? ' is-active' : ''}`}
+              onClick={() => {
+                setTuning({ point: shown.id, params: failPresetOf(shown) })
+              }}
+            >
+              让它失效
+            </button>
+          </div>
+
+          <div className="course-params">
+            {paramsOf(shown).map((param) => (
+              <label className="control" key={param.key}>
+                <span className="control-label">
+                  {param.label}
+                  <b>
+                    {params[param.key] ?? param.default}
+                    {param.unit ? ` ${param.unit}` : ''}
+                  </b>
+                </span>
+                <input
+                  type="range"
+                  min={param.min}
+                  max={param.max}
+                  step={param.step}
+                  value={params[param.key] ?? param.default}
+                  onChange={(event) => {
+                    const value = Number(event.target.value)
+                    setTuning((previous) => ({
+                      point: shown.id,
+                      params: {
+                        ...(previous && previous.point === shown.id ? previous.params : defaultsOf(shown)),
+                        [param.key]: value,
+                      },
+                    }))
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="course-chart">
+            <CourseChart
+              series={seriesOfView(view) as CourseSeries[]}
+              xLabel={shown.figure.xLabel}
+              yLabel={shown.figure.yLabel}
+              logX={shown.figure.logX}
+              logY={shown.figure.logY}
+              bars={shown.figure.bars}
+              xTicks={shown.figure.xTicks}
+              label={`${shown.title} 的曲线`}
+            />
+          </div>
+
+          <div className="readouts course-readouts">
+            {view.readouts.map((readout, index) => (
+              <div
+                key={`${readout.label}-${index}`}
+                className={`readout${readout.warn ? ' warn' : ''}${readout.answer ? ' answer' : ''}`}
+                style={{ borderLeftColor: SERIES_COLORS[index % SERIES_COLORS.length] }}
+              >
+                <div className="readout-head">{readout.label}</div>
+                <p className="readout-value">{readout.value}</p>
+                {readout.hint ? <p className="readout-note">{readout.hint}</p> : null}
+              </div>
+            ))}
+          </div>
+
+          <section className={`course-conclusion${view.failed ? ' failed' : ''}`}>
+            <p>{view.conclusion}</p>
+            {view.failed && shown.fail ? <p className="course-evidence">{shown.fail.note}</p> : null}
+          </section>
+
+          <div className="course-actions">
+            <a className="course-btn" href="#/course">
+              换一门课看老内容
+            </a>
+            <a className="course-btn ghost" href="#/">
+              回首页
+            </a>
+          </div>
+        </section>
+      ) : null}
+    </main>
+  )
+}

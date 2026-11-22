@@ -1,0 +1,330 @@
+/**
+ * 内容包规范 v1：一门课 = 一个 JSON，一个知识点 = 一段数据。
+ *
+ * 设计目标只有一条：**加一门课不改引擎**。所以这里能出现的字段，正好是
+ * 「公式求值 + 画图 + 读数 + 判据」四件事需要的，不承诺别的表达力。
+ */
+
+import { checkExpr } from "./expr.ts";
+
+export const PACK_SCHEMA_VERSION = 1;
+
+export interface PackParam {
+  /** 表达式里的变量名，全包内唯一、且不能与函数名/常量重名。 */
+  key: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  /** 单位只用于显示，不参与计算。 */
+  unit?: string;
+  /** 默认值必须是 min + k*step，且落在 [min, max] 内。 */
+  default: number;
+}
+
+export interface PackCurve {
+  label: string;
+  /** 纵坐标表达式，变量是图上的 `x` 加上所有参数。 */
+  expr: string;
+  color?: string;
+  dashed?: boolean;
+  bold?: boolean;
+}
+
+export interface PackFigure {
+  xLabel: string;
+  yLabel: string;
+  /** 横轴起点 / 终点，也是表达式（可以用参数，比如 "-2*T"）。 */
+  from: string;
+  to: string;
+  /** 采样点数，缺省 161，限制在 8..2001；也可以写成表达式（比如 "N"）。 */
+  count?: number | string;
+  curves: PackCurve[];
+  logX?: boolean;
+  logY?: boolean;
+  /** 条形图（离散分布、码重分布一类）。 */
+  bars?: boolean;
+  xTicks?: number[];
+  /** 图上的竖线标注（答案落在哪），值是表达式。 */
+  markerX?: string;
+  markerLabel?: string;
+}
+
+export interface PackReadout {
+  label: string;
+  /** 读数值表达式，变量是全部参数。 */
+  expr: string;
+  unit?: string;
+  /** 小数位，缺省 2；用 `auto` 时按量级自动挑（10^-3 以下用科学计数）。 */
+  digits?: number;
+  hint?: string;
+  /** 这条读数是不是「回答题目问的量」。 */
+  answer?: boolean;
+  /** 这条读数什么时候标红；缺省跟随整屏的 failed。 */
+  warnWhen?: string;
+}
+
+export interface PackFail {
+  /** 点「让它失效」时把参数拨到这里；键必须都在 params 里。 */
+  params: Record<string, number>;
+  /** 判据表达式，非零即「坏了」。 */
+  when: string;
+  /** 给使用者看的一句话：为什么坏了、坏在哪。 */
+  note: string;
+}
+
+export interface PackPoint {
+  /** 全站唯一，`课id-短名`，只用小写字母、数字、连字符。 */
+  id: string;
+  /** 题目编号（章内序号），只用于显示。 */
+  no: number;
+  title: string;
+  /** 题干；必须以「？」结尾——学生看的第一句就是这道题。 */
+  question: string;
+  params: PackParam[];
+  figure: PackFigure;
+  readouts: PackReadout[];
+  /** 一句话结论：拖对了应该看到什么。 */
+  conclusion: string;
+  fail?: PackFail;
+}
+
+export interface CoursePack {
+  schema: number;
+  /** 包 id，只用小写字母、数字、连字符。 */
+  id: string;
+  /** 专业，比如「通信工程」。一个专业下有很多门课。 */
+  major?: string;
+  /** 课程名，比如「信号与系统」。同一门课的不同教材可以各是一个包。 */
+  course?: string;
+  /** 教材 / 课程出处，比如「奥本海姆《信号与系统》第 1–3 章」。 */
+  textbook?: string;
+  title: string;
+  subtitle?: string;
+  /** 这门课的出处说明，比如「《信号与系统》第 1–3 章」。 */
+  source?: string;
+  points: PackPoint[];
+}
+
+export interface PackManifestEntry {
+  id: string;
+  title: string;
+  subtitle?: string;
+  /** 专业，用于在选课页分组。 */
+  major?: string;
+  /** 课程名，同一门课可有多本教材的包。 */
+  course?: string;
+  /** 教材名，用来区分同一门课的不同书。 */
+  textbook?: string;
+  /** 相对 `public/content/` 的路径。 */
+  path: string;
+}
+
+export interface PackManifest {
+  schema: number;
+  packs: PackManifestEntry[];
+}
+
+const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+const DIGITS_MIN = 0;
+const DIGITS_MAX = 8;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+/** 参数值是否落在滑块档位上（min + k*step）。 */
+export function onGrid(param: PackParam, value: number): boolean {
+  if (!isFiniteNumber(value)) return false;
+  if (value < param.min - 1e-9 || value > param.max + 1e-9) return false;
+  const k = (value - param.min) / param.step;
+  return Math.abs(k - Math.round(k)) < 1e-6;
+}
+
+/**
+ * 校验一个内容包，返回全部问题（空数组 = 能上）。
+ * 校验故意写严：内容包是数据，坏数据不该等到运行时才炸。
+ */
+export function validatePack(pack: CoursePack): string[] {
+  const problems: string[] = [];
+
+  if (!pack || typeof pack !== "object") return ["内容包不是一个对象"];
+  if (pack.schema !== PACK_SCHEMA_VERSION) {
+    problems.push(`schema 必须是 ${PACK_SCHEMA_VERSION}，实际是 ${String(pack.schema)}`);
+  }
+  if (!ID_RE.test(pack.id ?? "")) problems.push(`包 id「${pack.id}」不合法：只能小写字母、数字、连字符`);
+  if (!nonEmpty(pack.title)) problems.push("包缺少 title");
+  for (const [key, label] of [["major", "专业"], ["course", "课程"]] as const) {
+    const value = pack[key];
+    if (value !== undefined && !nonEmpty(value)) problems.push(`包的 ${label}（${key}）写了但是空的`);
+  }
+  if (!nonEmpty(pack.course)) problems.push("包缺少 course：不知道这是哪门课，选课页就分不了组");
+  if (!Array.isArray(pack.points) || pack.points.length === 0) {
+    problems.push("包里的 points 是空的");
+    return problems;
+  }
+
+  const seenIds = new Set<string>();
+  const seenNos = new Set<number>();
+
+  for (const [index, point] of pack.points.entries()) {
+    const at = `第 ${index + 1} 个知识点${nonEmpty(point?.title) ? `「${point.title}」` : ""}`;
+    if (!point || typeof point !== "object") {
+      problems.push(`${at} 不是对象`);
+      continue;
+    }
+    if (!ID_RE.test(point.id ?? "")) problems.push(`${at} 的 id「${point.id}」不合法`);
+    if (seenIds.has(point.id)) problems.push(`${at} 的 id「${point.id}」重复`);
+    seenIds.add(point.id);
+    if (!Number.isInteger(point.no) || point.no <= 0) problems.push(`${at} 的 no 必须是正整数`);
+    if (seenNos.has(point.no)) problems.push(`${at} 的 no「${point.no}」重复`);
+    seenNos.add(point.no);
+    if (!nonEmpty(point.title)) problems.push(`${at} 缺少 title`);
+    if (!nonEmpty(point.question)) {
+      problems.push(`${at} 缺少 question`);
+    } else if (!/[？?]$/.test(point.question.trim())) {
+      problems.push(`${at} 的 question 必须以「？」结尾：${point.question}`);
+    }
+    if (!Array.isArray(point.readouts) || point.readouts.length === 0) {
+      problems.push(`${at} 没有 readouts：一个知识点至少要有一条读数`);
+    }
+    if (!nonEmpty(point.conclusion)) problems.push(`${at} 缺少 conclusion`);
+
+    const params = Array.isArray(point.params) ? point.params : [];
+    if (params.length === 0) problems.push(`${at} 没有 params：没有滑块就不是「做那道题」`);
+    const keys = new Set<string>();
+    for (const param of params) {
+      const pAt = `${at} 的参数「${param?.key}」`;
+      if (!param || typeof param !== "object") {
+        problems.push(`${pAt} 不是对象`);
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(param.key ?? "")) problems.push(`${pAt} 的 key 不合法`);
+      if (keys.has(param.key)) problems.push(`${pAt} 的 key 重复`);
+      keys.add(param.key);
+      if (!nonEmpty(param.label)) problems.push(`${pAt} 缺少 label`);
+      if (!isFiniteNumber(param.min) || !isFiniteNumber(param.max) || param.min >= param.max) {
+        problems.push(`${pAt} 的 min/max 不成立：${param.min} .. ${param.max}`);
+        continue;
+      }
+      if (!isFiniteNumber(param.step) || param.step <= 0) {
+        problems.push(`${pAt} 的 step 必须大于 0`);
+        continue;
+      }
+      if (param.step > param.max - param.min) problems.push(`${pAt} 的 step 比整个区间还大`);
+      if (!onGrid(param, param.default)) {
+        problems.push(`${pAt} 的默认值 ${param.default} 不在档位上（min=${param.min} step=${param.step}）`);
+      }
+    }
+
+    const allowed = new Set<string>([...keys, "x"]);
+    const figure = point.figure;
+    if (!figure || typeof figure !== "object") {
+      problems.push(`${at} 没有 figure`);
+    } else {
+      if (!nonEmpty(figure.xLabel)) problems.push(`${at} 的图缺少 xLabel`);
+      if (!nonEmpty(figure.yLabel)) problems.push(`${at} 的图缺少 yLabel`);
+      const fromError = checkExpr(figure.from ?? "", allowed);
+      if (fromError) problems.push(`${at} 的横轴起点算不了：${fromError}`);
+      const toError = checkExpr(figure.to ?? "", allowed);
+      if (toError) problems.push(`${at} 的横轴终点算不了：${toError}`);
+      const count = figure.count ?? 161;
+      if (typeof count === "string") {
+        const error = checkExpr(count, new Set(keys));
+        if (error) problems.push(`${at} 的 count 算不了：${error}`);
+      } else if (!Number.isInteger(count) || count < 8 || count > 2001) {
+        problems.push(`${at} 的 count 要在 8..2001 之间，实际是 ${count}`);
+      }
+      if (!Array.isArray(figure.curves) || figure.curves.length === 0) {
+        problems.push(`${at} 的 figure.curves 是空的`);
+      } else {
+        const labels = new Set<string>();
+        for (const curve of figure.curves) {
+          if (!nonEmpty(curve?.label)) problems.push(`${at} 有一条曲线没有 label`);
+          if (labels.has(curve?.label ?? "")) problems.push(`${at} 的曲线 label 重复：${curve.label}`);
+          labels.add(curve?.label ?? "");
+          const error = checkExpr(curve?.expr ?? "", allowed);
+          if (error) problems.push(`${at} 的曲线「${curve?.label}」算不了：${error}`);
+        }
+      }
+      if (figure.markerX !== undefined) {
+        const error = checkExpr(figure.markerX, new Set(keys));
+        if (error) problems.push(`${at} 的 markerX 算不了：${error}`);
+      }
+      if (Array.isArray(figure.xTicks)) {
+        for (const tick of figure.xTicks) {
+          if (!isFiniteNumber(tick)) problems.push(`${at} 的 xTicks 里有非数字`);
+        }
+      }
+    }
+
+    for (const readout of Array.isArray(point.readouts) ? point.readouts : []) {
+      const rAt = `${at} 的读数「${readout?.label}」`;
+      if (!nonEmpty(readout?.label)) problems.push(`${at} 有一条读数没有 label`);
+      const error = checkExpr(readout?.expr ?? "", new Set(keys));
+      if (error) problems.push(`${rAt} 算不了：${error}`);
+      if (readout?.digits !== undefined) {
+        if (!Number.isInteger(readout.digits) || readout.digits < DIGITS_MIN || readout.digits > DIGITS_MAX) {
+          problems.push(`${rAt} 的 digits 要在 ${DIGITS_MIN}..${DIGITS_MAX} 之间`);
+        }
+      }
+      if (readout?.warnWhen !== undefined) {
+        const warnError = checkExpr(readout.warnWhen, new Set(keys));
+        if (warnError) problems.push(`${rAt} 的 warnWhen 算不了：${warnError}`);
+      }
+    }
+
+    if (point.fail) {
+      const failAt = `${at} 的反例`;
+      if (!nonEmpty(point.fail.when)) problems.push(`${failAt} 缺少 when`);
+      else {
+        const error = checkExpr(point.fail.when, new Set(keys));
+        if (error) problems.push(`${failAt} 的 when 算不了：${error}`);
+      }
+      if (!nonEmpty(point.fail.note)) problems.push(`${failAt} 缺少 note`);
+      const failParams = point.fail.params ?? {};
+      for (const [key, value] of Object.entries(failParams)) {
+        const param = params.find((p) => p.key === key);
+        if (!param) {
+          problems.push(`${failAt} 想改的参数「${key}」不在 params 里`);
+          continue;
+        }
+        if (!onGrid(param, value)) {
+          problems.push(`${failAt} 把「${key}」拨到 ${value}，不在滑块档位上`);
+        }
+      }
+    } else {
+      problems.push(`${at} 没有 fail：没有反例就证明不了这屏「拖得坏」`);
+    }
+  }
+
+  return problems;
+}
+
+export function validateManifest(manifest: PackManifest): string[] {
+  const problems: string[] = [];
+  if (!manifest || typeof manifest !== "object") return ["清单不是一个对象"];
+  if (manifest.schema !== PACK_SCHEMA_VERSION) {
+    problems.push(`清单 schema 必须是 ${PACK_SCHEMA_VERSION}`);
+  }
+  if (!Array.isArray(manifest.packs) || manifest.packs.length === 0) {
+    problems.push("清单里的 packs 是空的");
+    return problems;
+  }
+  const ids = new Set<string>();
+  for (const entry of manifest.packs) {
+    if (!ID_RE.test(entry?.id ?? "")) problems.push(`清单条目 id「${entry?.id}」不合法`);
+    if (ids.has(entry.id)) problems.push(`清单条目 id「${entry.id}」重复`);
+    ids.add(entry.id);
+    if (!nonEmpty(entry.title)) problems.push(`清单条目「${entry.id}」缺少 title`);
+    if (!nonEmpty(entry.course)) problems.push(`清单条目「${entry.id}」缺少 course`);
+    if (!nonEmpty(entry.path) || entry.path.startsWith("/") || entry.path.includes("..")) {
+      problems.push(`清单条目「${entry.id}」的 path 必须是相对路径`);
+    }
+  }
+  return problems;
+}

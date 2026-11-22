@@ -1,0 +1,54 @@
+[
+  {
+    "pack": "signals",
+    "points": 3,
+    "expect": 3,
+    "readouts": 3,
+    "warnDefault": 0,
+    "slider": "24",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
+  },
+  {
+    "pack": "dsp",
+    "points": 2,
+    "expect": 2,
+    "readouts": 3,
+    "warnDefault": 0,
+    "slider": "2",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
+  },
+  {
+    "pack": "comm",
+    "points": 6,
+    "expect": 6,
+    "readouts": 3,
+    "warnDefault": 0,
+    "slider": "14",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
+  },
+  {
+    "pack": "circuit",
+    "points": 2,
+    "expect": 2,
+    "readouts": 4,
+    "warnDefault": 0,
+    "slider": "5",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
+  }
+]

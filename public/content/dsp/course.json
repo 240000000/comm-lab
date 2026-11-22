@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "id": "dsp",
+  "major": "通信工程",
+  "course": "数字信号处理",
+  "textbook": "程佩青《数字信号处理》量化与线性相位 FIR 两节",
+  "title": "数字信号处理 · 量化与线性相位 FIR",
+  "subtitle": "同一套引擎，换一门课只是换一份 JSON",
+  "source": "内容包示例：与信号与系统共用引擎、图表与判据表达式",
+  "points": [
+    {
+      "id": "dsp-quant",
+      "no": 1,
+      "title": "量化位数掉到 4 位，台阶和信噪比是多少",
+      "question": "幅度 1 V 的正弦用 4 位量化，台阶多大、量化信噪比多少？",
+      "params": [
+        { "key": "b", "label": "量化位数 b", "min": 4, "max": 12, "step": 1, "unit": "bit", "default": 8 },
+        { "key": "A", "label": "正弦幅度", "min": 0.5, "max": 2, "step": 0.5, "unit": "V", "default": 1 }
+      ],
+      "figure": {
+        "xLabel": "ωt / rad",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "4*pi",
+        "count": 401,
+        "curves": [
+          { "label": "原正弦", "expr": "A*sin(x)", "color": "#2563eb" },
+          {
+            "label": "量化后的台阶",
+            "expr": "round(A*sin(x)/(A/pow(2,b-1)))*(A/pow(2,b-1))",
+            "color": "#dc2626",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        { "label": "量化台阶 q", "expr": "A/pow(2,b-1)", "unit": "V", "digits": 4 },
+        { "label": "最大量化误差", "expr": "A/pow(2,b)", "unit": "V", "digits": 4 },
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*b + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "每多 1 位，信噪比涨 6 dB"
+        }
+      ],
+      "conclusion": "位数往上拨，红色台阶越来越贴合蓝色正弦；每多 1 位台阶减半，信噪比涨 6 dB——所以 4 位能看出来，8 位就几乎贴合了。",
+      "fail": {
+        "params": { "b": 4 },
+        "when": "b < 6",
+        "note": "4 位只有 16 级台阶：正弦被切成楼梯，量化信噪比只有 25.8 dB，误差肉眼可见。"
+      }
+    },
+    {
+      "id": "dsp-fir",
+      "no": 2,
+      "title": "偶数长度的线性相位 FIR 为什么做不了高通",
+      "question": "7 点矩形窗低通在奈奎斯特频率处的增益是多少？窗长换成 8 点呢？",
+      "params": [
+        { "key": "N", "label": "窗长 N", "min": 3, "max": 15, "step": 1, "unit": "点", "default": 7 }
+      ],
+      "figure": {
+        "xLabel": "n",
+        "yLabel": "h[n]",
+        "from": "0",
+        "to": "N-1",
+        "count": "N",
+        "bars": true,
+        "curves": [{ "label": "h[n] = 1/N", "expr": "1/N", "color": "#2563eb" }]
+      },
+      "readouts": [
+        { "label": "群时延", "expr": "(N-1)/2", "unit": "样本", "digits": 1 },
+        {
+          "label": "奈奎斯特处增益",
+          "expr": "abs(sin(pi*N/2))/N",
+          "digits": 4,
+          "answer": true,
+          "hint": "偶数长度时这个值严格为 0"
+        },
+        { "label": "直流增益", "expr": "1", "digits": 1 }
+      ],
+      "conclusion": "窗长是奇数时，奈奎斯特处还剩 1/N 的增益；拨到偶数，它严格变成 0——II 型线性相位 FIR 在 π 处有固定零点，所以做不了高通。",
+      "fail": {
+        "params": { "N": 8 },
+        "when": "abs(N/2 - round(N/2)) < 1e-9",
+        "note": "窗长 8 是偶数：H(π) = 0，这类 II 型线性相位 FIR 在天生零点上没法做高通，只能改窗长或换类型。"
+      }
+    }
+  ]
+}
