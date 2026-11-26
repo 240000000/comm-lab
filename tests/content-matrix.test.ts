@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { viewOfPoint } from "../src/content/engine.ts";
+import { failPresetOf, viewOfPoint } from "../src/content/engine.ts";
 import type { CoursePack } from "../src/content/schema.ts";
 import { validatePack } from "../src/content/schema.ts";
 
@@ -166,4 +166,17 @@ test("11-map 少一位校验，校正子就不够分", () => {
   const bad = viewOfPoint(one, one.fail.params);
   assert.equal(bad.failed, true);
   assert.ok(bad.readouts.some((readout) => readout.warn), "反例档应有标红读数");
+test("7-channel：4×4 信道矩阵的行和恒为 1，p 一过 0.5 就判红", () => {
+  const channel = pack.points.find((item) => item.id === "7-channel");
+  assert.ok(channel, "通信原理包里应有 7-channel");
+  const normal = viewOfPoint(channel);
+  assert.equal(normal.failed, false);
+  assert.equal(normal.matrix?.cells[0].toFixed(2), "0.90");
+  assert.equal(normal.matrix?.cells[1].toFixed(2), "0.03");
+  assert.deepEqual(normal.matrix?.blocks, { rows: [2], cols: [2] });
+  const fail = viewOfPoint(channel, failPresetOf(channel));
+  assert.equal(fail.failed, true);
+  assert.ok(fail.readouts.some((readout) => readout.warn));
+});
+
 });

@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R305 · 信道矩阵：4×4 表切成四个 2×2
+
+- 存档：`docs/dialogues/2026-11-26-session-161.md`
+- 新增 `7-channel`：行和恒为 1、对角 `1-p`，判 `p > 0.5`；`blocks` 首次用在概率矩阵上，通信原理 148 点、全库 163 点。
+- 门禁：704 测试、lint 0/0（210 文件）、check:docs 210/0、真页 6/6。
+
 ### R304 · 同一屏放表和曲线
 
 - 存档：`docs/dialogues/2026-11-26-session-160.md`
