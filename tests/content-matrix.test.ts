@@ -51,3 +51,21 @@ test("表格图：超过 12×12 的包要报错", () => {
     problems.join("\n"),
   );
 });
+
+const statePoint = pack.points.find((one) => one.id === "12-state");
+assert.ok(statePoint, "通信原理包里应有 12-state");
+
+test("状态转移表：K=3 时次态号不超过 3", () => {
+  const view = viewOfPoint(statePoint, { depth: 3 });
+  assert.deepEqual(view.matrix?.cells, [0, 2, 0, 2, 1, 3, 1, 3]);
+  assert.equal(view.failed, false);
+});
+
+test("状态转移表：K 加到 4，次态号就顶出行数", () => {
+  const view = viewOfPoint(statePoint, { depth: 4 });
+  assert.equal(view.failed, true);
+  assert.ok(
+    (view.matrix?.cells ?? []).some((cell) => cell > 3),
+    "应有次态号超过 3，说明 4 行装不下",
+  );
+});
