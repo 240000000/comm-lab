@@ -8110,6 +8110,427 @@
         "when": "baud*bits > chan",
         "note": "4 kBd × 6 bit = 24 kb/s，超过 16 kb/s 的信道。"
       }
+    },
+    {
+      "id": "11-rate",
+      "no": 114,
+      "title": "码率和冗余，换来了什么",
+      "question": "(7,4) 码的码率是多少？把校验位减到 1 位，还剩多少抗错能力？",
+      "params": [
+        {
+          "key": "k",
+          "label": "信息位",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 4,
+          "unit": "位"
+        },
+        {
+          "key": "n",
+          "label": "码长",
+          "min": 5,
+          "max": 12,
+          "step": 1,
+          "default": 7,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码长 n",
+        "yLabel": "码率 k/n",
+        "from": "5",
+        "to": "12",
+        "count": 64,
+        "curves": [
+          {
+            "label": "码率 k/n",
+            "expr": "k/x"
+          },
+          {
+            "label": "0.75 上限",
+            "expr": "0.75",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "码率",
+          "expr": "k/n",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "冗余度",
+          "expr": "(n-k)/n",
+          "digits": 3
+        },
+        {
+          "label": "带宽扩展",
+          "expr": "n/k",
+          "digits": 2,
+          "unit": "倍"
+        }
+      ],
+      "conclusion": "码率越低抗错越强、带宽代价越大；(7,4) 码 4/7 的码率，换来纠一位错。",
+      "fail": {
+        "params": {
+          "n": 5
+        },
+        "when": "k/n > 0.75",
+        "note": "4 位信息只配 1 位校验（5,4）码率 0.8，已过了 0.75 上限，纠错能力基本归零。"
+      }
+    },
+    {
+      "id": "11-single",
+      "no": 115,
+      "title": "汉明码：多一位校验的边界在哪",
+      "question": "(7,4) 汉明码再往上加一位，码长和码率怎么变？冗余比例能压到多低？",
+      "params": [
+        {
+          "key": "m",
+          "label": "校验位数",
+          "min": 3,
+          "max": 6,
+          "step": 1,
+          "default": 3,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "校验位数 m",
+        "yLabel": "码长 n=2^m−1",
+        "from": "3",
+        "to": "6",
+        "count": 8,
+        "curves": [
+          {
+            "label": "码长 2^m−1",
+            "expr": "pow(2, x) - 1"
+          },
+          {
+            "label": "数据位 2^m−1−m",
+            "expr": "pow(2, x) - 1 - x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "码长",
+          "expr": "pow(2, m) - 1",
+          "digits": 0,
+          "unit": "位",
+          "answer": true
+        },
+        {
+          "label": "数据位",
+          "expr": "pow(2, m) - 1 - m",
+          "digits": 0,
+          "unit": "位"
+        },
+        {
+          "label": "冗余比例",
+          "expr": "m/(pow(2, m) - 1)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "汉明码的码长只能是 2^m−1；m 越大码率越高，但冗余比例掉得很快。",
+      "fail": {
+        "params": {
+          "m": 6
+        },
+        "when": "m/(pow(2, m) - 1) < 0.15",
+        "note": "m=6 时冗余只有 9.5%，纠一位错的代价几乎为零——这正是长码的边界。"
+      }
+    },
+    {
+      "id": "11-miscorrect",
+      "no": 116,
+      "title": "最少距离决定能纠几位",
+      "question": "要纠 3 位错，最少距离要多大？现在的码够不够？",
+      "params": [
+        {
+          "key": "dmin",
+          "label": "最少距离",
+          "min": 3,
+          "max": 11,
+          "step": 2,
+          "default": 3
+        },
+        {
+          "key": "need",
+          "label": "要纠的位数",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 1,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "最少距离",
+        "yLabel": "能纠的位数",
+        "from": "3",
+        "to": "11",
+        "count": 81,
+        "curves": [
+          {
+            "label": "纠错 t=⌊(d−1)/2⌋",
+            "expr": "floor((x - 1)/2)"
+          },
+          {
+            "label": "检错 d−1",
+            "expr": "x - 1"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "能纠几位",
+          "expr": "floor((dmin - 1)/2)",
+          "digits": 0,
+          "unit": "位",
+          "answer": true
+        },
+        {
+          "label": "能检几位",
+          "expr": "dmin - 1",
+          "digits": 0,
+          "unit": "位"
+        },
+        {
+          "label": "还差的距离",
+          "expr": "max(0, 2*need + 1 - dmin)",
+          "digits": 0
+        }
+      ],
+      "conclusion": "纠 t 位要求 d≥2t+1；检错能力比纠错多一倍，是因为检错不需要定位。",
+      "fail": {
+        "params": {
+          "need": 3
+        },
+        "when": "2*need + 1 > dmin",
+        "note": "要纠 3 位，最少距离得 7；现在只有 3，差 4。"
+      }
+    },
+    {
+      "id": "13-capacity",
+      "no": 117,
+      "title": "带宽加倍和功率加倍，哪个更值",
+      "question": "4 MHz、30 dB 的信道，带宽加倍和功率加倍各能多给多少容量？",
+      "params": [
+        {
+          "key": "bw",
+          "label": "带宽",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 4,
+          "unit": "MHz"
+        },
+        {
+          "key": "snr",
+          "label": "信噪比",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "default": 30,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "信噪比 / dB",
+        "yLabel": "容量 / (Mb/s)",
+        "from": "0",
+        "to": "30",
+        "count": 91,
+        "curves": [
+          {
+            "label": "C = B·log2(1+S/N)",
+            "expr": "bw*log2(1 + pow(10, x/10))"
+          },
+          {
+            "label": "带宽加倍的 2C",
+            "expr": "2*bw*log2(1 + pow(10, x/10))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "容量",
+          "expr": "bw*log2(1 + pow(10, snr/10))",
+          "digits": 2,
+          "unit": "Mb/s",
+          "answer": true
+        },
+        {
+          "label": "带宽加倍后",
+          "expr": "2*bw*log2(1 + pow(10, snr/10))",
+          "digits": 2,
+          "unit": "Mb/s"
+        },
+        {
+          "label": "功率加倍多给",
+          "expr": "bw*log2(1 + 2*pow(10, snr/10)) - bw*log2(1 + pow(10, snr/10))",
+          "digits": 2,
+          "unit": "Mb/s"
+        }
+      ],
+      "conclusion": "低信噪比时加大功率立竿见影；高信噪比时 log 已经饱和，加带宽才是线性收益。",
+      "fail": {
+        "params": {
+          "snr": 0
+        },
+        "when": "bw*log2(1 + 2*pow(10, snr/10)) - bw*log2(1 + pow(10, snr/10)) >= 0.5*(bw*log2(1 + pow(10, snr/10)))",
+        "note": "0 dB 时功率加倍多给 58% 容量，比带宽加倍的 100% 之外的其它手段都划算——低信噪比下功率才是硬通货。"
+      }
+    },
+    {
+      "id": "11-tcm",
+      "no": 118,
+      "title": "编码增益不是白给的",
+      "question": "码率 1/2、自由距离 5 的卷积码，比不编码强多少 dB？码率降到 1/4 呢？",
+      "params": [
+        {
+          "key": "rate",
+          "label": "码率",
+          "min": 0.25,
+          "max": 1,
+          "step": 0.25,
+          "default": 0.5
+        },
+        {
+          "key": "dfree",
+          "label": "自由距离",
+          "min": 3,
+          "max": 12,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "自由距离",
+        "yLabel": "编码增益 / dB",
+        "from": "3",
+        "to": "12",
+        "count": 91,
+        "logX": false,
+        "curves": [
+          {
+            "label": "10lg(R·d_free)",
+            "expr": "10*log10(rate*x)"
+          },
+          {
+            "label": "3 dB 及格线",
+            "expr": "3",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "编码增益",
+          "expr": "10*log10(rate*dfree)",
+          "digits": 2,
+          "unit": "dB",
+          "answer": true
+        },
+        {
+          "label": "等效倍数",
+          "expr": "rate*dfree",
+          "digits": 2,
+          "unit": "倍"
+        },
+        {
+          "label": "离 3 dB 线",
+          "expr": "10*log10(rate*dfree) - 3",
+          "digits": 2,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "编码增益按 R·d_free 算：码率打五折、自由距离 5，恰好 4 dB；码率再掉，增益也跟着掉。",
+      "fail": {
+        "params": {
+          "dfree": 3
+        },
+        "when": "10*log10(rate*dfree) < 2",
+        "note": "1/2 码率配 d_free=3，增益只有 1.76 dB，连 2 dB 都不到——距离不够，编码白搭。"
+      }
+    },
+    {
+      "id": "11-interleave",
+      "no": 119,
+      "title": "交织把一片错摊成一位一位",
+      "question": "交织深度 8，突发错 8 位，落到每路还有几位错？突发拉长到 16 位呢？",
+      "params": [
+        {
+          "key": "depth",
+          "label": "交织深度",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "default": 8,
+          "unit": "路"
+        },
+        {
+          "key": "burst",
+          "label": "突发错长度",
+          "min": 1,
+          "max": 32,
+          "step": 1,
+          "default": 8,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "突发长度",
+        "yLabel": "每路错误位数",
+        "from": "1",
+        "to": "32",
+        "count": 128,
+        "curves": [
+          {
+            "label": "每路 ceil(burst/depth)",
+            "expr": "ceil(x/depth)"
+          },
+          {
+            "label": "纠一位错的上限",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每路错误位数",
+          "expr": "ceil(burst/depth)",
+          "digits": 0,
+          "unit": "位",
+          "answer": true
+        },
+        {
+          "label": "摊平的路数",
+          "expr": "min(depth, burst)",
+          "digits": 0,
+          "unit": "路"
+        },
+        {
+          "label": "超上限多少",
+          "expr": "max(0, ceil(burst/depth) - 1)",
+          "digits": 0,
+          "unit": "位"
+        }
+      ],
+      "conclusion": "交织不减少错误总数，只把连续错摊到各路；深度要 cover 住突发长度，每路才只剩一位。",
+      "fail": {
+        "params": {
+          "burst": 16
+        },
+        "when": "ceil(burst/depth) > 1",
+        "note": "深度 8、突发 16，每路还有 2 位错，超过纠一位错的能力。"
+      }
     }
   ]
 }
