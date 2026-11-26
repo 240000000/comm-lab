@@ -7173,6 +7173,489 @@
         "when": "-20*log10(max(0.02, abs(cos(phaseDeg*pi/180)))) > 3",
         "note": "50° 时 cos 只剩 0.643，损失 3.84 dB——等效信噪比白掉将近 4 dB。"
       }
+    },
+    {
+      "id": "3-gauss",
+      "no": 101,
+      "title": "重尾一上来，均值和方差就不够用",
+      "question": "高斯过程只要均值和方差就能描述全部统计特性，换成重尾分布还成立吗？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "标准差",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "tails",
+          "label": "重尾占比",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "幅度 / V",
+        "yLabel": "概率密度",
+        "from": "-8",
+        "to": "8",
+        "count": 321,
+        "curves": [
+          {
+            "label": "实测密度",
+            "expr": "(1-tails)*exp(-x*x/(2*sigma*sigma))/(sigma*sqrt(2*pi)) + tails/(pi*sigma*(1+pow(x/sigma,2)))"
+          },
+          {
+            "label": "同均值方差的高斯",
+            "expr": "exp(-x*x/(2*sigma*sigma))/(sigma*sqrt(2*pi))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值密度",
+          "expr": "1/(sigma*sqrt(2*pi))",
+          "digits": 3,
+          "unit": "1/V"
+        },
+        {
+          "label": "半高宽（FWHM）",
+          "expr": "2.3548*sigma",
+          "digits": 2,
+          "unit": "V"
+        },
+        {
+          "label": "超出三倍标准差的概率",
+          "expr": "tails*0.0500 + (1-tails)*0.0027",
+          "digits": 4,
+          "warnWhen": "tails > 0.3"
+        }
+      ],
+      "conclusion": "均值方差只钉住前两阶矩；尾巴的形状要看更高阶矩，重尾时它们完全不够。",
+      "fail": {
+        "params": {
+          "tails": 0.6
+        },
+        "when": "tails > 0.3",
+        "note": "重尾占六成时，超出 3σ 的概率涨到 3%，与高斯的 0.27% 差一个量级。"
+      }
+    },
+    {
+      "id": "3-ensemble",
+      "no": 102,
+      "title": "时间平均代替不了集平均",
+      "question": "随手抓一条曲线做时间平均，能代替同一时刻的集平均吗？要平均多少条才够？",
+      "params": [
+        {
+          "key": "samples",
+          "label": "平均的样本数",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 20,
+          "unit": "条"
+        }
+      ],
+      "figure": {
+        "xLabel": "样本数",
+        "yLabel": "平均误差（相对）",
+        "from": "1",
+        "to": "20",
+        "count": 96,
+        "curves": [
+          {
+            "label": "1/√N 收敛",
+            "expr": "1/sqrt(x)"
+          },
+          {
+            "label": "可接受的 30%",
+            "expr": "0.3",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均误差",
+          "expr": "1/sqrt(samples)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "要到三成才够的样本数",
+          "expr": "ceil(1/0.09)",
+          "digits": 0,
+          "unit": "条"
+        },
+        {
+          "label": "现在比三成好多少",
+          "expr": "0.3 - 1/sqrt(samples)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "集平均靠样本数收敛，数量不够时时间平均会留下 1/√N 的抖动。",
+      "fail": {
+        "params": {
+          "samples": 4
+        },
+        "when": "1/sqrt(samples) > 0.3",
+        "note": "4 条样本平均的误差还有 50%，比可接受的 30% 差得远。"
+      }
+    },
+    {
+      "id": "3-drift",
+      "no": 103,
+      "title": "前后两半的均值为什么对不上",
+      "question": "同一段观测，前后两半的均值差多少才算过程不平稳？",
+      "params": [
+        {
+          "key": "drift",
+          "label": "均值漂移",
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "default": 0.1,
+          "unit": "V"
+        }
+      ],
+      "figure": {
+        "xLabel": "漂移 / V",
+        "yLabel": "两半均值之差 / V",
+        "from": "0",
+        "to": "2",
+        "count": 81,
+        "curves": [
+          {
+            "label": "两半均值之差",
+            "expr": "x"
+          },
+          {
+            "label": "可接受的 0.5 V",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "两半均值之差",
+          "expr": "drift",
+          "digits": 3,
+          "unit": "V",
+          "answer": true
+        },
+        {
+          "label": "相对标准差的比例",
+          "expr": "drift",
+          "digits": 2
+        },
+        {
+          "label": "到可接受线还差",
+          "expr": "max(0, 0.5 - drift)",
+          "digits": 3,
+          "unit": "V"
+        }
+      ],
+      "conclusion": "平稳过程的均值不随时间漂；两半一对就露出来了。",
+      "fail": {
+        "params": {
+          "drift": 1
+        },
+        "when": "drift > 0.5",
+        "note": "前后两半差 1 V，超了可接受的 0.5 V——过程不平稳。"
+      }
+    },
+    {
+      "id": "4-diversity",
+      "no": 104,
+      "title": "两路分集把 9.52% 的中断压到多少",
+      "question": "单路中断率 9.52% 时，两路选择分集能压到多少？改善几个量级？",
+      "params": [
+        {
+          "key": "thr",
+          "label": "归一化门限",
+          "min": 0.05,
+          "max": 3,
+          "step": 0.05,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化门限",
+        "yLabel": "中断率",
+        "from": "0.05",
+        "to": "3",
+        "count": 120,
+        "logY": true,
+        "curves": [
+          {
+            "label": "单路 1−e^(−m)",
+            "expr": "1 - exp(-x)"
+          },
+          {
+            "label": "两路 (1−e^(−m))²",
+            "expr": "pow(1 - exp(-x), 2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "单路中断率",
+          "expr": "1 - exp(-thr)",
+          "digits": 4
+        },
+        {
+          "label": "两路中断率",
+          "expr": "pow(1 - exp(-thr), 2)",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "改善倍数",
+          "expr": "(1 - exp(-thr))/max(1e-9, pow(1 - exp(-thr), 2))",
+          "digits": 1,
+          "unit": "倍"
+        }
+      ],
+      "conclusion": "选择分集把「一路不通」变成「两路都不通」，中断率近似平方。",
+      "fail": {
+        "params": {
+          "thr": 0.5
+        },
+        "when": "pow(1 - exp(-thr), 2) > 0.01",
+        "note": "门限抬到 0.5 时两路中断率 15%，早已不是 0.91% 那个量级。"
+      }
+    },
+    {
+      "id": "4-equalizer",
+      "no": 105,
+      "title": "拖尾摊到五个符号，一个抽头不够用",
+      "question": "多径拖尾摊到 5 个符号上，均衡器一个抽头压得住吗？要几个？",
+      "params": [
+        {
+          "key": "span",
+          "label": "拖尾摊开的符号数",
+          "min": 1,
+          "max": 9,
+          "step": 1,
+          "default": 5,
+          "unit": "符号"
+        },
+        {
+          "key": "taps",
+          "label": "均衡器抽头",
+          "min": 1,
+          "max": 9,
+          "step": 1,
+          "default": 5,
+          "unit": "个"
+        }
+      ],
+      "figure": {
+        "xLabel": "抽头数",
+        "yLabel": "残余拖尾比例",
+        "from": "1",
+        "to": "9",
+        "count": 81,
+        "curves": [
+          {
+            "label": "残余拖尾",
+            "expr": "max(0, (span - x)/span)"
+          },
+          {
+            "label": "可接受的 20%",
+            "expr": "0.2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "残余拖尾",
+          "expr": "max(0, (span - taps)/span)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "要几个抽头才够",
+          "expr": "span",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
+          "label": "摊到几个符号",
+          "expr": "span",
+          "digits": 0,
+          "unit": "符号"
+        }
+      ],
+      "conclusion": "每个抽头只管约一个符号的拖尾；拖尾摊开几个符号，就要几个抽头。",
+      "fail": {
+        "params": {
+          "taps": 1
+        },
+        "when": "max(0, (span - taps)/span) > 0.2",
+        "note": "5 个符号的拖尾只给 1 个抽头，残余 80%——抽头数要跟着拖尾长度走。"
+      }
+    },
+    {
+      "id": "10-pcm",
+      "no": 106,
+      "title": "抽样率和位数一起拉满，码率涨到多少",
+      "question": "8 kHz 抽样、每样点 8 位是 64 kb/s；位数加到 10 位、抽样加到 16 kHz 呢？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "抽样率",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "default": 8,
+          "unit": "kHz"
+        },
+        {
+          "key": "bits",
+          "label": "每样点位数",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "default": 8,
+          "unit": "位"
+        },
+        {
+          "key": "chan",
+          "label": "信道码率",
+          "min": 32,
+          "max": 256,
+          "step": 8,
+          "default": 64,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "每样点位数",
+        "yLabel": "码率 / kb/s",
+        "from": "4",
+        "to": "12",
+        "count": 81,
+        "curves": [
+          {
+            "label": "码率 fs·n",
+            "expr": "fs*x"
+          },
+          {
+            "label": "信道容量线",
+            "expr": "chan",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "码率",
+          "expr": "fs*bits",
+          "digits": 1,
+          "unit": "kb/s",
+          "answer": true
+        },
+        {
+          "label": "量化电平数",
+          "expr": "pow(2, bits)",
+          "digits": 0,
+          "unit": "级"
+        },
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*bits + 1.76",
+          "digits": 2,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "PCM 的码率等于抽样率乘位数；每多一位，量化信噪比多 6 dB。",
+      "fail": {
+        "params": {
+          "bits": 10
+        },
+        "when": "fs*bits > chan",
+        "note": "8 kHz × 10 位 = 80 kb/s，超过 64 kb/s 的信道，装不下。"
+      }
+    },
+    {
+      "id": "10-dpcm",
+      "no": 107,
+      "title": "相邻样点那么像，为什么还要每位都传",
+      "question": "语音相邻样点相关系数 0.95，DPCM 只传差值能省多少？相关系数掉到 0.5 呢？",
+      "params": [
+        {
+          "key": "corr",
+          "label": "相邻样点相关系数",
+          "min": 0,
+          "max": 0.99,
+          "step": 0.01,
+          "default": 0.95
+        },
+        {
+          "key": "bits",
+          "label": "PCM 每样点位数",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "default": 8,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "相关系数",
+        "yLabel": "预测增益 / dB",
+        "from": "0",
+        "to": "0.99",
+        "count": 100,
+        "curves": [
+          {
+            "label": "DPCM 增益 10lg(2/(1−ρ))",
+            "expr": "10*log10(2/max(1e-6, 1 - x))"
+          },
+          {
+            "label": "3 dB 线",
+            "expr": "3",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "预测增益",
+          "expr": "10*log10(2/max(1e-6, 1 - corr))",
+          "digits": 2,
+          "unit": "dB",
+          "answer": true
+        },
+        {
+          "label": "等效多几比特",
+          "expr": "10*log10(2/max(1e-6,1-corr))/6.02",
+          "digits": 2,
+          "unit": "位"
+        },
+        {
+          "label": "省下的位数",
+          "expr": "min(bits, 10*log10(2/max(1e-6,1-corr))/6.02)",
+          "digits": 2,
+          "unit": "位"
+        }
+      ],
+      "conclusion": "DPCM 赌的是相邻样点强相关；相关系数越高，差值越小，同样的误差需要的位数越少。",
+      "fail": {
+        "params": {
+          "corr": 0.5
+        },
+        "when": "corr < 0.7",
+        "note": "相关系数掉到 0.5 时预测增益只剩 6 dB，抵消不了 DPCM 的复杂度，不如直接 PCM。"
+      }
     }
   ]
 }

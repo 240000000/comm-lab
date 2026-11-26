@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R286 · 描述不够用：七条题
+
+- 存档：`docs/dialogues/2026-11-26-session-142.md`
+- 通信原理包 100→107 点：高斯均值方差、集平均收敛、平稳性、两路分集、均衡抽头、PCM 码率、DPCM 增益，全部只写 JSON。
+- 门禁：669 测试、lint 0/0、主包 366.48 kB、check:docs 210/0、真页 smoke-pack 5/5。
+
 ### R285 · 工程余量：六条题
 
 - 存档：`docs/dialogues/2026-11-22-session-141.md`
