@@ -169,7 +169,7 @@ export interface PackManifest {
   packs: PackManifestEntry[];
 }
 
-const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode", "codewords"] as const;
+const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode", "codewords", "gold"] as const;
 /** 序列能供出来的统计量，键名与 sequence.ts 的 sequenceStats 一致 */
 const SEQUENCE_STATS = [
   "length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum", "period", "acf",
@@ -381,6 +381,14 @@ export function validatePack(pack: CoursePack): string[] {
           if (text !== undefined) {
             const error = checkExpr(String(text), allowed);
             if (error) problems.push(`${where}的 code 算不了：${error}`);
+          }
+        }
+        if (one.kind === "gold") {
+          for (const key of ["taps", "taps2", "seed", "seed2", "length", "shift"] as const) {
+            const text = one[key];
+            if (text === undefined) continue;
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
           }
         }
         if (one.kind === "codewords") {

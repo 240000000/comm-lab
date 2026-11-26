@@ -1,7 +1,7 @@
 import { evaluateExpr } from "./expr.ts";
 
 /** 序列画法：把「码表/比特流」变成一条 0/1（或 ±1）的曲线，纯 JSON 可声明。 */
-export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode" | "codewords";
+export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode" | "codewords" | "gold";
 
 export interface PackSequence {
   label: string;
@@ -28,6 +28,12 @@ export interface PackSequence {
   k?: number | string;
   /** kind=codewords：生成多项式的八进制写法，如 13 = 1011 */
   gen?: string;
+  /** kind=gold：第二路 m 序列的抽头掩码 */
+  taps2?: number | string;
+  /** kind=gold：第二路 m 序列的初态 */
+  seed2?: number | string;
+  /** kind=gold：第二路相对第一路循环移位的位数 */
+  shift?: number | string;
   levels?: "binary" | "bipolar";
   color?: string;
   dashed?: boolean;
@@ -212,6 +218,22 @@ export function autocorrPeak(values: number[]): number {
   return peak;
 }
 
+
+/** 黄金码：两路 m 序列逐位异或，第二路相对第一路循环移 shift 位 */
+export function goldBits(
+  order: number,
+  tapsA: number,
+  seedA: number,
+  tapsB: number,
+  seedB: number,
+  shift: number,
+  length: number,
+): number[] {
+  const a = lfsrBits(order, tapsA, seedA, length);
+  const b = lfsrBits(order, tapsB, seedB, length);
+  const spin = ((Math.trunc(shift) % length) + length) % length;
+  return a.map((one, index) => one ^ b[(index + spin) % length]);
+}
 export function sequenceValues(sequence: PackSequence, params: Record<string, number>): number[] {
   if (sequence.kind === "bits") {
     const raw = bitsOf(sequence.bits ?? "");
@@ -245,6 +267,17 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
       sequence.gen ?? "13",
     );
   }
+  if (sequence.kind === "gold") {
+    const taps = Math.max(1, Math.trunc(numberValue(sequence.taps, params, "5")));
+    const taps2 = Math.max(1, Math.trunc(numberValue(sequence.taps2, params, "6")));
+    const order = Math.max(2, Math.min(10, 32 - Math.clz32(taps | taps2)));
+    const seed = Math.trunc(numberValue(sequence.seed, params, "1"));
+    const seed2 = Math.trunc(numberValue(sequence.seed2, params, "1"));
+    const fallback = (1 << order) - 1;
+    const length = clampLength(numberValue(sequence.length, params, String(fallback)));
+    const shift = Math.trunc(numberValue(sequence.shift, params, "0"));
+    return goldBits(order, taps, seed, taps2, seed2, shift, length);
+  }
   const order = Math.max(1, Math.min(6, Math.trunc(evaluateExpr(sequence.order ?? "3", params))));
   const row = Math.trunc(evaluateExpr(sequence.row ?? "0", params));
   return walshRow(order, row);
@@ -276,7 +309,7 @@ export function sequenceStats(sequence: PackSequence, params: Record<string, num
   } else if (sequence.kind === "linecode") {
     stats.zeroRun = longestZeroRun(values);
     stats.pulses = values.filter((one) => one !== 0).length;
-  } else if (sequence.kind === "bits" || sequence.kind === "lfsr") {
+  } else if (sequence.kind === "bits" || sequence.kind === "lfsr" || sequence.kind === "gold") {
     const bits = values.map((one) => (one > 0 ? 1 : 0));
     stats.ones = bits.filter((one) => one === 1).length;
     stats.balance = bits.length === 0 ? 0 : (2 * stats.ones! - bits.length) / bits.length;

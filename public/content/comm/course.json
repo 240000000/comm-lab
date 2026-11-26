@@ -9649,6 +9649,305 @@
         "when": "loopkind < 1",
         "note": "换成平方环，噪声翻倍、代价 3 dB"
       }
+    },
+    {
+      "id": "12-gold",
+      "no": 135,
+      "title": "两个用户码怎么分开",
+      "question": "两个 m 序列逐位异或出来的码，1 的个数还平衡吗？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "第一路抽头掩码",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "taps2",
+          "label": "第二路抽头掩码",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "default": 6
+        },
+        {
+          "key": "shift",
+          "label": "第二路错开几位",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 0,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码片序号",
+        "yLabel": "码片取值（0/1）",
+        "from": "0",
+        "to": "7",
+        "count": 8,
+        "sequences": [
+          {
+            "label": "用户 A",
+            "kind": "lfsr",
+            "name": "a",
+            "taps": "taps",
+            "seed": "1",
+            "length": "7",
+            "color": "#2b6cb0"
+          },
+          {
+            "label": "用户 B",
+            "kind": "lfsr",
+            "name": "b",
+            "taps": "taps2",
+            "seed": "1",
+            "length": "7",
+            "color": "#c05621"
+          },
+          {
+            "label": "A 异或 B",
+            "kind": "gold",
+            "name": "mix",
+            "taps": "taps",
+            "taps2": "taps2",
+            "seed": "1",
+            "seed2": "1",
+            "shift": "shift",
+            "length": "7",
+            "color": "#2f855a"
+          }
+        ],
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "readouts": [
+        {
+          "label": "码长",
+          "expr": "mix.length",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "A 异或 B 里 1 的个数",
+          "expr": "mix.ones",
+          "digits": 0
+        },
+        {
+          "label": "平衡偏差",
+          "expr": "mix.balance",
+          "digits": 2
+        },
+        {
+          "label": "两路用同一个多项式",
+          "expr": "taps == taps2",
+          "digits": 0,
+          "warnWhen": "taps == taps2"
+        }
+      ],
+      "conclusion": "两路 m 序列异或出来的还是周期序列，1 的个数大致均衡；可要是两路用同一个多项式，两个用户拿到的是同一串码，谁也分不开谁。",
+      "fail": {
+        "params": {
+          "taps2": 5
+        },
+        "when": "taps == taps2",
+        "note": "两路同多项式，异或结果全 0，用户码撞车"
+      }
+    },
+    {
+      "id": "12-cdma",
+      "no": 136,
+      "title": "错开多少才互不干扰",
+      "question": "两个用户码错开 4 位以后，还有多少位是重合的？",
+      "params": [
+        {
+          "key": "shift",
+          "label": "第二路错开几位",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "default": 4,
+          "unit": "位"
+        },
+        {
+          "key": "taps",
+          "label": "抽头掩码",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "码片序号",
+        "yLabel": "码片取值（0/1）",
+        "from": "0",
+        "to": "7",
+        "count": 8,
+        "sequences": [
+          {
+            "label": "用户 A",
+            "kind": "lfsr",
+            "name": "a",
+            "taps": "taps",
+            "seed": "1",
+            "length": "7",
+            "color": "#2b6cb0"
+          },
+          {
+            "label": "A 与移位后的 B 异或",
+            "kind": "gold",
+            "name": "mix",
+            "taps": "taps",
+            "taps2": "taps",
+            "seed": "1",
+            "seed2": "1",
+            "shift": "shift",
+            "length": "7",
+            "color": "#c05621"
+          }
+        ],
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "readouts": [
+        {
+          "label": "错开位数",
+          "expr": "shift",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "逐位重合的个数",
+          "expr": "mix.length - mix.ones",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "互相关系数",
+          "expr": "(mix.length - 2*mix.ones)/mix.length",
+          "digits": 3,
+          "warnWhen": "shift == 0"
+        },
+        {
+          "label": "码长",
+          "expr": "mix.length",
+          "unit": "位",
+          "digits": 0
+        }
+      ],
+      "conclusion": "同一串 m 序列错开几位就是另一个用户的正交码：错开 4 位时只有 3 位重合，互相关系数接近 0；错开 0 位两组码完全一样，多址就退化成单用户。",
+      "fail": {
+        "params": {
+          "shift": 0
+        },
+        "when": "shift == 0",
+        "note": "错开 0 位两用户同码，互相关系数到 1"
+      }
+    },
+    {
+      "id": "12-auto",
+      "no": 137,
+      "title": "自相关为什么只有一个尖",
+      "question": "m 序列的自相关旁瓣最大能到多少？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "抽头掩码",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "len",
+          "label": "画多少位",
+          "min": 7,
+          "max": 63,
+          "step": 1,
+          "default": 7,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码片序号",
+        "yLabel": "码片取值（0/1）",
+        "from": "0",
+        "to": "7",
+        "count": 8,
+        "sequences": [
+          {
+            "label": "m 序列",
+            "kind": "lfsr",
+            "name": "m",
+            "taps": "taps",
+            "seed": "1",
+            "length": "len",
+            "color": "#2b6cb0"
+          }
+        ],
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "readouts": [
+        {
+          "label": "周期",
+          "expr": "m.period",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "自相关旁瓣",
+          "expr": "m.acf",
+          "digits": 3
+        },
+        {
+          "label": "主峰",
+          "expr": "1",
+          "digits": 0
+        },
+        {
+          "label": "旁瓣与主峰之比",
+          "expr": "m.acf/1",
+          "digits": 3
+        }
+      ],
+      "conclusion": "m 序列的自相关只在零位移处出主峰 1，其余位移的旁瓣都压到码长的倒数，所以接收端滑一格就能对上；码画短了或多项式不本原，旁瓣立刻抬起来。",
+      "fail": {
+        "params": {
+          "len": 7,
+          "taps": 3
+        },
+        "when": "m.period < 7",
+        "note": "抽头 3 的多项式不本原，序列只跑 3 位就回头"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lfsrBits, sequenceStats, sequenceStatsAll, sequenceValues, walshRow } from "../src/content/sequence.ts";
+import { goldBits, lfsrBits, sequenceStats, sequenceStatsAll, sequenceValues, walshRow } from "../src/content/sequence.ts";
 
 test("序列原语：3 级寄存器抽头 s0⊕s1 跑满 7 位", () => {
   const bits = lfsrBits(3, 3, 1, 14);
@@ -84,4 +84,24 @@ test("序列原语：循环码枚举 2^k 条码字，最小码重就是 d_min", 
 test("序列原语：全零初态把寄存器锁死，输出全 0", () => {
   const bits = lfsrBits(3, 5, 0, 7);
   assert.deepEqual(bits, [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test("序列原语：黄金码是两路 m 序列逐位异或，移位改变重合位数", () => {
+  const a = lfsrBits(3, 5, 1, 7);
+  const b = lfsrBits(3, 6, 1, 7);
+  const same = goldBits(3, 5, 1, 6, 1, 0, 7);
+  assert.deepEqual(same, a.map((one, index) => one ^ b[index]));
+  const spun = goldBits(3, 5, 1, 6, 1, 2, 7);
+  assert.notDeepEqual(spun, same, "错开两位，逐位异或的结果就变了");
+  assert.equal(same.length, 7);
+});
+
+test("序列原语：黄金码的统计量与 m 序列同口径", () => {
+  const stats = sequenceStats(
+    { label: "mix", kind: "gold", taps: "5", taps2: "5", seed: "1", seed2: "1", shift: "0", length: "7", name: "mix" },
+    {},
+  );
+  assert.equal(stats.length, 7);
+  assert.equal(stats.ones, 0, "两路同多项式时异或全 0");
+  assert.equal(stats.balance, -1);
 });
