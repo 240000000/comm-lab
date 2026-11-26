@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R304 · 同一屏放表和曲线
+
+- 存档：`docs/dialogues/2026-11-26-session-160.md`
+- `PackPage` 同时渲染曲线与表格，通信原理加 `11-map`（8 校正子表 + 位置直线），147 点。
+- 门禁：703 测试、lint 0/0（210 文件）、check:docs 210/0、真页 6/6。
+
 ### R303 · 分块矩阵：一条分隔线分开单位阵与校验位
 
 - 存档：`docs/dialogues/2026-11-26-session-159.md`

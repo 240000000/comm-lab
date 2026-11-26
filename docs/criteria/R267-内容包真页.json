@@ -27,8 +27,8 @@
   },
   {
     "pack": "comm",
-    "points": 146,
-    "expect": 146,
+    "points": 147,
+    "expect": 147,
     "readouts": 3,
     "warnDefault": 0,
     "slider": "14",

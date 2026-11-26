@@ -216,7 +216,23 @@ export function PackPage() {
             ))}
           </div>
 
-          <div className="course-chart">
+          <div
+            className={
+              view.matrix && seriesOfView(view).length > 0 ? 'course-chart course-figure-stack' : 'course-chart'
+            }
+          >
+            {seriesOfView(view).length > 0 ? (
+              <CourseChart
+                series={seriesOfView(view)}
+                xLabel={shown.figure.xLabel}
+                yLabel={shown.figure.yLabel}
+                logX={shown.figure.logX}
+                logY={shown.figure.logY}
+                bars={shown.figure.bars}
+                xTicks={shown.figure.xTicks}
+                label={`${shown.title} 的曲线`}
+              />
+            ) : null}
             {view.matrix ? (
               <table className="course-matrix" aria-label={`${shown.title} 的表格`}>
                 <thead>
@@ -254,18 +270,7 @@ export function PackPage() {
                   ))}
                 </tbody>
               </table>
-            ) : (
-              <CourseChart
-                series={seriesOfView(view) as CourseSeries[]}
-                xLabel={shown.figure.xLabel}
-                yLabel={shown.figure.yLabel}
-                logX={shown.figure.logX}
-                logY={shown.figure.logY}
-                bars={shown.figure.bars}
-                xTicks={shown.figure.xTicks}
-                label={`${shown.title} 的曲线`}
-              />
-            )}
+            ) : null}
           </div>
 
           <div className="readouts course-readouts">

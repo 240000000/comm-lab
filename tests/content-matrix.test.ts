@@ -147,3 +147,23 @@ test("blocks 只认 8 条以内的表达式，算不了的会报出来", () => {
   const problems = validatePack(bad);
   assert.ok(problems.some((text) => text.includes("blocks.cols")), problems.join("\n"));
 });
+
+test("同一屏：11-map 同时有曲线和表格", () => {
+  const one = pack.points.find((item) => item.id === "11-map");
+  assert.ok(one, "通信原理包里应有 11-map");
+  const both = viewOfPoint(one);
+  assert.equal(both.failed, false);
+  assert.equal(both.series.length, 1, "应该还有一条曲线");
+  assert.equal(both.series[0].points.length, 8);
+  assert.ok(both.matrix, "也应该有表格");
+  assert.deepEqual(both.matrix.cells.slice(0, 3), [1, 2, 3]);
+  assert.equal(both.matrix.yLabels.length, 8);
+});
+
+test("11-map 少一位校验，校正子就不够分", () => {
+  const one = pack.points.find((item) => item.id === "11-map");
+  assert.ok(one?.fail, "11-map 要有反例");
+  const bad = viewOfPoint(one, one.fail.params);
+  assert.equal(bad.failed, true);
+  assert.ok(bad.readouts.some((readout) => readout.warn), "反例档应有标红读数");
+});

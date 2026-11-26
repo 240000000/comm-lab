@@ -3273,6 +3273,14 @@ video::-webkit-media-controls-overlay-play-button {
   background: var(--paper-soft, #f6f2e8);
 }
 
+.course-figure-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+
+
 .course-matrix .split-l {
   border-left: 3px solid var(--ink, #3b342a);
 }
