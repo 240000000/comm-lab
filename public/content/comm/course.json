@@ -9948,6 +9948,276 @@
         "when": "m.period < 7",
         "note": "抽头 3 的多项式不本原，序列只跑 3 位就回头"
       }
+    },
+    {
+      "id": "11-bucket",
+      "no": 138,
+      "title": "校正子桶装得下几种错",
+      "question": "8 个校正子，凭什么装得下 64 个错误模式？",
+      "params": [
+        {
+          "key": "n",
+          "label": "码长 n",
+          "min": 5,
+          "max": 9,
+          "step": 1,
+          "default": 7,
+          "unit": "位"
+        },
+        {
+          "key": "r",
+          "label": "校验位 r",
+          "min": 2,
+          "max": 4,
+          "step": 1,
+          "default": 3,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "校验位 r",
+        "yLabel": "能装下的模式数",
+        "from": "2",
+        "to": "4",
+        "count": 9,
+        "curves": [
+          {
+            "label": "校正子数 2^r",
+            "expr": "pow(2,r)"
+          },
+          {
+            "label": "单错模式 n+1",
+            "expr": "n+1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "校正子数",
+          "expr": "pow(2,r)",
+          "answer": true
+        },
+        {
+          "label": "单错模式数",
+          "expr": "n+1"
+        },
+        {
+          "label": "错误向量总数",
+          "expr": "pow(2,n)"
+        },
+        {
+          "label": "每桶摊到",
+          "expr": "pow(2,n-r)"
+        }
+      ],
+      "conclusion": "校正子只有 2^r 个，却要容纳 2^n 个错误向量：同一桶里的模式彼此分不开，所以校验位能纠正的错误位数由 n 和 r 定。",
+      "fail": {
+        "params": {
+          "r": 2
+        },
+        "when": "n+1 > pow(2,r)",
+        "note": "只有 4 个桶却要装 8 个单错模式，两个错落进同一桶就没法唯一纠正。"
+      }
+    },
+    {
+      "id": "11-silent",
+      "no": 139,
+      "title": "错三位为什么一声不吭",
+      "question": "错三位时，解码器为什么可能一声不吭？",
+      "params": [
+        {
+          "key": "t",
+          "label": "错的位数",
+          "min": 0,
+          "max": 4,
+          "step": 1,
+          "default": 2,
+          "unit": "位"
+        },
+        {
+          "key": "k",
+          "label": "信息位",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 4,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "信息位 k",
+        "yLabel": "不可检测模式数",
+        "from": "1",
+        "to": "6",
+        "count": 11,
+        "curves": [
+          {
+            "label": "非零码字数 2^k-1",
+            "expr": "pow(2,k)-1"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "不可检测模式",
+          "expr": "pow(2,k)-1",
+          "answer": true
+        },
+        {
+          "label": "码距",
+          "expr": "3"
+        },
+        {
+          "label": "会静默吗",
+          "expr": "t >= 3"
+        },
+        {
+          "label": "能纠正几位",
+          "expr": "1"
+        }
+      ],
+      "conclusion": "(7,4) 码的码距是 3，纠正一位、检出两位；错到三位就可能正好落在另一个码字上，解码器认为它没出错。",
+      "fail": {
+        "params": {
+          "t": 3
+        },
+        "when": "t >= 3",
+        "note": "三位错可能落在码字上，校正子为 0，解码器一声不吭。"
+      },
+      "warnWhen": "t >= 3"
+    },
+    {
+      "id": "11-parity",
+      "no": 140,
+      "title": "奇偶校验只认奇数位错",
+      "question": "同时错两位，校验和为什么一点没变？",
+      "params": [
+        {
+          "key": "errors",
+          "label": "错的位数",
+          "min": 0,
+          "max": 4,
+          "step": 1,
+          "default": 1,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "错的位数",
+        "yLabel": "校验和",
+        "from": "0",
+        "to": "4",
+        "count": 9,
+        "curves": [
+          {
+            "label": "校验和（奇偶）",
+            "expr": "x - 2*floor(x/2)"
+          },
+          {
+            "label": "1 = 检出",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "校验和",
+          "expr": "errors - 2*floor(errors/2)"
+        },
+        {
+          "label": "检出错误",
+          "expr": "errors - 2*floor(errors/2) == 1",
+          "answer": true
+        },
+        {
+          "label": "漏检",
+          "expr": "errors >= 2"
+        }
+      ],
+      "conclusion": "奇偶校验只统计「1 的个数是奇是偶」：错一位奇偶翻转，错两位互相抵消，校验和一点没变。",
+      "fail": {
+        "params": {
+          "errors": 2
+        },
+        "when": "errors == 2",
+        "note": "两位同时出错，1 的个数奇偶不变，校验和仍是 0。"
+      },
+      "warnWhen": "errors == 2"
+    },
+    {
+      "id": "11-crc",
+      "no": 141,
+      "title": "CRC 的检错上限是突发长度",
+      "question": "错了 12 位，16 位 CRC 为什么还一个不落？",
+      "params": [
+        {
+          "key": "burst",
+          "label": "突发长度",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 12,
+          "unit": "位"
+        },
+        {
+          "key": "r",
+          "label": "CRC 位数",
+          "min": 4,
+          "max": 16,
+          "step": 4,
+          "default": 16,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "突发长度",
+        "yLabel": "可检比例",
+        "from": "1",
+        "to": "20",
+        "count": 20,
+        "curves": [
+          {
+            "label": "可检（突发 ≤ r）",
+            "expr": "min(1, r/x)"
+          },
+          {
+            "label": "1 = 全检",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "可检突发长度",
+          "expr": "r",
+          "unit": "位",
+          "answer": true
+        },
+        {
+          "label": "这次突发",
+          "expr": "burst"
+        },
+        {
+          "label": "检得出吗",
+          "expr": "burst <= r"
+        },
+        {
+          "label": "余式位数",
+          "expr": "r"
+        }
+      ],
+      "conclusion": "r 位 CRC 能检出所有长度 ≤ r 的突发错误：突发短于余式长度，就必然留下非零余式。",
+      "fail": {
+        "params": {
+          "burst": 20
+        },
+        "when": "burst > r",
+        "note": "突发 20 位超过 16 位余式，就可能整除生成多项式，余式 0 而漏检。"
+      },
+      "warnWhen": "burst > r"
     }
   ]
 }
