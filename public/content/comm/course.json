@@ -7656,6 +7656,460 @@
         "when": "corr < 0.7",
         "note": "相关系数掉到 0.5 时预测增益只剩 6 dB，抵消不了 DPCM 的复杂度，不如直接 PCM。"
       }
+    },
+    {
+      "id": "6-eye",
+      "no": 108,
+      "title": "眼图：信噪比一低，张开得剩多少",
+      "question": "信噪比降到 4 dB，眼高还剩多少？还能睁着眼判决吗？",
+      "params": [
+        {
+          "key": "snrDb",
+          "label": "信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "default": 8,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "信噪比 / dB",
+        "yLabel": "眼高（相对满幅）",
+        "from": "0",
+        "to": "20",
+        "count": 81,
+        "curves": [
+          {
+            "label": "眼高 1−σ",
+            "expr": "1 - 1/pow(10, x/20)"
+          },
+          {
+            "label": "50% 判决线",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ],
+        "markerX": "snrDb"
+      },
+      "readouts": [
+        {
+          "label": "眼高",
+          "expr": "1 - 1/pow(10, snrDb/20)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "噪声幅度（相对）",
+          "expr": "1/pow(10, snrDb/20)",
+          "digits": 3
+        },
+        {
+          "label": "到 50% 线还差",
+          "expr": "(1 - 1/pow(10, snrDb/20)) - 0.5",
+          "digits": 3
+        }
+      ],
+      "conclusion": "眼图张开的高度就是判决裕量；噪声一大，眼就闭上，误码随之而来。",
+      "fail": {
+        "params": {
+          "snrDb": 4
+        },
+        "when": "snrDb < 6",
+        "note": "4 dB 时眼高只剩 37%，越过 50% 判决线以下，判决开始出错。"
+      }
+    },
+    {
+      "id": "6-pr",
+      "no": 109,
+      "title": "用带宽换速率，噪声放大几倍",
+      "question": "部分响应把带宽压到一半，同样的误码率要多付多少功率？",
+      "params": [
+        {
+          "key": "rb",
+          "label": "码元速率",
+          "min": 2,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "Mb/s"
+        },
+        {
+          "key": "bw",
+          "label": "可用带宽",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 6,
+          "unit": "MHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "16",
+        "count": 81,
+        "logY": true,
+        "curves": [
+          {
+            "label": "相干 2PSK",
+            "expr": "q(sqrt(2*pow(10, x/10)))"
+          },
+          {
+            "label": "部分响应（噪声放大 √2）",
+            "expr": "q(sqrt(pow(10, x/10)))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "需要的带宽",
+          "expr": "rb/2",
+          "digits": 1,
+          "unit": "MHz",
+          "answer": true
+        },
+        {
+          "label": "噪声放大的功率代价",
+          "expr": "10*log10(2)",
+          "digits": 2,
+          "unit": "dB"
+        },
+        {
+          "label": "带宽余量",
+          "expr": "bw - rb/2",
+          "digits": 1,
+          "unit": "MHz"
+        }
+      ],
+      "conclusion": "部分响应用相关编码把带宽压到 Rb/2，代价是噪声功率放大 3 dB——带宽不是白省的。",
+      "fail": {
+        "params": {
+          "bw": 3
+        },
+        "when": "bw < rb/2",
+        "note": "10 Mb/s 至少需要 5 MHz，给 3 MHz 装不下。"
+      }
+    },
+    {
+      "id": "7-dpsk",
+      "no": 110,
+      "title": "差分码的代价：省了载波，多付功率",
+      "question": "省去相干载波，2DPSK 比 2PSK 要多付多少 dB？",
+      "params": [
+        {
+          "key": "ebn0",
+          "label": "Eb/N0",
+          "min": 0,
+          "max": 16,
+          "step": 1,
+          "default": 10,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0 / dB",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "16",
+        "count": 81,
+        "logY": true,
+        "curves": [
+          {
+            "label": "2PSK 相干",
+            "expr": "q(sqrt(2*pow(10, x/10)))"
+          },
+          {
+            "label": "2DPSK 差分",
+            "expr": "2*q(sqrt(2*pow(10, x/10)))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "2PSK 误码率",
+          "expr": "q(sqrt(2*pow(10, ebn0/10)))",
+          "digits": 7
+        },
+        {
+          "label": "2DPSK 误码率",
+          "expr": "2*q(sqrt(2*pow(10, ebn0/10)))",
+          "digits": 7,
+          "answer": true
+        },
+        {
+          "label": "功率代价",
+          "expr": "10*log10(2)",
+          "digits": 2,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "差分译码把错误成对放大，误码率约翻倍，等价于多付 3 dB 功率。",
+      "fail": {
+        "params": {
+          "ebn0": 6
+        },
+        "when": "2*q(sqrt(2*pow(10, ebn0/10))) > 1e-3",
+        "note": "6 dB 时 2DPSK 误码率 4.7×10⁻³，已过 10⁻³ 门限——省载波是有代价的。"
+      }
+    },
+    {
+      "id": "4-link",
+      "no": 111,
+      "title": "一条链路算到底：余量还剩多少",
+      "question": "发射 30 dBm、5 km、2.4 GHz、接收灵敏度 −90 dBm，链路余量是多少？拉到 20 km 呢？",
+      "params": [
+        {
+          "key": "pt",
+          "label": "发射功率",
+          "min": 0,
+          "max": 40,
+          "step": 1,
+          "default": 30,
+          "unit": "dBm"
+        },
+        {
+          "key": "d",
+          "label": "距离",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 5,
+          "unit": "km"
+        },
+        {
+          "key": "sens",
+          "label": "接收灵敏度",
+          "min": -120,
+          "max": -60,
+          "step": 5,
+          "default": -90,
+          "unit": "dBm"
+        }
+      ],
+      "figure": {
+        "xLabel": "距离 / km",
+        "yLabel": "链路余量 / dB",
+        "from": "1",
+        "to": "20",
+        "count": 96,
+        "curves": [
+          {
+            "label": "余量 pt−FSPL−sens",
+            "expr": "pt - (32.44 + 67.6 + 20*log10(x)) - sens"
+          },
+          {
+            "label": "0 dB 线",
+            "expr": "0",
+            "dashed": true
+          }
+        ],
+        "markerX": "d"
+      },
+      "readouts": [
+        {
+          "label": "自由空间损耗",
+          "expr": "32.44 + 67.6 + 20*log10(d)",
+          "digits": 1,
+          "unit": "dB"
+        },
+        {
+          "label": "链路余量",
+          "expr": "pt - (32.44 + 67.6 + 20*log10(d)) - sens",
+          "digits": 2,
+          "unit": "dB",
+          "answer": true
+        },
+        {
+          "label": "最远能传多远",
+          "expr": "pow(10, (pt - sens - 100.04)/20)",
+          "digits": 2,
+          "unit": "km"
+        }
+      ],
+      "conclusion": "链路预算就是发射加天线增益再减掉路损，最后看余量还剩多少。",
+      "fail": {
+        "params": {
+          "d": 20
+        },
+        "when": "pt - (32.44 + 67.6 + 20*log10(d)) - sens < 0",
+        "note": "拉到 20 km，路损多 12 dB，余量变成 −6 dB，链路断了。"
+      }
+    },
+    {
+      "id": "10-budget",
+      "no": 112,
+      "title": "多路复用到 16 路，信道还装得下吗",
+      "question": "每路 8 kHz 抽样、8 bit 量化，4 路复用要多大信道？加到 16 路呢？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "每路抽样率",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "default": 8,
+          "unit": "kHz"
+        },
+        {
+          "key": "bits",
+          "label": "每样点位数",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "default": 8,
+          "unit": "位"
+        },
+        {
+          "key": "mux",
+          "label": "复用的路数",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "default": 4,
+          "unit": "路"
+        },
+        {
+          "key": "chan",
+          "label": "信道容量",
+          "min": 128,
+          "max": 2048,
+          "step": 64,
+          "default": 512,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "复用路数",
+        "yLabel": "总码率 / kb/s",
+        "from": "1",
+        "to": "16",
+        "count": 96,
+        "curves": [
+          {
+            "label": "总码率 fs·n·mux",
+            "expr": "fs*bits*x"
+          },
+          {
+            "label": "信道容量线",
+            "expr": "chan",
+            "dashed": true
+          }
+        ],
+        "markerX": "mux"
+      },
+      "readouts": [
+        {
+          "label": "总码率",
+          "expr": "fs*bits*mux",
+          "digits": 1,
+          "unit": "kb/s",
+          "answer": true
+        },
+        {
+          "label": "每路码率",
+          "expr": "fs*bits",
+          "digits": 1,
+          "unit": "kb/s"
+        },
+        {
+          "label": "信道余量",
+          "expr": "chan - fs*bits*mux",
+          "digits": 1,
+          "unit": "kb/s"
+        }
+      ],
+      "conclusion": "复用后的总码率是每路码率乘以路数；路数一多，信道先满。",
+      "fail": {
+        "params": {
+          "mux": 16
+        },
+        "when": "fs*bits*mux > chan",
+        "note": "16 路 × 64 kb/s = 1024 kb/s，超过 512 kb/s 的信道一倍。"
+      }
+    },
+    {
+      "id": "1-baud",
+      "no": 113,
+      "title": "码元速率不是比特速率",
+      "question": "4 kBd 的 16QAM，信息速率是多少？每符号 6 bit 时信道还够吗？",
+      "params": [
+        {
+          "key": "baud",
+          "label": "码元速率",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 4,
+          "unit": "kBd"
+        },
+        {
+          "key": "bits",
+          "label": "每符号比特数",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 4,
+          "unit": "bit"
+        },
+        {
+          "key": "chan",
+          "label": "信道容量",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "default": 16,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "每符号比特数",
+        "yLabel": "信息速率 / kb/s",
+        "from": "1",
+        "to": "6",
+        "count": 51,
+        "curves": [
+          {
+            "label": "Rb = Rs·log2M",
+            "expr": "baud*x"
+          },
+          {
+            "label": "信道容量线",
+            "expr": "chan",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "信息速率",
+          "expr": "baud*bits",
+          "digits": 1,
+          "unit": "kb/s",
+          "answer": true
+        },
+        {
+          "label": "符号周期",
+          "expr": "1000/baud",
+          "digits": 1,
+          "unit": "μs"
+        },
+        {
+          "label": "信道余量",
+          "expr": "chan - baud*bits",
+          "digits": 1,
+          "unit": "kb/s"
+        }
+      ],
+      "conclusion": "码元速率由带宽决定，信息速率还要乘上每符号的比特数——多进制就是拿信噪比换比特。",
+      "fail": {
+        "params": {
+          "bits": 6
+        },
+        "when": "baud*bits > chan",
+        "note": "4 kBd × 6 bit = 24 kb/s，超过 16 kb/s 的信道。"
+      }
     }
   ]
 }
