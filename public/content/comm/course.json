@@ -9670,7 +9670,7 @@
           "min": 3,
           "max": 15,
           "step": 1,
-          "default": 6
+          "default": 3
         },
         {
           "key": "shift",
@@ -9705,7 +9705,8 @@
             "taps": "taps2",
             "seed": "1",
             "length": "7",
-            "color": "#c05621"
+            "color": "#c05621",
+            "order": "3"
           },
           {
             "label": "A 异或 B",

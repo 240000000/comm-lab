@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R308 · 抽样加一条断言：读数文本必须真的变
+
+- 存档：`docs/dialogues/2026-11-26-session-164.md`
+- `spot-check` 加读数文本比对，当场抓出 `12-gold` 第二路被压成 2 级：lfsr 改成显式 `order` 优先，705 单测。
+- 门禁：705 测试、lint 0/0（211 文件）、check:docs 210/0、真页 21/21。
+
 ### R307 · 抽样扩到 21 点：把「看一眼」变成每轮动作
 
 - 存档：`docs/dialogues/2026-11-26-session-163.md`

@@ -280,7 +280,9 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
   }
   if (sequence.kind === "lfsr") {
     const taps = Math.max(1, Math.trunc(numberValue(sequence.taps, params, "3")));
-    const order = Math.max(2, Math.min(10, 32 - Math.clz32(taps)));
+    const order = sequence.order !== undefined
+      ? Math.max(2, Math.min(10, Math.trunc(numberValue(sequence.order, params, "3"))))
+      : Math.max(2, Math.min(10, 32 - Math.clz32(taps)));
     const seed = Math.trunc(numberValue(sequence.seed, params, "1"));
     const fallback = (1 << order) - 1;
     const length = clampLength(numberValue(sequence.length, params, String(fallback)));

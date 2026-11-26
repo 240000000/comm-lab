@@ -122,3 +122,11 @@ test("序列原语：两路同多项式时输出成对相同", () => {
   assert.equal(stats.states, 4);
   assert.equal(stats.ones, 4);
 });
+
+test("lfsr 的阶数：写着 order 就按它算，不写才由抽头位宽推", () => {
+  const served = { label: "b", kind: "lfsr" as const, taps: "3", seed: "1", length: "7", order: "3" };
+  const wide = sequenceValues(served, {});
+  assert.equal(wide.reduce((sum, one) => sum + one, 0), 4, "3 级本原多项式一个周期里应有 4 个 1");
+  const narrow = sequenceValues({ ...served, order: undefined }, {});
+  assert.notDeepEqual(narrow, wide, "不写 order 时 3 只占两位，寄存器被压成 2 级");
+});

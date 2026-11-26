@@ -188,6 +188,7 @@ try {
       failed,
       defaultReads,
       failReads,
+      readoutMoved: failReads.join(" | ") !== defaultReads.join(" | "),
     })
     await closePage(page.id)
   }
@@ -200,10 +201,11 @@ try {
 }
 
 writeFileSync(`${OUT}/summary.json`, `${JSON.stringify(summary, null, 2)}\n`)
-const bad = summary.filter((row) => !row.ready || row.defaultWarn !== 0 || row.failWarn === 0 || !row.failed || row.defaultReads.length === 0)
+const bad = summary.filter((row) => !row.ready || row.defaultWarn !== 0 || row.failWarn === 0 || !row.failed || row.defaultReads.length === 0 || !row.readoutMoved)
 console.log(JSON.stringify(summary.map((row) => ({
   kp: row.kp,
   warn: `${row.defaultWarn}→${row.failWarn}`,
+  reads: row.readoutMoved,
   chart: row.hasChart,
   matrix: row.hasMatrix,
 })), null, 1))
@@ -211,4 +213,4 @@ if (bad.length > 0) {
   console.error('有不对的：', bad.map((row) => row.kp))
   process.exit(1)
 }
-console.log(`抽样 ${summary.length} 个点，默认不红、反例有红读数、图与表都在。`)
+console.log(`抽样 ${summary.length} 个点，默认不红、反例有红读数、读数文本变了、图与表都在。`)

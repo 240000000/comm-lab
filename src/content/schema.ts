@@ -377,7 +377,7 @@ export function validatePack(pack: CoursePack): string[] {
           if (!/^[01]{1,64}$/.test(raw)) problems.push(`${where}的 bits 必须是 1..64 个 0/1`);
         }
         if (one.kind === "lfsr") {
-          for (const key of ["taps", "seed", "length"] as const) {
+          for (const key of ["taps", "seed", "length", "order"] as const) {
             const text = one[key];
             if (text === undefined) continue;
             const error = checkExpr(String(text), allowed);
