@@ -186,6 +186,140 @@
     ]
   },
   {
+    "pack": "comm",
+    "kp": "12-cdma",
+    "label": "双序列叠画",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "错开位数4 位",
+      "逐位重合的个数3",
+      "互相关系数-0.143",
+      "码长7 位"
+    ],
+    "failReads": [
+      "错开位数0 位",
+      "逐位重合的个数7",
+      "互相关系数1.000",
+      "码长7 位"
+    ]
+  },
+  {
+    "pack": "signals",
+    "kp": "sig-sampling",
+    "label": "抽样定理",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "奈奎斯特率10 kHz",
+      "采样间隔50.0 μs",
+      "混叠后的频率5.0 kHz采样率低于 2f₀ 时，这条线会掉到低频去"
+    ],
+    "failReads": [
+      "奈奎斯特率10 kHz",
+      "采样间隔166.7 μs",
+      "混叠后的频率1.0 kHz采样率低于 2f₀ 时，这条线会掉到低频去"
+    ]
+  },
+  {
+    "pack": "signals",
+    "kp": "sig-conv",
+    "label": "卷积",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "峰值1.00 V²·ms",
+      "平顶宽度0.00 ms",
+      "底宽2.00 ms"
+    ],
+    "failReads": [
+      "峰值1.00 V²·ms",
+      "平顶宽度1.00 ms",
+      "底宽3.00 ms"
+    ]
+  },
+  {
+    "pack": "signals",
+    "kp": "sig-rc",
+    "label": "一阶低通",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "3 dB 带宽1.00 kHz",
+      "10 kHz 处增益-20.04 dB",
+      "斜线在那儿的估计-20.00 dB"
+    ],
+    "failReads": [
+      "3 dB 带宽10.00 kHz",
+      "10 kHz 处增益-3.01 dB",
+      "斜线在那儿的估计0.00 dB"
+    ]
+  },
+  {
+    "pack": "dsp",
+    "kp": "dsp-quant",
+    "label": "量化台阶",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "量化台阶 q0.0078 V",
+      "最大量化误差0.0039 V",
+      "量化信噪比49.9 dB每多 1 位，信噪比涨 6 dB"
+    ],
+    "failReads": [
+      "量化台阶 q0.1250 V",
+      "最大量化误差0.0625 V",
+      "量化信噪比25.8 dB每多 1 位，信噪比涨 6 dB"
+    ]
+  },
+  {
+    "pack": "dsp",
+    "kp": "dsp-fir",
+    "label": "线性相位 FIR",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "群时延3.0 样本",
+      "奈奎斯特处增益0.1429偶数长度时这个值严格为 0",
+      "直流增益1.0"
+    ],
+    "failReads": [
+      "群时延3.5 样本",
+      "奈奎斯特处增益6.1232e-17偶数长度时这个值严格为 0",
+      "直流增益1.0"
+    ]
+  },
+  {
     "pack": "dsp-downey",
     "kp": "td-signal",
     "label": "合成信号",
@@ -212,6 +346,96 @@
     ]
   },
   {
+    "pack": "dsp-downey",
+    "kp": "td-spec",
+    "label": "谱线分辨率",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "频率分辨率 1/T0.500 kHz",
+      "一个窗里有几个周期2.00",
+      "基频处要点1.00 kHz"
+    ],
+    "failReads": [
+      "频率分辨率 1/T5.000 kHz",
+      "一个窗里有几个周期0.20",
+      "基频处要点1.00 kHz"
+    ]
+  },
+  {
+    "pack": "dsp-downey",
+    "kp": "td-conv",
+    "label": "卷积平均",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "平滑后 RMS0.354 V",
+      "降了几倍2.83",
+      "换算成 dB-9.03 dB"
+    ],
+    "failReads": [
+      "平滑后 RMS1.000 V",
+      "降了几倍1.00",
+      "换算成 dB0.00 dB"
+    ]
+  },
+  {
+    "pack": "circuit",
+    "kp": "circuit-rc",
+    "label": "RC 充电",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "时间常数 τ2.0 mskΩ × μF = ms",
+      "到 63% 用时2.0 ms",
+      "到 95% 用时6.0 ms",
+      "进稳态（5τ）10.0 ms"
+    ],
+    "failReads": [
+      "时间常数 τ50.0 mskΩ × μF = ms",
+      "到 63% 用时50.0 ms",
+      "到 95% 用时150.0 ms",
+      "进稳态（5τ）250.0 ms"
+    ]
+  },
+  {
+    "pack": "circuit",
+    "kp": "circuit-rlc",
+    "label": "串联谐振",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "谐振频率 f01.592 MHzf0 = 1/(2π√(LC))，单位取 μH 与 pF 时系数是 159.155",
+      "品质因数 Q20.0",
+      "3 dB 带宽0.080 MHz"
+    ],
+    "failReads": [
+      "谐振频率 f01.592 MHzf0 = 1/(2π√(LC))，单位取 μH 与 pF 时系数是 159.155",
+      "品质因数 Q3.3",
+      "3 dB 带宽0.477 MHz"
+    ]
+  },
+  {
     "pack": "mit6003",
     "kp": "mit-fs",
     "label": "方波谐波",
@@ -233,6 +457,30 @@
       "第 n 次谐波0.6366 V",
       "截断误差上限0.4244 V",
       "谐波数2"
+    ]
+  },
+  {
+    "pack": "mit6003",
+    "kp": "mit-fdbk",
+    "label": "反馈增益",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "闭环增益4.00",
+      "增益压缩比0.200",
+      "环路增益 AB4.00",
+      "会自激吗0"
+    ],
+    "failReads": [
+      "闭环增益-20.00",
+      "增益压缩比-1.000",
+      "环路增益 AB-2.00",
+      "会自激吗1"
     ]
   }
 ]

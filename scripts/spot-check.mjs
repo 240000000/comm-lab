@@ -16,8 +16,19 @@ const SPOTS = [
   { pack: 'comm', kp: '13-barker', label: '巴克码' },
   { pack: 'comm', kp: '6-linecode', label: '线路码' },
   { pack: 'comm', kp: '12-gold', label: '黄金码' },
+  { pack: 'comm', kp: '12-cdma', label: '双序列叠画' },
+  { pack: 'signals', kp: 'sig-sampling', label: '抽样定理' },
+  { pack: 'signals', kp: 'sig-conv', label: '卷积' },
+  { pack: 'signals', kp: 'sig-rc', label: '一阶低通' },
+  { pack: 'dsp', kp: 'dsp-quant', label: '量化台阶' },
+  { pack: 'dsp', kp: 'dsp-fir', label: '线性相位 FIR' },
   { pack: 'dsp-downey', kp: 'td-signal', label: '合成信号' },
+  { pack: 'dsp-downey', kp: 'td-spec', label: '谱线分辨率' },
+  { pack: 'dsp-downey', kp: 'td-conv', label: '卷积平均' },
+  { pack: 'circuit', kp: 'circuit-rc', label: 'RC 充电' },
+  { pack: 'circuit', kp: 'circuit-rlc', label: '串联谐振' },
   { pack: 'mit6003', kp: 'mit-fs', label: '方波谐波' },
+  { pack: 'mit6003', kp: 'mit-fdbk', label: '反馈增益' },
 ]
 
 mkdirSync(OUT, { recursive: true })

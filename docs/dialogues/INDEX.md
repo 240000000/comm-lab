@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R307 · 抽样扩到 21 点：把「看一眼」变成每轮动作
+
+- 存档：`docs/dialogues/2026-11-26-session-163.md`
+- `spot-check` 扩到 21 点，六包每种画法各一条；写进收尾清单第 3 条，截图 42 张。
+- 门禁：704 测试、lint 0/0（211 文件）、check:docs 210/0、真页 6/6。
+
 ### R306 · 真页抽样：把「看一眼」变成脚本
 
 - 存档：`docs/dialogues/2026-11-26-session-162.md`
