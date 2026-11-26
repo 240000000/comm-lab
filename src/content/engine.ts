@@ -5,7 +5,7 @@
  * 取参数 → 采样横轴 → 逐点求值画曲线 → 算读数与判据。
  */
 
-import { sequenceValues } from "./sequence.ts";
+import { sequenceStatsAll, sequenceValues } from "./sequence.ts";
 import type { CourseReadout, CourseSeries, CourseView } from "../core/course";
 import { evaluateCondition, evaluateExpr } from "./expr.ts";
 import type { CoursePack, PackPoint, PackReadout } from "./schema.ts";
@@ -193,13 +193,15 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
  */
 export function viewOfPoint(point: PackPoint, overrides: Record<string, number> = {}): CourseView {
   const params = { ...defaultsOf(point), ...overrides };
-  const failed = point.fail ? evaluateCondition(point.fail.when, params) : false;
+  // 序列先算出来，读数与判据都能用 `名字.量` 读到它
+  const scope = { ...params, ...sequenceStatsAll(point.figure.sequences ?? [], params) };
+  const failed = point.fail ? evaluateCondition(point.fail.when, scope) : false;
 
   const view: CourseView = {
     series: seriesOf(point, params),
     xLabel: point.figure.xLabel,
     yLabel: point.figure.yLabel,
-    readouts: point.readouts.map((readout) => readoutOf(readout, params, failed)),
+    readouts: point.readouts.map((readout) => readoutOf(readout, scope, failed)),
     conclusion: point.conclusion,
     failed,
   };
@@ -208,7 +210,7 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
   if (point.figure.bars) view.bars = true;
   if (point.figure.xTicks) view.xTicks = point.figure.xTicks;
   if (point.figure.markerX !== undefined) {
-    const marker = evaluateExpr(point.figure.markerX, params);
+    const marker = evaluateExpr(point.figure.markerX, scope);
     if (Number.isFinite(marker)) {
       view.markerX = marker;
       if (point.figure.markerLabel) view.markerLabel = point.figure.markerLabel;

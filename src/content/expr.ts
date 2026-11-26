@@ -101,6 +101,11 @@ function tokenize(source: string): Token[] {
     if (/[A-Za-z_]/.test(c)) {
       const start = i;
       while (i < source.length && /[A-Za-z0-9_]/.test(source[i]!)) i += 1;
+      // 带点的名字（如 `barker.peak`）用来读序列算出来的量
+      while (source[i] === "." && /[A-Za-z_]/.test(source[i + 1] ?? "")) {
+        i += 1;
+        while (i < source.length && /[A-Za-z0-9_]/.test(source[i]!)) i += 1;
+      }
       out.push({ kind: "id", text: source.slice(start, i), pos: start });
       continue;
     }

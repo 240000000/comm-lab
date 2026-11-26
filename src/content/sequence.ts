@@ -1,7 +1,7 @@
 import { evaluateExpr } from "./expr.ts";
 
 /** 序列画法：把「码表/比特流」变成一条 0/1（或 ±1）的曲线，纯 JSON 可声明。 */
-export type SequenceKind = "bits" | "lfsr" | "walsh";
+export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode";
 
 export interface PackSequence {
   label: string;
@@ -18,6 +18,12 @@ export interface PackSequence {
   order?: string;
   /** kind=walsh：取第几行（表达式，对 2^order 取模） */
   row?: string;
+  /** 读数里用「名字.量」取引擎算出来的统计，例如 `barker.peak`、`linecode.zeroRun` */
+  name?: string;
+  /** kind=barker：把第几片翻相（表达式，0 表示不翻） */
+  flip?: string;
+  /** kind=linecode：1 单极性 2 AMI 3 HDB3（表达式，缺省 2） */
+  code?: string;
   levels?: "binary" | "bipolar";
   color?: string;
   dashed?: boolean;
@@ -74,6 +80,105 @@ export function walshRow(order: number, row: number): number[] {
   return out;
 }
 
+/** 巴克码只有这几种长度，码字按 1/0 存。 */
+export const BARKER_CODES: Record<number, string> = {
+  2: "11",
+  3: "110",
+  4: "1101",
+  5: "11101",
+  7: "1110010",
+  11: "11100010010",
+  13: "1111100110101",
+};
+
+function barkerChips(length: number, flip: number): number[] {
+  const text = BARKER_CODES[length] ?? BARKER_CODES[13]!;
+  const chips: number[] = [...text].map((one) => (one === "1" ? 1 : -1));
+  const at = Math.trunc(flip);
+  if (at >= 1 && at <= chips.length) chips[at - 1] = -chips[at - 1]!;
+  return chips;
+}
+
+/** 非周期自相关的最大副峰（绝对值）。巴克码副峰只到 1，翻一片就破。 */
+export function peakSidelobe(chips: number[]): number {
+  let peak = 0;
+  for (let lag = 1; lag < chips.length; lag += 1) {
+    let sum = 0;
+    for (let i = 0; i + lag < chips.length; i += 1) sum += chips[i]! * chips[i + lag]!;
+    peak = Math.max(peak, Math.abs(sum));
+  }
+  return peak;
+}
+
+/** AMI：传号交替反转，零仍为零。 */
+export function amiLevels(bits: number[]): number[] {
+  const out: number[] = [];
+  let last = 0;
+  for (const one of bits) {
+    if (!one) {
+      out.push(0);
+      continue;
+    }
+    last = last === 0 ? 1 : -last;
+    out.push(last);
+  }
+  return out;
+}
+
+/** HDB3：每 4 个连零换成 000V 或 B00V，破坏点与上一个脉冲同极性。 */
+export function hdb3Levels(bits: number[]): number[] {
+  const out: number[] = [];
+  let last = 0;
+  let sinceV = 0;
+  let i = 0;
+  while (i < bits.length) {
+    if (bits[i]) {
+      last = last === 0 ? 1 : -last;
+      sinceV += 1;
+      out.push(last);
+      i += 1;
+      continue;
+    }
+    let run = 0;
+    while (i + run < bits.length && bits[i + run] === 0) run += 1;
+    if (run >= 4) {
+      const sign = last === 0 ? 1 : last;
+      if (sinceV % 2 === 1) {
+        out.push(0, 0, 0, sign);
+      } else {
+        out.push(-sign, 0, 0, sign);
+      }
+      last = sign;
+      sinceV = 0;
+      i += 4;
+      continue;
+    }
+    out.push(0);
+    i += 1;
+  }
+  return out;
+}
+
+/** 电平里最长的连零个数——线路码「够不够定时」就看它。 */
+export function longestZeroRun(levels: number[]): number {
+  let best = 0;
+  let run = 0;
+  for (const one of levels) {
+    if (one === 0) {
+      run += 1;
+      best = Math.max(best, run);
+    } else {
+      run = 0;
+    }
+  }
+  return best;
+}
+
+function numberValue(input: string | number | undefined, params: Record<string, number>, fallback: string): number {
+  if (typeof input === "number") return input;
+  return evaluateExpr(input ?? fallback, params);
+}
+
 export function sequenceValues(sequence: PackSequence, params: Record<string, number>): number[] {
   if (sequence.kind === "bits") {
     const raw = bitsOf(sequence.bits ?? "");
@@ -81,15 +186,62 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
     return sequence.levels === "bipolar" ? clipped.map((one) => (one ? 1 : -1)) : clipped;
   }
   if (sequence.kind === "lfsr") {
-    const taps = Math.max(1, Math.trunc(evaluateExpr(sequence.taps ?? "3", params)));
+    const taps = Math.max(1, Math.trunc(numberValue(sequence.taps, params, "3")));
     const order = Math.max(2, Math.min(10, 32 - Math.clz32(taps)));
-    const seed = Math.trunc(evaluateExpr(sequence.seed ?? "1", params));
+    const seed = Math.trunc(numberValue(sequence.seed, params, "1"));
     const fallback = (1 << order) - 1;
-    const length = clampLength(sequence.length ? evaluateExpr(sequence.length, params) : fallback);
+    const length = clampLength(numberValue(sequence.length, params, String(fallback)));
     const raw = lfsrBits(order, taps, seed, length);
     return sequence.levels === "bipolar" ? raw.map((one) => (one ? 1 : -1)) : raw;
+  }
+  if (sequence.kind === "barker") {
+    const length = Math.trunc(numberValue(sequence.length, params, "13"));
+    const flip = Math.trunc(numberValue(sequence.flip, params, "0"));
+    return barkerChips(length, flip);
+  }
+  if (sequence.kind === "linecode") {
+    const raw = bitsOf(sequence.bits ?? "").slice(0, SEQUENCE_MAX_LEN);
+    const code = Math.trunc(numberValue(sequence.code, params, "2"));
+    if (code === 3) return hdb3Levels(raw);
+    if (code === 2) return amiLevels(raw);
+    return raw;
   }
   const order = Math.max(1, Math.min(6, Math.trunc(evaluateExpr(sequence.order ?? "3", params))));
   const row = Math.trunc(evaluateExpr(sequence.row ?? "0", params));
   return walshRow(order, row);
+}
+
+/** 序列算出来的标量，供读数/判据用「名字.量」读。 */
+export function sequenceStats(sequence: PackSequence, params: Record<string, number>): Record<string, number> {
+  const values = sequenceValues(sequence, params);
+  const stats: Record<string, number> = { length: values.length };
+  if (sequence.kind === "barker") {
+    const main = values.length;
+    stats.main = main;
+    stats.peak = peakSidelobe(values);
+    stats.ratio = main === 0 ? 0 : peakSidelobe(values) / main;
+  } else if (sequence.kind === "linecode") {
+    stats.zeroRun = longestZeroRun(values);
+    stats.pulses = values.filter((one) => one !== 0).length;
+  } else if (sequence.kind === "bits" || sequence.kind === "lfsr") {
+    const bits = values.map((one) => (one > 0 ? 1 : 0));
+    stats.ones = bits.filter((one) => one === 1).length;
+    stats.balance = bits.length === 0 ? 0 : (2 * stats.ones! - bits.length) / bits.length;
+  } else {
+    let sum = 0;
+    for (const one of values) sum += one;
+    stats.sum = sum;
+  }
+  return stats;
+}
+
+/** 把每个有名字的序列的统计并成一份作用域，键是「名字.量」。 */
+export function sequenceStatsAll(sequences: PackSequence[], params: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const sequence of sequences) {
+    if (!sequence.name) continue;
+    const stats = sequenceStats(sequence, params);
+    for (const [key, value] of Object.entries(stats)) out[`${sequence.name}.${key}`] = value;
+  }
+  return out;
 }

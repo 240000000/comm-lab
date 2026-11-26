@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lfsrBits, sequenceValues, walshRow } from "../src/content/sequence.ts";
+import { lfsrBits, sequenceStats, sequenceStatsAll, sequenceValues, walshRow } from "../src/content/sequence.ts";
 
 test("序列原语：3 级寄存器抽头 s0⊕s1 跑满 7 位", () => {
   const bits = lfsrBits(3, 3, 1, 14);
@@ -35,4 +35,24 @@ test("序列原语：滑块绑到序列，拖滑块序列跟着变", () => {
   const long = sequenceValues({ label: "x", kind: "lfsr", taps: "taps", seed: "seed", length: "len" }, { taps: 3, seed: 1, len: 63 });
   assert.equal(short.length, 7);
   assert.equal(long.length, 63);
+});
+
+test("序列原语：巴克码 11 位副峰只有 1，翻两片就压不住", () => {
+  const clean = sequenceStats({ label: "b", kind: "barker", name: "barker", length: "len", flip: "flip" }, { len: 11, flip: 0 });
+  assert.equal(clean.main, 11);
+  assert.equal(clean.peak, 1);
+  const broken = sequenceStats({ label: "b", kind: "barker", name: "barker", length: "len", flip: "flip" }, { len: 11, flip: 2 });
+  assert.ok(broken.peak > 1, "翻相后副峰要涨上去");
+});
+
+test("序列原语：同一串比特，AMI 连零 4、HDB3 连零 3", () => {
+  const sequence = { label: "l", kind: "linecode", name: "linecode", bits: "1000010000110000", code: "code" } as const;
+  assert.equal(sequenceStats(sequence, { code: 2 }).zeroRun, 4);
+  assert.equal(sequenceStats(sequence, { code: 3 }).zeroRun, 3);
+});
+
+test("序列原语：统计量按 name 并进作用域", () => {
+  const stats = sequenceStatsAll([{ label: "b", kind: "barker", name: "barker", length: 7 }], {});
+  assert.ok(Object.prototype.hasOwnProperty.call(stats, "barker.peak"));
+  assert.equal(stats["barker.main"], 7);
 });

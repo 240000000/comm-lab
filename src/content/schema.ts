@@ -169,6 +169,10 @@ export interface PackManifest {
   packs: PackManifestEntry[];
 }
 
+const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode"] as const;
+/** 序列能供出来的统计量，键名与 sequence.ts 的 sequenceStats 一致 */
+const SEQUENCE_STATS = ["length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum"];
+
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const DIGITS_MIN = 0;
 const DIGITS_MAX = 8;
@@ -265,7 +269,13 @@ export function validatePack(pack: CoursePack): string[] {
       }
     }
 
-    const allowed = new Set<string>([...keys, "x"]);
+    // 序列算出来的量以 `名字.量` 出现在读数/判据里，这里按名字放行一组键
+    const seqNames = (Array.isArray(point.figure?.sequences) ? point.figure.sequences : [])
+      .map((one) => one?.name)
+      .filter((one): one is string => typeof one === "string" && one !== "");
+    const statKeys = seqNames.flatMap((name) => SEQUENCE_STATS.map((key) => `${name}.${key}`));
+    const scopeKeys = new Set<string>([...keys, ...statKeys]);
+    const allowed = new Set<string>([...keys, ...statKeys, "x"]);
     const figure = point.figure;
     if (!figure || typeof figure !== "object") {
       problems.push(`${at} 没有 figure`);
@@ -331,9 +341,12 @@ export function validatePack(pack: CoursePack): string[] {
       sequences.forEach((one, index) => {
         const where = `${at} 的第 ${index + 1} 组序列`;
         if (!one || typeof one.label !== "string" || one.label.trim() === "") problems.push(`${where}缺 label`);
-        if (one.kind !== "bits" && one.kind !== "lfsr" && one.kind !== "walsh") {
-          problems.push(`${where}的 kind 只能是 bits / lfsr / walsh`);
+        if (!SEQUENCE_KINDS.includes(one.kind)) {
+          problems.push(`${where}的 kind 只能是 ${SEQUENCE_KINDS.join(" / ")}`);
           return;
+        }
+        if (one.name !== undefined && !/^[a-z][a-z0-9_]*$/.test(one.name)) {
+          problems.push(`${where}的 name 只能是小写字母、数字和下划线，且以字母开头`);
         }
         if (one.levels !== undefined && one.levels !== "binary" && one.levels !== "bipolar") {
           problems.push(`${where}的 levels 只能是 binary / bipolar`);
@@ -348,6 +361,23 @@ export function validatePack(pack: CoursePack): string[] {
             if (text === undefined) continue;
             const error = checkExpr(String(text), allowed);
             if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+        }
+        if (one.kind === "barker") {
+          for (const key of ["length", "flip"] as const) {
+            const text = one[key];
+            if (text === undefined) continue;
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+        }
+        if (one.kind === "linecode") {
+          const raw = (one.bits ?? "").replace(/\s+/g, "");
+          if (!/^[01]{1,64}$/.test(raw)) problems.push(`${where}的 bits 必须是 1..64 个 0/1`);
+          const text = one.code;
+          if (text !== undefined) {
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 code 算不了：${error}`);
           }
         }
         if (one.kind === "walsh") {
@@ -394,7 +424,7 @@ export function validatePack(pack: CoursePack): string[] {
     for (const readout of Array.isArray(point.readouts) ? point.readouts : []) {
       const rAt = `${at} 的读数「${readout?.label}」`;
       if (!nonEmpty(readout?.label)) problems.push(`${at} 有一条读数没有 label`);
-      const error = checkExpr(readout?.expr ?? "", new Set(keys));
+      const error = checkExpr(readout?.expr ?? "", scopeKeys);
       if (error) problems.push(`${rAt} 算不了：${error}`);
       if (readout?.digits !== undefined) {
         if (!Number.isInteger(readout.digits) || readout.digits < DIGITS_MIN || readout.digits > DIGITS_MAX) {
@@ -402,7 +432,7 @@ export function validatePack(pack: CoursePack): string[] {
         }
       }
       if (readout?.warnWhen !== undefined) {
-        const warnError = checkExpr(readout.warnWhen, new Set(keys));
+        const warnError = checkExpr(readout.warnWhen, scopeKeys);
         if (warnError) problems.push(`${rAt} 的 warnWhen 算不了：${warnError}`);
       }
     }
@@ -411,7 +441,7 @@ export function validatePack(pack: CoursePack): string[] {
       const failAt = `${at} 的反例`;
       if (!nonEmpty(point.fail.when)) problems.push(`${failAt} 缺少 when`);
       else {
-        const error = checkExpr(point.fail.when, new Set(keys));
+        const error = checkExpr(point.fail.when, scopeKeys);
         if (error) problems.push(`${failAt} 的 when 算不了：${error}`);
       }
       if (!nonEmpty(point.fail.note)) problems.push(`${failAt} 缺少 note`);

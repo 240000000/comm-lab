@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R290 · 序列算出来的量也能读数
+
+- 存档：`docs/dialogues/2026-11-26-session-146.md`
+- 读数与判据能引用序列算出来的统计量（`barker.peak` 等 9 个键按 name 进作用域），新增 barker/linecode 两种 kind，`13-barker`、`6-linecode` 进包，123 点。
+- 门禁：677 测试、lint 0/0（206 文件）、check:docs 210/0、真页 5/5。
+
 ### R289 · 序列原语：码表也能用 JSON 写
 
 - 存档：`docs/dialogues/2026-11-26-session-145.md`
