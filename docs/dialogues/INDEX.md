@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R298 · 反例体检：157 个知识点逐条跑
+
+- 存档：`docs/dialogues/2026-11-26-session-154.md`
+- 新增 `src/content/audit.ts` 与 `scripts/gen-counter-audit.ts`，157 条全绿（默认不红 / 反例必红 / 有读数标红），接进 `npm test`。
+- 门禁：688 测试、lint 0/0（209 文件）、check:docs 210/0。
 ### R297 · 换一本教材：MIT 6.003 的四个入口
 
 - 存档：`docs/dialogues/2026-11-26-session-153.md`

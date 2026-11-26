@@ -13,9 +13,10 @@ const EVIDENCE = [
   "docs/criteria/R220-真页冒烟.md",
   "docs/criteria/R221-答案标注表.md",
   "docs/criteria/R227-覆盖总账.md",
+  "docs/criteria/R298-反例体检.md",
 ];
 
-test("README 的验收一节把五份证据表都指出来，且文件真的存在", () => {
+test("README 的验收一节把六份证据表都指出来，且文件真的存在", () => {
   const from = README.indexOf("## 九、验收证据");
   assert.ok(from >= 0, "README 里找不到「## 九、验收证据」一节");
   const section = README.slice(from);

@@ -11,7 +11,7 @@
 7. **复跑 `check:docs`**：它断言「轮次表行数 = `git tag -l` 行数」，所以必须打完 tag 再跑，顺序反过来会假绿——R29 就因为先校验后打 tag 绿过一回。
 8. **记一笔**：今日日志、白板进度、交接账本按需更新。
 9. **不推送**：本仓库按约定只做本地提交与本地 tag，不 push、不传网盘；要给别人看时导出构建产物或截图。
-10. **按字面跑一遍复跑命令**：`README.md` 第九节那张表的「怎么复跑」列，每条都照原样敲一遍——`npm test`、`npm run smoke:pages`、`node scripts/gen-coverage-ledger.ts --check`。跑不通就改文档或改脚本，不能把文档当运行记录：R237 之前那条总账命令是「重新生成」，跑完必然绿，等于没验。
+10. **按字面跑一遍复跑命令**：`README.md` 第九节那张表的「怎么复跑」列，每条都照原样敲一遍——`npm test`、`npm run smoke:pages`、`node scripts/gen-coverage-ledger.ts --check`、`node scripts/gen-counter-audit.ts --check`。跑不通就改文档或改脚本，不能把文档当运行记录：R237 之前那条总账命令是「重新生成」，跑完必然绿，等于没验。
 
 ## 为什么是清单而不是记性
 
