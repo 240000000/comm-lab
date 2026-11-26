@@ -68,6 +68,8 @@ export function PackPage() {
     ? (tuning && tuning.point === point.id ? tuning.params : defaultsOf(point))
     : {}
   const view = point ? viewOfPoint(point, params) : null
+  const splitCols = new Set(view?.matrix?.blocks?.cols ?? [])
+  const splitRows = new Set(view?.matrix?.blocks?.rows ?? [])
 
   if (status.kind === 'loading') {
     return (
@@ -220,8 +222,8 @@ export function PackPage() {
                 <thead>
                   <tr>
                     <th scope="col">{view.matrix.yLabel ?? ''}</th>
-                    {view.matrix.xLabels.map((label) => (
-                      <th scope="col" key={label}>
+                    {view.matrix.xLabels.map((label, col) => (
+                      <th scope="col" key={label} className={splitCols.has(col) ? 'split-l' : undefined}>
                         {label}
                       </th>
                     ))}
@@ -230,11 +232,22 @@ export function PackPage() {
                 <tbody>
                   {view.matrix.yLabels.map((rowLabel, row) => (
                     <tr key={rowLabel}>
-                      <th scope="row">{rowLabel}</th>
+                      <th scope="row" className={splitRows.has(row) ? 'split-t' : undefined}>
+                        {rowLabel}
+                      </th>
                       {view.matrix!.xLabels.map((colLabel, col) => {
                         const value = view.matrix!.cells[row * view.matrix!.xLabels.length + col]
                         return (
-                          <td key={colLabel}>{Number.isFinite(value) ? value.toFixed(view.matrix!.digits ?? 0) : '—'}</td>
+                          <td
+                            key={colLabel}
+                            className={
+                              [splitCols.has(col) ? 'split-l' : '', splitRows.has(row) ? 'split-t' : '']
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
+                          >
+                            {Number.isFinite(value) ? value.toFixed(view.matrix!.digits ?? 0) : '—'}
+                          </td>
                         )
                       })}
                     </tr>

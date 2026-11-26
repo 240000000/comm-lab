@@ -109,3 +109,41 @@ test("校验矩阵：列序倒过来，第 1 列存的地址就变成 7", () => 
   assert.deepEqual([cells[0], cells[7], cells[14]], [1, 1, 1]);
   assert.deepEqual([cells[6], cells[13], cells[20]], [1, 0, 0]);
 });
+
+const genmat = pack.points.find((one) => one.id === "11-genmat");
+assert.ok(genmat, "通信原理包里应有 11-genmat");
+
+test("分块矩阵：左边是单位阵，分隔线落在第 k 列", () => {
+  const view = viewOfPoint(genmat, { k: 4 });
+  assert.equal(view.failed, false);
+  assert.deepEqual(view.matrix?.blocks?.cols, [4]);
+  const cells = view.matrix?.cells ?? [];
+  const row = (r: number) => cells.slice(r * 7, r * 7 + 4);
+  assert.deepEqual(row(0), [1, 0, 0, 0]);
+  assert.deepEqual(row(1), [0, 1, 0, 0]);
+  assert.deepEqual(row(2), [0, 0, 1, 0]);
+  assert.deepEqual(row(3), [0, 0, 0, 1]);
+});
+
+test("分块矩阵：k 调小，单位阵就少一列，分隔线跟着左移", () => {
+  const view = viewOfPoint(genmat, { k: 3 });
+  assert.equal(view.failed, true);
+  assert.deepEqual(view.matrix?.blocks?.cols, [3]);
+  const cells = view.matrix?.cells ?? [];
+  assert.deepEqual(cells.slice(0, 3), [1, 0, 0]);
+  // 第 4 列不再属于单位阵：第 3 行第 4 格被校验位占成 1。
+  assert.equal(cells[2 * 7 + 3], 1);
+});
+
+test("blocks 只认 8 条以内的表达式，算不了的会报出来", () => {
+  const bad = {
+    ...pack,
+    points: pack.points.map((one) =>
+      one.id === "11-genmat" && one.figure.matrix
+        ? { ...one, figure: { ...one.figure, matrix: { ...one.figure.matrix, blocks: { cols: ["nope("] } } } }
+        : one,
+    ),
+  };
+  const problems = validatePack(bad);
+  assert.ok(problems.some((text) => text.includes("blocks.cols")), problems.join("\n"));
+});

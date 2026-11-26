@@ -216,6 +216,12 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     view.matrix = {
       xLabels: matrix.xLabels,
       yLabels: matrix.yLabels,
+      blocks: matrix.blocks
+        ? {
+            cols: (matrix.blocks.cols ?? []).map((item) => Math.round(evaluateExpr(item, scope))),
+            rows: (matrix.blocks.rows ?? []).map((item) => Math.round(evaluateExpr(item, scope))),
+          }
+        : undefined,
       cells:
         typeof matrix.cells === "string"
           ? Array.from({ length: cols * rows }, (_, index) =>

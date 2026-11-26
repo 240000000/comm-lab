@@ -76,6 +76,8 @@ export interface PackMatrix {
   yLabel?: string;
   /** 单元格保留几位小数，缺省 0。 */
   digits?: number;
+  /** 粗分隔线位置，写表达式（可用滑块），1 表示该列/行之前 */
+  blocks?: { rows?: string[]; cols?: string[] };
 }
 
 export interface PackFigure {
@@ -480,6 +482,24 @@ export function validatePack(pack: CoursePack): string[] {
             const error = checkExpr(cell ?? "", cellScope);
             if (error) problems.push(`${at} 的表格第 ${index} 格算不了：${error}`);
           });
+        }
+      }
+      if (figure.matrix?.blocks) {
+        for (const key of ["rows", "cols"] as const) {
+          const list = figure.matrix.blocks[key];
+          if (list === undefined) continue;
+          if (!Array.isArray(list)) {
+            problems.push(`${at} 的表格 blocks.${key} 要是数组`);
+            continue;
+          }
+          if (list.length > 8) {
+            problems.push(`${at} 的表格 blocks.${key} 最多 8 条`);
+            continue;
+          }
+          for (const item of list) {
+            const error = checkExpr(item ?? "", new Set(keys));
+            if (error) problems.push(`${at} 的表格 blocks.${key} 里有算不了的：${error}`);
+          }
         }
       }
       if (figure.markerX !== undefined) {

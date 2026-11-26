@@ -61,6 +61,8 @@ export type CourseMatrix = {
   xLabel?: string;
   yLabel?: string;
   digits?: number;
+  /** 粗分隔线：在第 k 列/行之前画（k 从 1 起） */
+  blocks?: { rows?: number[]; cols?: number[] };
 };
 
 export type CourseView = {
