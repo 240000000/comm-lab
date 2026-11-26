@@ -70,8 +70,8 @@ export interface PackMatrix {
   xLabels: string[];
   /** 行标签，按行从上到下。 */
   yLabels: string[];
-  /** 行优先，长度 = xLabels.length * yLabels.length。 */
-  cells: string[];
+  /** 行优先，长度 = xLabels.length * yLabels.length；也可以写一个整表表达式，用 r/c 指行列。 */
+  cells: string[] | string;
   xLabel?: string;
   yLabel?: string;
   /** 单元格保留几位小数，缺省 0。 */
@@ -469,11 +469,15 @@ export function validatePack(pack: CoursePack): string[] {
         if (matrix.digits !== undefined && (!Number.isInteger(matrix.digits) || matrix.digits < 0 || matrix.digits > 8)) {
           problems.push(`${at} 的表格 digits 要在 0..8 之间`);
         }
-        if (!Array.isArray(matrix.cells) || matrix.cells.length !== cols.length * rows.length) {
+        const cellScope = new Set([...allowed, "r", "c"]);
+        if (typeof matrix.cells === "string") {
+          const error = checkExpr(matrix.cells, cellScope);
+          if (error) problems.push(`${at} 的表格整表表达式算不了：${error}`);
+        } else if (!Array.isArray(matrix.cells) || matrix.cells.length !== cols.length * rows.length) {
           problems.push(`${at} 的表格单元格数量要等于 行×列`);
         } else {
           matrix.cells.forEach((cell, index) => {
-            const error = checkExpr(cell ?? "", allowed);
+            const error = checkExpr(cell ?? "", cellScope);
             if (error) problems.push(`${at} 的表格第 ${index} 格算不了：${error}`);
           });
         }

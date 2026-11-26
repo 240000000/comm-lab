@@ -30,7 +30,8 @@ test("表格图：格数对不上的包要报错", () => {
   const broken = structuredClone(pack);
   const target = broken.points.find((one) => one.id === "11-matrix");
   assert.ok(target?.figure.matrix);
-  target.figure.matrix.cells = target.figure.matrix.cells.slice(0, 15);
+  // 整表表达式是合法写法，坏包要显式给成「少一个格」的数组。
+  target.figure.matrix.cells = Array.from({ length: 15 }, () => "1");
   const problems = validatePack(broken);
   assert.ok(
     problems.some((one) => one.includes("单元格数量")),
@@ -68,4 +69,15 @@ test("状态转移表：K 加到 4，次态号就顶出行数", () => {
     (view.matrix?.cells ?? []).some((cell) => cell > 3),
     "应有次态号超过 3，说明 4 行装不下",
   );
+});
+
+test("表格图：整表表达式里 r/c 就是行列下标", () => {
+  const broken = structuredClone(pack);
+  const target = broken.points.find((one) => one.id === "11-matrix");
+  assert.ok(target?.figure.matrix);
+  target.figure.matrix.cells = "10*r + c";
+  const problems = validatePack(broken);
+  assert.deepEqual(problems, []);
+  const view = viewOfPoint(target, { order: 1 });
+  assert.deepEqual(view.matrix?.cells.slice(0, 5), [0, 1, 2, 3, 10]);
 });

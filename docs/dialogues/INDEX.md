@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R301 · 整表表达式：cells 一个公式画一张表
+
+- 存档：`docs/dialogues/2026-11-26-session-157.md`
+- `PackMatrix.cells` 支持整表表达式与 `r`/`c` 行列下标，11-matrix 的 16 条格子缩成一条公式，通信原理 144 点不变。
+- 门禁：695 测试（91 文件）、lint 0/0（210 文件）、check:docs 210/0、真页 6/6。
+
 ### R300 · 表格题第二条：状态转移表
 
 - 存档：`docs/dialogues/2026-11-26-session-156.md`
