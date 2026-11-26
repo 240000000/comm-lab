@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R293 · 四条纯 JSON 收尾的题
+
+- 存档：`docs/dialogues/2026-11-26-session-149.md`
+- 信道容量、QPSK 格雷映射、科斯塔斯环模糊、平方环代价四条进通信原理包，134 点、迁移 128/136。
+- 门禁：681 测试、lint 0/0（206 文件）、check:docs 210/0、真页 5/5。
+
 ### R292 · 码字集合也能画
 
 - 存档：`docs/dialogues/2026-11-26-session-148.md`

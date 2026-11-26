@@ -6672,7 +6672,7 @@
       "conclusion": "门限要往「大概率符号」那边挪：V_opt = A/2 + σ²/A·ln[P(0)/P(1)]。等概时才是 A/2；σ 越小、A 越大，偏移越小。",
       "fail": {
         "params": {
-          "th": 1.0
+          "th": 1
         },
         "when": "abs(th - (A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6)))) > 0.15",
         "note": "门限拉到 1.0 V（峰值高度），误码率从 1e−2 量级掉到 0.3——等于把有光判成没光。"
@@ -9302,6 +9302,352 @@
         },
         "when": "m.ones < 1",
         "note": "全零初态把寄存器锁死，整条序列一个 1 都没有"
+      }
+    },
+    {
+      "id": "4-capacity",
+      "no": 131,
+      "title": "连续信道的容量由谁定",
+      "question": "连续信道的容量由哪几个参量决定？现在这条线上还剩多少余量？",
+      "params": [
+        {
+          "key": "bw",
+          "label": "带宽 B",
+          "min": 1,
+          "max": 128,
+          "step": 1,
+          "default": 64,
+          "unit": "kHz"
+        },
+        {
+          "key": "snr",
+          "label": "信噪比 S/N",
+          "min": -10,
+          "max": 40,
+          "step": 1,
+          "default": 20,
+          "unit": "dB"
+        },
+        {
+          "key": "rate",
+          "label": "要传的速率",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "default": 100,
+          "unit": "kb/s"
+        }
+      ],
+      "figure": {
+        "xLabel": "带宽 B / kHz",
+        "yLabel": "速率 / kb/s",
+        "from": "1",
+        "to": "128",
+        "count": 128,
+        "curves": [
+          {
+            "label": "容量 C = B·log₂(1+S/N)",
+            "expr": "x*log2(1+pow(10,snr/10))",
+            "color": "#2f6f4f",
+            "bold": true
+          },
+          {
+            "label": "题目要求的速率",
+            "expr": "rate",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "容量 C",
+          "expr": "bw*log2(1+pow(10,snr/10))",
+          "digits": 1,
+          "unit": "kb/s",
+          "answer": true
+        },
+        {
+          "label": "速率要求",
+          "expr": "rate",
+          "digits": 0,
+          "unit": "kb/s"
+        },
+        {
+          "label": "还剩多少余量",
+          "expr": "bw*log2(1+pow(10,snr/10)) - rate",
+          "digits": 1,
+          "unit": "kb/s"
+        }
+      ],
+      "conclusion": "C = B·log₂(1+S/N)：三个参量里，瓶颈几乎总是信噪比——功率翻倍只多 1 bit/(s·Hz)，带宽翻倍能线性放大容量。",
+      "fail": {
+        "params": {
+          "bw": 8
+        },
+        "when": "rate > bw*log2(1+pow(10,snr/10))",
+        "note": "带宽压到 8 kHz，容量只剩 53.3 kb/s，要传 100 kb/s 就超了"
+      }
+    },
+    {
+      "id": "7-phases",
+      "no": 132,
+      "title": "QPSK 的四个相位怎么排",
+      "question": "8 位比特按格雷映射送进 QPSK，四个符号的相位依次是多少？",
+      "params": [
+        {
+          "key": "bits",
+          "label": "8 位比特（十进制）",
+          "min": 0,
+          "max": 255,
+          "step": 1,
+          "default": 177
+        },
+        {
+          "key": "map",
+          "label": "格雷映射",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "同相分量 I",
+        "yLabel": "正交分量 Q",
+        "from": "-1.2",
+        "to": "1.2",
+        "count": 9,
+        "curves": [],
+        "scatter": [
+          {
+            "label": "四个符号的相位",
+            "at": [
+              {
+                "x": "cos((90*(map*((floor(bits/64)) + floor((floor(bits/64))/2) - 2*floor((floor(bits/64))/3)) + (1-map)*(floor(bits/64))))*pi/180)",
+                "y": "sin((90*(map*((floor(bits/64)) + floor((floor(bits/64))/2) - 2*floor((floor(bits/64))/3)) + (1-map)*(floor(bits/64))))*pi/180)"
+              },
+              {
+                "x": "cos((90*(map*((floor(bits/16) - 4*floor(bits/64)) + floor((floor(bits/16) - 4*floor(bits/64))/2) - 2*floor((floor(bits/16) - 4*floor(bits/64))/3)) + (1-map)*(floor(bits/16) - 4*floor(bits/64))))*pi/180)",
+                "y": "sin((90*(map*((floor(bits/16) - 4*floor(bits/64)) + floor((floor(bits/16) - 4*floor(bits/64))/2) - 2*floor((floor(bits/16) - 4*floor(bits/64))/3)) + (1-map)*(floor(bits/16) - 4*floor(bits/64))))*pi/180)"
+              },
+              {
+                "x": "cos((90*(map*((floor(bits/4) - 4*floor(bits/16)) + floor((floor(bits/4) - 4*floor(bits/16))/2) - 2*floor((floor(bits/4) - 4*floor(bits/16))/3)) + (1-map)*(floor(bits/4) - 4*floor(bits/16))))*pi/180)",
+                "y": "sin((90*(map*((floor(bits/4) - 4*floor(bits/16)) + floor((floor(bits/4) - 4*floor(bits/16))/2) - 2*floor((floor(bits/4) - 4*floor(bits/16))/3)) + (1-map)*(floor(bits/4) - 4*floor(bits/16))))*pi/180)"
+              },
+              {
+                "x": "cos((90*(map*((bits - 4*floor(bits/4)) + floor((bits - 4*floor(bits/4))/2) - 2*floor((bits - 4*floor(bits/4))/3)) + (1-map)*(bits - 4*floor(bits/4))))*pi/180)",
+                "y": "sin((90*(map*((bits - 4*floor(bits/4)) + floor((bits - 4*floor(bits/4))/2) - 2*floor((bits - 4*floor(bits/4))/3)) + (1-map)*(bits - 4*floor(bits/4))))*pi/180)"
+              }
+            ]
+          }
+        ],
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "readouts": [
+        {
+          "label": "符号 1 相位",
+          "expr": "90*(map*((floor(bits/64)) + floor((floor(bits/64))/2) - 2*floor((floor(bits/64))/3)) + (1-map)*(floor(bits/64)))",
+          "digits": 0,
+          "unit": "°",
+          "answer": true
+        },
+        {
+          "label": "符号 2 相位",
+          "expr": "90*(map*((floor(bits/16) - 4*floor(bits/64)) + floor((floor(bits/16) - 4*floor(bits/64))/2) - 2*floor((floor(bits/16) - 4*floor(bits/64))/3)) + (1-map)*(floor(bits/16) - 4*floor(bits/64)))",
+          "digits": 0,
+          "unit": "°"
+        },
+        {
+          "label": "符号 3 相位",
+          "expr": "90*(map*((floor(bits/4) - 4*floor(bits/16)) + floor((floor(bits/4) - 4*floor(bits/16))/2) - 2*floor((floor(bits/4) - 4*floor(bits/16))/3)) + (1-map)*(floor(bits/4) - 4*floor(bits/16)))",
+          "digits": 0,
+          "unit": "°"
+        },
+        {
+          "label": "符号 4 相位",
+          "expr": "90*(map*((bits - 4*floor(bits/4)) + floor((bits - 4*floor(bits/4))/2) - 2*floor((bits - 4*floor(bits/4))/3)) + (1-map)*(bits - 4*floor(bits/4)))",
+          "digits": 0,
+          "unit": "°"
+        },
+        {
+          "label": "映射方式（1 = 格雷）",
+          "expr": "map",
+          "digits": 0
+        }
+      ],
+      "conclusion": "QPSK 用同一条 90° 等间隔的圆周，格雷映射把那串比特排成 270°/180°/0°/90°——相邻符号相位只差 90°，误判一个相位只错一个比特。",
+      "fail": {
+        "params": {
+          "map": 0
+        },
+        "when": "map < 1",
+        "note": "关掉格雷映射，相邻相位不再只差一个比特"
+      }
+    },
+    {
+      "id": "13-costas",
+      "no": 133,
+      "title": "科斯塔斯环的相位模糊",
+      "question": "科斯塔斯环锁住了，为什么还可能整圈反相？",
+      "params": [
+        {
+          "key": "k",
+          "label": "环路增益",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "default": 0.4
+        },
+        {
+          "key": "theta0",
+          "label": "初始相位偏差",
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "rad"
+        },
+        {
+          "key": "sigma",
+          "label": "噪声标准差",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "相位误差 / 度",
+        "yLabel": "鉴相输出",
+        "from": "-200",
+        "to": "200",
+        "count": 161,
+        "curves": [
+          {
+            "label": "科斯塔斯环 sin 2θ",
+            "expr": "sin(2*x*pi/180)",
+            "color": "#2f6f4f",
+            "bold": true
+          },
+          {
+            "label": "平方环 sin θ",
+            "expr": "sin(x*pi/180)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳态相差",
+          "expr": "theta0*180/pi",
+          "digits": 1,
+          "unit": "°",
+          "answer": true
+        },
+        {
+          "label": "锁定点个数",
+          "expr": "2",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
+          "label": "模糊角度",
+          "expr": "180",
+          "digits": 0,
+          "unit": "°"
+        },
+        {
+          "label": "环路增益",
+          "expr": "k",
+          "digits": 1
+        }
+      ],
+      "conclusion": "科斯塔斯环的鉴相特性是 sin 2θ，在 0° 和 180° 都有零点，锁到哪一个取决于起始相位——这就是载波恢复的「整圈反相」，需要靠差分编码或独特字来消。",
+      "fail": {
+        "params": {
+          "theta0": 2
+        },
+        "when": "theta0 > 1.5708",
+        "note": "起始偏差超过 90°，环路会锁到 180° 那个零点"
+      }
+    },
+    {
+      "id": "13-carrier",
+      "no": 134,
+      "title": "平方环把噪声翻倍还留 π 模糊",
+      "question": "平方环锁得又快又稳，为什么还要用科斯塔斯环？",
+      "params": [
+        {
+          "key": "loopkind",
+          "label": "环路类型（1 = 科斯塔斯）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "snrIn",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "default": 10,
+          "unit": "dB"
+        }
+      ],
+      "figure": {
+        "xLabel": "输入信噪比 / dB",
+        "yLabel": "环路噪声电平",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "平方环（平方后噪声翻倍）",
+            "expr": "2*pow(10,-x/10)",
+            "color": "#a33",
+            "dashed": true
+          },
+          {
+            "label": "科斯塔斯环",
+            "expr": "pow(10,-x/10)",
+            "color": "#2f6f4f",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "所选环路的噪声倍数",
+          "expr": "1 + (1-loopkind)",
+          "digits": 1,
+          "unit": "倍",
+          "answer": true
+        },
+        {
+          "label": "信噪比代价",
+          "expr": "10*log10(1 + (1-loopkind))",
+          "digits": 2,
+          "unit": "dB"
+        },
+        {
+          "label": "环路类型（1 = 科斯塔斯）",
+          "expr": "loopkind",
+          "digits": 0
+        }
+      ],
+      "conclusion": "平方环靠「平方」把载波提出来，噪声跟着被平方，等效信噪比掉 3 dB，而且 cos² 的周期只有一半，仍留 π 模糊；科斯塔斯环直接在基带上做相位比较，没有这两笔代价。",
+      "fail": {
+        "params": {
+          "loopkind": 0
+        },
+        "when": "loopkind < 1",
+        "note": "换成平方环，噪声翻倍、代价 3 dB"
       }
     }
   ]
