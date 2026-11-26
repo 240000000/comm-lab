@@ -56,3 +56,17 @@ test("序列原语：统计量按 name 并进作用域", () => {
   assert.ok(Object.prototype.hasOwnProperty.call(stats, "barker.peak"));
   assert.equal(stats["barker.main"], 7);
 });
+
+test("序列原语：本原抽头跑满 7 位，坏抽头周期只有 3", () => {
+  const good = sequenceStats({ label: "x", kind: "lfsr", name: "m", taps: "taps", seed: "1", length: "63" }, { taps: 5 });
+  const bad = sequenceStats({ label: "x", kind: "lfsr", name: "m", taps: "taps", seed: "1", length: "63" }, { taps: 3 });
+  assert.equal(good.period, 7);
+  assert.equal(bad.period, 3);
+});
+
+test("序列原语：自相关旁瓣不超过 1，周期序列的旁瓣明显偏高", () => {
+  const noise = sequenceStats({ label: "x", kind: "bits", name: "b", bits: "10110010" }, {});
+  assert.ok(noise.acf! <= 1);
+  const periodic = sequenceStats({ label: "x", kind: "bits", name: "b", bits: "1010101010" }, {});
+  assert.ok(periodic.acf! > noise.acf!, "周期越长旁瓣越高");
+});

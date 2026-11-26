@@ -171,7 +171,7 @@ export interface PackManifest {
 
 const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode"] as const;
 /** 序列能供出来的统计量，键名与 sequence.ts 的 sequenceStats 一致 */
-const SEQUENCE_STATS = ["length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum"];
+const SEQUENCE_STATS = ["length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum", "period", "acf"];
 
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const DIGITS_MIN = 0;

@@ -179,6 +179,36 @@ function numberValue(input: string | number | undefined, params: Record<string, 
   return evaluateExpr(input ?? fallback, params);
 }
 
+/** 从第 0 位起找最小周期（只看到一半长度，找不到返回长度）。 */
+export function periodOf(values: number[]): number {
+  const size = values.length;
+  for (let step = 1; step * 2 <= size; step += 1) {
+    let ok = true;
+    for (let index = 0; index + step < size; index += 1) {
+      if (values[index] !== values[index + step]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return step;
+  }
+  return size;
+}
+
+/** 归一化自相关最大旁瓣：把 0/1 映成 ±1，lag 从 1 数起，除以长度。 */
+export function autocorrPeak(values: number[]): number {
+  const size = values.length;
+  if (size < 2) return 0;
+  const signed = values.map((one) => (one > 0 ? 1 : -1));
+  let peak = 0;
+  for (let lag = 1; lag < size; lag += 1) {
+    let sum = 0;
+    for (let index = 0; index + lag < size; index += 1) sum += signed[index] * signed[index + lag];
+    peak = Math.max(peak, Math.abs(sum) / size);
+  }
+  return peak;
+}
+
 export function sequenceValues(sequence: PackSequence, params: Record<string, number>): number[] {
   if (sequence.kind === "bits") {
     const raw = bitsOf(sequence.bits ?? "");
@@ -214,7 +244,11 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
 /** 序列算出来的标量，供读数/判据用「名字.量」读。 */
 export function sequenceStats(sequence: PackSequence, params: Record<string, number>): Record<string, number> {
   const values = sequenceValues(sequence, params);
-  const stats: Record<string, number> = { length: values.length };
+  const stats: Record<string, number> = {
+    length: values.length,
+    period: periodOf(values),
+    acf: autocorrPeak(values),
+  };
   if (sequence.kind === "barker") {
     const main = values.length;
     stats.main = main;

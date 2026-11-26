@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R291 · 周期、截断与同步字长
+
+- 存档：`docs/dialogues/2026-11-26-session-147.md`
+- 序列统计加 `period`/`acf`，四条题进通信原理包（`12-prim`/`12-period`/`13-group`/`6-longzero`），127 点、迁移 121/136。
+- 门禁：679 测试、lint 0/0（206 文件）、check:docs 210/0、真页 5/5。
 ### R290 · 序列算出来的量也能读数
 
 - 存档：`docs/dialogues/2026-11-26-session-146.md`

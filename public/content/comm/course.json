@@ -8833,6 +8833,253 @@
         "when": "linecode.zeroRun > 3",
         "note": "AMI 编出 4 个连零，接收端定时提取会丢"
       }
+    },
+    {
+      "id": "12-prim",
+      "no": 124,
+      "title": "反馈抽头选不对，序列就跑不满",
+      "question": "三级移位寄存器，抽头取哪几位才能跑满 7 位？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "反馈抽头掩码",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "default": 5,
+          "unit": ""
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "62",
+        "count": 63,
+        "sequences": [
+          {
+            "label": "寄存器输出",
+            "kind": "lfsr",
+            "name": "m",
+            "taps": "taps",
+            "seed": "1",
+            "length": "63"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "周期",
+          "expr": "m.period",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "满周期",
+          "expr": "7",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "跑满了吗",
+          "expr": "m.period == 7",
+          "digits": 0
+        }
+      ],
+      "conclusion": "特征多项式 x³+x²+1 的掩码是 5，三级寄存器正好跑满 2³−1=7 位；抽头挪到别的位上，周期立刻缩短。",
+      "fail": {
+        "params": {
+          "taps": 3
+        },
+        "when": "m.period < 7",
+        "note": "抽头只取到 x+1，序列 3 位就回头，同步头根本认不出来"
+      }
+    },
+    {
+      "id": "12-period",
+      "no": 125,
+      "title": "画不满一个周期，看到的是片段",
+      "question": "序列画多少个码元，才能看到一个完整周期？",
+      "params": [
+        {
+          "key": "len",
+          "label": "画多少个码元",
+          "min": 3,
+          "max": 63,
+          "step": 1,
+          "default": 63,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "62",
+        "count": 63,
+        "sequences": [
+          {
+            "label": "寄存器输出",
+            "kind": "lfsr",
+            "name": "m",
+            "taps": "5",
+            "seed": "1",
+            "length": "len"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "画了几位",
+          "expr": "m.length",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "周期",
+          "expr": "m.period",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "画短了吗",
+          "expr": "m.length < 7",
+          "digits": 0
+        }
+      ],
+      "conclusion": "这条序列周期 7 位；画 63 位能看到 9 个完整周期，只画 3 位就只能看到周期的一小截。",
+      "fail": {
+        "params": {
+          "len": 3
+        },
+        "when": "m.length < 7",
+        "note": "窗口只有 3 位，连一个 7 位周期都凑不满，看不出重复"
+      }
+    },
+    {
+      "id": "13-group",
+      "no": 126,
+      "title": "同步字长要多长，才不被假同步骗",
+      "question": "群同步的前导码短到几位，假同步概率就压不住了？",
+      "params": [
+        {
+          "key": "len",
+          "label": "同步字长",
+          "min": 4,
+          "max": 16,
+          "step": 4,
+          "default": 16,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "15",
+        "count": 16,
+        "sequences": [
+          {
+            "label": "同步前导",
+            "kind": "lfsr",
+            "name": "m",
+            "taps": "5",
+            "seed": "1",
+            "length": "len"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "同步字长",
+          "expr": "m.length",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "假同步概率",
+          "expr": "pow(2,-m.length)",
+          "digits": 6
+        },
+        {
+          "label": "自相关旁瓣",
+          "expr": "m.acf",
+          "digits": 3
+        }
+      ],
+      "conclusion": "同步字每多 1 位，随机数据碰巧对上概率就减半；16 位时是 1/65536，4 位时高达 1/16，帧会频繁假同步。",
+      "fail": {
+        "params": {
+          "len": 4
+        },
+        "when": "m.length < 8",
+        "note": "4 位前导的假同步概率 1/16，一帧数据能被认成好几帧"
+      }
+    },
+    {
+      "id": "6-longzero",
+      "no": 127,
+      "title": "连零太长，接收端就没了定时",
+      "question": "一段长连零的数据，AMI 和 HDB3 各留几个连零？",
+      "params": [
+        {
+          "key": "code",
+          "label": "码型（1 单极性 / 2 AMI / 3 HDB3）",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "default": 3,
+          "unit": ""
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "电平（±1）",
+        "from": "0",
+        "to": "27",
+        "count": 28,
+        "sequences": [
+          {
+            "label": "线路电平",
+            "kind": "linecode",
+            "name": "longzero",
+            "bits": "1000000001000000001000000001",
+            "code": "code",
+            "levels": "bipolar"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最长连零",
+          "expr": "longzero.zeroRun",
+          "unit": "个码元",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "非零脉冲",
+          "expr": "longzero.pulses",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "码型编号",
+          "expr": "code",
+          "digits": 0
+        }
+      ],
+      "conclusion": "HDB3 每 4 个连零就插一个破坏脉冲，最长连零压到 3；AMI 不插脉冲，8 个连零全留着，定时提取会失锁。",
+      "fail": {
+        "params": {
+          "code": 2
+        },
+        "when": "longzero.zeroRun > 4",
+        "note": "AMI 留下 8 个连零，接收端在这段时间里没有任何跳变"
+      }
     }
   ]
 }
