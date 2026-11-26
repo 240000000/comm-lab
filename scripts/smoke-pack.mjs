@@ -9,7 +9,7 @@ const BASE = 'http://localhost:5173/'
 const PACKS = [
   { id: 'signals', label: '信号与系统', expect: 3 },
   { id: 'dsp', label: '数字信号处理', expect: 2 },
-  { id: 'comm', label: '通信原理', expect: 144 },
+  { id: 'comm', label: '通信原理', expect: 145 },
   { id: 'dsp-downey', label: 'Think DSP', expect: 4 },
   { id: 'circuit', label: '电路分析', expect: 2 },
   { id: 'mit6003', label: 'MIT 6.003', expect: 4 },

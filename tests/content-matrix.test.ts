@@ -81,3 +81,31 @@ test("表格图：整表表达式里 r/c 就是行列下标", () => {
   const view = viewOfPoint(target, { order: 1 });
   assert.deepEqual(view.matrix?.cells.slice(0, 5), [0, 1, 2, 3, 10]);
 });
+
+test("状态转移表：整表表达式写出来的格子与手写一致", () => {
+  const view = viewOfPoint(statePoint, { depth: 3 });
+  const expected = [0, 2, 0, 2, 1, 3, 1, 3];
+  assert.deepEqual(view.matrix?.cells, expected);
+});
+
+const hamming = pack.points.find((one) => one.id === "11-hamming");
+assert.ok(hamming, "通信原理包里应有 11-hamming");
+
+test("校验矩阵：第 j 列就是 j 的二进制，标准列序下定位得到", () => {
+  const view = viewOfPoint(hamming, { order: 0 });
+  assert.equal(view.failed, false);
+  const cells = view.matrix?.cells ?? [];
+  assert.equal(cells.length, 21);
+  const column = (j: number) => [cells[j], cells[7 + j], cells[14 + j]];
+  assert.deepEqual(column(0), [1, 0, 0]);
+  assert.deepEqual(column(2), [1, 1, 0]);
+  assert.deepEqual(column(6), [1, 1, 1]);
+});
+
+test("校验矩阵：列序倒过来，第 1 列存的地址就变成 7", () => {
+  const view = viewOfPoint(hamming, { order: 1 });
+  assert.equal(view.failed, true);
+  const cells = view.matrix?.cells ?? [];
+  assert.deepEqual([cells[0], cells[7], cells[14]], [1, 1, 1]);
+  assert.deepEqual([cells[6], cells[13], cells[20]], [1, 0, 0]);
+});
