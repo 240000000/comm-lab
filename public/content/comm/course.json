@@ -9080,6 +9080,229 @@
         "when": "longzero.zeroRun > 4",
         "note": "AMI 留下 8 个连零，接收端在这段时间里没有任何跳变"
       }
+    },
+    {
+      "id": "11-block",
+      "no": 128,
+      "title": "16 条码字里最小的码重是几",
+      "question": "(7,4) 循环码由 g(x)=x³+x+1 生成，把 2⁴ 条码字全写出来，最小的非零码重是多少？只写 8 条会漏掉什么？",
+      "params": [
+        {
+          "key": "k",
+          "label": "信息位个数",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "码字序号",
+        "yLabel": "码重",
+        "from": "0",
+        "to": "16",
+        "count": 16,
+        "sequences": [
+          {
+            "label": "每条码字的码重",
+            "kind": "codewords",
+            "k": "k",
+            "gen": "13",
+            "name": "code"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "枚举了几条码字",
+          "expr": "code.words",
+          "digits": 0,
+          "unit": "条",
+          "answer": true
+        },
+        {
+          "label": "最小非零码重 d_min",
+          "expr": "code.dmin",
+          "digits": 0,
+          "unit": "位"
+        },
+        {
+          "label": "最大码重",
+          "expr": "code.maxWeight",
+          "digits": 0,
+          "unit": "位"
+        },
+        {
+          "label": "码率 k/n",
+          "expr": "code.rate",
+          "digits": 3
+        }
+      ],
+      "conclusion": "16 条码字的码重是 0、3、4、7 三档，最小非零码重 d_min=3，所以能纠 1 位错；只枚举 8 条时码字清单不全，d_min 只是子集的最小值，不能代表整个码。",
+      "fail": {
+        "params": {
+          "k": 3
+        },
+        "when": "code.words < 16",
+        "note": "信息位只有 3 位，只写出 8 条码字，清单缺了一半，d_min 不能代表整个码"
+      }
+    },
+    {
+      "id": "12-balance",
+      "no": 129,
+      "title": "一个周期里 1 比 0 多一个",
+      "question": "m 序列的一个完整周期里，1 的个数为什么恰好比 0 多一个？抽头换错时会怎样？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "反馈抽头掩码",
+          "min": 3,
+          "max": 7,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "len",
+          "label": "画多少位",
+          "min": 14,
+          "max": 63,
+          "step": 7,
+          "default": 63,
+          "unit": "位"
+        },
+        {
+          "key": "seed",
+          "label": "初态",
+          "min": 1,
+          "max": 7,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "64",
+        "count": 64,
+        "sequences": [
+          {
+            "label": "寄存器输出位",
+            "kind": "lfsr",
+            "taps": "taps",
+            "seed": "seed",
+            "length": "len",
+            "name": "m"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "1 的个数",
+          "expr": "m.ones",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
+          "label": "0 的个数",
+          "expr": "m.length - m.ones",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
+          "label": "1 比 0 多几个",
+          "expr": "2*m.ones - m.length",
+          "digits": 0,
+          "unit": "个",
+          "answer": true
+        }
+      ],
+      "conclusion": "m 序列的非零状态有 2ⁿ−1 个，其中一半状态的最低位是 1，于是这个周期里 1 的个数是 2ⁿ⁻¹、0 的个数是 2ⁿ⁻¹−1，正好多一个；抽头不本原时周期变短，这条「多一个」的规律随之失效。",
+      "fail": {
+        "params": {
+          "taps": 7
+        },
+        "when": "2*m.ones - m.length < 1",
+        "note": "抽头 s0⊕s1⊕s2 让状态掉进短循环，一个周期里 1 并不比 0 多"
+      }
+    },
+    {
+      "id": "12-init",
+      "no": 130,
+      "title": "全零初态会把 m 序列锁死",
+      "question": "寄存器的初态设成全零，输出会是什么？为什么全零状态必须排除？",
+      "params": [
+        {
+          "key": "seed",
+          "label": "初态",
+          "min": 0,
+          "max": 7,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "taps",
+          "label": "反馈抽头掩码",
+          "min": 3,
+          "max": 7,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "len",
+          "label": "画多少位",
+          "min": 14,
+          "max": 63,
+          "step": 7,
+          "default": 63,
+          "unit": "位"
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "64",
+        "count": 64,
+        "sequences": [
+          {
+            "label": "寄存器输出位",
+            "kind": "lfsr",
+            "taps": "taps",
+            "seed": "seed",
+            "length": "len",
+            "name": "m"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "1 的个数",
+          "expr": "m.ones",
+          "digits": 0,
+          "unit": "个",
+          "answer": true
+        },
+        {
+          "label": "初态",
+          "expr": "seed",
+          "digits": 0
+        },
+        {
+          "label": "周期",
+          "expr": "m.period",
+          "digits": 0,
+          "unit": "位"
+        }
+      ],
+      "conclusion": "全零状态下反馈恒为 0，寄存器永远是全零，输出是一条 0 直线——所以 m 序列的初态必须非零，2ⁿ 个状态里只能用到 2ⁿ−1 个。",
+      "fail": {
+        "params": {
+          "seed": 0
+        },
+        "when": "m.ones < 1",
+        "note": "全零初态把寄存器锁死，整条序列一个 1 都没有"
+      }
     }
   ]
 }

@@ -169,9 +169,12 @@ export interface PackManifest {
   packs: PackManifestEntry[];
 }
 
-const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode"] as const;
+const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode", "codewords"] as const;
 /** 序列能供出来的统计量，键名与 sequence.ts 的 sequenceStats 一致 */
-const SEQUENCE_STATS = ["length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum", "period", "acf"];
+const SEQUENCE_STATS = [
+  "length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum", "period", "acf",
+  "words", "dmin", "maxWeight", "rate",
+];
 
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 const DIGITS_MIN = 0;
@@ -378,6 +381,16 @@ export function validatePack(pack: CoursePack): string[] {
           if (text !== undefined) {
             const error = checkExpr(String(text), allowed);
             if (error) problems.push(`${where}的 code 算不了：${error}`);
+          }
+        }
+        if (one.kind === "codewords") {
+          if (one.gen !== undefined && !/^[0-7]{2,6}$/.test(one.gen)) {
+            problems.push(`${where}的 gen 必须是八进制写法，如 13 = 1011`);
+          }
+          const text = one.k;
+          if (text !== undefined) {
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 k 算不了：${error}`);
           }
         }
         if (one.kind === "walsh") {

@@ -70,3 +70,18 @@ test("序列原语：自相关旁瓣不超过 1，周期序列的旁瓣明显偏
   const periodic = sequenceStats({ label: "x", kind: "bits", name: "b", bits: "1010101010" }, {});
   assert.ok(periodic.acf! > noise.acf!, "周期越长旁瓣越高");
 });
+
+test("序列原语：循环码枚举 2^k 条码字，最小码重就是 d_min", () => {
+  const seven = sequenceStats({ label: "c", kind: "codewords", k: "4", gen: "13", name: "code" }, {});
+  assert.equal(seven.words, 16);
+  assert.equal(seven.dmin, 3);
+  assert.equal(seven.maxWeight, 7);
+  assert.ok(Math.abs(seven.rate! - 4 / 7) < 1e-9);
+  const half = sequenceStats({ label: "c", kind: "codewords", k: "3", gen: "13", name: "code" }, {});
+  assert.equal(half.words, 8, "信息位少一位，码字清单就少一半");
+});
+
+test("序列原语：全零初态把寄存器锁死，输出全 0", () => {
+  const bits = lfsrBits(3, 5, 0, 7);
+  assert.deepEqual(bits, [0, 0, 0, 0, 0, 0, 0]);
+});

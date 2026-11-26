@@ -1,7 +1,7 @@
 import { evaluateExpr } from "./expr.ts";
 
 /** 序列画法：把「码表/比特流」变成一条 0/1（或 ±1）的曲线，纯 JSON 可声明。 */
-export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode";
+export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode" | "codewords";
 
 export interface PackSequence {
   label: string;
@@ -24,6 +24,10 @@ export interface PackSequence {
   flip?: string;
   /** kind=linecode：1 单极性 2 AMI 3 HDB3（表达式，缺省 2） */
   code?: string;
+  /** kind=codewords：(n,k) 循环码的信息位个数 */
+  k?: number | string;
+  /** kind=codewords：生成多项式的八进制写法，如 13 = 1011 */
+  gen?: string;
   levels?: "binary" | "bipolar";
   color?: string;
   dashed?: boolean;
@@ -48,7 +52,6 @@ export function lfsrBits(order: number, taps: number, seed: number, length: numb
   const mask = (1 << order) - 1;
   const safeTaps = taps & mask;
   let state = seed & mask;
-  if (state === 0) state = 1;
   const out: number[] = [];
   for (let index = 0; index < length; index += 1) {
     out.push(state & 1);
@@ -236,6 +239,12 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
     if (code === 2) return amiLevels(raw);
     return raw;
   }
+  if (sequence.kind === "codewords") {
+    return cyclicCodewords(
+      Math.trunc(numberValue(sequence.k, params, "4")),
+      sequence.gen ?? "13",
+    );
+  }
   const order = Math.max(1, Math.min(6, Math.trunc(evaluateExpr(sequence.order ?? "3", params))));
   const row = Math.trunc(evaluateExpr(sequence.row ?? "0", params));
   return walshRow(order, row);
@@ -249,7 +258,17 @@ export function sequenceStats(sequence: PackSequence, params: Record<string, num
     period: periodOf(values),
     acf: autocorrPeak(values),
   };
-  if (sequence.kind === "barker") {
+  if (sequence.kind === "codewords") {
+    const k = Math.max(1, Math.min(10, Math.trunc(numberValue(sequence.k, params, "4"))));
+    const gen = parseInt(sequence.gen ?? "13", 8);
+    const deg = Number.isFinite(gen) && gen > 0 ? 31 - Math.clz32(gen) : 0;
+    const positive = values.filter((one) => one > 0);
+    stats.words = values.length;
+    stats.dmin = positive.length === 0 ? 0 : Math.min(...positive);
+    stats.maxWeight = values.length === 0 ? 0 : Math.max(...values);
+    stats.rate = k / (k + deg);
+    stats.ones = values.reduce((a, b) => a + b, 0);
+  } else if (sequence.kind === "barker") {
     const main = values.length;
     stats.main = main;
     stats.peak = peakSidelobe(values);
@@ -276,6 +295,23 @@ export function sequenceStatsAll(sequences: PackSequence[], params: Record<strin
     if (!sequence.name) continue;
     const stats = sequenceStats(sequence, params);
     for (const [key, value] of Object.entries(stats)) out[`${sequence.name}.${key}`] = value;
+  }
+  return out;
+}
+
+/** (n,k) 循环码：把 2^k 条码字全部枚举出来，返回每条的码重（kind=codewords 的画法） */
+export function cyclicCodewords(k: number, gen: string): number[] {
+  const kk = Math.max(1, Math.min(10, Math.trunc(k)));
+  const g = parseInt(gen, 8);
+  if (!Number.isFinite(g) || g <= 0) return [];
+  const words = Math.min(1 << kk, SEQUENCE_MAX_LEN);
+  const out: number[] = [];
+  for (let message = 0; message < words; message += 1) {
+    let codeword = 0;
+    for (let i = 0; i < kk; i += 1) if ((message >> i) & 1) codeword ^= g << i;
+    let weight = 0;
+    for (let v = codeword; v > 0; v >>= 1) weight += v & 1;
+    out.push(weight);
   }
   return out;
 }
