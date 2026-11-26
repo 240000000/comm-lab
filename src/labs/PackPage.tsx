@@ -215,16 +215,44 @@ export function PackPage() {
           </div>
 
           <div className="course-chart">
-            <CourseChart
-              series={seriesOfView(view) as CourseSeries[]}
-              xLabel={shown.figure.xLabel}
-              yLabel={shown.figure.yLabel}
-              logX={shown.figure.logX}
-              logY={shown.figure.logY}
-              bars={shown.figure.bars}
-              xTicks={shown.figure.xTicks}
-              label={`${shown.title} 的曲线`}
-            />
+            {view.matrix ? (
+              <table className="course-matrix" aria-label={`${shown.title} 的表格`}>
+                <thead>
+                  <tr>
+                    <th scope="col">{view.matrix.yLabel ?? ''}</th>
+                    {view.matrix.xLabels.map((label) => (
+                      <th scope="col" key={label}>
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.matrix.yLabels.map((rowLabel, row) => (
+                    <tr key={rowLabel}>
+                      <th scope="row">{rowLabel}</th>
+                      {view.matrix!.xLabels.map((colLabel, col) => {
+                        const value = view.matrix!.cells[row * view.matrix!.xLabels.length + col]
+                        return (
+                          <td key={colLabel}>{Number.isFinite(value) ? value.toFixed(view.matrix!.digits ?? 0) : '—'}</td>
+                        )
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <CourseChart
+                series={seriesOfView(view) as CourseSeries[]}
+                xLabel={shown.figure.xLabel}
+                yLabel={shown.figure.yLabel}
+                logX={shown.figure.logX}
+                logY={shown.figure.logY}
+                bars={shown.figure.bars}
+                xTicks={shown.figure.xTicks}
+                label={`${shown.title} 的曲线`}
+              />
+            )}
           </div>
 
           <div className="readouts course-readouts">

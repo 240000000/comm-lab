@@ -10319,6 +10319,90 @@
         "when": "g1 == g2",
         "note": "两路生成多项式相同，两条支路输出一模一样，等效于重复码，自由距离从 5 掉到 3。"
       }
+    },
+    {
+      "id": "11-matrix",
+      "no": 143,
+      "title": "交织矩阵：按行写入、按列读出",
+      "question": "一个 4×4 的交织器按行写入、按列读出，为什么一次突发错误会被拆散？",
+      "params": [
+        {
+          "key": "order",
+          "label": "读出方式（0 按行、1 按列）",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间序号",
+        "yLabel": "矩阵行",
+        "from": "0",
+        "to": "1",
+        "count": 8,
+        "matrix": {
+          "xLabel": "列",
+          "xLabels": [
+            "第 1 列",
+            "第 2 列",
+            "第 3 列",
+            "第 4 列"
+          ],
+          "yLabels": [
+            "第 1 行",
+            "第 2 行",
+            "第 3 行",
+            "第 4 行"
+          ],
+          "cells": [
+            "order*1+(1-order)*1",
+            "order*5+(1-order)*2",
+            "order*9+(1-order)*3",
+            "order*13+(1-order)*4",
+            "order*2+(1-order)*5",
+            "order*6+(1-order)*6",
+            "order*10+(1-order)*7",
+            "order*14+(1-order)*8",
+            "order*3+(1-order)*9",
+            "order*7+(1-order)*10",
+            "order*11+(1-order)*11",
+            "order*15+(1-order)*12",
+            "order*4+(1-order)*13",
+            "order*8+(1-order)*14",
+            "order*12+(1-order)*15",
+            "order*16+(1-order)*16"
+          ],
+          "digits": 0
+        }
+      },
+      "readouts": [
+        {
+          "label": "格子数",
+          "expr": "16",
+          "hint": "4×4 的存储量",
+          "answer": true
+        },
+        {
+          "label": "相邻两个错隔开几位",
+          "expr": "order*4+(1-order)*1",
+          "hint": "按列读出时相邻错隔开整整一行",
+          "warnWhen": "order == 0"
+        },
+        {
+          "label": "一次突发被拆成几段",
+          "expr": "order*4+(1-order)*1",
+          "hint": "按行读等于没交织"
+        }
+      ],
+      "conclusion": "按行写入、按列读出，相邻的错被摊到不同行；按行读出等于没交织，突发仍然连成一片。",
+      "fail": {
+        "params": {
+          "order": 0
+        },
+        "when": "order == 0",
+        "note": "按行读出，突发错误又连成一片"
+      }
     }
   ]
 }

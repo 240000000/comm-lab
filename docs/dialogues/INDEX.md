@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R299 · 第七种画法：表格图
+
+- 存档：`docs/dialogues/2026-11-26-session-155.md`
+- 新增 `figure.matrix` 表格画法与 `11-matrix` 交织矩阵题，通信原理 143 点、全库 158 点。
+- 门禁：692 测试（91 文件）、lint 0/0（210 文件）、check:docs 210/0、真页 6/6。
+
 ### R298 · 反例体检：157 个知识点逐条跑
 
 - 存档：`docs/dialogues/2026-11-26-session-154.md`

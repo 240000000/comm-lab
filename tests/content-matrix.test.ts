@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import { viewOfPoint } from "../src/content/engine.ts";
+import type { CoursePack } from "../src/content/schema.ts";
+import { validatePack } from "../src/content/schema.ts";
+
+const pack = JSON.parse(readFileSync("public/content/comm/course.json", "utf8")) as CoursePack;
+const point = pack.points.find((one) => one.id === "11-matrix");
+assert.ok(point, "通信原理包里应有 11-matrix");
+
+test("表格图：按列读出时，单元格编号就是读出的先后", () => {
+  const byColumn = viewOfPoint(point, { order: 1 });
+  assert.ok(byColumn.matrix, "应算出表格");
+  assert.equal(byColumn.matrix.xLabels.length, 4);
+  assert.equal(byColumn.matrix.yLabels.length, 4);
+  assert.equal(byColumn.matrix.cells.length, 16);
+  // 第 1 行：按列读出时依次是 1、5、9、13。
+  assert.deepEqual(byColumn.matrix.cells.slice(0, 4), [1, 5, 9, 13]);
+});
+
+test("表格图：按行读出等于没交织，编号回到 1..4", () => {
+  const byRow = viewOfPoint({ ...point, fail: undefined }, { order: 0 });
+  assert.deepEqual(byRow.matrix?.cells.slice(0, 4), [1, 2, 3, 4]);
+  assert.equal(byRow.failed, false);
+});
+
+test("表格图：格数对不上的包要报错", () => {
+  const broken = structuredClone(pack);
+  const target = broken.points.find((one) => one.id === "11-matrix");
+  assert.ok(target?.figure.matrix);
+  target.figure.matrix.cells = target.figure.matrix.cells.slice(0, 15);
+  const problems = validatePack(broken);
+  assert.ok(
+    problems.some((one) => one.includes("单元格数量")),
+    problems.join("\n"),
+  );
+});
+
+test("表格图：超过 12×12 的包要报错", () => {
+  const broken = structuredClone(pack);
+  const target = broken.points.find((one) => one.id === "11-matrix");
+  assert.ok(target?.figure.matrix);
+  target.figure.matrix.xLabels = Array.from({ length: 13 }, (_, i) => `c${i}`);
+  target.figure.matrix.yLabels = Array.from({ length: 13 }, (_, i) => `r${i}`);
+  target.figure.matrix.cells = Array.from({ length: 169 }, () => "1");
+  const problems = validatePack(broken);
+  assert.ok(
+    problems.some((one) => one.includes("最多 12×12")),
+    problems.join("\n"),
+  );
+});

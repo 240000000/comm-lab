@@ -52,7 +52,17 @@ test("内容包：每条知识点默认不红、反例必红，读数都算得�
     const normal = viewOfPoint(point, defaultsOf(point));
     assert.equal(normal.failed, false, `${where} 默认就红了`);
     assert.ok(normal.readouts.length > 0, `${where} 没有读数`);
-    assert.ok(normal.series.length >= 1, `${where} 没有曲线`);
+    // 表格图（figure.matrix）不画曲线，cells 另算；其余必须至少有一条 series。
+    if (!point.figure.matrix) {
+      assert.ok(normal.series.length >= 1, `${where} 没有曲线`);
+    } else {
+      assert.ok(normal.matrix, `${where} 有 matrix 却没算出表格`);
+      assert.equal(
+        normal.matrix!.cells.length,
+        normal.matrix!.xLabels.length * normal.matrix!.yLabels.length,
+        `${where} 的表格格数对不上`,
+      );
+    }
     // 显式横坐标（figure.x）是谱线/散点，本来就只有几根；均匀采样的曲线才要求密。
     const least = point.figure.x && point.figure.x.length > 0 ? 2 : 8;
     for (const series of normal.series) {

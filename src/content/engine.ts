@@ -209,6 +209,20 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
   if (point.figure.logY) view.logY = true;
   if (point.figure.bars) view.bars = true;
   if (point.figure.xTicks) view.xTicks = point.figure.xTicks;
+  if (point.figure.matrix) {
+    const matrix = point.figure.matrix;
+    const cols = matrix.xLabels.length;
+    const rows = matrix.yLabels.length;
+    view.matrix = {
+      xLabels: matrix.xLabels,
+      yLabels: matrix.yLabels,
+      cells: matrix.cells.map((cell) => evaluateExpr(cell, scope)),
+      xLabel: matrix.xLabel,
+      yLabel: matrix.yLabel,
+      digits: matrix.digits,
+    };
+    if (cols * rows === 0) view.matrix.cells = [];
+  }
   if (point.figure.markerX !== undefined) {
     const marker = evaluateExpr(point.figure.markerX, scope);
     if (Number.isFinite(marker)) {

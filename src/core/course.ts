@@ -52,6 +52,17 @@ export type CourseReadout = {
   answer?: boolean;
 };
 
+/** 表格图：按格子画出矩阵（交织矩阵、码表、状态表）。单元格值由表达式逐格算。 */
+export type CourseMatrix = {
+  xLabels: string[];
+  yLabels: string[];
+  /** 行优先，长度 = xLabels.length * yLabels.length。 */
+  cells: number[];
+  xLabel?: string;
+  yLabel?: string;
+  digits?: number;
+};
+
 export type CourseView = {
   series: CourseSeries[];
   xLabel: string;
@@ -85,6 +96,8 @@ export type CourseView = {
   /** 章节自己指定刻度（第 1 章）；不传就走通用图的自动算法，其余 12 章零影响。 */
   xTicks?: number[];
   yTicks?: number[];
+  /** 表格图；给了就画表格，不画曲线。 */
+  matrix?: CourseMatrix;
 };
 
 export type CourseChapter = {

@@ -64,6 +64,20 @@ export interface PackTraceGroup {
   dashed?: boolean;
 }
 
+/** 表格图：按格子画矩阵（交织矩阵、码表、状态表）。 */
+export interface PackMatrix {
+  /** 列标签，按列从左到右。 */
+  xLabels: string[];
+  /** 行标签，按行从上到下。 */
+  yLabels: string[];
+  /** 行优先，长度 = xLabels.length * yLabels.length。 */
+  cells: string[];
+  xLabel?: string;
+  yLabel?: string;
+  /** 单元格保留几位小数，缺省 0。 */
+  digits?: number;
+}
+
 export interface PackFigure {
   xLabel: string;
   yLabel: string;
@@ -84,6 +98,8 @@ export interface PackFigure {
   traces?: PackTraceGroup[];
   /** 码表/序列：按 kind 生成一串 0/1（或 ±1），画成折线 */
   sequences?: PackSequence[];
+  /** 表格图：只画矩阵，不画曲线。 */
+  matrix?: PackMatrix;
   logX?: boolean;
   logY?: boolean;
   /** 条形图（离散分布、码重分布一类）。 */
@@ -422,8 +438,9 @@ export function validatePack(pack: CoursePack): string[] {
         }
       });
       const hasSequences = sequences.length > 0;
-      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter && !hasTraces && !hasSequences) {
-        problems.push(`${at} 的 figure 既没有曲线、散点、叠画，也没有序列`);
+      const hasMatrix = Boolean(figure.matrix);
+      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter && !hasTraces && !hasSequences && !hasMatrix) {
+        problems.push(`${at} 的 figure 既没有曲线、散点、叠画、序列，也没有表格`);
       } else {
         const labels = new Set<string>();
         if (Array.isArray(figure.x)) {
@@ -440,6 +457,25 @@ export function validatePack(pack: CoursePack): string[] {
           labels.add(curve?.label ?? "");
           const error = checkExpr(curve?.expr ?? "", allowed);
           if (error) problems.push(`${at} 的曲线「${curve?.label}」算不了：${error}`);
+        }
+      }
+      if (figure.matrix) {
+        const matrix = figure.matrix;
+        const cols = Array.isArray(matrix.xLabels) ? matrix.xLabels : [];
+        const rows = Array.isArray(matrix.yLabels) ? matrix.yLabels : [];
+        if (cols.length === 0) problems.push(`${at} 的表格没有列标签`);
+        if (rows.length === 0) problems.push(`${at} 的表格没有行标签`);
+        if (cols.length * rows.length > 144) problems.push(`${at} 的表格最多 12×12`);
+        if (matrix.digits !== undefined && (!Number.isInteger(matrix.digits) || matrix.digits < 0 || matrix.digits > 8)) {
+          problems.push(`${at} 的表格 digits 要在 0..8 之间`);
+        }
+        if (!Array.isArray(matrix.cells) || matrix.cells.length !== cols.length * rows.length) {
+          problems.push(`${at} 的表格单元格数量要等于 行×列`);
+        } else {
+          matrix.cells.forEach((cell, index) => {
+            const error = checkExpr(cell ?? "", allowed);
+            if (error) problems.push(`${at} 的表格第 ${index} 格算不了：${error}`);
+          });
         }
       }
       if (figure.markerX !== undefined) {
