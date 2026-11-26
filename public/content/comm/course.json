@@ -10218,6 +10218,107 @@
         "note": "突发 20 位超过 16 位余式，就可能整除生成多项式，余式 0 而漏检。"
       },
       "warnWhen": "burst > r"
+    },
+    {
+      "id": "11-conv",
+      "no": 142,
+      "title": "卷积码把一位错摊成几拍",
+      "question": "(2,1,3) 卷积码 g1=111、g2=101，输入 1011 的输出序列是什么？状态数与编码增益各是多少？",
+      "params": [
+        {
+          "key": "g1",
+          "label": "g1 的掩码",
+          "min": 1,
+          "max": 7,
+          "step": 2,
+          "default": 7
+        },
+        {
+          "key": "g2",
+          "label": "g2 的掩码",
+          "min": 1,
+          "max": 7,
+          "step": 2,
+          "default": 5
+        },
+        {
+          "key": "depth",
+          "label": "约束长度 K",
+          "min": 2,
+          "max": 4,
+          "step": 1,
+          "default": 3
+        },
+        {
+          "key": "dfree",
+          "label": "自由距离",
+          "min": 3,
+          "max": 6,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "输出比特序号",
+        "yLabel": "取值",
+        "from": "0",
+        "to": "7",
+        "count": 8,
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "sequences": [
+          {
+            "label": "编码输出 11 10 00 01",
+            "kind": "conv",
+            "g1": "g1",
+            "g2": "g2",
+            "depth": "depth",
+            "bits": "1011",
+            "name": "conv"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出比特数",
+          "expr": "conv.length",
+          "digits": 0
+        },
+        {
+          "label": "其中 1 的个数",
+          "expr": "conv.ones",
+          "digits": 0
+        },
+        {
+          "label": "寄存器状态数",
+          "expr": "conv.states",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "编码增益",
+          "expr": "10*log10(0.5*dfree)",
+          "unit": "dB",
+          "digits": 2,
+          "warnWhen": "g1 == g2"
+        }
+      ],
+      "conclusion": "三位寄存器有两个状态位，共 4 个状态；两路生成多项式不同，自由距离 5，速率 1/2 的编码增益约 10lg(2.5) ≈ 3.98 dB。把 g2 拨到和 g1 一样，两路输出完全相同，自由距离掉到 3，增益只剩 1.76 dB。",
+      "fail": {
+        "params": {
+          "g2": 7
+        },
+        "when": "g1 == g2",
+        "note": "两路生成多项式相同，两条支路输出一模一样，等效于重复码，自由距离从 5 掉到 3。"
+      }
     }
   ]
 }

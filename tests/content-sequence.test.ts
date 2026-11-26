@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { goldBits, lfsrBits, sequenceStats, sequenceStatsAll, sequenceValues, walshRow } from "../src/content/sequence.ts";
+import { convBits, goldBits, lfsrBits, sequenceStats, sequenceStatsAll, sequenceValues, walshRow } from "../src/content/sequence.ts";
 
 test("序列原语：3 级寄存器抽头 s0⊕s1 跑满 7 位", () => {
   const bits = lfsrBits(3, 3, 1, 14);
@@ -104,4 +104,21 @@ test("序列原语：黄金码的统计量与 m 序列同口径", () => {
   assert.equal(stats.length, 7);
   assert.equal(stats.ones, 0, "两路同多项式时异或全 0");
   assert.equal(stats.balance, -1);
+});
+
+test("序列原语：卷积码把 1011 编成 11100001", () => {
+  const bits = [1, 0, 1, 1];
+  assert.deepEqual(convBits(bits, 7, 5, 3), [1, 1, 1, 0, 0, 0, 0, 1]);
+});
+
+test("序列原语：两路同多项式时输出成对相同", () => {
+  const out = convBits([1, 0, 1, 1], 7, 7, 3);
+  assert.equal(out.length, 8);
+  assert.deepEqual(
+    out.filter((_, index) => index % 2 === 0),
+    out.filter((_, index) => index % 2 === 1),
+  );
+  const stats = sequenceStats({ label: "conv", kind: "conv", g1: "7", g2: "5", depth: "3", bits: "1011", name: "conv" }, {});
+  assert.equal(stats.states, 4);
+  assert.equal(stats.ones, 4);
 });

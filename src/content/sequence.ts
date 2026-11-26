@@ -1,7 +1,15 @@
 import { evaluateExpr } from "./expr.ts";
 
 /** 序列画法：把「码表/比特流」变成一条 0/1（或 ±1）的曲线，纯 JSON 可声明。 */
-export type SequenceKind = "bits" | "lfsr" | "walsh" | "barker" | "linecode" | "codewords" | "gold";
+export type SequenceKind =
+  | "bits"
+  | "lfsr"
+  | "walsh"
+  | "barker"
+  | "linecode"
+  | "codewords"
+  | "gold"
+  | "conv";
 
 export interface PackSequence {
   label: string;
@@ -28,6 +36,12 @@ export interface PackSequence {
   k?: number | string;
   /** kind=codewords：生成多项式的八进制写法，如 13 = 1011 */
   gen?: string;
+  /** kind=conv：第一路生成多项式的掩码，如 7 = 111 */
+  g1?: number | string;
+  /** kind=conv：第二路生成多项式的掩码，如 5 = 101 */
+  g2?: number | string;
+  /** kind=conv：约束长度（寄存器级数 K），默认 3 */
+  depth?: number | string;
   /** kind=gold：第二路 m 序列的抽头掩码 */
   taps2?: number | string;
   /** kind=gold：第二路 m 序列的初态 */
@@ -234,6 +248,30 @@ export function goldBits(
   const spin = ((Math.trunc(shift) % length) + length) % length;
   return a.map((one, index) => one ^ b[(index + spin) % length]);
 }
+/** 卷积码：K 级寄存器，两路模二和交替输出，速率 1/2。 */
+export function convBits(bits: number[], g1: number, g2: number, depth: number): number[] {
+  const K = Math.max(2, Math.min(6, Math.trunc(depth)));
+  const mask = (1 << K) - 1;
+  const m1 = g1 & mask;
+  const m2 = g2 & mask;
+  let state = 0;
+  const out: number[] = [];
+  for (const raw of bits) {
+    const bit = raw > 0 ? 1 : 0;
+    const reg = (bit << (K - 1)) | state;
+    let p1 = 0;
+    let p2 = 0;
+    for (let i = 0; i < K; i += 1) {
+      if (((reg >> i) & 1) === 0) continue;
+      if (((m1 >> i) & 1) === 1) p1 ^= 1;
+      if (((m2 >> i) & 1) === 1) p2 ^= 1;
+    }
+    out.push(p1, p2);
+    state = reg >> 1;
+  }
+  return out;
+}
+
 export function sequenceValues(sequence: PackSequence, params: Record<string, number>): number[] {
   if (sequence.kind === "bits") {
     const raw = bitsOf(sequence.bits ?? "");
@@ -266,6 +304,13 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
       Math.trunc(numberValue(sequence.k, params, "4")),
       sequence.gen ?? "13",
     );
+  }
+  if (sequence.kind === "conv") {
+    const g1 = Math.trunc(numberValue(sequence.g1, params, "7"));
+    const g2 = Math.trunc(numberValue(sequence.g2, params, "5"));
+    const depth = Math.trunc(numberValue(sequence.depth, params, "3"));
+    const raw = bitsOf(sequence.bits ?? "1011").slice(0, SEQUENCE_MAX_LEN >> 1);
+    return convBits(raw, g1, g2, depth);
   }
   if (sequence.kind === "gold") {
     const taps = Math.max(1, Math.trunc(numberValue(sequence.taps, params, "5")));
@@ -306,6 +351,12 @@ export function sequenceStats(sequence: PackSequence, params: Record<string, num
     stats.main = main;
     stats.peak = peakSidelobe(values);
     stats.ratio = main === 0 ? 0 : peakSidelobe(values) / main;
+  } else if (sequence.kind === "conv") {
+    const depth = Math.max(2, Math.min(6, Math.trunc(numberValue(sequence.depth, params, "3"))));
+    const bits = values.map((one) => (one > 0 ? 1 : 0));
+    stats.states = Math.pow(2, depth - 1);
+    stats.ones = bits.filter((one) => one === 1).length;
+    stats.rate = 0.5;
   } else if (sequence.kind === "linecode") {
     stats.zeroRun = longestZeroRun(values);
     stats.pulses = values.filter((one) => one !== 0).length;

@@ -169,11 +169,11 @@ export interface PackManifest {
   packs: PackManifestEntry[];
 }
 
-const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode", "codewords", "gold"] as const;
+const SEQUENCE_KINDS = ["bits", "lfsr", "walsh", "barker", "linecode", "codewords", "gold", "conv"] as const;
 /** 序列能供出来的统计量，键名与 sequence.ts 的 sequenceStats 一致 */
 const SEQUENCE_STATS = [
   "length", "main", "peak", "ratio", "ones", "balance", "zeroRun", "pulses", "sum", "period", "acf",
-  "words", "dmin", "maxWeight", "rate",
+  "words", "dmin", "maxWeight", "rate", "states",
 ];
 
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -389,6 +389,17 @@ export function validatePack(pack: CoursePack): string[] {
             if (text === undefined) continue;
             const error = checkExpr(String(text), allowed);
             if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+        }
+        if (one.kind === "conv") {
+          for (const key of ["g1", "g2", "depth"] as const) {
+            const text = one[key];
+            if (text === undefined) continue;
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+          if (one.bits !== undefined && !/^[01]{1,64}$/.test(one.bits)) {
+            problems.push(`${where}的 bits 只能由 0/1 组成（1..64 位）`);
           }
         }
         if (one.kind === "codewords") {
