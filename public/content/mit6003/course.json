@@ -1,0 +1,347 @@
+{
+  "schema": 1,
+  "id": "mit6003",
+  "major": "通信工程",
+  "course": "信号与系统",
+  "textbook": "MIT 6.003 讲义",
+  "title": "MIT 6.003 · 用三条曲线讲信号",
+  "subtitle": "傅里叶级数、离散频率、卷积宽度与反馈增益，一份 JSON 的四个入口",
+  "source": "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/",
+  "points": [
+    {
+      "id": "mit-fs",
+      "no": 1,
+      "title": "方波只留前几次谐波会怎样",
+      "question": "把周期方波的傅里叶级数截到第 n 次谐波，第 n 次谐波的幅度是多少？截断误差最大能有多大？",
+      "params": [
+        {
+          "key": "n",
+          "label": "保留到第几次",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "key": "A",
+          "label": "方波幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "谐波次数 k",
+        "yLabel": "谐波幅度（V）",
+        "from": "1",
+        "to": "20",
+        "count": 20,
+        "x": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20"
+        ],
+        "curves": [
+          {
+            "label": "方波第 k 次谐波幅度 4A/(kπ)",
+            "expr": "4*A/(pi*x)"
+          },
+          {
+            "label": "第 n 次（截断处）",
+            "expr": "4*A/(pi*n)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波幅度",
+          "expr": "4*A/pi",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "第 n 次谐波",
+          "expr": "4*A/(pi*n)",
+          "unit": "V",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "截断误差上限",
+          "expr": "4*A/(pi*(n+1))",
+          "unit": "V",
+          "digits": 4
+        },
+        {
+          "label": "谐波数",
+          "expr": "n",
+          "digits": 0
+        }
+      ],
+      "conclusion": "方波的谐波幅度按 1/k 衰减，截到第 n 次时剩下的能量误差上界约 4A/π(n+1)。只留前两次谐波，边沿就从直跳塌成圆角。",
+      "fail": {
+        "params": {
+          "n": 2
+        },
+        "when": "n < 3",
+        "note": "只留到 2 次谐波，1/k 衰减的尾巴被砍掉，方波边沿塌成三角，看不出「陡」。"
+      }
+    },
+    {
+      "id": "mit-dt",
+      "no": 2,
+      "title": "离散频率为什么只在 π 以内有效",
+      "question": "离散序列 cos(ωk) 的 ω 取到 π 以后会怎样？ω 与 ω+2π 画出来的序列一样吗？",
+      "params": [
+        {
+          "key": "w",
+          "label": "数字角频率 ω",
+          "min": 0.2,
+          "max": 6,
+          "step": 0.2,
+          "default": 1
+        },
+        {
+          "key": "K",
+          "label": "画到第几点",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "样点序号 k",
+        "yLabel": "cos(ωk)",
+        "from": "0",
+        "to": "16",
+        "count": 17,
+        "x": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16"
+        ],
+        "curves": [
+          {
+            "label": "cos(ωk)",
+            "expr": "cos(w*x)*cos(2*pi*x)"
+          },
+          {
+            "label": "cos((ω−2π)k)（折叠后的等价频率）",
+            "expr": "cos((w-2*pi)*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "角频率 ω",
+          "expr": "w",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "折叠后 |ω−2π|",
+          "expr": "abs(w-2*pi)",
+          "unit": "rad",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "超过 π 了吗",
+          "expr": "w > pi",
+          "digits": 0
+        },
+        {
+          "label": "样点数",
+          "expr": "K",
+          "digits": 0
+        }
+      ],
+      "conclusion": "离散频率以 2π 为周期：cos(ωk) 与 cos((ω+2π)k) 逐点相同，所以只看 [0,π] 就够；超过 π 的频率会折叠成 2π−ω，看上去反而变慢。",
+      "fail": {
+        "params": {
+          "w": 5
+        },
+        "when": "w > pi",
+        "note": "ω 越过 π，折叠频率 2π−ω 小于 ω，画出来的序列比原来更慢——这就是混叠的方向感。"
+      }
+    },
+    {
+      "id": "mit-conv",
+      "no": 3,
+      "title": "两个方波卷起来有多宽",
+      "question": "宽 τ1 与宽 τ2 的两个矩形脉冲卷积，输出有多宽？峰值是多少？",
+      "params": [
+        {
+          "key": "t1",
+          "label": "脉冲 1 宽度 τ1",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "t2",
+          "label": "脉冲 2 宽度 τ2",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t",
+        "yLabel": "卷积输出",
+        "from": "-2",
+        "to": "14",
+        "count": 33,
+        "curves": [
+          {
+            "label": "卷积结果（三角形/梯形）",
+            "expr": "max(0, min(x+2, t1+t2+2-x, t1, t2))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出宽度",
+          "expr": "t1 + t2",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "输出峰值",
+          "expr": "min(t1, t2)",
+          "digits": 0
+        },
+        {
+          "label": "面积",
+          "expr": "t1*t2",
+          "digits": 0
+        },
+        {
+          "label": "输出超出画布了吗",
+          "expr": "t1 + t2 > 10",
+          "digits": 0
+        }
+      ],
+      "conclusion": "矩形卷矩形，宽度相加 τ1+τ2，形状是梯形（等宽时是三角形），峰值取两者较窄的那个、面积是两者之积。宽度一超画布，波形就被截断。",
+      "fail": {
+        "params": {
+          "t1": 6,
+          "t2": 6
+        },
+        "when": "t1 + t2 > 10",
+        "note": "两宽相加超过画布宽度，卷积的平顶被切掉，看不到完整形状。"
+      }
+    },
+    {
+      "id": "mit-fdbk",
+      "no": 4,
+      "title": "负反馈把增益降下来换来了什么",
+      "question": "前向增益 A、反馈系数 B，闭环增益是多少？B 取负到什么程度会自激？",
+      "params": [
+        {
+          "key": "A",
+          "label": "前向增益 A",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "default": 20
+        },
+        {
+          "key": "B",
+          "label": "反馈系数 B",
+          "min": -0.2,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "反馈系数 B",
+        "yLabel": "闭环增益",
+        "from": "-0.25",
+        "to": "0.5",
+        "count": 31,
+        "curves": [
+          {
+            "label": "闭环增益 A/(1+AB)",
+            "expr": "A/(1+A*x)"
+          },
+          {
+            "label": "开环增益 A",
+            "expr": "A",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "闭环增益",
+          "expr": "A/(1+A*B)",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "增益压缩比",
+          "expr": "1/(1+A*B)",
+          "digits": 3
+        },
+        {
+          "label": "环路增益 AB",
+          "expr": "A*B",
+          "digits": 2
+        },
+        {
+          "label": "会自激吗",
+          "expr": "1 + A*B <= 0",
+          "digits": 0,
+          "warnWhen": "1 + A*B <= 0"
+        }
+      ],
+      "conclusion": "负反馈把增益压到 A/(1+AB)，换来的是对 A 变化的敏感度也降为 1/(1+AB)。B 取负到 1+AB≤0 时环路变成正反馈，输出发散——这就是振荡器的起点。",
+      "fail": {
+        "params": {
+          "B": -0.1
+        },
+        "when": "1 + A*B <= 0",
+        "note": "B 取负，1+AB 变成 0 或负数，闭环增益分母过零，放大器变成振荡器。"
+      }
+    }
+  ]
+}

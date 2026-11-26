@@ -63,5 +63,18 @@
     "failedClass": true,
     "warnBack": 0,
     "listOk": true
+  },
+  {
+    "pack": "mit6003",
+    "points": 4,
+    "expect": 4,
+    "readouts": 4,
+    "warnDefault": 0,
+    "slider": "2",
+    "valueMoved": true,
+    "warnFail": 1,
+    "failedClass": true,
+    "warnBack": 0,
+    "listOk": true
   }
 ]

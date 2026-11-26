@@ -12,6 +12,7 @@ const PACKS = [
   { id: 'comm', label: '通信原理', expect: 142 },
   { id: 'dsp-downey', label: 'Think DSP', expect: 4 },
   { id: 'circuit', label: '电路分析', expect: 2 },
+  { id: 'mit6003', label: 'MIT 6.003', expect: 4 },
 ]
 
 const userData = `${process.env.TEMP}/edge-proof-pack`
