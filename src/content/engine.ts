@@ -5,6 +5,7 @@
  * 取参数 → 采样横轴 → 逐点求值画曲线 → 算读数与判据。
  */
 
+import { sequenceValues } from "./sequence.ts";
 import type { CourseReadout, CourseSeries, CourseView } from "../core/course";
 import { evaluateCondition, evaluateExpr } from "./expr.ts";
 import type { CoursePack, PackPoint, PackReadout } from "./schema.ts";
@@ -97,7 +98,7 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     }
   }
 
-  const curves: CourseSeries[] = figure.curves.map((curve, index) => {
+  const curves: CourseSeries[] = (figure.curves ?? []).map((curve, index) => {
     const points: Array<[number, number]> = [];
     for (const x of positions) {
       let y: number;
@@ -176,8 +177,15 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     curves.push(series);
   });
 
-  return curves;
-}
+  const sequences = figure.sequences ?? [];
+  sequences.forEach((sequence) => {
+    const values = sequenceValues(sequence, params);
+    const color = sequence.color ?? PALETTE[(curves.length + 2) % PALETTE.length];
+    const points: [number, number][] = values.map((value, index) => [index, value]);
+    curves.push({ name: sequence.label, color, points, bold: true, dashed: sequence.dashed === true });
+  });
+
+  return curves;}
 
 /**
  * 算一屏：`overrides` 是滑块拖到的值，缺省用内容包写的默认值。

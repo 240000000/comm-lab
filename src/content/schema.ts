@@ -6,6 +6,7 @@
  */
 
 import { checkExpr } from "./expr.ts";
+import type { PackSequence } from "./sequence.ts";
 
 export const PACK_SCHEMA_VERSION = 1;
 
@@ -81,6 +82,8 @@ export interface PackFigure {
   scatter?: PackScatter[];
   /** 叠画的短波形（眼图一类），每条一个 series。 */
   traces?: PackTraceGroup[];
+  /** 码表/序列：按 kind 生成一串 0/1（或 ±1），画成折线 */
+  sequences?: PackSequence[];
   logX?: boolean;
   logY?: boolean;
   /** 条形图（离散分布、码重分布一类）。 */
@@ -321,8 +324,44 @@ export function validatePack(pack: CoursePack): string[] {
       }
       const hasScatter = Array.isArray(figure.scatter) && figure.scatter.length > 0;
       const hasTraces = Array.isArray(figure.traces) && figure.traces.length > 0;
-      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter && !hasTraces) {
-        problems.push(`${at} 的 figure 既没有曲线、散点，也没有叠画`);
+      const sequences = Array.isArray(figure.sequences) ? figure.sequences : [];
+      if (sequences.length > 0 && sequences.length * 128 > 1024) {
+        problems.push(`${at} 的 sequences 最多 8 组`);
+      }
+      sequences.forEach((one, index) => {
+        const where = `${at} 的第 ${index + 1} 组序列`;
+        if (!one || typeof one.label !== "string" || one.label.trim() === "") problems.push(`${where}缺 label`);
+        if (one.kind !== "bits" && one.kind !== "lfsr" && one.kind !== "walsh") {
+          problems.push(`${where}的 kind 只能是 bits / lfsr / walsh`);
+          return;
+        }
+        if (one.levels !== undefined && one.levels !== "binary" && one.levels !== "bipolar") {
+          problems.push(`${where}的 levels 只能是 binary / bipolar`);
+        }
+        if (one.kind === "bits") {
+          const raw = (one.bits ?? "").replace(/\s+/g, "");
+          if (!/^[01]{1,64}$/.test(raw)) problems.push(`${where}的 bits 必须是 1..64 个 0/1`);
+        }
+        if (one.kind === "lfsr") {
+          for (const key of ["taps", "seed", "length"] as const) {
+            const text = one[key];
+            if (text === undefined) continue;
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+        }
+        if (one.kind === "walsh") {
+          for (const key of ["order", "row"] as const) {
+            const text = one[key];
+            if (text === undefined) continue;
+            const error = checkExpr(String(text), allowed);
+            if (error) problems.push(`${where}的 ${key} 算不了：${error}`);
+          }
+        }
+      });
+      const hasSequences = sequences.length > 0;
+      if ((!Array.isArray(figure.curves) || figure.curves.length === 0) && !hasScatter && !hasTraces && !hasSequences) {
+        problems.push(`${at} 的 figure 既没有曲线、散点、叠画，也没有序列`);
       } else {
         const labels = new Set<string>();
         if (Array.isArray(figure.x)) {
@@ -333,7 +372,7 @@ export function validatePack(pack: CoursePack): string[] {
             if (error) problems.push(`${at} 的 figure.x[${index}] 算不了：${error}`);
           });
         }
-        for (const curve of figure.curves) {
+        for (const curve of figure.curves ?? []) {
           if (!nonEmpty(curve?.label)) problems.push(`${at} 有一条曲线没有 label`);
           if (labels.has(curve?.label ?? "")) problems.push(`${at} 的曲线 label 重复：${curve.label}`);
           labels.add(curve?.label ?? "");

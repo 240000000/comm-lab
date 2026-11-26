@@ -8531,6 +8531,176 @@
         "when": "ceil(burst/depth) > 1",
         "note": "深度 8、突发 16，每路还有 2 位错，超过纠一位错的能力。"
       }
+    },
+    {
+      "id": "12-mseq",
+      "no": 120,
+      "title": "一条寄存器能跑出多长的循环",
+      "question": "3 级线性反馈移位寄存器，抽头取 s0⊕s1 时一个周期有几位？抽头换成 s0⊕s1⊕s2 呢？",
+      "params": [
+        {
+          "key": "taps",
+          "label": "反馈抽头掩码",
+          "min": 3,
+          "max": 7,
+          "step": 1,
+          "default": 3
+        },
+        {
+          "key": "len",
+          "label": "画多少位",
+          "min": 14,
+          "max": 63,
+          "step": 7,
+          "default": 63,
+          "unit": "位"
+        },
+        {
+          "key": "seed",
+          "label": "初态",
+          "min": 1,
+          "max": 7,
+          "step": 1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "码元序号",
+        "yLabel": "输出位",
+        "from": "0",
+        "to": "64",
+        "count": 64,
+        "sequences": [
+          {
+            "label": "寄存器输出位",
+            "kind": "lfsr",
+            "taps": "taps",
+            "seed": "seed",
+            "length": "len"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "周期上限 2³−1",
+          "expr": "pow(2,3)-1",
+          "digits": 0,
+          "unit": "位",
+          "answer": true
+        },
+        {
+          "label": "一周期里 1 的个数",
+          "expr": "pow(2,2)",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
+          "label": "画了多少位",
+          "expr": "len",
+          "digits": 0,
+          "unit": "位"
+        },
+        {
+          "label": "用的抽头掩码",
+          "expr": "taps",
+          "digits": 0
+        }
+      ],
+      "conclusion": "3 级寄存器的非零状态只有 7 个，能跑满 7 位的抽头（s0⊕s1、s0⊕s2）才是本原多项式；抽头取 s0⊕s1⊕s2 时状态会掉进短循环，周期不到 7。",
+      "fail": {
+        "params": {
+          "taps": 7
+        },
+        "when": "taps > 5",
+        "note": "抽头 s0⊕s1⊕s2 不是本原多项式，序列跑不满一个周期"
+      }
+    },
+    {
+      "id": "12-walsh",
+      "no": 121,
+      "title": "正交码组从哪一行来",
+      "question": "4 阶 Hadamard 矩阵的第 1 行和第 3 行点积是多少？两行取同一行呢？",
+      "params": [
+        {
+          "key": "order",
+          "label": "2 的幂次",
+          "min": 2,
+          "max": 5,
+          "step": 1,
+          "default": 3
+        },
+        {
+          "key": "row",
+          "label": "行 1",
+          "min": 0,
+          "max": 7,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "row2",
+          "label": "行 2",
+          "min": 0,
+          "max": 7,
+          "step": 1,
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "码片序号",
+        "yLabel": "码片取值（±1）",
+        "from": "0",
+        "to": "31",
+        "count": 32,
+        "sequences": [
+          {
+            "label": "第 1 行",
+            "kind": "walsh",
+            "order": "order",
+            "row": "row",
+            "color": "#2b6cb0"
+          },
+          {
+            "label": "第 2 行",
+            "kind": "walsh",
+            "order": "order",
+            "row": "row2",
+            "color": "#c05621"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "码片数 2^幂次",
+          "expr": "pow(2,order)",
+          "digits": 0,
+          "unit": "片",
+          "answer": true
+        },
+        {
+          "label": "第 1 行是第几行",
+          "expr": "row",
+          "digits": 0
+        },
+        {
+          "label": "第 2 行是第几行",
+          "expr": "row2",
+          "digits": 0
+        },
+        {
+          "label": "两行是否同一行",
+          "expr": "row == row2",
+          "digits": 0
+        }
+      ],
+      "conclusion": "Hadamard 矩阵任意两行点积为 0，所以同一码组里各码字互不干扰；取到同一行时两行完全重合，点积变成码片数，正交性没了。",
+      "fail": {
+        "params": {
+          "row2": 1
+        },
+        "when": "row2 == row",
+        "note": "两行取到同一行，点积不为 0，正交性没了"
+      }
     }
   ]
 }
