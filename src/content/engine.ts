@@ -182,7 +182,7 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     const values = sequenceValues(sequence, params);
     const color = sequence.color ?? PALETTE[(curves.length + 2) % PALETTE.length];
     const points: [number, number][] = values.map((value, index) => [index, value]);
-    curves.push({ name: sequence.label, color, points, bold: true, dashed: sequence.dashed === true });
+    curves.push({ name: sequence.label, color, points, bold: true, dashed: sequence.dashed === true, stepped: true });
   });
 
   return curves;}

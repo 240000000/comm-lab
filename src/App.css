@@ -3258,11 +3258,12 @@ video::-webkit-media-controls-overlay-play-button {
   border-collapse: collapse;
   width: 100%;
   font-variant-numeric: tabular-nums;
+  color: #f2ecdc;
 }
 
 .course-matrix th,
 .course-matrix td {
-  border: 1px solid var(--line, #d8d2c4);
+  border: 1px solid rgba(242, 236, 220, 0.32);
   padding: 6px 10px;
   text-align: center;
   font-size: 14px;
@@ -3270,7 +3271,7 @@ video::-webkit-media-controls-overlay-play-button {
 
 .course-matrix th {
   font-weight: 600;
-  background: var(--paper-soft, #f6f2e8);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .course-figure-stack {
@@ -3282,11 +3283,11 @@ video::-webkit-media-controls-overlay-play-button {
 
 
 .course-matrix .split-l {
-  border-left: 3px solid var(--ink, #3b342a);
+  border-left: 3px solid #f2ecdc;
 }
 
 .course-matrix .split-t {
-  border-top: 3px solid var(--ink, #3b342a);
+  border-top: 3px solid #f2ecdc;
 }
 
 .course-readouts {

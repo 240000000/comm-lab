@@ -38,6 +38,8 @@ export type CourseSeries = {
   bold?: boolean;
   /** 只画散点、不连线；第 7 章的蒙特卡洛实测点用它。 */
   marker?: boolean;
+  /** 画成台阶：码片、序列这类离散波形用它，不要斜线连过去。 */
+  stepped?: boolean;
   points: Array<[number, number]>;
 };
 

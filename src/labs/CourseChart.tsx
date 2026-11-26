@@ -451,14 +451,20 @@ export function CourseChart({
       else ctx.setLineDash([])
       ctx.beginPath()
       let started = false
+      let previous = 0
       for (const [x, y] of s.points) {
         if (!Number.isFinite(x) || !Number.isFinite(y)) continue
         if (!started) {
           ctx.moveTo(px(x), py(y))
           started = true
+        } else if (s.stepped) {
+          // 序列画成台阶：先横到新位置，再竖到新电平。
+          ctx.lineTo(px(x), py(previous))
+          ctx.lineTo(px(x), py(y))
         } else {
           ctx.lineTo(px(x), py(y))
         }
+        previous = y
       }
       ctx.stroke()
       ctx.setLineDash([])

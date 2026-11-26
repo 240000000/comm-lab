@@ -1,0 +1,238 @@
+[
+  {
+    "pack": "comm",
+    "kp": "7-channel",
+    "label": "信道矩阵",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": false,
+    "hasMatrix": true,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "对的那一格0.90",
+      "错的三种一共0.10",
+      "每一行的和1.00",
+      "传输还可靠吗1"
+    ],
+    "failReads": [
+      "对的那一格0.40",
+      "错的三种一共0.60",
+      "每一行的和1.00",
+      "传输还可靠吗0"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "11-hamming",
+    "label": "校验矩阵",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": false,
+    "hasMatrix": true,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "列数7.00 列",
+      "校验位数3 位",
+      "单错可定位的位置数7 个",
+      "列序是否标准1"
+    ],
+    "failReads": [
+      "列数7.00 列",
+      "校验位数3 位",
+      "单错可定位的位置数0 个",
+      "列序是否标准0"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "12-state",
+    "label": "次态表",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": false,
+    "hasMatrix": true,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "状态数4.00K-1 个寄存器，2^(K-1) 个状态",
+      "表里几行4.00按 K=3 画的表只能放 4 行",
+      "最大的次态号3.00比行数大了，就说明表装不下",
+      "装得下吗1.000 表示超出行数"
+    ],
+    "failReads": [
+      "状态数8.00K-1 个寄存器，2^(K-1) 个状态",
+      "表里几行4.00按 K=3 画的表只能放 4 行",
+      "最大的次态号5.00比行数大了，就说明表装不下",
+      "装得下吗0.000 表示超出行数"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "11-genmat",
+    "label": "分块生成矩阵",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": false,
+    "hasMatrix": true,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "列数7.00 列",
+      "信息位数4 位",
+      "校验位数3 位",
+      "左边是单位阵吗1"
+    ],
+    "failReads": [
+      "列数7.00 列",
+      "信息位数3 位",
+      "校验位数4 位",
+      "左边是单位阵吗0"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "11-map",
+    "label": "表 + 线",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": true,
+    "defaultWarn": 0,
+    "failWarn": 2,
+    "failed": true,
+    "defaultReads": [
+      "校正子个数8.00 个",
+      "能指出的位置7.00 个",
+      "够分吗1.00"
+    ],
+    "failReads": [
+      "校正子个数4.00 个",
+      "能指出的位置3.00 个",
+      "够分吗0.00"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "13-barker",
+    "label": "巴克码",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "码长11 片",
+      "最大副峰（绝对值）1",
+      "主副峰比0.091"
+    ],
+    "failReads": [
+      "码长11 片",
+      "最大副峰（绝对值）4",
+      "主副峰比0.364"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "6-linecode",
+    "label": "线路码",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "最长连零3 个码元",
+      "非零脉冲8 个",
+      "码型编号3"
+    ],
+    "failReads": [
+      "最长连零4 个码元",
+      "非零脉冲4 个",
+      "码型编号2"
+    ]
+  },
+  {
+    "pack": "comm",
+    "kp": "12-gold",
+    "label": "黄金码",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "码长7 位",
+      "A 异或 B 里 1 的个数3",
+      "平衡偏差-0.14",
+      "两路用同一个多项式0"
+    ],
+    "failReads": [
+      "码长7 位",
+      "A 异或 B 里 1 的个数0",
+      "平衡偏差-1.00",
+      "两路用同一个多项式1"
+    ]
+  },
+  {
+    "pack": "dsp-downey",
+    "kp": "td-signal",
+    "label": "合成信号",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "基波幅度1.00 V",
+      "三次谐波幅度0.333 V",
+      "五次谐波幅度0.200 V",
+      "保留到第几阶3 阶",
+      "基波周期1.000 ms"
+    ],
+    "failReads": [
+      "基波幅度1.00 V",
+      "三次谐波幅度0.333 V",
+      "五次谐波幅度0.200 V",
+      "保留到第几阶1 阶",
+      "基波周期1.000 ms"
+    ]
+  },
+  {
+    "pack": "mit6003",
+    "kp": "mit-fs",
+    "label": "方波谐波",
+    "ready": true,
+    "clicked": "clicked",
+    "hasChart": true,
+    "hasMatrix": false,
+    "defaultWarn": 0,
+    "failWarn": 1,
+    "failed": true,
+    "defaultReads": [
+      "基波幅度1.273 V",
+      "第 n 次谐波0.2546 V",
+      "截断误差上限0.2122 V",
+      "谐波数5"
+    ],
+    "failReads": [
+      "基波幅度1.273 V",
+      "第 n 次谐波0.6366 V",
+      "截断误差上限0.4244 V",
+      "谐波数2"
+    ]
+  }
+]

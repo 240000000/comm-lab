@@ -63,6 +63,13 @@ test("内容包：每条知识点默认不红、反例必红，读数都算得�
         `${where} 的表格格数对不上`,
       );
     }
+    // 序列（figure.sequences）画成台阶，不要斜线连；图表层靠 stepped 认出来。
+    if ((point.figure.sequences ?? []).length > 0) {
+      assert.ok(
+        normal.series.some(series => series.stepped === true),
+        `${where} 有序列却没有台阶画法`,
+      );
+    }
     // 显式横坐标（figure.x）是谱线/散点，本来就只有几根；均匀采样的曲线才要求密。
     const least = point.figure.x && point.figure.x.length > 0 ? 2 : 8;
     for (const series of normal.series) {
