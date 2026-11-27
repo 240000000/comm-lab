@@ -15,6 +15,14 @@ test("序列原语：抽头 s0⊕s1⊕s2 掉进短循环", () => {
   assert.notEqual(bits.slice(0, 7), bits.slice(7, 14), "不该跑满 7 位");
 });
 
+test("序列原语：显式 order 压过掩码位宽，没写才按位宽定阶", () => {
+  const pinned = sequenceValues({ label: "x", kind: "lfsr", taps: "taps", seed: "1", length: "7", order: "3" }, { taps: 3 });
+  assert.deepEqual(pinned, lfsrBits(3, 3, 1, 7), "写了 order 就按 order 算");
+  assert.equal(pinned.filter((one) => one === 1).length, 4);
+  const free = sequenceValues({ label: "x", kind: "lfsr", taps: "taps", seed: "1", length: "7" }, { taps: 3 });
+  assert.deepEqual(free, lfsrBits(2, 3, 1, 7), "没写 order 时抽头 3 只占两位，退化靠这条保底");
+});
+
 test("序列原语：字面比特串与 ±1 电平", () => {
   assert.deepEqual(sequenceValues({ label: "x", kind: "bits", bits: "1011" }, {}), [1, 0, 1, 1]);
   assert.deepEqual(sequenceValues({ label: "x", kind: "bits", bits: "1011", levels: "bipolar" }, {}), [1, -1, 1, 1]);

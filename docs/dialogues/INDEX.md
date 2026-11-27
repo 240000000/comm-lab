@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R310 · 双序列叠画的阶数钉死
+
+- 存档：`docs/dialogues/2026-11-27-session-166.md`
+- `public/content/comm/course.json`：`12-gold` 的 A 路补 `"order": "3"`，滑块拖到抽头 3 时不再退化成 2 级；`12-mseq`／`12-period` 这类反例仍故意不写 order，靠位宽掉周期。
+- 门禁：707 测试／91 文件、lint 0/0（211 文件）、check:docs 210/0、轮次表 310 行 = tag 310 个。
+
 ### R309 · 全量真页：163 个知识点逐个看
 
 - 存档：`docs/dialogues/2026-11-27-session-165.md`
