@@ -33,6 +33,19 @@ const SPOTS = [
 
 mkdirSync(OUT, { recursive: true })
 
+// --all：把六个包的全部知识点都走一遍，只判定、不截图（约四分钟）。
+const ALL = process.argv.includes('--all')
+
+async function allSpots() {
+  const index = await (await fetch(`${BASE}content/index.json`)).json()
+  const list = []
+  for (const entry of index.packs) {
+    const pack = await (await fetch(`${BASE}content/${entry.path}`)).json()
+    for (const point of pack.points) list.push({ pack: entry.id, kp: point.id, label: point.title })
+  }
+  return list
+}
+
 const userData = `${process.env.TEMP}/edge-spot-check`
 const child = spawn(EDGE, [
   '--headless=new',
@@ -122,7 +135,10 @@ try {
   const rootTab = new Cdp(rootSocket)
   await rootTab.send('Browser.enable').catch(() => {})
 
-  for (const [index, spot] of SPOTS.entries()) {
+  const spots = ALL ? await allSpots() : SPOTS
+  if (ALL) console.log(`全量模式：${spots.length} 个知识点`)
+
+  for (const [index, spot] of spots.entries()) {
     const url = `${BASE}#/pack?id=${spot.pack}&kp=${spot.kp}`
     const page = await open(url)
     await wait(500)
@@ -162,7 +178,7 @@ try {
     const defaultWarn = await tab.eval(`document.querySelectorAll('.readout.warn').length`)
     const hasChart = await tab.eval(`Boolean(document.querySelector('.course-chart canvas'))`)
     const hasMatrix = await tab.eval(`Boolean(document.querySelector('.course-matrix'))`)
-    await tab.shot(`${OUT}/${head}-default.png`)
+    if (!ALL) await tab.shot(`${OUT}/${head}-default.png`)
 
     const clicked = await tab.eval(`(() => {
       const btn = [...document.querySelectorAll('button.course-preset')].find((b) => b.textContent.includes('让它失效'))
@@ -173,7 +189,7 @@ try {
     const failReads = await tab.eval(`[...document.querySelectorAll('.readout')].map((one) => one.textContent.trim())`)
     const failWarn = await tab.eval(`document.querySelectorAll('.readout.warn').length`)
     const failed = await tab.eval(`document.querySelector('.course-conclusion')?.className.includes('failed') ?? false`)
-    await tab.shot(`${OUT}/${head}-fail.png`)
+    if (!ALL) await tab.shot(`${OUT}/${head}-fail.png`)
 
     summary.push({
       pack: spot.pack,
@@ -200,7 +216,8 @@ try {
   }
 }
 
-writeFileSync(`${OUT}/summary.json`, `${JSON.stringify(summary, null, 2)}\n`)
+const SUMMARY_FILE = ALL ? 'docs/criteria/R309-全量真页.json' : `${OUT}/summary.json`
+writeFileSync(SUMMARY_FILE, `${JSON.stringify(summary, null, 2)}\n`)
 const bad = summary.filter((row) => !row.ready || row.defaultWarn !== 0 || row.failWarn === 0 || !row.failed || row.defaultReads.length === 0 || !row.readoutMoved)
 console.log(JSON.stringify(summary.map((row) => ({
   kp: row.kp,
@@ -213,4 +230,4 @@ if (bad.length > 0) {
   console.error('有不对的：', bad.map((row) => row.kp))
   process.exit(1)
 }
-console.log(`抽样 ${summary.length} 个点，默认不红、反例有红读数、读数文本变了、图与表都在。`)
+console.log(`${ALL ? '全量' : '抽样'} ${summary.length} 个点，默认不红、反例有红读数、读数文本变了、图与表都在。`)

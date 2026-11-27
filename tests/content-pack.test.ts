@@ -28,6 +28,19 @@ test("内容包：清单与包文件都过校验，一个错都不许有", () =>
   }
 });
 
+test("内容包：反例至少要改动一条读数文本，不能只靠标红", () => {
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    for (const point of pack.points) {
+      const normal = viewOfPoint(point);
+      const failed = viewOfPoint(point, failPresetOf(point));
+      const before = normal.readouts.map((row) => `${row.label}=${row.value}${row.unit ?? ""}`).join(" | ");
+      const after = failed.readouts.map((row) => `${row.label}=${row.value}${row.unit ?? ""}`).join(" | ");
+      assert.notEqual(after, before, `${pack.id}/${point.id} 的反例没有改动任何一条读数`);
+    }
+  }
+});
+
 test("内容包：同一专业下挂多门课，分组是「专业 → 课程 → 包」", () => {
   const groups = groupPacks(manifest.packs);
   const comm = groups.find((g) => g.major === "通信工程");

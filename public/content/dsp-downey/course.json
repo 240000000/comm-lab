@@ -230,6 +230,12 @@
       },
       "readouts": [
         {
+          "label": "按当前解释的均方",
+          "expr": "basis*(A*A/2) + (1-basis)*(A*A/3)",
+          "unit": "V²",
+          "digits": 4
+        },
+        {
           "label": "均方值 A²/3",
           "expr": "A*A/3",
           "unit": "V²",

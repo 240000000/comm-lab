@@ -1128,6 +1128,12 @@
       },
       "readouts": [
         {
+          "label": "给 0 的概率",
+          "expr": "100*p",
+          "unit": "%",
+          "digits": 1
+        },
+        {
           "label": "熵 H(p)",
           "expr": "-(p*log2(max(p,1e-12)) + (1-p)*log2(max(1-p,1e-12)))",
           "unit": "bit",
@@ -1749,6 +1755,12 @@
         ]
       },
       "readouts": [
+        {
+          "label": "按当前说法算的带宽",
+          "expr": "basis*2*(beta+1)*fm + (1-basis)*2*beta*fm",
+          "unit": "kHz",
+          "digits": 2
+        },
         {
           "label": "调制指数 β",
           "expr": "beta",
@@ -2433,6 +2445,12 @@
       },
       "readouts": [
         {
+          "label": "按当前说法需要的带宽",
+          "expr": "basis*fm + (1-basis)*2*fm",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
           "label": "SSB 带宽",
           "expr": "fm",
           "unit": "kHz",
@@ -2497,6 +2515,11 @@
         ]
       },
       "readouts": [
+        {
+          "label": "按当前公式得到的增益",
+          "expr": "gbasis*3*beta*beta*(beta+1) + (1-gbasis)*3*beta*beta",
+          "digits": 2
+        },
         {
           "label": "精确制度增益",
           "expr": "3*beta*beta*(beta+1)",
@@ -2822,6 +2845,11 @@
         ]
       },
       "readouts": [
+        {
+          "label": "当前模型下的误码率",
+          "expr": "base*q(sqrt(2*pow(10,ebn0/10))) + (1-base)*q(sqrt(pow(10,ebn0/10)))",
+          "digits": 8
+        },
         {
           "label": "双极性误码率",
           "expr": "q(sqrt(2*pow(10,ebn0/10)))",
@@ -3799,6 +3827,12 @@
       },
       "readouts": [
         {
+          "label": "按当前算法得到的宽度",
+          "expr": "cbasis*(tau1+tau2) + (1-cbasis)*(tau1*tau2)",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
           "label": "卷积结果的宽度",
           "expr": "tau1 + tau2",
           "unit": "ms",
@@ -4415,6 +4449,12 @@
         "markerLabel": "当前增益"
       },
       "readouts": [
+        {
+          "label": "按当前算法得到的总噪声系数",
+          "expr": "nfbasis*10*log10(pow(10,nf1/10) + (pow(10,nf2/10)-1)/pow(10,g1/10)) + (1-nfbasis)*(nf1+nf2)",
+          "unit": "dB",
+          "digits": 2
+        },
         {
           "label": "级联总噪声系数",
           "expr": "10*log10(pow(10,nf1/10) + (pow(10,nf2/10)-1)/pow(10,g1/10))",
@@ -5391,6 +5431,12 @@
       },
       "readouts": [
         {
+          "label": "按当前算法得到的能量",
+          "expr": "ebasis*(A*A*tau/2) + (1-ebasis)*(A/(4*pi*sqrt(tau)))",
+          "unit": "V²·ms",
+          "digits": 3
+        },
+        {
           "label": "能量谱峰值",
           "expr": "A*A*tau",
           "unit": "V²·ms",
@@ -5951,6 +5997,11 @@
       },
       "readouts": [
         {
+          "label": "按当前码型得到的误码率",
+          "expr": "diff*2*q(sqrt(2*pow(10,ebn0Db/10))) + (1-diff)*q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8
+        },
+        {
           "label": "相干误码率",
           "expr": "q(sqrt(2*pow(10,ebn0Db/10)))",
           "digits": 8
@@ -6179,6 +6230,12 @@
       },
       "readouts": [
         {
+          "label": "按当前说法得到的最可能值",
+          "expr": "rbasis*sigma + (1-rbasis)*1.2533*sigma",
+          "unit": "V",
+          "digits": 2
+        },
+        {
           "label": "最可能的包络值",
           "expr": "sigma",
           "unit": "V",
@@ -6326,6 +6383,12 @@
         "markerX": "N"
       },
       "readouts": [
+        {
+          "label": "按当前口径得到的功率",
+          "expr": "pbasis*(A*A/2) + (1-pbasis)*(A*A/2*N)",
+          "unit": "W",
+          "digits": 2
+        },
         {
           "label": "功率",
           "expr": "A*A/2",
@@ -6483,6 +6546,11 @@
         "markerX": "RC"
       },
       "readouts": [
+        {
+          "label": "当前 RC 是上界的几倍",
+          "expr": "2*pi*fm*RC/1000",
+          "digits": 2
+        },
         {
           "label": "上界 1/(2π f_m)",
           "expr": "1000/(2*pi*fm)",
@@ -6732,6 +6800,11 @@
         "markerX": "ebn0Db"
       },
       "readouts": [
+        {
+          "label": "按当前口径得到的误码率",
+          "expr": "basis*q(sqrt(2*pow(10,ebn0Db/10))) + (1-basis)*1.5*q(sqrt(2*pow(10,ebn0Db/10)))",
+          "digits": 8
+        },
         {
           "label": "理论误码率",
           "expr": "q(sqrt(2*pow(10,ebn0Db/10)))",
@@ -10288,6 +10361,11 @@
         ]
       },
       "readouts": [
+        {
+          "label": "两路多项式是否相同",
+          "expr": "abs(g1-g2)==0",
+          "digits": 0
+        },
         {
           "label": "输出比特数",
           "expr": "conv.length",
