@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R311 · 滑块拉到量程两端：163 点全过
+
+- 存档：`docs/dialogues/2026-11-27-session-167.md`
+- 新增 `scripts/spot-extremes.mjs`：自带最小 CDP 客户端，163 个知识点逐点把全部滑块先拉到 `min` 再拉到 `max`，判四条（不抛错 / 读数无 `NaN`·`Infinity`·`undefined` / 画布有墨点或本来只有矩阵 / 控件回读等于设定值），证据落 `docs/criteria/R311-极值档.json`。
+- 门禁：163/163 极值档通过、707 测试 / 91 文件、lint 0/0（212 文件）、check:docs 210/0。
+
 ### R310 · 双序列叠画的阶数钉死
 
 - 存档：`docs/dialogues/2026-11-27-session-166.md`
