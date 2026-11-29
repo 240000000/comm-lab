@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R319 · 期望值闸门：读数不光要会动，还得动对
+
+- 存档：`docs/dialogues/2026-11-29-session-175.md`
+- 新增 `tests/content-expected-values.test.ts`：14 条测试、35 个期望值，用教科书公式独立复算卡森带宽、PCM 量化信噪比、m 序列周期、纠错能力、DPCM 预测增益、RC 三个时间点、Q(√(2Eb/N0)) 等，容差写死在用例里。
+- `npm test` 714 → 728 条、92 → 93 个文件；`check:docs` 当场报 13 处数字不符，改完才归零。
+- 门禁：728 测试（93 文件）、lint 0/0（218 文件）、check:docs 210/0。
+
 ### R318 · 只动图不算过：八个滑块各补一条读数
 
 - 存档：`docs/dialogues/2026-11-29-session-174.md`
