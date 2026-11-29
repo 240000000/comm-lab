@@ -252,3 +252,33 @@ test("期望值（mit6003）：负反馈的闭环增益、压缩比与环路增�
   near(read("mit6003", "mit-fdbk", { A, B }, "增益压缩比"), 1 / (1 + A * B), 0.005, "压缩比");
   near(read("mit6003", "mit-fdbk", { A, B }, "环路增益 AB"), A * B, 0.005, "环路增益");
 });
+
+test("期望值：R318 补的读数——脉冲串基波与方波基波", () => {
+  const A = 2;
+  const tau = 0.5;
+  const T = 2;
+  near(read("comm", "2-pulse", { A, tau, T }, "基波幅度（近似）"), (2 * A * tau) / T, 1e-4, "脉冲串基波幅度");
+  near(read("comm", "2-line", { A }, "方波基波幅度"), (4 * A) / Math.PI, 0.01, "方波基波幅度");
+});
+
+test("期望值：R318 补的读数——信道余量与码率占比", () => {
+  const df = 5;
+  const fm = 1;
+  const bch = 20;
+  near(read("comm", "5-fmband", { df, fm, bch }, "信道余量（卡森之外还剩多少）"), bch - 2 * (df + fm), 1e-4, "信道余量");
+  const fs = 8;
+  const bits = 8;
+  const chan = 64;
+  near(read("comm", "10-pcm", { fs, bits, chan }, "码率占信道的比例"), (fs * bits) / chan, 1e-4, "码率占比");
+});
+
+test("期望值：R318 补的读数——初态、初始电流、幅度", () => {
+  const seed = 5;
+  near(read("comm", "12-mseq", { seed }, "用的初态"), seed, 0, "m 序列初态");
+  near(read("comm", "12-balance", { seed }, "用的初态"), seed, 0, "平衡序列初态");
+  const R = 2;
+  const U = 6;
+  near(read("circuit", "circuit-rc", { R, U }, "初始电流"), U / R, 1e-4, "初始电流");
+  const A = 2;
+  near(read("dsp-downey", "td-spec", { A }, "幅度"), A, 0, "td-spec 幅度");
+});
