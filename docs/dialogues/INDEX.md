@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R315 · 两份 PDF 从 markdown 重新生成
+
+- 存档：`docs/dialogues/2026-11-29-session-171.md`
+- `scripts/make-pdf.mjs`：pandoc（gfm → html5、`--embed-resources`、`--resource-path=docs`）出单文件 HTML，再交给 Edge `--headless=new --print-to-pdf`；页首盖「对应提交 <sha>（tag Rxxx）」章，正好是打包闸门认的那个锚点。
+- 实测：技术报告 26 页 / 1,853,288 字节 / 5 张图内联，作品介绍 7 页 / 1,015,761 字节 / 3 张图；图缺失、有图没内联、页数小于 2 都直接失败。
 ### R314 · 打包前先看 PDF 的 tag：对不上就不打
 
 - 存档：`docs/dialogues/2026-11-29-session-170.md`

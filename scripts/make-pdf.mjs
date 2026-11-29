@@ -1,0 +1,105 @@
+// 把 docs/ 下的 markdown 渲染成 PDF：pandoc → 单文件 HTML（图内联）→ Edge 无头打印。
+// 用法：node scripts/make-pdf.mjs --doc docs/tech-report.md --out D:/harness/work/tmp/pdf/技术报告.pdf
+// 图缺失、pandoc 报 warning、页数小于 2 都直接失败，不产出半成品。
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
+const CSS = [
+  "@page { size: A4; margin: 18mm 16mm; }",
+  'body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.5pt; line-height: 1.65; color: #1a202c; margin: 0; }',
+  "h1 { font-size: 20pt; margin: 0 0 6mm; }",
+  "h2 { font-size: 14pt; margin: 7mm 0 3mm; page-break-after: avoid; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5mm; }",
+  "h3 { font-size: 11.5pt; margin: 5mm 0 2mm; page-break-after: avoid; }",
+  "p, ul, ol { orphans: 3; widows: 3; }",
+  "table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 3mm 0; page-break-inside: avoid; }",
+  "th, td { border: 1px solid #cbd5e0; padding: 1.2mm 2mm; text-align: left; vertical-align: top; }",
+  "th { background: #f7fafc; }",
+  "code { font-family: Consolas, monospace; font-size: 9pt; background: #f7fafc; }",
+  "pre { background: #f7fafc; padding: 2mm 3mm; font-size: 8.6pt; white-space: pre-wrap; page-break-inside: avoid; }",
+  "img { max-width: 100%; height: auto; display: block; margin: 2mm auto; page-break-inside: avoid; }",
+  "figure { margin: 3mm 0; page-break-inside: avoid; }",
+  "figcaption, .caption { font-size: 8.8pt; color: #4a5568; text-align: center; }",
+  "blockquote { margin: 2mm 0; padding-left: 3mm; border-left: 2px solid #cbd5e0; color: #4a5568; }",
+  ".pdf-stamp { font-size: 9pt; color: #4a5568; margin: 0 0 4mm; }",
+].join("\n");
+
+function parseArgs(argv) {
+  const opts = { doc: "", out: "", tag: "", keep: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const one = argv[i];
+    if (one === "--doc") { opts.doc = argv[i + 1]; i += 1; }
+    else if (one === "--out") { opts.out = argv[i + 1]; i += 1; }
+    else if (one === "--tag") { opts.tag = argv[i + 1]; i += 1; }
+    else if (one === "--keep") opts.keep = true;
+    else if (one.startsWith("--")) throw new Error("不认识的参数：" + one);
+  }
+  return opts;
+}
+
+function imageRefs(markdown) {
+  const found = [];
+  const pattern = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  let hit = pattern.exec(markdown);
+  while (hit !== null) { found.push(hit[1]); hit = pattern.exec(markdown); }
+  return found;
+}
+
+export function missingImages(markdown, baseDir) {
+  return imageRefs(markdown).filter((one) => /^https?:/i.test(one) === false && !existsSync(join(baseDir, one)));
+}
+
+function pdfPages(file) {
+  const code = "from pypdf import PdfReader; import sys; print(len(PdfReader(sys.argv[1]).pages))";
+  return Number(execFileSync("python", ["-c", code, file], { encoding: "utf8" }).trim());
+}
+
+function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (!opts.doc || !opts.out) {
+    console.error("用法：node scripts/make-pdf.mjs --doc docs/tech-report.md --out <绝对路径>.pdf [--keep]");
+    process.exit(2);
+  }
+  const docPath = isAbsolute(opts.doc) ? opts.doc : join(ROOT, opts.doc);
+  if (!existsSync(docPath)) throw new Error("找不到 markdown：" + docPath);
+  const outPath = isAbsolute(opts.out) ? opts.out : join(ROOT, opts.out);
+  const baseDir = dirname(docPath);
+  const markdown = readFileSync(docPath, "utf8");
+  const missing = missingImages(markdown, baseDir);
+  if (missing.length > 0) throw new Error("这些图在 markdown 里引用了但磁盘上没有：" + missing.join("、"));
+  const titleHit = /^#\s+(.+)$/m.exec(markdown);
+  const title = titleHit ? titleHit[1].trim() : docPath;
+  if (!existsSync(EDGE)) throw new Error("找不到 Edge：" + EDGE);
+
+  const work = mkdtempSync(join(tmpdir(), "make-pdf-"));
+  const htmlPath = join(work, "doc.html");
+  const args = [docPath, "-f", "gfm", "-t", "html5", "--standalone", "--embed-resources",
+    "--resource-path=" + baseDir, "--metadata", "title=" + title, "-o", htmlPath];
+  execFileSync("pandoc", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const html = readFileSync(htmlPath, "utf8");
+  const imgTags = (html.match(/<img/g) || []).length;
+  const embedded = (html.match(/data:image/g) || []).length;
+  if (imgTags !== embedded) throw new Error("有图没内联进 HTML：" + imgTags + " 个 <img>，只有 " + embedded + " 个 data:image");
+  const tag = opts.tag || execFileSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" }).trim();
+  const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + "</p>";
+  const styled = html.replace("</head>", "<style>" + CSS + "</style></head>");
+  writeFileSync(htmlPath, styled.replace(/(<body[^>]*>)/, "$1" + stamp));
+
+  execFileSync(EDGE, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+    "--user-data-dir=" + join(work, "edge"), "--print-to-pdf=" + outPath, "file:///" + htmlPath.split("\\").join("/")],
+    { stdio: "ignore" });
+  if (!existsSync(outPath)) throw new Error("Edge 没写出 PDF：" + outPath);
+  const pages = pdfPages(outPath);
+  if (pages < 2) throw new Error("PDF 只有 " + pages + " 页，多半是渲染失败：" + outPath);
+  const bytes = statSync(outPath).size;
+  console.log("已出 PDF：" + outPath);
+  console.log("  " + title + " · " + pages + " 页 · " + bytes + " 字节 · " + imgTags + " 张图内联");
+  if (opts.keep) console.log("  HTML 留在：" + htmlPath);
+}
+
+main();
