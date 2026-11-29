@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R322 · 真页复核：基线该变的就让它变
+
+- 存档：`docs/dialogues/2026-11-29-session-178.md`
+- `node scripts/spot-check.mjs --all` 走完六个包 163 个点全部通过，证据刷新 `docs/criteria/R309-全量真页.json`；抽样 21 点也全过。
+- 5 张基线图随 R318 的读数变化重拍：`03-12-state-default`、`16-td-spec-default`、`16-td-spec-fail`、`18-circuit-rc-default`、`18-circuit-rc-fail`，正好是补了读数的三个点。
+- 判据：内容包改了读数要重跑抽样基线并一起提交；只看「21 点通过」不够，还要看哪几张图变了。
+
 ### R321 · 期望值扩到六份包：容差按显示位数给
 
 - 存档：`docs/dialogues/2026-11-29-session-177.md`
