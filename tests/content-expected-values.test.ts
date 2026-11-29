@@ -132,3 +132,21 @@ test("期望值：平衡序列里一个周期 1 比 0 多一个", () => {
   const len = 14;
   near(read("comm", "12-balance", { len }, "1 比 0 多几个"), len / 7, 0, "1 比 0 多的个数");
 });
+
+test("闸门自检：把一处公式改错一位，期望值就会红", () => {
+  // 这条不验内容包，验的是「闸门真的咬得住」：构造一个被改坏的读数，
+  // 确认它算出来的数跟期望值不同——否则上面 35 条期望值可能只是摆设。
+  const point = pointOf(packOf("comm"), "5-fmband");
+  const broken = {
+    ...point,
+    readouts: point.readouts.map((one) =>
+      one.label === "卡森带宽" ? { ...one, expr: "2*(df + 2*fm)" } : one,
+    ),
+  };
+  const view = viewOfPoint(broken, { df: 5, fm: 1 });
+  const row = view.readouts.find((one) => one.label === "卡森带宽");
+  assert.ok(row, "改坏的读数也要能算出来");
+  const value = Number(String(row.value).replace(/[^\d.eE+-]/g, ""));
+  assert.notEqual(value, 12, "改坏之后仍然算出 12，说明这条期望值没咬住");
+  near(value, 2 * (5 + 2 * 1), 0.05, "改坏之后的新值");
+});
