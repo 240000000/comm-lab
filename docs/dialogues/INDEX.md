@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R316 · 每个滑块都要真的接线
+
+- 存档：`docs/dialogues/2026-11-29-session-172.md`
+- `spot-sweep` 扫 163 个点、327 个滑块（`min`/¼/½/¾/`max`），比读数文本与画布像素哈希：155 点全接线、8 点各一条死控件、7 点只动图。证据 `docs/criteria/R316-参数扫描.json`。
+- 死控件清单（待 R317 修）：`comm/8-fragile` `#1`、`3-filter` `#1`、`5-amfm` `#2`、`8-mc` `#1`、`10-dpcm` `#1`、`11-miscorrect` `#1`、`13-costas` `#2`、`13-carrier` `#1`。
+- 门禁：714 测试 / 92 文件、lint 0/0、163 点真页与极值档不受影响。
+
 ### R315 · 两份 PDF 从 markdown 重新生成
 
 - 存档：`docs/dialogues/2026-11-29-session-171.md`
