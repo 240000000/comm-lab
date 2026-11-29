@@ -8,6 +8,7 @@
 
    还要跑一遍 `node scripts/spot-check.mjs`（dev 在 5173）：它抽 21 个知识点，每个截「默认」「失效」两张图到 `docs/criteria/R306-真页抽样/`，任何一点默认档标红、反例没有标红读数、或失效前后读数文本一模一样，都算失败。图和数值都出来了再人眼扫一遍，比只看 `smoke:pages` 的计数可靠。加 `--all` 则把六个包的全部知识点走一遍（只判定、不截图），结果写进 `docs/criteria/R309-全量真页.json`，不碰那 21 点的抽样基线。**读数必须读那个口径开关**：反例只切开关参数、读数却不读它时，标红计数照样正常、数字却一动不动；`smoke:pages` 只数标红，抓不到这种，只能逐点比对读数文本。写法用 `开关*A + (1-开关)*B` 的算术混合（表达式层没有三元），15 条题的开关对照表在 `docs/criteria/R267-内容包规范.md` 五之三十六。
    再加一档极值：`node scripts/spot-extremes.mjs` 把每个知识点的每个滑块拉到 `min` 与 `max`（先全最小、再全最大，不做笛卡尔积），只要求四件事——不抛错、读数里没有 `NaN`/`Infinity`/`undefined`、画布还在画（采样像素里有墨点）、控件回读等于设定值；极值档**不要求**读数变化，那是反例档的判据。证据落 `docs/criteria/R311-极值档.json`，覆盖必须与 `--all` 同口径（六个包全部知识点）。设值必须走原生 value setter 再派发 `input` 事件，直接改 `input.value` 不会触发 React 的 onChange，页面会假装没动。
+再加一档交叉：`node scripts/spot-cross.mjs` 把同一知识点里的两个参数一个拉满、一个拉零（有序对穷举，n 个参数 n(n-1) 种，不要求读数变化），只要求不崩——读数非空、读数里没有 `NaN`/`Infinity`/`undefined`、有画布时画布有墨点、没画布时矩阵还在、参与交叉的控件回读等于设定值。证据落 `docs/criteria/R313-跨参数.json`；163 个点 444 种组合必须全过。
 4. **存档三件套**：`docs/dialogues/<日期>-session-NN.md` 七节、`docs/rounds.md` 追加一行（显示宽度与上一行对齐，CJK 记 2）、`docs/dialogues/INDEX.md` 加 `### R轮次` 四行。
 5. **只提交一次**：一个轮次一个 commit，说明写 `type(scope): 说明`（轮次由 tag 标记，不写进标题），正文列改动与门禁数字。
 6. **补 INDEX 与打标**：`docs/dialogues/INDEX.md` 那一行必须和 commit 一起进；然后 `git tag -a R轮次 -m "…"`。**这条漏过两次，不再靠记性。**

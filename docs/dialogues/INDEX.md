@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R313 · 一个拉满一个拉零：444 种组合不崩
+
+- 存档：`docs/dialogues/2026-11-29-session-169.md`
+- 新 `scripts/spot-cross.mjs`：每个知识点取参数有序对，一个拉到 max、一个拉到 min，n 个参数 n(n-1) 种组合，六包合计 444 种；判据只看不崩——读数非空、无 NaN/Infinity/undefined、画布有墨点或矩阵还在、控件回读等于设定值。
+- 门禁：163 个点 163 通过 0 处问题；证据 `docs/criteria/R313-跨参数.json`；规范补「五之三十九」，清单第 3 条补交叉档。
+
 ### R312 · 黄金码的 mix 也认 order
 
 - 存档：`docs/dialogues/2026-11-29-session-168.md`
