@@ -25,6 +25,7 @@ function argOf(name) {
 const ONLY_PACK = argOf('--pack')
 const ONLY_KPS = argOf('--kp').split(',').filter(Boolean)
 const LIMIT = Number(argOf('--limit') ?? 0)
+const OUT = argOf('--out') || OUT_FILE
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -152,6 +153,9 @@ function ladder(param) {
   return [...new Set(out)]
 }
 
+const setAll = (values) => `(() => { const els = [...document.querySelectorAll('input[type=range]')]; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; const wanted = ${JSON.stringify(values)}; els.forEach((el, at) => { if (wanted[at] === undefined) return; set.call(el, String(wanted[at])); el.dispatchEvent(new Event('input', { bubbles: true })) }); return wanted.length })()`
+
+
 const edge = spawn(EDGE, [
   '--headless=new',
   `--remote-debugging-port=${PORT}`,
@@ -171,9 +175,6 @@ async function alive() {
   }
   throw new Error('Edge 没起来')
 }
-
-await alive()
-
 
 await alive()
 
@@ -197,6 +198,8 @@ for (const [index, spot] of spots.entries()) {
     for (const [at, param] of base.params.entries()) {
       const values = ladder(param)
       const seen = []
+      await tab.eval(setAll(base.params.map((one) => one.value)))
+      await wait(200)
       for (const value of values) {
         const applied = await tab.eval(setValue(at, value))
         await wait(160)
@@ -234,7 +237,7 @@ const summary = {
   params: rows.reduce((sum, row) => sum + row.params.length, 0),
   rows,
 }
-writeFileSync(OUT_FILE, `${JSON.stringify(summary, null, 2)}\n`)
+writeFileSync(OUT, `${JSON.stringify(summary, null, 2)}\n`)
 console.log(`参数扫描 ${rows.length} 个点、${summary.params} 个滑块：${summary.passed} 点全部接线，${summary.dead} 点有死控件，${summary.chartOnly} 点只动图，${summary.notReady} 点没起来。`)
 if (deadRows.length || notReady.length) {
   console.log(deadRows.slice(0, 20).map((row) => `${row.pack}/${row.kp}: ${row.params.filter((one) => one.status === 'dead').map((one) => `#${one.index}`).join(',')}`).join('\n'))
