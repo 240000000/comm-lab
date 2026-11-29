@@ -8,6 +8,9 @@
 //   node scripts/pack.mjs                       # 用 git describe 得到的最新 tag
 //   node scripts/pack.mjs --tag R50             # 指定 tag
 //   node scripts/pack.mjs --out D:\tmp\a-test.zip
+//   node scripts/pack.mjs --allow-stale         # 两份 PDF 的版本锚点对不上也要打（逐条警告）
+// 打之前先读两份 PDF 第 1 页的版本锚点（「对应提交 …（tag R149）」），对不上这次的 tag 就停：
+// 源码是新版、文档是旧版的那种包，评委一眼能看出来。
 // 打完会解压到临时目录自查四件事，任一条不过就退出码 1。
 
 import { execFileSync, execSync } from 'node:child_process';
@@ -16,6 +19,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { judgePdfTags, pdfTagOf } from './pdf-tag.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -40,6 +45,7 @@ function parseArgs(argv) {
         intro: DEFAULT_INTRO,
         note: join(ROOT, 'docs', '提交说明.md'),
         keep: false,
+        allowStale: false,
     };
     for (let i = 0; i < argv.length; i += 1) {
         const key = argv[i];
@@ -59,6 +65,8 @@ function parseArgs(argv) {
         } else if (key === '--note') {
             opts.note = value;
             i += 1;
+        } else if (key === '--allow-stale') {
+            opts.allowStale = true;
         } else if (key === '--keep') {
             opts.keep = true;
         } else {
@@ -92,6 +100,16 @@ function pdfPages(file) {
         'print(len(PdfReader(sys.argv[1]).pages))',
     ].join('\n');
     return Number(python(code, [file]));
+}
+
+// 第 1 页的文字里带着版本锚点（「对应提交 …（tag R149）」），取它用来核对 PDF 配的是哪一版。
+function pdfFirstPageText(file) {
+    const code = [
+        'import sys',
+        'from pypdf import PdfReader',
+        'sys.stdout.write(PdfReader(sys.argv[1]).pages[0].extract_text() or "")',
+    ].join('\n');
+    return python(code, [file]);
 }
 
 function appendToRoot(zipPath, entries) {
@@ -158,6 +176,21 @@ function main() {
 
     for (const file of [opts.report, opts.intro]) {
         if (!existsSync(file)) throw new Error(`找不到要放进包根的 PDF：${file}`);
+    }
+
+    const stalePdf = judgePdfTags(
+        { report: pdfTagOf(pdfFirstPageText(opts.report)), intro: pdfTagOf(pdfFirstPageText(opts.intro)) },
+        tag,
+    );
+    if (stalePdf.length > 0) {
+        if (!opts.allowStale) {
+            throw new Error([
+                '两份 PDF 不是这一版：',
+                ...stalePdf.map((line) => `  - ${line}`),
+                '换新版 PDF 再打包；明知无妨可以加 --allow-stale，会在控制台留下「允许过期」记录。',
+            ].join('\n'));
+        }
+        for (const line of stalePdf) console.warn(`[允许过期] ${line}`);
     }
 
     const work = mkdtempSync(join(tmpdir(), 'comm-lab-pack-'));

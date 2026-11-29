@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R314 · 打包前先看 PDF 的 tag：对不上就不打
+
+- 存档：`docs/dialogues/2026-11-29-session-170.md`
+- 新 `scripts/pdf-tag.mjs` 与 `tests/pdf-tag.test.ts`：从两份 PDF 第 1 页提取锚点里的 tag，和 `git describe` 的 tag 比对；不一致就抛错并列出各自对应哪一版，`--allow-stale` 才放行（控制台留「允许过期」）。
+- 门禁：714 测试 / 92 文件、lint 0/0（215 文件）、check:docs 210/0；`pack.mjs --tag R313 --allow-stale` 全流程通过（656 条目、19,688,254 字节、自检四项全过）。
+
 ### R313 · 一个拉满一个拉零：444 种组合不崩
 
 - 存档：`docs/dialogues/2026-11-29-session-169.md`
