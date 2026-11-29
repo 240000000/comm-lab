@@ -150,3 +150,105 @@ test("闸门自检：把一处公式改错一位，期望值就会红", () => {
   assert.notEqual(value, 12, "改坏之后仍然算出 12，说明这条期望值没咬住");
   near(value, 2 * (5 + 2 * 1), 0.05, "改坏之后的新值");
 });
+
+const PI = Math.PI;
+
+test("期望值（signals）：采样率、采样间隔与混叠频率", () => {
+  const f0 = 3;
+  const fs = 20;
+  near(read("signals", "sig-sampling", { f0, fs }, "奈奎斯特率"), 2 * f0, 0.005, "奈奎斯特率");
+  near(read("signals", "sig-sampling", { f0, fs }, "采样间隔"), 1000 / fs, 0.005, "采样间隔");
+  near(read("signals", "sig-sampling", { f0, fs }, "混叠后的频率"), Math.abs(f0 - Math.round(f0 / fs) * fs), 0.005, "混叠频率");
+});
+
+test("期望值（signals）：两条矩形卷积的峰值、平顶与底宽", () => {
+  const A = 2;
+  const T1 = 1;
+  const T2 = 2;
+  near(read("signals", "sig-conv", { A, T1, T2 }, "峰值"), A * A * Math.min(T1, T2), 0.005, "峰值");
+  near(read("signals", "sig-conv", { A, T1, T2 }, "平顶宽度"), Math.abs(T1 - T2), 0.005, "平顶宽度");
+  near(read("signals", "sig-conv", { A, T1, T2 }, "底宽"), T1 + T2, 0.005, "底宽");
+});
+
+test("期望值（signals）：一阶 RC 的 10 kHz 增益与斜线估计", () => {
+  const fc = 1;
+  near(read("signals", "sig-rc", { fc }, "3 dB 带宽"), fc, 0.005, "3 dB 带宽");
+  near(read("signals", "sig-rc", { fc }, "10 kHz 处增益"), 20 * Math.log10(1 / Math.sqrt(1 + (10 / fc) ** 2)), 0.01, "10 kHz 增益");
+  near(read("signals", "sig-rc", { fc }, "斜线在那儿的估计"), 20 * Math.log10(Math.min(1, fc / 10)), 0.01, "斜线估计");
+});
+
+test("期望值（dsp）：量化台阶、最大误差与量化信噪比", () => {
+  const b = 8;
+  const A = 1;
+  near(read("dsp", "dsp-quant", { b, A }, "量化台阶 q"), A / 2 ** (b - 1), 1e-4, "量化台阶");
+  near(read("dsp", "dsp-quant", { b, A }, "最大量化误差"), A / 2 ** b, 1e-4, "最大量化误差");
+  near(read("dsp", "dsp-quant", { b, A }, "量化信噪比"), 6.02 * b + 1.76, 0.05, "量化信噪比");
+});
+
+test("期望值（dsp）：FIR 的群时延、奈奎斯特增益、直流增益", () => {
+  const N = 7;
+  near(read("dsp", "dsp-fir", { N }, "群时延"), (N - 1) / 2, 0.005, "群时延");
+  near(read("dsp", "dsp-fir", { N }, "奈奎斯特处增益"), Math.abs(Math.sin((PI * N) / 2)) / N, 0.005, "奈奎斯特增益");
+  near(read("dsp", "dsp-fir", { N }, "直流增益"), 1, 0.005, "直流增益");
+});
+
+test("期望值（downey）：方波各次谐波幅度与基波周期", () => {
+  const A = 2;
+  const f0 = 2;
+  near(read("dsp-downey", "td-signal", { A, f0 }, "基波幅度"), A, 0.005, "基波幅度");
+  near(read("dsp-downey", "td-signal", { A, f0 }, "三次谐波幅度"), A / 3, 0.005, "三次谐波");
+  near(read("dsp-downey", "td-signal", { A, f0 }, "五次谐波幅度"), A / 5, 0.005, "五次谐波");
+  near(read("dsp-downey", "td-signal", { A, f0 }, "基波周期"), 1 / f0, 0.005, "基波周期");
+});
+
+test("期望值（downey）：白噪声的均方与 RMS", () => {
+  const A = 1;
+  near(read("dsp-downey", "td-noise", { A }, "均方值 A²/3"), (A * A) / 3, 1e-4, "均方值");
+  near(read("dsp-downey", "td-noise", { A }, "RMS"), A / Math.sqrt(3), 1e-4, "RMS");
+  near(read("dsp-downey", "td-noise", { A }, "若按正弦 A²/2"), (A * A) / 2, 1e-4, "正弦均方");
+});
+
+test("期望值（downey）：平均 w 个样本，RMS 掉 √w、dB 掉 10log10(w)", () => {
+  const w = 16;
+  const sigma = 1;
+  near(read("dsp-downey", "td-conv", { w, sigma }, "平滑后 RMS"), sigma / Math.sqrt(w), 0.005, "平滑后 RMS");
+  near(read("dsp-downey", "td-conv", { w, sigma }, "降了几倍"), Math.sqrt(w), 0.005, "降了几倍");
+  near(read("dsp-downey", "td-conv", { w, sigma }, "换算成 dB"), -10 * Math.log10(w), 0.005, "dB");
+});
+
+test("期望值（circuit）：串联谐振的 f0、Q 与带宽", () => {
+  const L = 100;
+  const C = 100;
+  const R = 50;
+  const f0 = 159.155 / Math.sqrt(L * C);
+  const q = (1000 / R) * Math.sqrt(L / C);
+  near(read("circuit", "circuit-rlc", { L, C, R }, "谐振频率 f0"), f0, 0.01, "谐振频率");
+  near(read("circuit", "circuit-rlc", { L, C, R }, "品质因数 Q"), q, 0.01, "品质因数");
+  near(read("circuit", "circuit-rlc", { L, C, R }, "3 dB 带宽"), f0 / q, 0.005, "3 dB 带宽");
+});
+
+test("期望值（mit6003）：方波谐波幅度与截断误差上限", () => {
+  const n = 5;
+  const A = 1;
+  near(read("mit6003", "mit-fs", { n, A }, "基波幅度"), (4 * A) / PI, 0.005, "基波幅度");
+  near(read("mit6003", "mit-fs", { n, A }, "第 n 次谐波"), (4 * A) / (PI * n), 0.005, "第 n 次谐波");
+  near(read("mit6003", "mit-fs", { n, A }, "截断误差上限"), (4 * A) / (PI * (n + 1)), 0.005, "截断误差");
+});
+
+test("期望值（mit6003）：离散频率 Fold 与方波卷积宽度", () => {
+  const w = 4;
+  near(read("mit6003", "mit-dt", { w }, "折叠后 |ω−2π|"), Math.abs(w - 2 * PI), 0.005, "折叠频率");
+  const t1 = 2;
+  const t2 = 3;
+  near(read("mit6003", "mit-conv", { t1, t2 }, "输出宽度"), t1 + t2, 0.005, "输出宽度");
+  near(read("mit6003", "mit-conv", { t1, t2 }, "输出峰值"), Math.min(t1, t2), 0.005, "输出峰值");
+  near(read("mit6003", "mit-conv", { t1, t2 }, "面积"), t1 * t2, 0.005, "面积");
+});
+
+test("期望值（mit6003）：负反馈的闭环增益、压缩比与环路增益", () => {
+  const A = 20;
+  const B = 0.2;
+  near(read("mit6003", "mit-fdbk", { A, B }, "闭环增益"), A / (1 + A * B), 0.005, "闭环增益");
+  near(read("mit6003", "mit-fdbk", { A, B }, "增益压缩比"), 1 / (1 + A * B), 0.005, "压缩比");
+  near(read("mit6003", "mit-fdbk", { A, B }, "环路增益 AB"), A * B, 0.005, "环路增益");
+});
