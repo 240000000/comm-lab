@@ -317,7 +317,9 @@ export function sequenceValues(sequence: PackSequence, params: Record<string, nu
   if (sequence.kind === "gold") {
     const taps = Math.max(1, Math.trunc(numberValue(sequence.taps, params, "5")));
     const taps2 = Math.max(1, Math.trunc(numberValue(sequence.taps2, params, "6")));
-    const order = Math.max(2, Math.min(10, 32 - Math.clz32(taps | taps2)));
+    const order = sequence.order !== undefined
+      ? Math.max(2, Math.min(10, Math.trunc(numberValue(sequence.order, params, "3"))))
+      : Math.max(2, Math.min(10, 32 - Math.clz32(taps | taps2)));
     const seed = Math.trunc(numberValue(sequence.seed, params, "1"));
     const seed2 = Math.trunc(numberValue(sequence.seed2, params, "1"));
     const fallback = (1 << order) - 1;

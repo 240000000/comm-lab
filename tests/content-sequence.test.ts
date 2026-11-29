@@ -23,6 +23,16 @@ test("序列原语：显式 order 压过掩码位宽，没写才按位宽定阶"
   assert.deepEqual(free, lfsrBits(2, 3, 1, 7), "没写 order 时抽头 3 只占两位，退化靠这条保底");
 });
 
+test("序列原语：黄金码的 mix 也认显式 order", () => {
+  const params = {};
+  const base = { label: "mix", kind: "gold", taps: "3", taps2: "2", seed: "1", seed2: "1", shift: "0", length: "7" };
+  const pinned = sequenceValues({ ...base, order: "3" }, params);
+  assert.deepEqual(pinned, goldBits(3, 3, 1, 2, 1, 0, 7), "写了 order 就按 order 算");
+  assert.notDeepEqual(pinned, goldBits(2, 3, 1, 2, 1, 0, 7));
+  const free = sequenceValues(base, params);
+  assert.deepEqual(free, goldBits(2, 3, 1, 2, 1, 0, 7), "没写 order 时抽头只用两位");
+});
+
 test("序列原语：字面比特串与 ±1 电平", () => {
   assert.deepEqual(sequenceValues({ label: "x", kind: "bits", bits: "1011" }, {}), [1, 0, 1, 1]);
   assert.deepEqual(sequenceValues({ label: "x", kind: "bits", bits: "1011", levels: "bipolar" }, {}), [1, -1, 1, 1]);
