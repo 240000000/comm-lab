@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defaultsOf, failPresetOf, viewOfPoint } from "../src/content/engine.ts";
-import { groupPacks } from "../src/content/packs.ts";
+import { groupPacks, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
 
@@ -25,7 +25,22 @@ test("内容包：清单与包文件都过校验，一个错都不许有", () =>
     assert.equal(pack.id, entry.id, `${entry.path} 的 id 与清单不一致`);
     assert.equal(pack.course, entry.course, `${entry.path} 的课程与清单不一致`);
     assert.ok(pack.points.length > 0, `${entry.path} 里没有知识点`);
+    assert.equal(
+      entry.points,
+      pack.points.length,
+      `${entry.path} 里真有 ${pack.points.length} 个知识点，清单却登记了 ${entry.points}`,
+    );
   }
+});
+
+test("内容包：总数从清单算，不写死在页面里", () => {
+  const fromManifest = totalPoints(manifest.packs);
+  const fromFiles = manifest.packs.reduce(
+    (sum, entry) => sum + readJson<CoursePack>(entry.path).points.length,
+    0,
+  );
+  assert.equal(fromManifest, fromFiles, "totalPoints 算出来的数与逐个文件数出来的不一致");
+  assert.ok(fromManifest > 0);
 });
 
 test("内容包：反例至少要改动一条读数文本，不能只靠标红", () => {

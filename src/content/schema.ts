@@ -180,6 +180,8 @@ export interface PackManifestEntry {
   textbook?: string;
   /** 相对 `public/content/` 的路径。 */
   path: string;
+  /** 这门课有几个知识点。清单里先登记，选课页不用把六份包全拉下来就知道总数；真值由 tests/content-pack.test.ts 逐个对。 */
+  points: number;
 }
 
 export interface PackManifest {
@@ -575,6 +577,9 @@ export function validateManifest(manifest: PackManifest): string[] {
     if (!nonEmpty(entry.course)) problems.push(`清单条目「${entry.id}」缺少 course`);
     if (!nonEmpty(entry.path) || entry.path.startsWith("/") || entry.path.includes("..")) {
       problems.push(`清单条目「${entry.id}」的 path 必须是相对路径`);
+    }
+    if (!Number.isInteger(entry.points) || entry.points <= 0) {
+      problems.push(`清单条目「${entry.id}」的 points 必须是正整数（这门课有几个知识点）`);
     }
   }
   return problems;

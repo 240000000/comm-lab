@@ -40,6 +40,11 @@ export async function loadPack(entry: PackManifestEntry): Promise<CoursePack> {
   return pack;
 }
 
+/** 清单里登记的知识点总数：选课页要在不拉包的前提下把「几个实验点」写出来。 */
+export function totalPoints(packs: PackManifestEntry[]): number {
+  return packs.reduce((sum, pack) => sum + pack.points, 0);
+}
+
 /** 选课页要的分组：专业 → 课程 → 包。 */
 export interface PackGroup {
   major: string;

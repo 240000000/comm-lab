@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R325 · 163 个实验点终于有了入口
+
+- 存档：`docs/dialogues/2026-11-29-session-181.md`
+- 新增 `src/labs/PackEntryCard.tsx`：课程视图头部那张卡上的「6 份教材 · 163 个实验点」由 `loadManifest()` 现算，没有写死的数字。
+- 内容包页加 `nav.pack-strip` 换包横条：六颗药丸显示「课程 · 教材 · 点数」，当前包高亮，点一下换 `#/pack?id=`。
+- `public/content/index.json` 六条登记加 `points`，`src/content/schema.ts` 校验为正整数，`tests/content-pack.test.ts` 逐条对真值。
+- 门禁：748 测试（94 文件）、lint 0/0（220 文件）、check:docs 325 行对 325 tags。
 ### R324 · 轮次表与索引：宽度和覆盖都得有闸门
 
 - 存档：`docs/dialogues/2026-11-29-session-180.md`

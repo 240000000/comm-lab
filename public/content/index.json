@@ -8,7 +8,8 @@
       "major": "通信工程",
       "course": "信号与系统",
       "textbook": "奥本海姆《信号与系统》",
-      "path": "signals/course.json"
+      "path": "signals/course.json",
+      "points": 3
     },
     {
       "id": "dsp",
@@ -17,7 +18,8 @@
       "major": "通信工程",
       "course": "数字信号处理",
       "textbook": "程佩青《数字信号处理》",
-      "path": "dsp/course.json"
+      "path": "dsp/course.json",
+      "points": 2
     },
     {
       "id": "dsp-downey",
@@ -26,7 +28,8 @@
       "major": "通信工程",
       "course": "数字信号处理",
       "textbook": "Downey《Think DSP》",
-      "path": "dsp-downey/course.json"
+      "path": "dsp-downey/course.json",
+      "points": 4
     },
     {
       "id": "comm",
@@ -35,7 +38,8 @@
       "major": "通信工程",
       "course": "通信原理",
       "textbook": "樊昌信《通信原理》",
-      "path": "comm/course.json"
+      "path": "comm/course.json",
+      "points": 148
     },
     {
       "id": "circuit",
@@ -44,7 +48,8 @@
       "major": "通信工程",
       "course": "电路分析",
       "textbook": "邱关源《电路》",
-      "path": "circuit/course.json"
+      "path": "circuit/course.json",
+      "points": 2
     },
     {
       "id": "mit6003",
@@ -53,7 +58,8 @@
       "major": "通信工程",
       "course": "信号与系统",
       "textbook": "MIT 6.003 讲义",
-      "path": "mit6003/course.json"
+      "path": "mit6003/course.json",
+      "points": 4
     }
   ]
 }

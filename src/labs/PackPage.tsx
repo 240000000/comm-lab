@@ -117,6 +117,24 @@ export function PackPage() {
         </p>
       </header>
 
+      <nav className="pack-strip" aria-label="换一份教材">
+        {status.entries.map((one) => (
+          <a
+            key={one.id}
+            className={'pack-pill' + (one.id === pack.id ? ' active' : '')}
+            href={'#/pack?id=' + one.id}
+            onClick={(event) => {
+              event.preventDefault()
+              window.location.hash = '#/pack?id=' + one.id
+            }}
+          >
+            <span className="pack-pill-course">{one.course}</span>
+            <span className="pack-pill-book">{one.textbook ?? one.title}</span>
+            <span className="pack-pill-count">{one.points}</span>
+          </a>
+        ))}
+      </nav>
+
       <nav className="course-tree" aria-label="课程与知识点">
         {groups.map((group) => (
           <div key={group.major}>

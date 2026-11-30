@@ -8,6 +8,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createDragCoalescer } from "./dragCommit";
+import { PackEntryCard } from "./PackEntryCard";
 import {
   COURSE_CHAPTERS,
   DEEP_LAB_CHAPTERS,
@@ -1311,9 +1312,7 @@ export function CoursePage() {
             <a className="limits-hint" href="#/limits?part=course">
               已知限制 · 查看
             </a>
-            <a className="limits-hint" href="#/pack">
-              内容包实验室 · 另开的课，也能拖能判错 →
-            </a>
+            <PackEntryCard />
           </header>
 
           <section className="textbook-bar">
