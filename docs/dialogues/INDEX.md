@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R327 · 读数不许只剩一个破折号
+
+- 存档：`docs/dialogues/2026-11-30-session-183.md`
+- 新增 `tests/content-readouts-finite.test.ts`：163 个点、每个滑块两端、全部拉到头、让失效预设，约 1050 屏参数组合，读数出现「—」就红。
+- `PackReadout` 增可选 `nonFinite`，`engine.ts` 优先用它；`mit-fdbk` 两条读数补「∞（自激：1+AB=0）」，那是 1+AB=0 的那一屏。
+- 门禁：754 测试 / 95 文件、lint 0/0（221 文件）、主包 366.48 kB（gzip 133.85 kB）、check:docs 210/0。
 ### R326 · 答题模式：这条路走不通就降级，不装作在答
 
 - 存档：`docs/dialogues/2026-11-30-session-182.md`

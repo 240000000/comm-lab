@@ -56,9 +56,11 @@ function readoutOf(readout: PackReadout, scope: Record<string, number>, failed: 
   } else if (failed) {
     warn = readout.answer === true;
   }
+  // 分母过零这类情况，值本身没有意义，但内容包可以说清「这是发散」而不是只留一个破折号。
+  const phrase = Number.isFinite(value) ? undefined : readout.nonFinite?.trim();
   const out: CourseReadout = {
     label: readout.label,
-    value: withUnit(formatValue(value, digits), readout.unit),
+    value: phrase ? phrase : withUnit(formatValue(value, digits), readout.unit),
   };
   if (readout.hint) out.hint = readout.hint;
   if (readout.answer) out.answer = true;

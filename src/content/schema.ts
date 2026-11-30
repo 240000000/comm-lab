@@ -124,6 +124,8 @@ export interface PackReadout {
   answer?: boolean;
   /** 这条读数什么时候标红；缺省跟随整屏的 failed。 */
   warnWhen?: string;
+  /** 表达式算不出有限值时显示这句话（比如「∞（自激）」）；缺省只显示「—」。 */
+  nonFinite?: string;
 }
 
 export interface PackFail {
@@ -528,6 +530,9 @@ export function validatePack(pack: CoursePack): string[] {
       if (readout?.warnWhen !== undefined) {
         const warnError = checkExpr(readout.warnWhen, scopeKeys);
         if (warnError) problems.push(`${rAt} 的 warnWhen 算不了：${warnError}`);
+      }
+      if (readout?.nonFinite !== undefined && !nonEmpty(readout.nonFinite)) {
+        problems.push(`${rAt} 的 nonFinite 要么不写，写了就得是给人看的一句话`);
       }
     }
 

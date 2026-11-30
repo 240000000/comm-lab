@@ -315,12 +315,14 @@
           "label": "闭环增益",
           "expr": "A/(1+A*B)",
           "digits": 2,
+          "nonFinite": "∞（自激：1+AB=0）",
           "answer": true
         },
         {
           "label": "增益压缩比",
           "expr": "1/(1+A*B)",
-          "digits": 3
+          "digits": 3,
+          "nonFinite": "∞（自激：1+AB=0）"
         },
         {
           "label": "环路增益 AB",
