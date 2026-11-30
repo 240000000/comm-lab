@@ -4187,3 +4187,8 @@ video::-webkit-media-controls-overlay-play-button {
     margin-bottom: 14px;
   }
 }
+
+/* 换点之后把视线带回题目：别让问题句贴着视口顶端。 */
+.course-main {
+  scroll-margin-top: 12px;
+}

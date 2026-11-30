@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R329 · 换点之后，题目回到眼前
+
+- 存档：`docs/dialogues/2026-11-30-session-185.md`
+- 起因：通信原理包 148 条知识点平铺在页面上，点靠下的点只换内容不换滚动位置，屏幕停在半截书单里，看不出换成了哪道题。
+- 改法：`backToStage()` 先折起书单、下一帧 `scrollIntoView({ block: 'start' })` 回到问题句；换包与换知识点两处 `onClick` 都调它，`.course-main` 加 `scroll-margin-top: 12px`。
+- 门禁：`spot:mobile` 加「滚到页底点第 148 个点」一步，390 宽题目落在 12px、768 宽 104px（文档到底的上限），16/16 通过。
+
 ### R328 · 手机第一屏：横条一排、书目折起、画布回到眼前
 
 - 存档：`docs/dialogues/2026-11-30-session-184.md`

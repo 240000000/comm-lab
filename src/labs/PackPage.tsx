@@ -5,7 +5,7 @@
  * 读数来自 `readouts`，红不红来自 `fail.when`。所以加一门课只是往
  * `public/content/` 里多放一个目录，再在清单里登记一行。
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CourseSeries } from '../core/course'
 import { CourseChart } from './CourseChart'
 import {
@@ -36,6 +36,7 @@ export function PackPage() {
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [pointId, setPointId] = useState(query.point)
   const [tuning, setTuning] = useState<Tuning | null>(null)
+  const stageRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -60,6 +61,15 @@ export function PackPage() {
 
   // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
   const [treeOpen, setTreeOpen] = useState(false)
+
+  // 换包、换知识点之后浏览器不会自己动滚动位置：长包（148 个点）会停在半截。
+  // 折起来的书单会先把版面上移，所以等一帧再滚，否则会滚过题目。
+  const backToStage = () => {
+    setTreeOpen(false)
+    requestAnimationFrame(() => {
+      stageRef.current?.scrollIntoView({ block: 'start' })
+    })
+  }
 
   const point: PackPoint | null = useMemo(() => {
     if (status.kind !== 'ready') return null
@@ -128,6 +138,7 @@ export function PackPage() {
             href={'#/pack?id=' + one.id}
             onClick={(event) => {
               event.preventDefault()
+              backToStage()
               window.location.hash = '#/pack?id=' + one.id
             }}
           >
@@ -182,6 +193,7 @@ export function PackPage() {
               event.preventDefault()
               setPointId(item.id)
               window.history.replaceState(null, '', `#/pack?id=${pack.id}&kp=${item.id}`)
+              backToStage()
             }}
           >
             <span className="course-no">{item.no}</span>
@@ -192,7 +204,7 @@ export function PackPage() {
       </div>
 
       {shown && view ? (
-        <section className="course-main pane-enter">
+        <section className="course-main pane-enter" ref={stageRef}>
           <p className="course-question">{shown.question}</p>
 
           <div className="course-presets">

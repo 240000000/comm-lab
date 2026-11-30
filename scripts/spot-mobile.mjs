@@ -8,9 +8,10 @@ import { dirname, resolve } from 'node:path'
  * 判据三条（都在真页上量，不看 CSS 猜）：
  *  1. 页面本身不许横向溢出（scrollWidth ≤ innerWidth + 1）——药丸横条自己可以滑，但它不能把整页撑宽；
  *  2. 换包横条在窄屏上必须是一排（高度 ≤ 60），竖着堆六行会把实验台挤到屏幕外；
- *  3. 画布顶边要落在首屏内（top < 视口高度），否则打开页面只能看见标题和滑块。
+ *  3. 画布顶边要落在首屏内（top < 视口高度），否则打开页面只能看见标题和滑块；
+ *  4. 换知识点之后视线要回到题目：长包平铺 148 个点，点完还停在半截书单里就等于没换。
  *
- * 用法：node scripts/spot-mobile.mjs [--base http://localhost:5174/] [--out docs/criteria/R328-手机真页.json]
+ * 用法：node scripts/spot-mobile.mjs [--base http://localhost:5174/] [--out docs/criteria/R329-手机真页.json]
  */
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
@@ -171,6 +172,7 @@ for (const view of VIEWS) {
 
 // 折叠按钮不是装饰：真点一下，列表要出来，页面也不能因此横向溢出。
 const toggleChecks = []
+const jumps = []
 for (const view of VIEWS.filter((one) => one.width <= 900)) {
   await page.send('Emulation.setDeviceMetricsOverride', {
     width: view.width,
@@ -204,6 +206,22 @@ for (const view of VIEWS.filter((one) => one.width <= 900)) {
   else if (after.scrollWidth > after.innerWidth + 1) {
     problems.push(view.name + '：展开书目后横向溢出 ' + after.scrollWidth + ' > ' + after.innerWidth)
   }
+
+  // 换知识点之后视线要回到题目：先滚到页底，再点书单最后一个点。
+  await page.eval("window.scrollTo(0, document.body.scrollHeight)")
+  await wait(200)
+  const picked = await page.eval("(() => { const items = [...document.querySelectorAll('.course-item')]; const last = items[items.length - 1]; if (!last) return 0; last.click(); return items.length })()")
+  await wait(600)
+  const back = await page.eval("(() => { const stage = document.querySelector('.course-main'); const tree = document.querySelector('.course-tree'); const active = document.querySelector('.course-item.active .course-title'); const question = document.querySelector('.course-question'); return { stageTop: stage ? Math.round(stage.getBoundingClientRect().top) : null, treeHidden: tree ? getComputedStyle(tree).display === 'none' : false, title: active ? active.textContent.trim() : '', question: question ? question.textContent.trim().slice(0, 24) : '', scrollY: Math.round(window.scrollY) } })()")
+  jumps.push({ view: view.name, picked, ...back })
+  // 题目只要落在屏幕上三分之一就算回到了视线里：文档到底时滚不到最上面，这是版面的限制。
+  const jumpMax = Math.round(view.height * 0.3)
+  if (!picked) problems.push(view.name + '：书单里找不到知识点')
+  else if (back.stageTop === null) problems.push(view.name + '：换点后找不到实验台')
+  else if (back.stageTop < -2 || back.stageTop > jumpMax) {
+    problems.push(view.name + '：换点后题目在 ' + back.stageTop + 'px 处（上限 ' + jumpMax + '），视线没回到题目（scrollY ' + back.scrollY + '）')
+  } else if (!back.treeHidden) problems.push(view.name + '：换点后书目没折起，挡住题目')
+  else if (!back.title) problems.push(view.name + '：换点后书单没高亮到刚点的那个点')
 }
 
 stop()
@@ -214,6 +232,7 @@ const summary = {
   stripMax: STRIP_MAX,
   checked: rows.length,
   toggles: toggleChecks,
+  jumps,
   problems,
 }
 console.log('spot-mobile：' + BASE + '，' + VIEWS.length + ' 个视口 × ' + SCENES.length + ' 个页面 = ' + rows.length + ' 次')
@@ -236,6 +255,9 @@ for (const row of rows) {
 }
 for (const one of toggleChecks) {
   console.log('  ' + one.view + ' / 折叠按钮：点开后书目 ' + (one.opened ? '可见' : '仍然收着') + '，知识点 ' + one.items + ' 条')
+}
+for (const one of jumps) {
+  console.log('  ' + one.view + ' / 换点：从页底点第 ' + one.picked + ' 个点后，题目在 ' + (one.stageTop === null ? '-' : one.stageTop + 'px') + ' 处，书目' + (one.treeHidden ? '已折起' : '还开着') + '，当前「' + one.title + '」')
 }
 if (OUT) {
   const file = resolve(OUT)
