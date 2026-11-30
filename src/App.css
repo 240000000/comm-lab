@@ -4192,3 +4192,40 @@ video::-webkit-media-controls-overlay-play-button {
 .course-main {
   scroll-margin-top: 12px;
 }
+
+/* 一本课上百个点时，先在左栏搜：输入框跟着书单走，计数说清还剩几个。 */
+.course-filter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px 2px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.course-filter-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.course-filter-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.course-filter-count {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}

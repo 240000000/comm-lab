@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R330 · 148 个知识点，能搜了
+
+- 存档：`docs/dialogues/2026-11-30-session-186.md`
+- 改法：左栏顶部加搜索框（按标题、编号、点 id 筛）+「6 / 148」计数，回车开第一个匹配并沿用 `backToStage()` 滚回题目；纯函数 `matchPoints()` 放 `src/content/packs.ts`。
+- 举证：真页 `#/pack?id=comm` 空 148 行 → 搜「信道」6 行 → 搜「抽样」回车换到第 45 点（读数变「最低抽样率 8.0 kHz」，`scrollY` 1065、题目顶边 12px）→ 乱词 0 行并给提示。
+- 门禁：`tests/content-pack.test.ts` 加两条（纯函数行为 + 页面接线源码断言），756 单测 / 95 文件、lint 0/0、css 58,558 B、check:docs 210/0。
+
 ### R329 · 换点之后，题目回到眼前
 
 - 存档：`docs/dialogues/2026-11-30-session-185.md`

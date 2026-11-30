@@ -5,7 +5,7 @@
  * 不经过 `npm run build`，也不改任何 TS。
  */
 
-import type { CoursePack, PackManifest, PackManifestEntry } from "./schema.ts";
+import type { CoursePack, PackManifest, PackManifestEntry, PackPoint } from "./schema.ts";
 import { validateManifest, validatePack } from "./schema.ts";
 
 function contentBase(): string {
@@ -65,4 +65,20 @@ export function groupPacks(packs: PackManifestEntry[]): PackGroup[] {
     major,
     courses: [...courses.entries()].map(([course, list]) => ({ course, packs: list })),
   }));
+}
+
+/**
+ * 在一册知识点里按标题 / 编号筛。一本书上百个点时，左栏那串链接靠肉眼翻太费劲。
+ *
+ * 空串返回全部原序；只做「包含」匹配，不做模糊打分——搜不到就是真的没有。
+ */
+export function matchPoints(points: PackPoint[], query: string): PackPoint[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return points;
+  return points.filter(
+    (point) =>
+      point.title.toLowerCase().includes(needle) ||
+      String(point.no) === needle ||
+      point.id.toLowerCase().includes(needle),
+  );
 }

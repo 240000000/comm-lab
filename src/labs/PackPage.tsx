@@ -14,7 +14,7 @@ import {
   paramsOf,
   viewOfPoint,
 } from '../content/engine'
-import { groupPacks, loadManifest, loadPack } from '../content/packs'
+import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { parsePackQuery } from '../router'
 
@@ -61,6 +61,9 @@ export function PackPage() {
 
   // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
   const [treeOpen, setTreeOpen] = useState(false)
+
+  // 一本课一百多个点时，靠肉眼在左栏翻太费劲：就地按标题 / 编号筛。
+  const [filter, setFilter] = useState('')
 
   // 换包、换知识点之后浏览器不会自己动滚动位置：长包（148 个点）会停在半截。
   // 折起来的书单会先把版面上移，所以等一帧再滚，否则会滚过题目。
@@ -111,6 +114,14 @@ export function PackPage() {
   const shown = point
   const groups = groupPacks(status.entries)
   const failed = view?.failed ?? false
+
+  // 换点走同一条路：改地址、换选中、把视线带回题目。搜索框回车与点链接共用。
+  const openPoint = (id: string) => {
+    setPointId(id)
+    window.history.replaceState(null, '', `#/pack?id=${pack.id}&kp=${id}`)
+    backToStage()
+  }
+  const matched = matchPoints(pack.points, filter)
 
   return (
     <main className="lab course">
@@ -183,17 +194,38 @@ export function PackPage() {
             ))}
           </div>
         ))}
+        <div className="course-filter">
+          <input
+            className="course-filter-input"
+            type="search"
+            value={filter}
+            aria-label="在这一本的知识点里搜"
+            placeholder={`在 ${pack.points.length} 个知识点里搜`}
+            onChange={(event) => setFilter(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+              const first = matched[0]
+              if (!first) return
+              event.preventDefault()
+              openPoint(first.id)
+            }}
+          />
+          <p className="course-filter-count">
+            {filter.trim() ? `${matched.length} / ${pack.points.length}` : `${pack.points.length} 个知识点`}
+          </p>
+        </div>
+        {matched.length === 0 ? (
+          <p className="course-note">标题里没有「{filter.trim()}」。换个词，或者清空搜索看全部 {pack.points.length} 个。</p>
+        ) : null}
         <p className="course-title">{pack.course} · 这一本里的知识点</p>
-        {pack.points.map((item) => (
+        {matched.map((item) => (
           <a
             key={item.id}
             className={`course-item${item.id === shown?.id ? ' active' : ''}`}
             href={`#/pack?id=${pack.id}&kp=${item.id}`}
             onClick={(event) => {
               event.preventDefault()
-              setPointId(item.id)
-              window.history.replaceState(null, '', `#/pack?id=${pack.id}&kp=${item.id}`)
-              backToStage()
+              openPoint(item.id)
             }}
           >
             <span className="course-no">{item.no}</span>

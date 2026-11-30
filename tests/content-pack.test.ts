@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defaultsOf, failPresetOf, viewOfPoint } from "../src/content/engine.ts";
-import { groupPacks, totalPoints } from "../src/content/packs.ts";
+import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
 
@@ -219,4 +219,34 @@ test("内容包：副标题里不许写死点数（点数会变，必须由页�
     const pack = readJson<CoursePack>(entry.path);
     assert.doesNotMatch(pack.subtitle ?? "", /[0-9]+\s*个知识点/, `${pack.id} 的 subtitle 里写死了点数`);
   }
+});
+
+test("内容包：左栏搜索按标题 / 编号筛，搜不到就是真的没有", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  assert.ok(pack.points.length > 50, "这册书得足够长，搜索才有意义");
+  const hit = matchPoints(pack.points, "信道");
+  assert.ok(hit.length > 0, "「信道」在这册书里应当搜得到");
+  assert.ok(hit.length < pack.points.length, "搜索必须真的筛掉东西");
+  for (const point of hit) {
+    assert.ok(point.title.includes("信道"), `「${point.title}」不该被「信道」搜出来`);
+  }
+  const last = pack.points[pack.points.length - 1]!;
+  const byNo = matchPoints(pack.points, String(last.no));
+  assert.ok(byNo.some((point) => point.id === last.id), "按编号也得搜得到");
+  assert.deepEqual(matchPoints(pack.points, "这个词哪里都没有"), []);
+  assert.deepEqual(
+    matchPoints(pack.points, "   ").map((point) => point.id),
+    pack.points.map((point) => point.id),
+    "空串（含全空格）要原样返回全部，顺序不变",
+  );
+});
+
+test("内容包：左栏那个搜索框真的接上了，回车开第一个匹配", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/labs/PackPage.tsx", import.meta.url)), "utf8");
+  assert.ok(page.includes("matchPoints(pack.points, filter)"), "页面得用同一个筛选函数，别各写一套");
+  assert.ok(page.includes('className="course-filter-input"'));
+  assert.ok(page.includes("if (event.key !== 'Enter') return"));
+  assert.ok(page.includes("${matched.length} / ${pack.points.length}"), "计数得现算，不写死");
+  assert.ok(page.includes("{matched.map((item) => ("), "列表要渲染筛过的结果，不是全部");
 });
