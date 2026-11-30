@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R326 · 答题模式：这条路走不通就降级，不装作在答
+
+- 存档：`docs/dialogues/2026-11-30-session-182.md`
+- 起因：点样图只回一句「模型没答上来：Failed to fetch」，四张样图全一样——浏览器预检就拦掉了跨源请求，页面拿不到状态码。
+- 改法：`AnswerErrorKind` 增 `'network'`，与 403 的 `'origin'` 一起走降级：样图直接给内置答案并标演示模式，右栏标题改「模型这条路走不通」。
+- 门禁：`tests/answer-origin.test.ts` 4 → 7 条；真页对照 5174 演示模式 / 4173 真模型 3.8 s。
 ### R325 · 163 个实验点终于有了入口
 
 - 存档：`docs/dialogues/2026-11-29-session-181.md`

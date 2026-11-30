@@ -169,6 +169,10 @@ export function pickProblem(text: string, chapter: number): BankProblem | undefi
 export const OFFLINE_ONLY_HINT =
   '离线模式只认内置的三道示例题；接上端点后可以解任意题，图直接交给模型看。'
 
+/** 端点按来源白名单把请求挡回来（换端口打开就全体 403，浏览器预检时甚至只报 Failed to fetch）：这条路当前地址走不通，界面要标成演示。 */
+export const ORIGIN_BLOCKED_HINT =
+  '这个页面地址不在转发层白名单里（403 不允许的来源；浏览器有时连状态码都拿不到，只报 Failed to fetch），模型这条路在当前端口上走不通：样题仍给内置答案，其余走本机识别。要用真模型，用 4173 端口打开（npm run preview 的默认端口），或把这个地址加进 worker/answer-proxy.js 的 ALLOWED_ORIGINS 再部署。'
+
 /** A 态：没定位到章节。 */
 export const NO_CHAPTER_HINT =
   '没认出这是哪一章。可以手动选一章，或换一张更清晰的截图。'

@@ -7,6 +7,7 @@ import {
   NO_CHAPTER_HINT,
   DEFAULT_FRAME_HINT,
   OFFLINE_ONLY_HINT,
+  ORIGIN_BLOCKED_HINT,
   chapterTitle,
   noSampleHint,
   pickProblem,
@@ -117,6 +118,8 @@ export default function SolvePage() {
   const [note, setNote] = useState(IDLE_NOTE)
   const [wired, setWired] = useState<boolean | null>(null)
   const [showConfig, setShowConfig] = useState(false)
+  // 转发层按来源白名单拦请求：换端口打开就整页 403，这一条要降级成演示模式而不是干等
+  const [originBlocked, setOriginBlocked] = useState(false)
   // 进度态：模型这一趟可以走十几秒，界面得一直说话，不能只转圈
   const [phase, setPhase] = useState('')
   const [waited, setWaited] = useState(0)
@@ -161,9 +164,10 @@ export default function SolvePage() {
 
   /**
    * 接上端点时走这条：原图直接给模型，本机 OCR 一步都不做。
-   * 返回 true 表示这一轮已经处理完（成功或失败）；返回 false 表示端点其实没成，退回本机那条路。
+   * 返回 'done' 表示这一轮已经处理完（成功或失败）；'fallback' 表示端点没配成；
+   * 'origin' 表示转发层按来源白名单把请求挡回来了，这一趟只能走本机。
    */
-  const askModelFirst = async (blob: Blob, label: string): Promise<boolean> => {
+  const askModelFirst = async (blob: Blob, label: string): Promise<'done' | 'fallback' | 'origin'> => {
     setPhase('发送中')
     setNote(`${label}：原图直接发给模型，等它看图…`)
     const started = nowMs()
@@ -171,20 +175,29 @@ export default function SolvePage() {
     const waiting = window.setTimeout(() => setPhase('等模型看图'), 400)
     const reply: AnswerReply = await defaultProvider({ image: blob, text: '', topicId: 0 })
     window.clearTimeout(waiting)
-    if (!alive.current) return true
+    if (!alive.current) return 'done'
 
+    if (reply.status === 'error' && (reply.errorKind === 'origin' || reply.errorKind === 'network')) {
+      // 这条路在这个页面地址上走不通（转发层 403，或浏览器预检就拦成 Failed to fetch）：这一趟改走本机链路，
+      // 但不把内置答案冒充模型答案——下面按「演示模式」标出来。
+      setPhase('')
+      setOriginBlocked(true)
+      setModel({ kind: 'pending' })
+      setNote(`${label}：答题接口不认这个页面地址，这轮改走本机识别 + 内置题库。`)
+      return 'origin'
+    }
     if (reply.status === 'error') {
       // 模型失败就只报错，绝不拿内置答案顶上。
       setPhase('')
       setModel({ kind: 'error', message: reply.message, errorKind: reply.errorKind })
       setNote(`${label}：模型这次没答上来（${seconds(nowMs() - started)}）。`)
-      return true
+      return 'done'
     }
     if (reply.status === 'offline') {
       // 端点没配成：退回收机识别那条老路，行为与「没端点」完全一致。
       setPhase('')
       setModel({ kind: 'pending' })
-      return false
+      return 'fallback'
     }
 
     setPhase('解析中')
@@ -204,11 +217,11 @@ export default function SolvePage() {
     setProblem(placed ? (pickProblem(transcript, placed.chapter) ?? null) : null)
     setModel({ kind: 'ok', answer: reply })
     setNote(`模型作答完成（${seconds(nowMs() - started)}）。`)
-    return true
+    return 'done'
   }
 
   /** 拿到图之后：接上端点就直接看图作答，没端点才走本机识别链路。 */
-  const readImage = async (blob: Blob, label: string) => {
+  const readImage = async (blob: Blob, label: string, known?: BankProblem) => {
     lastBlob.current = { blob, label }
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
     objectUrl.current = URL.createObjectURL(blob)
@@ -221,7 +234,15 @@ export default function SolvePage() {
 
     if (wired === true) {
       const handled = await askModelFirst(blob, label)
-      if (handled) return
+      if (handled === 'done') return
+      if (handled === 'origin' && known) {
+        // 端点在这个端口上不认（演示模式）：样本的答案本机就有，别再让 OCR 猜一遍。
+        setText(known.prompt)
+        setProblem(known)
+        setModel({ kind: 'offline' })
+        setNote(`${label}：接口不认这个地址，直接给内置答案（演示模式）。`)
+        return
+      }
     }
 
     setPhase('本机识别题面')
@@ -280,7 +301,7 @@ export default function SolvePage() {
       setNote(`样本图取不到（${response.status}），检查 public/answer-samples/。`)
       return
     }
-    await readImage(await response.blob(), item.title)
+    await readImage(await response.blob(), item.title, item)
   }
 
   const pickChapter = (chapter: number) => {
@@ -336,6 +357,9 @@ export default function SolvePage() {
             <h2>1 · 上传题目截图</h2>
             {wired === false ? (
               <p className="solve-note solve-offline-only">{OFFLINE_ONLY_HINT}</p>
+            ) : null}
+            {wired !== false && originBlocked ? (
+              <p className="solve-note solve-offline-only">{ORIGIN_BLOCKED_HINT}</p>
             ) : null}
             <div className="solve-upload">
               <label className="solve-btn">
@@ -455,7 +479,9 @@ export default function SolvePage() {
                       ? '端点报错'
                       : model.errorKind === 'parse'
                         ? '回复解析失败'
-                        : '失败'}
+                        : model.errorKind === 'network'
+                          ? '连不上端点'
+                          : '失败'}
                   ）：{model.message}
                 </p>
                 <p className="solve-note">没有回退成演示答案。{MODEL_ERROR_TAIL}</p>
@@ -555,7 +581,13 @@ export default function SolvePage() {
             <h2>右栏 · 课程视图</h2>
             <span className="solve-hint">
               {chapter > 0 ? `第 ${chapter} 章 · ${chapterTitle(chapter)}` : '定位后自动打开对应章节'}
-              {wired === null ? '' : wired ? ' · 模型已接' : ' · 离线模式'}
+              {wired === null
+                ? ''
+                : wired
+                  ? originBlocked
+                    ? ' · 模型这条路走不通'
+                    : ' · 模型已接'
+                  : ' · 离线模式'}
             </span>
           </div>
           {chapter > 0 && !preset ? (

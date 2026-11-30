@@ -58,7 +58,7 @@ export type AnswerOk = AnswerResult & { status: 'ok'; meta: AnswerMeta }
 export type AnswerOffline = { status: 'offline' }
 /** 接了模型但这次失败：调用方必须报错，不许拿内置答案冒充。 */
 /** 失败分三类：超时 / 端点返回了非 2xx / 回复里没有可解析的 JSON。 */
-export type AnswerErrorKind = 'timeout' | 'http' | 'parse'
+export type AnswerErrorKind = 'timeout' | 'http' | 'parse' | 'origin' | 'network'
 export type AnswerError = { status: 'error'; message: string; errorKind?: AnswerErrorKind }
 export type AnswerReply = AnswerOk | AnswerOffline | AnswerError
 
@@ -291,11 +291,12 @@ export function answerRequestBody(options: AnswerBodyOptions): Record<string, un
 async function httpFailure(response: Response): Promise<AnswerError> {
   const raw = await response.text().catch(() => '')
   const excerpt = raw.replace(/\s+/g, ' ').trim().slice(0, 120)
-  // 转发层的白名单只认几个端口：换端口预览就会全体 403，界面上必须说清是哪一环。
+  // 转发层的白名单只认几个端口：换端口预览就会全体 403。这一种不是模型坏了，
+  // 而是这条路在当前页面地址上根本走不通，单列一个 origin 让界面能降级。
   if (response.status === 403 && raw.includes('不允许的来源')) {
     return {
       status: 'error',
-      errorKind: 'http',
+      errorKind: 'origin',
       message:
         '答题接口不认这个页面地址（403 不允许的来源）：本机用 4173 端口打开（npm run preview 的默认端口）；' +
         '换过端口的话，要么换回来，要么把该地址加进 worker/answer-proxy.js 的 ALLOWED_ORIGINS 再部署。',
@@ -368,9 +369,12 @@ export const defaultProvider: AnswerProvider = async (request) => {
         message: `等了 ${MODEL_TIMEOUT_MS / 1000} s 还没有回复（端点太慢或网络卡住），这次没答上来`,
       }
     }
+    // 浏览器在预检阶段就拦掉跨源请求时，页面拿不到任何状态码，只有一个 TypeError。
+    // 这和 403「不允许的来源」是同一件事（地址不被转发层放行），所以归成 network，界面照 origin 降级。
     return {
       status: 'error',
-      message: error instanceof Error ? error.message : '调用模型失败',
+      errorKind: 'network',
+      message: `连不上模型端点（${error instanceof Error ? error.message : '调用模型失败'}）：要么这个页面地址不在转发层白名单里（浏览器预检就被拦，页面看不到状态码），要么本机断网。`,
     }
   }
 }

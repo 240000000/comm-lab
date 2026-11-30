@@ -85,3 +85,52 @@ test("403 不允许的来源，要说出「换回 4173」而不是原样抛给�
     "403 的提示里没指向 worker/answer-proxy.js 的 ALLOWED_ORIGINS，换端口的人不知道去哪改"
   );
 });
+
+test("403 归成 origin 类错误：界面能分辨「地址不对」和「模型答不上来」", () => {
+  assert.ok(
+    /AnswerErrorKind = 'timeout' \| 'http' \| 'parse' \| 'origin' \| 'network'/.test(provider),
+    "AnswerErrorKind 里没有 origin，界面没法把 403 和模型故障分开"
+  );
+  const block = provider.slice(
+    provider.indexOf("不允许的来源") - 200,
+    provider.indexOf("不允许的来源") + 300
+  );
+  assert.ok(/errorKind: 'origin'/.test(block), "403 分支没标成 origin");
+});
+
+test("端点不认这个地址时，样题仍给内置答案（演示模式），不卡在报错", () => {
+  const solve = readFileSync(new URL("src/labs/SolvePage.tsx", root), "utf8");
+  const bank = readFileSync(new URL("src/answer/bank.ts", root), "utf8");
+  assert.ok(
+    solve.includes(
+      "reply.status === 'error' && (reply.errorKind === 'origin' || reply.errorKind === 'network')"
+    ),
+    "SolvePage 没接住 origin：换端口打开就还是只报错，样题也答不出来"
+  );
+  assert.ok(
+    solve.includes("handled === 'origin' && known"),
+    "origin 降级时没把题库条目直接用上"
+  );
+  assert.ok(
+    solve.includes("readImage(await response.blob(), item.title, item)"),
+    "loadSample 没把题库条目带进 readImage，样本在 403 端口上仍然出不来答案"
+  );
+  assert.ok(bank.includes("ORIGIN_BLOCKED_HINT"), "bank 里没有 403 的界面说明");
+  assert.ok(solve.includes("{ORIGIN_BLOCKED_HINT}"), "SolvePage 没把 403 说明渲染出来");
+});
+
+test("浏览器预检就拦掉（Failed to fetch）时也归成 network，界面照样降级", () => {
+  assert.ok(
+    /errorKind: 'network'/.test(provider),
+    "fetch 直接抛出时没给 errorKind，界面只会显示「失败」，看不出是这条路不通"
+  );
+  const bank = readFileSync(new URL("src/answer/bank.ts", root), "utf8");
+  assert.ok(
+    /Failed to fetch/.test(bank),
+    "界面提示里没解释 Failed to fetch，用户不知道这是端口白名单问题"
+  );
+  assert.ok(
+    /errorKind === 'network'/.test(readFileSync(new URL("src/labs/SolvePage.tsx", root), "utf8")),
+    "SolvePage 没把 network 当降级信号"
+  );
+});
