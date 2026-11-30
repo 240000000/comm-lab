@@ -9582,40 +9582,22 @@
         }
       ],
       "figure": {
-        "xLabel": "同相分量 I",
-        "yLabel": "正交分量 Q",
-        "from": "-1.2",
-        "to": "1.2",
-        "count": 9,
-        "curves": [],
-        "scatter": [
-          {
-            "label": "四个符号的相位",
-            "at": [
-              {
-                "x": "cos((90*(map*((floor(bits/64)) + floor((floor(bits/64))/2) - 2*floor((floor(bits/64))/3)) + (1-map)*(floor(bits/64))))*pi/180)",
-                "y": "sin((90*(map*((floor(bits/64)) + floor((floor(bits/64))/2) - 2*floor((floor(bits/64))/3)) + (1-map)*(floor(bits/64))))*pi/180)"
-              },
-              {
-                "x": "cos((90*(map*((floor(bits/16) - 4*floor(bits/64)) + floor((floor(bits/16) - 4*floor(bits/64))/2) - 2*floor((floor(bits/16) - 4*floor(bits/64))/3)) + (1-map)*(floor(bits/16) - 4*floor(bits/64))))*pi/180)",
-                "y": "sin((90*(map*((floor(bits/16) - 4*floor(bits/64)) + floor((floor(bits/16) - 4*floor(bits/64))/2) - 2*floor((floor(bits/16) - 4*floor(bits/64))/3)) + (1-map)*(floor(bits/16) - 4*floor(bits/64))))*pi/180)"
-              },
-              {
-                "x": "cos((90*(map*((floor(bits/4) - 4*floor(bits/16)) + floor((floor(bits/4) - 4*floor(bits/16))/2) - 2*floor((floor(bits/4) - 4*floor(bits/16))/3)) + (1-map)*(floor(bits/4) - 4*floor(bits/16))))*pi/180)",
-                "y": "sin((90*(map*((floor(bits/4) - 4*floor(bits/16)) + floor((floor(bits/4) - 4*floor(bits/16))/2) - 2*floor((floor(bits/4) - 4*floor(bits/16))/3)) + (1-map)*(floor(bits/4) - 4*floor(bits/16))))*pi/180)"
-              },
-              {
-                "x": "cos((90*(map*((bits - 4*floor(bits/4)) + floor((bits - 4*floor(bits/4))/2) - 2*floor((bits - 4*floor(bits/4))/3)) + (1-map)*(bits - 4*floor(bits/4))))*pi/180)",
-                "y": "sin((90*(map*((bits - 4*floor(bits/4)) + floor((bits - 4*floor(bits/4))/2) - 2*floor((bits - 4*floor(bits/4))/3)) + (1-map)*(bits - 4*floor(bits/4))))*pi/180)"
-              }
-            ]
-          }
-        ],
+        "xLabel": "符号序号",
+        "yLabel": "相位（°）",
+        "from": "1",
+        "to": "4",
         "x": [
-          "0",
           "1",
           "2",
-          "3"
+          "3",
+          "4"
+        ],
+        "curves": [
+          {
+            "label": "四个符号的相位",
+            "expr": "90*(map*((floor(bits/pow(4,4-x)) - 4*floor(bits/pow(4,5-x))) + floor(((floor(bits/pow(4,4-x)) - 4*floor(bits/pow(4,5-x))))/2) - 2*floor(((floor(bits/pow(4,4-x)) - 4*floor(bits/pow(4,5-x))))/3)) + (1-map)*((floor(bits/pow(4,4-x)) - 4*floor(bits/pow(4,5-x)))))",
+            "marker": true
+          }
         ]
       },
       "readouts": [

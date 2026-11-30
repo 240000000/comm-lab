@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defaultsOf, viewOfPoint } from '../src/content/engine.ts'
-import type { CoursePack, PackManifest, PackPoint } from '../src/content/schema.ts'
+import type { CoursePack, PackManifest, PackParam, PackPoint } from '../src/content/schema.ts'
 
 const root = fileURLToPath(new URL('../public/content/', import.meta.url))
 const readJson = <T>(rel: string): T => JSON.parse(readFileSync(root + rel, 'utf8')) as T
@@ -31,6 +31,22 @@ const ledgerPath = fileURLToPath(new URL('../docs/criteria/R331-图不动清单.
 type Ledger = { note: string; entries: Array<{ at: string; why: string }> }
 const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as Ledger
 
+/** 一档一档往上拖的取样：只比两头会漏掉「只有中间才动」的滑块，扫真页的脚本走的就是整条阶梯。 */
+function ladderOf(param: PackParam): number[] {
+  const span = param.max - param.min
+  if (!(span > 0)) return [param.min]
+  const step = param.step > 0 ? param.step : span / 4
+  const values: number[] = []
+  for (let index = 0; index <= 4; index += 1) {
+    const raw = param.min + (span * index) / 4
+    const snapped = param.min + Math.round((raw - param.min) / step) * step
+    values.push(Math.min(param.max, Math.max(param.min, snapped)))
+  }
+  values[0] = param.min
+  values[4] = param.max
+  return values.filter((one, index) => index === 0 || one !== values[index - 1])
+}
+
 test('内容包：每个滑块都要动得动图——图不动的点必须登记在案，修好了就得从清单里删掉', () => {
   const stuck: string[] = []
   let checked = 0
@@ -38,9 +54,8 @@ test('内容包：每个滑块都要动得动图——图不动的点必须登�
     const base = defaultsOf(point)
     for (const param of point.params) {
       checked += 1
-      const low = drawingOf(point, { ...base, [param.key]: param.min })
-      const high = drawingOf(point, { ...base, [param.key]: param.max })
-      if (low === high) stuck.push(`${pack}/${point.id}#${param.key}`)
+      const seen = new Set(ladderOf(param).map((value) => drawingOf(point, { ...base, [param.key]: value })))
+      if (seen.size === 1) stuck.push(`${pack}/${point.id}#${param.key}`)
     }
   }
 
@@ -50,7 +65,7 @@ test('内容包：每个滑块都要动得动图——图不动的点必须登�
   assert.deepEqual(
     fresh,
     [],
-    `这些滑块拖到头，画布一个像素都不变，先把它接进 figure 表达式或 markerX；实在只该动读数，就写进 docs/criteria/R331-图不动清单.json 并说明原因：${fresh.join('、')}`,
+    `这些滑块从头拖到尾，画布一个像素都不变，先把它接进 figure 表达式或 markerX；实在只该动读数，就写进 docs/criteria/R331-图不动清单.json 并说明原因：${fresh.join('、')}`,
   )
   assert.deepEqual(stale, [], `这些已经能动了，从 docs/criteria/R331-图不动清单.json 里删掉：${stale.join('、')}`)
   assert.ok(checked > 300, `应当检查三百多个滑块，实际只有 ${checked} 个`)
