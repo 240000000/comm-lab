@@ -305,6 +305,7 @@ export function PackPage() {
                 logY={shown.figure.logY}
                 bars={shown.figure.bars}
                 xTicks={shown.figure.xTicks}
+                markerX={view.markerX}
                 label={`${shown.title} 的曲线`}
               />
             ) : null}

@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const PORT = 9340
-const BASE = 'http://localhost:5173/'
+const BASE = argOf('--base') || 'http://localhost:5173/'
 const OUT_FILE = 'docs/criteria/R316-参数扫描.json'
 
 function argOf(name) {
@@ -208,24 +208,29 @@ for (const [index, spot] of spots.entries()) {
       }
       const readVariants = [...new Set(seen.map((one) => one.reads.join(' | ')))]
       const sigVariants = [...new Set(seen.map((one) => one.sig))]
+      // 读数会动不算接线：滑块动了、画布像素一个没变，和死控件一样是「拖了没反应」。
       const status = readVariants.length === 1 && sigVariants.length === 1
         ? 'dead'
         : readVariants.length === 1
           ? 'chart-only'
-          : 'ok'
+          : sigVariants.length === 1 && base.chart
+            ? 'chart-dead'
+            : 'ok'
       params.push({ index: at, from: param.min, to: param.max, step: param.step, start: param.value, values, readVariants: readVariants.length, sigVariants: sigVariants.length, status, seen })
     }
   }
   const dead = params.filter((one) => one.status === 'dead').length
   const chartOnly = params.filter((one) => one.status === 'chart-only').length
-  rows.push({ pack: spot.pack, kp: spot.kp, label: spot.label, ready, base, params, dead, chartOnly })
-  if ((index + 1) % 10 === 0) console.log(`${index + 1}/${spots.length} … ${spot.kp} 死控件 ${dead} / 只动图 ${chartOnly}`)
+  const chartDead = params.filter((one) => one.status === 'chart-dead').length
+  rows.push({ pack: spot.pack, kp: spot.kp, label: spot.label, ready, base, params, dead, chartOnly, chartDead })
+  if ((index + 1) % 10 === 0) console.log(`${index + 1}/${spots.length} … ${spot.kp} 死控件 ${dead} / 只动图 ${chartOnly} / 图不动 ${chartDead}`)
   await closePage(page.id)
 }
 
 const notReady = rows.filter((row) => !row.ready)
 const deadRows = rows.filter((row) => row.dead > 0)
 const chartOnlyRows = rows.filter((row) => row.chartOnly > 0)
+const chartDeadRows = rows.filter((row) => row.chartDead > 0)
 const summary = {
   generatedAt: new Date().toISOString(),
   mode: 'sweep',
@@ -233,14 +238,16 @@ const summary = {
   passed: rows.length - notReady.length - deadRows.length,
   dead: deadRows.length,
   chartOnly: chartOnlyRows.length,
+  chartDead: chartDeadRows.length,
   notReady: notReady.length,
   params: rows.reduce((sum, row) => sum + row.params.length, 0),
   rows,
 }
 writeFileSync(OUT, `${JSON.stringify(summary, null, 2)}\n`)
-console.log(`参数扫描 ${rows.length} 个点、${summary.params} 个滑块：${summary.passed} 点全部接线，${summary.dead} 点有死控件，${summary.chartOnly} 点只动图，${summary.notReady} 点没起来。`)
-if (deadRows.length || notReady.length) {
+console.log(`参数扫描 ${rows.length} 个点、${summary.params} 个滑块：${summary.passed} 点全部接线，${summary.dead} 点有死控件，${summary.chartOnly} 点只动图，${summary.chartDead} 点读数变了图没变，${summary.notReady} 点没起来。`)
+if (deadRows.length || chartDeadRows.length || notReady.length) {
   console.log(deadRows.slice(0, 20).map((row) => `${row.pack}/${row.kp}: ${row.params.filter((one) => one.status === 'dead').map((one) => `#${one.index}`).join(',')}`).join('\n'))
+  console.log(chartDeadRows.slice(0, 40).map((row) => `${row.pack}/${row.kp}: ${row.params.filter((one) => one.status === 'chart-dead').map((one) => `#${one.index}`).join(',')}`).join('\n'))
   process.exitCode = 1
 }
 edge.kill()

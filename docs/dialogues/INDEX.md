@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R331 · 滑块拖到头，画布得动
+
+- 存档：`docs/dialogues/2026-11-30-session-187.md`
+- 163 个点里 89 个参数根本不进画布表达式；给 31 个「横轴就是这个参数」的点补了 markerX（comm 29 / dsp-downey 1 / mit6003 1），拖滑块图上多一根跟着走的竖线。页面原本没把这个值交给画布，一并补上——不然数据写了也白写。
+- 剩下 62 个（26 横轴不符 + 34 竖线钉在别处 + 2 非曲线）写进 `docs/criteria/R331-图不动清单.json`，new 出来的要报红，修好了不删也报红。
+- `scripts/spot-sweep.mjs` 多一档 chart-dead：读数会动、画布像素指纹不变，和死控件一样算不合格。
 ### R330 · 148 个知识点，能搜了
 
 - 存档：`docs/dialogues/2026-11-30-session-186.md`

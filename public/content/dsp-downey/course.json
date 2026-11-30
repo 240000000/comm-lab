@@ -297,6 +297,7 @@
         }
       ],
       "figure": {
+        "markerX": "w",
         "xLabel": "窗宽 / 点",
         "yLabel": "平滑后 RMS / V",
         "from": "1",

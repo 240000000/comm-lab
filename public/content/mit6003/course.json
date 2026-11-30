@@ -293,6 +293,7 @@
         }
       ],
       "figure": {
+        "markerX": "B",
         "xLabel": "反馈系数 B",
         "yLabel": "闭环增益",
         "from": "-0.25",

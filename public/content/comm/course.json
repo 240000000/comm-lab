@@ -2438,6 +2438,7 @@
         }
       ],
       "figure": {
+        "markerX": "fm",
         "xLabel": "消息最高频率 f_m / kHz",
         "yLabel": "带宽 / kHz",
         "from": "0.5",
@@ -2509,6 +2510,7 @@
         }
       ],
       "figure": {
+        "markerX": "beta",
         "xLabel": "调频指数 β",
         "yLabel": "制度增益",
         "from": "0.5",
@@ -2651,6 +2653,7 @@
         }
       ],
       "figure": {
+        "markerX": "snrIn",
         "xLabel": "输入信噪比 / dB",
         "yLabel": "输出信噪比 / dB",
         "from": "0",
@@ -2708,6 +2711,7 @@
         }
       ],
       "figure": {
+        "markerX": "alpha",
         "xLabel": "滚降系数 α",
         "yLabel": "相对占用带宽",
         "from": "0",
@@ -2838,6 +2842,7 @@
         }
       ],
       "figure": {
+        "markerX": "ebn0",
         "xLabel": "Eb/N0 / dB",
         "yLabel": "误码率",
         "from": "0",
@@ -2962,6 +2967,7 @@
         }
       ],
       "figure": {
+        "markerX": "subs",
         "xLabel": "子载波个数",
         "yLabel": "回退需求 / dB",
         "from": "1",
@@ -3146,6 +3152,7 @@
         }
       ],
       "figure": {
+        "markerX": "amp",
         "xLabel": "信号峰值 / V",
         "yLabel": "量化信噪比 / dB",
         "from": "0.02",
@@ -3281,6 +3288,7 @@
         }
       ],
       "figure": {
+        "markerX": "rate",
         "xLabel": "比特率 R_b / kb/s",
         "yLabel": "差值 Δ / dB",
         "from": "8",
@@ -3341,6 +3349,7 @@
         }
       ],
       "figure": {
+        "markerX": "tau",
         "xLabel": "脉冲宽度 τ / ms",
         "yLabel": "带宽 B / kHz",
         "from": "0.1",
@@ -3557,6 +3566,7 @@
         }
       ],
       "figure": {
+        "markerX": "alpha",
         "xLabel": "滚降系数 α",
         "yLabel": "带宽 / kHz",
         "from": "0",
@@ -3621,6 +3631,7 @@
         }
       ],
       "figure": {
+        "markerX": "m",
         "xLabel": "进制 log2M",
         "yLabel": "相对 R_s",
         "from": "1",
@@ -3683,6 +3694,7 @@
         }
       ],
       "figure": {
+        "markerX": "bt",
         "xLabel": "时宽带宽积 B·T",
         "yLabel": "峰值增益 / dB",
         "from": "0.5",
@@ -3742,6 +3754,7 @@
         }
       ],
       "figure": {
+        "markerX": "d",
         "xLabel": "最小码距 d",
         "yLabel": "能纠的位数 t",
         "from": "2",
@@ -6963,6 +6976,7 @@
         }
       ],
       "figure": {
+        "markerX": "d",
         "xLabel": "距离 / km",
         "yLabel": "接收功率 / dBm",
         "from": "1",
@@ -7027,6 +7041,7 @@
         }
       ],
       "figure": {
+        "markerX": "m",
         "xLabel": "调制度 m",
         "yLabel": "总功率 / 载波功率",
         "from": "0",
@@ -7250,6 +7265,7 @@
         }
       ],
       "figure": {
+        "markerX": "phaseDeg",
         "xLabel": "相位误差 / 度",
         "yLabel": "等效损失 / dB",
         "from": "0",
@@ -7508,6 +7524,7 @@
         }
       ],
       "figure": {
+        "markerX": "thr",
         "xLabel": "归一化门限",
         "yLabel": "中断率",
         "from": "0.05",
@@ -7660,6 +7677,7 @@
         }
       ],
       "figure": {
+        "markerX": "bits",
         "xLabel": "每样点位数",
         "yLabel": "码率 / kb/s",
         "from": "4",
@@ -7943,6 +7961,7 @@
         }
       ],
       "figure": {
+        "markerX": "ebn0",
         "xLabel": "Eb/N0 / dB",
         "yLabel": "误码率",
         "from": "0",
@@ -8198,6 +8217,7 @@
         }
       ],
       "figure": {
+        "markerX": "bits",
         "xLabel": "每符号比特数",
         "yLabel": "信息速率 / kb/s",
         "from": "1",
@@ -8271,6 +8291,7 @@
         }
       ],
       "figure": {
+        "markerX": "n",
         "xLabel": "码长 n",
         "yLabel": "码率 k/n",
         "from": "5",
@@ -8333,6 +8354,7 @@
         }
       ],
       "figure": {
+        "markerX": "m",
         "xLabel": "校验位数 m",
         "yLabel": "码长 n=2^m−1",
         "from": "3",
@@ -8403,6 +8425,7 @@
         }
       ],
       "figure": {
+        "markerX": "dmin",
         "xLabel": "最少距离",
         "yLabel": "能纠的位数",
         "from": "3",
@@ -8474,6 +8497,7 @@
         }
       ],
       "figure": {
+        "markerX": "snr",
         "xLabel": "信噪比 / dB",
         "yLabel": "容量 / (Mb/s)",
         "from": "0",
@@ -8545,6 +8569,7 @@
         }
       ],
       "figure": {
+        "markerX": "dfree",
         "xLabel": "自由距离",
         "yLabel": "编码增益 / dB",
         "from": "3",
@@ -9483,6 +9508,7 @@
         }
       ],
       "figure": {
+        "markerX": "bw",
         "xLabel": "带宽 B / kHz",
         "yLabel": "速率 / kb/s",
         "from": "1",
@@ -9751,6 +9777,7 @@
         }
       ],
       "figure": {
+        "markerX": "snrIn",
         "xLabel": "输入信噪比 / dB",
         "yLabel": "环路噪声电平",
         "from": "0",
@@ -10263,6 +10290,7 @@
         }
       ],
       "figure": {
+        "markerX": "errors",
         "xLabel": "错的位数",
         "yLabel": "校验和",
         "from": "0",
@@ -10331,6 +10359,7 @@
         }
       ],
       "figure": {
+        "markerX": "burst",
         "xLabel": "突发长度",
         "yLabel": "可检比例",
         "from": "1",
