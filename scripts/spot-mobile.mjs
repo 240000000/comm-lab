@@ -1,0 +1,259 @@
+import { spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+
+/**
+ * 手机与平板真页闸门：一屏能不能看见实验台。
+ *
+ * 判据三条（都在真页上量，不看 CSS 猜）：
+ *  1. 页面本身不许横向溢出（scrollWidth ≤ innerWidth + 1）——药丸横条自己可以滑，但它不能把整页撑宽；
+ *  2. 换包横条在窄屏上必须是一排（高度 ≤ 60），竖着堆六行会把实验台挤到屏幕外；
+ *  3. 画布顶边要落在首屏内（top < 视口高度），否则打开页面只能看见标题和滑块。
+ *
+ * 用法：node scripts/spot-mobile.mjs [--base http://localhost:5174/] [--out docs/criteria/R328-手机真页.json]
+ */
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const PORT = 9346
+const argOf = (name) => {
+  const at = process.argv.indexOf('--' + name)
+  return at >= 0 ? process.argv[at + 1] : ''
+}
+const BASE = (argOf('base') || 'http://localhost:5174/').replace(/\/?$/, '/')
+const OUT = argOf('out') || ''
+const PACKS = ['signals', 'dsp', 'dsp-downey', 'comm', 'circuit', 'mit6003']
+const VIEWS = [
+  { name: '手机 390×844', width: 390, height: 844 },
+  { name: '平板 768×1024', width: 768, height: 1024 },
+]
+const SCENES = [
+  ...PACKS.map((id) => ({ name: '包 ' + id, url: BASE + '#/pack?id=' + id, pack: true })),
+  { name: '课程视图', url: BASE + '#/course', pack: false },
+  { name: '答题模式', url: BASE + '#/solve', pack: false },
+]
+const STRIP_MAX = 60
+const wait = (ms) => new Promise((one) => setTimeout(one, ms))
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws
+    this.seq = 0
+    this.pending = new Map()
+  }
+  static async open(url) {
+    const ws = new WebSocket(url)
+    await new Promise((res, rej) => {
+      ws.onopen = res
+      ws.onerror = rej
+    })
+    const cdp = new Cdp(ws)
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data)
+      const one = cdp.pending.get(msg.id)
+      if (!one) return
+      cdp.pending.delete(msg.id)
+      if (msg.error) one.rej(new Error(JSON.stringify(msg.error)))
+      else one.res(msg.result)
+    }
+    return cdp
+  }
+  send(method, params = {}) {
+    const id = ++this.seq
+    return new Promise((res, rej) => {
+      this.pending.set(id, { res, rej })
+      this.ws.send(JSON.stringify({ id, method, params }))
+    })
+  }
+  async eval(expression) {
+    const out = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    return out.result?.value
+  }
+}
+
+const PROBE = `(() => {
+  const canvas = document.querySelector('.course-chart canvas')
+  const strip = document.querySelector('.pack-strip')
+  const readoutBoxes = [...document.querySelectorAll('.readouts .readout')].map((el) => el.getBoundingClientRect())
+  return {
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth,
+    stripHeight: strip ? Math.round(strip.getBoundingClientRect().height) : 0,
+    stripScrolls: strip ? strip.scrollWidth > strip.clientWidth + 1 : false,
+    canvasTop: canvas ? Math.round(canvas.getBoundingClientRect().top) : null,
+    canvasWidth: canvas ? Math.round(canvas.getBoundingClientRect().width) : null,
+    readouts: readoutBoxes.length,
+    readoutsOver: readoutBoxes.filter((one) => one.right > innerWidth + 1).length,
+    treeVisible: (() => {
+      const tree = document.querySelector('.course-tree')
+      if (!tree) return false
+      return getComputedStyle(tree).display !== 'none'
+    })(),
+  }
+})()`
+
+const edge = spawn(
+  EDGE,
+  [
+    '--headless=new',
+    '--remote-debugging-port=' + PORT,
+    '--user-data-dir=' + process.env.TEMP + '/edge-spot-mobile',
+    '--disable-gpu',
+    '--hide-scrollbars',
+    'about:blank',
+  ],
+  { stdio: 'ignore' },
+)
+
+const stop = () => {
+  try {
+    edge.kill()
+  } catch {}
+}
+
+let target = null
+for (let i = 0; i < 60 && !target; i += 1) {
+  await wait(250)
+  try {
+    const list = await (await fetch('http://127.0.0.1:' + PORT + '/json/list')).json()
+    target = list.find((one) => one.type === 'page' && one.webSocketDebuggerUrl)
+  } catch {}
+}
+if (!target) {
+  stop()
+  console.error('spot-mobile：Edge 没起来（' + EDGE + '）')
+  process.exit(1)
+}
+
+const page = await Cdp.open(target.webSocketDebuggerUrl)
+await page.send('Page.enable')
+await page.send('Runtime.enable')
+await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+
+const rows = []
+const problems = []
+for (const view of VIEWS) {
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: view.width,
+    height: view.height,
+    deviceScaleFactor: 2,
+    mobile: view.width < 600,
+  })
+  for (const scene of SCENES) {
+    await page.send('Page.navigate', { url: 'about:blank' })
+    await wait(120)
+    await page.send('Page.navigate', { url: scene.url })
+    let ready = false
+    for (let i = 0; i < 60 && !ready; i += 1) {
+      await wait(200)
+      ready = await page.eval("document.querySelectorAll('.readout, .solve-head, .lab-head').length > 0")
+    }
+    await wait(350)
+    const data = await page.eval(PROBE)
+    const row = { view: view.name, scene: scene.name, ready, ...data }
+    rows.push(row)
+    if (!ready) problems.push(row.view + ' / ' + row.scene + '：页面没加载出来')
+    if (data.scrollWidth > data.innerWidth + 1) {
+      problems.push(row.view + ' / ' + row.scene + '：页面横向溢出 ' + data.scrollWidth + ' > ' + data.innerWidth)
+    }
+    if (data.readoutsOver > 0) problems.push(row.view + ' / ' + row.scene + '：' + data.readoutsOver + ' 张读数卡超出屏幕')
+    if (scene.pack && data.stripHeight > STRIP_MAX) {
+      problems.push(row.view + ' / ' + row.scene + '：换包横条高 ' + data.stripHeight + 'px（上限 ' + STRIP_MAX + '）')
+    }
+    // 课程视图是读物页（13 章正文），首屏见不到画布是设计如此；实验包才是「打开就要看见图」。
+    if (scene.pack && data.canvasTop !== null && data.canvasTop > view.height) {
+      problems.push(row.view + ' / ' + row.scene + '：画布顶边在 ' + data.canvasTop + 'px，首屏（' + view.height + '）里看不到图')
+    }
+    if (scene.pack && data.treeVisible) {
+      problems.push(row.view + ' / ' + row.scene + '：窄屏上书目列表没折起来')
+    }
+  }
+}
+
+// 折叠按钮不是装饰：真点一下，列表要出来，页面也不能因此横向溢出。
+const toggleChecks = []
+for (const view of VIEWS.filter((one) => one.width <= 900)) {
+  await page.send('Emulation.setDeviceMetricsOverride', {
+    width: view.width,
+    height: view.height,
+    deviceScaleFactor: 2,
+    mobile: view.width < 600,
+  })
+  await page.send('Page.navigate', { url: 'about:blank' })
+  await wait(120)
+  await page.send('Page.navigate', { url: BASE + '#/pack?id=comm' })
+  let ready = false
+  for (let i = 0; i < 60 && !ready; i += 1) {
+    await wait(200)
+    ready = await page.eval("document.querySelectorAll('.readout').length > 0")
+  }
+  await wait(300)
+  const clicked = await page.eval("(() => { const one = document.querySelector('.course-tree-toggle'); if (!one) return false; one.click(); return true })()")
+  await wait(250)
+  const after = await page.eval(`(() => {
+    const tree = document.querySelector('.course-tree')
+    return {
+      opened: tree ? getComputedStyle(tree).display !== 'none' : false,
+      items: document.querySelectorAll('.course-item').length,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth,
+    }
+  })()`)
+  toggleChecks.push({ view: view.name, clicked, ...after })
+  if (!clicked) problems.push(view.name + '：找不到折叠按钮')
+  else if (!after.opened) problems.push(view.name + '：点了折叠按钮，书目列表没出来')
+  else if (after.scrollWidth > after.innerWidth + 1) {
+    problems.push(view.name + '：展开书目后横向溢出 ' + after.scrollWidth + ' > ' + after.innerWidth)
+  }
+}
+
+stop()
+const summary = {
+  base: BASE,
+  views: VIEWS.map((one) => one.width + '×' + one.height),
+  scenes: SCENES.map((one) => one.name),
+  stripMax: STRIP_MAX,
+  checked: rows.length,
+  toggles: toggleChecks,
+  problems,
+}
+console.log('spot-mobile：' + BASE + '，' + VIEWS.length + ' 个视口 × ' + SCENES.length + ' 个页面 = ' + rows.length + ' 次')
+for (const row of rows) {
+  console.log(
+    '  ' +
+      row.view +
+      ' / ' +
+      row.scene +
+      '：溢出 ' +
+      (row.scrollWidth - row.innerWidth) +
+      'px，横条 ' +
+      (row.stripHeight || '-') +
+      'px，画布顶 ' +
+      (row.canvasTop === null ? '-' : row.canvasTop + 'px') +
+      '，读数 ' +
+      row.readouts +
+      ' 张',
+  )
+}
+for (const one of toggleChecks) {
+  console.log('  ' + one.view + ' / 折叠按钮：点开后书目 ' + (one.opened ? '可见' : '仍然收着') + '，知识点 ' + one.items + ' 条')
+}
+if (OUT) {
+  const file = resolve(OUT)
+  mkdirSync(dirname(file), { recursive: true })
+  const prev = (() => {
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+      return null
+    }
+  })()
+  writeFileSync(file, JSON.stringify({ ...summary, rows, previous: prev ? prev.checked : null }, null, 2) + '\n')
+  console.log('spot-mobile：证据写到 ' + OUT)
+}
+if (problems.length > 0) {
+  console.log('spot-mobile：' + problems.length + ' 处问题')
+  for (const one of problems) console.log('  ✗ ' + one)
+  process.exit(1)
+}
+console.log('spot-mobile：' + rows.length + ' 次全部通过（横向不溢出、横条 ' + STRIP_MAX + 'px 以内、首屏见得到图）')
+process.exit(0)

@@ -58,6 +58,9 @@ export function PackPage() {
     }
   }, [query.id])
 
+  // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
+  const [treeOpen, setTreeOpen] = useState(false)
+
   const point: PackPoint | null = useMemo(() => {
     if (status.kind !== 'ready') return null
     const found = status.pack.points.find((one) => one.id === pointId)
@@ -135,6 +138,15 @@ export function PackPage() {
         ))}
       </nav>
 
+      <button
+        type="button"
+        className="course-tree-toggle"
+        aria-expanded={treeOpen}
+        onClick={() => setTreeOpen((one) => !one)}
+      >
+        {treeOpen ? '收起书目与知识点' : `换教材 / 换知识点（${pack.points.length} 个点）`}
+      </button>
+      <div className={'course-tree-wrap' + (treeOpen ? ' open' : '')}>
       <nav className="course-tree" aria-label="课程与知识点">
         {groups.map((group) => (
           <div key={group.major}>
@@ -177,6 +189,7 @@ export function PackPage() {
           </a>
         ))}
       </nav>
+      </div>
 
       {shown && view ? (
         <section className="course-main pane-enter">

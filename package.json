@@ -12,7 +12,8 @@
     "test": "node --test",
     "smoke:pages": "node scripts/smoke-pages.mjs",
     "smoke:clicks": "node scripts/click-audit.mjs",
-    "smoke:dock": "node scripts/smoke-dock.mjs"
+    "smoke:dock": "node scripts/smoke-dock.mjs",
+    "spot:mobile": "node scripts/spot-mobile.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",

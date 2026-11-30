@@ -4101,13 +4101,21 @@ video::-webkit-media-controls-overlay-play-button {
 }
 
 /* R325：内容包页顶部的换包横条——六份教材横着排，当前那份高亮 */
+/* 六颗药丸永远是一排：屏幕再窄就自己横滑，竖着堆会把实验台挤到屏幕外。 */
 .pack-strip {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin: 0 0 14px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pack-strip::-webkit-scrollbar {
+  display: none;
 }
 .pack-pill {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: baseline;
   gap: 7px;
@@ -4146,3 +4154,36 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 11px;
 }
 
+
+.course-tree-toggle {
+  display: none;
+}
+@media (max-width: 900px) {
+  /* 窄屏上书目和 148 条知识点竖在最前面，实验台要滚一屏多才能看见：折起来，用按钮换。 */
+  .course-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+  .course-tree-toggle:hover,
+  .course-tree-toggle:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .course-tree-wrap:not(.open) > .course-tree {
+    display: none;
+  }
+  .course-tree-wrap.open > .course-tree {
+    margin-bottom: 14px;
+  }
+}
