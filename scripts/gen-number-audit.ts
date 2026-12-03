@@ -186,13 +186,13 @@ lines.push("");
 lines.push("判定变了就改 `scripts/gen-number-audit.ts` 里的 `JUDGED`，再重跑一次生成命令；");
 lines.push("`tests/number-audit.test.ts` 会按住这张表，文档改了而表没跟上时会红。");
 lines.push("");
-const text = lines.join("\r\n");
+const text = lines.join("\n");
 
 if (process.argv.includes("--check")) {
   const onDisk = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
-  if (onDisk !== text) {
+  if (onDisk.split("\r\n").join("\n") !== text) {
     const a = onDisk.split(/\r?\n/);
-    const b = text.split("\r\n");
+    const b = text.split("\n");
     const i = a.findIndex((line, k) => line !== b[k]);
     console.error(`数字覆盖表与现在的文档对不上：第 ${i < 0 ? a.length : i + 1} 行`);
     console.error(`  文档：${a[i] ?? "（缺这一行）"}`);

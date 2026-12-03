@@ -35,7 +35,7 @@ if (invokedDirectly) {
   const { text, bad } = buildReport();
   if (process.argv.includes("--check")) {
     const current = readFileSync(OUT, "utf8");
-    if (current !== text) {
+    if (current.split("\r\n").join("\n") !== text) {
       console.error("反例体检报告过期：跑 node scripts/gen-counter-audit.ts 重生成");
       process.exit(1);
     }

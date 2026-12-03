@@ -46,7 +46,7 @@ try {
 } catch {
   current = "";
 }
-if (current === next) {
+if (current.split("\r\n").join("\n") === next) {
   console.log("迁移进度账本是最新的");
 } else if (check) {
   console.error("迁移进度账本过期了，跑 node scripts/gen-migration-ledger.ts");

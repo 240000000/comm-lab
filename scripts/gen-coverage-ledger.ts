@@ -117,16 +117,16 @@ lines.push("");
 lines.push(`合计 ${assigned} 道：命中 ${hitTotal} 道、缺口 ${gapTotal} 道，与 R185 的 ${total} 行一致。`);
 lines.push("");
 
-const text = lines.join("\r\n");
+const text = lines.join("\n");
 if (process.argv.includes("--check")) {
   // 只核对不写盘：文档与代码算出来的不一致就退出 1，并指出第一个不同的行。
   const onDisk = existsSync(OUT) ? readFileSync(OUT, "utf8") : "";
-  if (onDisk === text) {
+  if (onDisk.split("\r\n").join("\n") === text) {
     console.log(`覆盖总账已是最新：${JSON.stringify({ total, hits: hitTotal, gaps: gapTotal, destinations: rows.length })}`);
     process.exit(0);
   }
   const a = onDisk.split(/\r?\n/);
-  const b = text.split("\r\n");
+  const b = text.split("\n");
   const i = a.findIndex((line, k) => line !== b[k]);
   console.error(`覆盖总账与代码算的对不上：第 ${i + 1} 行`);
   console.error(`  文档：${a[i] ?? "（缺这一行）"}`);

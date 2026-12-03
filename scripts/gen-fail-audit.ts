@@ -87,7 +87,7 @@ lines.push(
   `合计 ${rows.length} 个题型，${rows.filter((row) => !row.defaultRed && row.failRed).length}/${rows.length} 在默认档不判红、点「让它失效」后判红。`,
 );
 lines.push("");
-writeFileSync("docs/criteria/R219-反例真页表.md", lines.join("\r\n"));
+writeFileSync("docs/criteria/R219-反例真页表.md", lines.join("\n"));
 console.log(
   JSON.stringify(
     {

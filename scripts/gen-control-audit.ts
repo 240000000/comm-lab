@@ -212,18 +212,18 @@ lines.push("node --test tests/controls-alive.test.ts   # 真死必须为 0，表
 lines.push("```");
 lines.push("");
 
-const text = lines.join("\r\n");
+const text = lines.join("\n");
 
 if (process.argv.includes("--check")) {
   const onDisk = readFileSync(OUT, "utf8");
-  if (onDisk === text) {
+  if (onDisk.split("\r\n").join("\n") === text) {
     console.log(
       `参数体检表已是最新：${sliderCount} 个滑块，${choiceCount} 个下拉，${chapterParamCount} 个章节级参数，真死 ${dead.length + chapterDead} 个`,
     );
     process.exit(0);
   }
   const a = onDisk.split(/\r?\n/);
-  const b = text.split("\r\n");
+  const b = text.split("\n");
   const at = a.findIndex((line, index) => line !== b[index]);
   console.error(`参数体检表与代码算的对不上：第 ${at + 1} 行`);
   console.error(`  文档：${a[at] ?? "（没有这一行）"}`);

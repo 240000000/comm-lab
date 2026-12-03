@@ -115,5 +115,5 @@ lines.push(
 );
 lines.push("");
 
-writeFileSync(OUT, lines.join("\r\n"), "utf8");
+writeFileSync(OUT, lines.join("\n"), "utf8");
 console.log(JSON.stringify({ total, ...count }));

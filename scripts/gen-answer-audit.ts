@@ -52,5 +52,5 @@ const body = [
   "",
 ];
 
-writeFileSync("docs/criteria/R218-答案对齐表.md", body.join("\r\n"));
+writeFileSync("docs/criteria/R218-答案对齐表.md", body.join("\n"));
 console.log(`rows ${rows.length} totalAnswers ${totalAnswers} min ${Math.min(...rows.map((r) => r.answers))}`);

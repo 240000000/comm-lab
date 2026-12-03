@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R333 · 换行符：Windows 上绿、Linux 上红的那个坑
+
+- 存档：`docs/dialogues/2026-12-03-session-189.md`
+- 推送后 CI 在 Test 步骤失败：生成脚本写 CRLF、也按 CRLF 比对，Linux 上 checkout 出来是 LF 就对不上；八份报告统一改 LF，核对前一律 split("\r\n").join("\n") 归一。
+- 新增 `tests/eol-hygiene.test.ts` 三条反向验证过的闸门：不许写 CRLF、比对前必须归一、生成出来的报告里不许有 CRLF 字节。
 ### R332 · 滑块从头拖到尾，画布得动
 
 - 存档：`docs/dialogues/2026-11-30-session-188.md`
