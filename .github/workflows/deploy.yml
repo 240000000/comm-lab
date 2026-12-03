@@ -35,7 +35,16 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test
+        run: |
+          if npm test > test-output.log 2>&1; then
+            cat test-output.log
+          else
+            cat test-output.log
+            grep -E "^✖|^not ok" test-output.log | head -20 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit 1
+          fi
 
       - name: Check documentation numbers
         run: npm run check:docs

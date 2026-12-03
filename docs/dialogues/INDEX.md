@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R334 · CI 红的两半：换行符，以及我没先推 tag
+
+- 存档：`docs/dialogues/2026-12-03-session-190.md`
+- Test 步骤失败时把用例名写成 ::error:: 注解（job logs 匿名 403，注解匿名可读），下一次红直接看得到是哪条。
+- 注解抓到的真凶是「一轮一提交：R192 之后的提交条数等于新增的 tag 数」：先推 main 后补 tag，checkout 时看不到新 tag；再叠加一个没打 tag 的排查提交。软重置并回当轮，先推 tag 再推 main。
 ### R333 · 换行符：Windows 上绿、Linux 上红的那个坑
 
 - 存档：`docs/dialogues/2026-12-03-session-189.md`
