@@ -54,6 +54,11 @@
           {
             "label": "容量 C",
             "expr": "B*log2(1 + pow(10, x/10))"
+          },
+          {
+            "label": "想要的速率",
+            "expr": "rate",
+            "dashed": true
           }
         ]
       },
@@ -134,6 +139,11 @@
           {
             "label": "自由空间损耗",
             "expr": "32.44 + 20*log10(f) + 20*log10(x)"
+          },
+          {
+            "label": "链路预算（灵敏度 −100 dBm）",
+            "expr": "pt + 100",
+            "dashed": true
           }
         ]
       },
@@ -374,6 +384,11 @@
           {
             "label": "SQNR ≈ 6.02b + 1.76",
             "expr": "6.02*x + 1.76"
+          },
+          {
+            "label": "受信道限制后的 SQNR",
+            "expr": "6.02*min(x, channel/fs) + 1.76",
+            "dashed": true
           }
         ]
       },
@@ -965,7 +980,9 @@
             "label": "谱线",
             "expr": "A/2"
           }
-        ]
+        ],
+        "markerX": "1/T",
+        "markerLabel": "分辨率 1/T"
       },
       "readouts": [
         {
@@ -1265,6 +1282,11 @@
             "label": "至少需要 Rb/2",
             "expr": "x/2",
             "bold": true
+          },
+          {
+            "label": "手上带宽 B",
+            "expr": "B",
+            "dashed": true
           }
         ],
         "markerX": "Rb"
@@ -1756,6 +1778,11 @@
           {
             "label": "只算两倍频偏 2βf_m",
             "expr": "2*x*fm",
+            "dashed": true
+          },
+          {
+            "label": "按当前取法的带宽",
+            "expr": "2*(basis*(x+1) + (1-basis)*x)*fm",
             "dashed": true
           }
         ]
@@ -2374,6 +2401,11 @@
           {
             "label": "10lg((M−1)/3)",
             "expr": "10*log10((pow(2,x)-1)/3)"
+          },
+          {
+            "label": "实际的 C/N",
+            "expr": "cnrDb",
+            "dashed": true
           }
         ]
       },
@@ -2453,6 +2485,11 @@
             "label": "SSB 带宽 f_m",
             "expr": "x",
             "dashed": true
+          },
+          {
+            "label": "按当前取法的带宽",
+            "expr": "basis*x + (1-basis)*2*x",
+            "dashed": true
           }
         ]
       },
@@ -2524,6 +2561,11 @@
           {
             "label": "省略 (β+1) 的 3β²",
             "expr": "3*x*x",
+            "dashed": true
+          },
+          {
+            "label": "按当前公式的增益",
+            "expr": "gbasis*3*x*x*(x+1) + (1-gbasis)*3*x*x",
             "dashed": true
           }
         ]
@@ -2603,7 +2645,9 @@
             "expr": "fm",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "tau",
+        "markerLabel": "当前 τ"
       },
       "readouts": [
         {
@@ -2858,6 +2902,11 @@
             "label": "单极性 q(√(Eb/N0))",
             "expr": "q(sqrt(pow(10,x/10)))",
             "dashed": true
+          },
+          {
+            "label": "按当前模型的误码率",
+            "expr": "base*q(sqrt(2*pow(10,x/10))) + (1-base)*q(sqrt(pow(10,x/10)))",
+            "dashed": true
           }
         ]
       },
@@ -2924,6 +2973,11 @@
           {
             "label": "10lg((M−1)/3)，M = 2^k",
             "expr": "10*log10((pow(2,x)-1)/3)"
+          },
+          {
+            "label": "实际 Eb/N0",
+            "expr": "ebn0Db",
+            "dashed": true
           }
         ]
       },
@@ -3297,6 +3351,11 @@
           {
             "label": "Eb/N0 − S/N = 10lg(B/R_b)",
             "expr": "10*log10(bw/x)"
+          },
+          {
+            "label": "Eb/N0 = S/N + Δ",
+            "expr": "snr + 10*log10(bw/x)",
+            "dashed": true
           }
         ]
       },
@@ -3851,6 +3910,11 @@
           {
             "label": "卷积波形",
             "expr": "max(0, min(min(x + (tau1+tau2)/2, tau1), min(tau2, (tau1+tau2)/2 - x)) / max(tau1,tau2))"
+          },
+          {
+            "label": "按当前取法给出的宽度",
+            "expr": "cbasis*(tau1+tau2) + (1-cbasis)*(tau1*tau2) + 0*x",
+            "dashed": true
           }
         ],
         "markerX": "0",
@@ -3932,6 +3996,11 @@
           {
             "label": "当成不变（1）",
             "expr": "1",
+            "dashed": true
+          },
+          {
+            "label": "按当前算法的放大倍数",
+            "expr": "fbasis*1 + (1-fbasis)*(1/(1-pow(min(x,0.999),2)))",
             "dashed": true
           }
         ],
@@ -4025,6 +4094,16 @@
           {
             "label": "4/3 等效半径撑得住",
             "expr": "x/3.57"
+          },
+          {
+            "label": "按当前地球半径系数算的覆盖",
+            "expr": "x/(3.57 - 0.48*vbasis)",
+            "dashed": true
+          },
+          {
+            "label": "这条链路的 √h₁+√h₂",
+            "expr": "sqrt(h1) + sqrt(h2)",
+            "dashed": true
           }
         ],
         "markerX": "reqd",
@@ -4261,6 +4340,11 @@
             "label": "2FSK：占 2Rb",
             "expr": "2*x",
             "dashed": true
+          },
+          {
+            "label": "按当前方式占用的带宽",
+            "expr": "(1+scheme)*x",
+            "dashed": true
           }
         ],
         "markerX": "Rb",
@@ -4389,6 +4473,11 @@
             "label": "低通：ρ^m",
             "expr": "kind*pow(rho,x)",
             "dashed": true
+          },
+          {
+            "label": "当前 ρ",
+            "expr": "rho + 0*x",
+            "dashed": true
           }
         ],
         "markerX": "0",
@@ -4479,6 +4568,11 @@
           {
             "label": "直接相加（错）",
             "expr": "nf1+nf2",
+            "dashed": true
+          },
+          {
+            "label": "按当前算法的总噪声系数",
+            "expr": "nfbasis*10*log10(pow(10,nf1/10) + (pow(10,nf2/10)-1)/pow(10,x/10)) + (1-nfbasis)*(nf1+nf2)",
             "dashed": true
           }
         ],
@@ -4742,6 +4836,11 @@
           {
             "label": "T_e = 290·(F−1)",
             "expr": "290*(pow(10,x/10)-1)"
+          },
+          {
+            "label": "按当前算法的错法温度",
+            "expr": "(1-tebasis)*290*(pow(10,(2*nf)/10)-1) + tebasis*nf",
+            "dashed": true
           }
         ],
         "markerX": "nf",
@@ -4878,6 +4977,11 @@
             "label": "功率谱密度（除周期）",
             "expr": "0.5*exp(-pow(x,2))",
             "dashed": true
+          },
+          {
+            "label": "按当前说法的谱密度峰值",
+            "expr": "(1-psdbasis)*0.5 + psdbasis*tau + 0*x",
+            "dashed": true
           }
         ]
       },
@@ -4949,6 +5053,11 @@
           {
             "label": "喂 |X|（错的）",
             "expr": "sqrt(tau)*exp(-pow(x,2))",
+            "dashed": true
+          },
+          {
+            "label": "按当前喂法的 R(0)",
+            "expr": "(1-abasis)*tau + abasis*sqrt(tau) + 0*x",
             "dashed": true
           }
         ]
@@ -5235,6 +5344,11 @@
             "label": "2ASK/2FSK 的曲线",
             "expr": "q(sqrt(pow(10,x/10)))",
             "dashed": true
+          },
+          {
+            "label": "当前方式的误码率曲线",
+            "expr": "(scheme>=2)*q(sqrt(2*pow(10,x/10))) + (scheme<2)*q(sqrt(pow(10,x/10)))",
+            "dashed": true
           }
         ]
       },
@@ -5461,6 +5575,11 @@
           {
             "label": "只加 |X|（漏平方）",
             "expr": "A*sqrt(tau/(1+pow(2*pi*x*tau,2)))",
+            "dashed": true
+          },
+          {
+            "label": "按当前算法在 0 Hz 的谱密度",
+            "expr": "ebasis*A*A*tau + (1-ebasis)*A*sqrt(tau) + 0*x",
             "dashed": true
           }
         ],
@@ -6028,6 +6147,11 @@
             "label": "差分译码（约 2 倍）",
             "expr": "2*q(sqrt(2*pow(10,x/10)))",
             "dashed": true
+          },
+          {
+            "label": "按当前码型的误码率",
+            "expr": "diff*2*q(sqrt(2*pow(10,x/10))) + (1-diff)*q(sqrt(pow(10,x/10)))",
+            "dashed": true
           }
         ],
         "markerX": "ebn0Db"
@@ -6263,7 +6387,8 @@
             "dashed": true
           }
         ],
-        "markerX": "1.2533*sigma"
+        "markerX": "rbasis*sigma + (1-rbasis)*1.2533*sigma",
+        "markerLabel": "当前说法的最可能包络"
       },
       "readouts": [
         {
@@ -6414,6 +6539,11 @@
           {
             "label": "累积能量（没除窗长）",
             "expr": "A*A/2*x",
+            "dashed": true
+          },
+          {
+            "label": "按当前口径的功率",
+            "expr": "pbasis*(A*A/2) + (1-pbasis)*(A*A/2*x)",
             "dashed": true
           }
         ],
@@ -6572,11 +6702,16 @@
         "curves": [
           {
             "label": "跟不上包络的部分",
-            "expr": "max(0, 2*pi*fm*RC/1000 - 1)"
+            "expr": "max(0, 2*pi*fm*x/1000 - 1)"
           },
           {
             "label": "1（失真上限）",
             "expr": "1",
+            "dashed": true
+          },
+          {
+            "label": "载波没滤干净的纹波",
+            "expr": "1 - exp(-1000/(fc*max(x,1)))",
             "dashed": true
           }
         ],
@@ -6844,6 +6979,16 @@
             "label": "实测（约 1.5 倍）",
             "expr": "1.5*q(sqrt(2*pow(10,x/10)))",
             "dashed": true
+          },
+          {
+            "label": "实测线的 ±1σ 起伏",
+            "expr": "1.5*q(sqrt(2*pow(10,x/10)))*(1 + 1/sqrt(carriers))",
+            "dashed": true
+          },
+          {
+            "label": "按当前口径的误码率",
+            "expr": "basis*q(sqrt(2*pow(10,x/10))) + (1-basis)*1.5*q(sqrt(2*pow(10,x/10)))",
+            "dashed": true
           }
         ],
         "markerX": "ebn0Db"
@@ -6919,7 +7064,9 @@
             "expr": "0.2",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "taps",
+        "markerLabel": "当前抽头数"
       },
       "readouts": [
         {
@@ -7136,7 +7283,9 @@
             "expr": "bch",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "fm",
+        "markerLabel": "当前调制频率"
       },
       "readouts": [
         {
@@ -7215,7 +7364,9 @@
             "expr": "50",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "bw",
+        "markerLabel": "当前带宽"
       },
       "readouts": [
         {
@@ -7415,7 +7566,9 @@
             "expr": "0.3",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "samples",
+        "markerLabel": "当前样本数"
       },
       "readouts": [
         {
@@ -7477,7 +7630,9 @@
             "expr": "0.5",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "drift",
+        "markerLabel": "当前漂移"
       },
       "readouts": [
         {
@@ -7611,7 +7766,9 @@
             "expr": "0.2",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "taps",
+        "markerLabel": "当前抽头数"
       },
       "readouts": [
         {
@@ -7771,7 +7928,9 @@
             "expr": "3",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "corr",
+        "markerLabel": "当前相关系数"
       },
       "readouts": [
         {
@@ -8439,6 +8598,11 @@
           {
             "label": "检错 d−1",
             "expr": "x - 1"
+          },
+          {
+            "label": "要纠 need 位",
+            "expr": "need",
+            "dashed": true
           }
         ]
       },
@@ -8659,7 +8823,9 @@
             "expr": "1",
             "dashed": true
           }
-        ]
+        ],
+        "markerX": "burst",
+        "markerLabel": "当前突发长度"
       },
       "readouts": [
         {
@@ -9690,8 +9856,20 @@
             "label": "平方环 sin θ",
             "expr": "sin(x*pi/180)",
             "dashed": true
+          },
+          {
+            "label": "噪声把特性曲线挪了 σ",
+            "expr": "sin((2*x + sigma*180/pi)*pi/180)",
+            "dashed": true
+          },
+          {
+            "label": "环路增益后的校正量",
+            "expr": "k*sin(2*x*pi/180)",
+            "dashed": true
           }
-        ]
+        ],
+        "markerX": "theta0*180/pi",
+        "markerLabel": "初始相位偏差"
       },
       "readouts": [
         {
@@ -9767,16 +9945,8 @@
         "count": 21,
         "curves": [
           {
-            "label": "平方环（平方后噪声翻倍）",
-            "expr": "2*pow(10,-x/10)",
-            "color": "#a33",
-            "dashed": true
-          },
-          {
-            "label": "科斯塔斯环",
-            "expr": "pow(10,-x/10)",
-            "color": "#2f6f4f",
-            "bold": true
+            "label": "所选环路的噪声电平",
+            "expr": "(1 + (1-loopkind))*pow(10,-x/10)"
           }
         ]
       },
@@ -10845,8 +11015,8 @@
         "count": 8,
         "curves": [
           {
-            "label": "位置 = 编号 + 1",
-            "expr": "x+1"
+            "label": "位置 = 编号 + 1（超出 2^r−1 的认不出）",
+            "expr": "min(x + 1, pow(2,r) - 1)"
           }
         ],
         "xTicks": [

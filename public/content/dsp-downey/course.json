@@ -154,7 +154,9 @@
             "label": "谐波幅度",
             "expr": "A/x"
           }
-        ]
+        ],
+        "markerX": "1/T",
+        "markerLabel": "分辨率 1/T"
       },
       "readouts": [
         {
@@ -230,6 +232,11 @@
           {
             "label": "±A 边界",
             "expr": "A",
+            "dashed": true
+          },
+          {
+            "label": "按当前解释的 RMS",
+            "expr": "sqrt(basis*(A*A/2) + (1-basis)*(A*A/3))",
             "dashed": true
           }
         ]
