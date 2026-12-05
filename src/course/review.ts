@@ -186,6 +186,14 @@ export function planOf(records: ReviewRecord[], now: number, limit = 3): ReviewR
 }
 
 /** 把一条记录并进队列：同一个 id 更新，不同 id 追加。 */
+/**
+ * 上一次押错了没有。计划与队列据此打「上次押错」的标记：
+ * 连对清零的记录天然排在前面，标记只是把原因说清楚。
+ */
+export function missedLastTime(record: ReviewRecord): boolean {
+  return record.lastHit === false
+}
+
 export function upsertReview(records: ReviewRecord[], record: ReviewRecord): ReviewRecord[] {
   const rest = records.filter((item) => item.id !== record.id)
   return [...rest, record]

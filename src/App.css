@@ -3395,6 +3395,15 @@ video::-webkit-media-controls-overlay-play-button {
 .study-plan-list a:hover {
   text-decoration: underline;
 }
+.study-plan-miss {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  font-size: 11px;
+}
+
 .study-plan-pack {
   color: var(--dim);
   font-size: 12px;

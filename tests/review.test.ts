@@ -7,6 +7,7 @@ import {
   dueByPack,
   dueReviews,
   masteryOf,
+  missedLastTime,
   nextReview,
   planOf,
   readReviews,
@@ -223,3 +224,11 @@ test("复习：今天已经押过的屏，不再排进今天先做这几屏", ()
   );
   assert.deepEqual(planOf(records.slice(0, 1), now), [], "今天全做完了就是空计划");
 });
+
+test("计划里的标记：押错是「上次押错」，押对不是", () => {
+  const now = Date.UTC(2026, 0, 10)
+  const missed = nextReview(null, false, now, "circuit-rc", "circuit", "一阶 RC")
+  const hit = nextReview(null, true, now, "circuit-rl", "circuit", "RL 一阶")
+  assert.equal(missedLastTime(missed), true)
+  assert.equal(missedLastTime(hit), false)
+})
