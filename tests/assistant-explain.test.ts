@@ -70,10 +70,16 @@ test('带上这一屏的滑块与读数，模型才知道用户在问哪张图',
     params: [{ label: '带宽', value: '3kHz' }],
     readouts: [{ label: '容量', value: '9.6 kbit/s' }],
     conclusion: '容量按带宽线性涨，按信噪比对数涨。',
+    figure: {
+      xLabel: '信噪比 / dB',
+      yLabel: '容量 / kbit/s',
+      series: ['容量', '当前工作点'],
+    },
   })
   assert.match(prompt, /用户此刻的滑块：带宽=3kHz/)
   assert.match(prompt, /这一屏的读数：容量 = 9.6 kbit\/s/)
   assert.match(prompt, /本站这一节的结论：容量按带宽线性涨/)
+  assert.match(prompt, /这一屏的图：横轴 信噪比 \/ dB；纵轴 容量 \/ kbit\/s；画的是 容量、当前工作点/)
   // 没登记这一屏时提示词保持原样，不多出空行。
   const plain = buildExplainPrompt(POINT, '为什么')
   assert.doesNotMatch(plain, /用户此刻的滑块/)

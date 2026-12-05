@@ -78,7 +78,13 @@ export function QamPage() {
   const serReadout = rateReadout(stats.symbolErrors, stats.symbolCount, '符号', stats.ser)
 
   useEffect(() => {
-    setScreenContext(qamScreenContext(order, snrDb, sampleBits, berReadout.value, serReadout.value))
+    setScreenContext(
+      qamScreenContext(order, snrDb, sampleBits, berReadout.value, serReadout.value, {
+        xLabel: '信噪比 / dB',
+        yLabel: '误码率 / 误符号率',
+        series: ['误码率', '误符号率'],
+      }),
+    )
     return () => setScreenContext(null)
   }, [order, snrDb, sampleBits, berReadout.value, serReadout.value])
 

@@ -19,6 +19,13 @@ export type ScreenReadout = {
   value: string;
 };
 
+/** 这一屏那张图长什么样：横纵轴和曲线名，讲解时能指着图说。 */
+export type ScreenFigure = {
+  xLabel: string;
+  yLabel: string;
+  series: string[];
+};
+
 export type ScreenContext = {
   no: number;
   title: string;
@@ -26,6 +33,8 @@ export type ScreenContext = {
   readouts: ScreenReadout[];
   /** 这一屏的结论句；课程页会随参数重算，换来的是「对着图说的那句话」。 */
   conclusion?: string;
+  /** 这一屏的图；没有图（比如纯表格页）时省略。 */
+  figure?: ScreenFigure;
 };
 
 let current: ScreenContext | null = null;
@@ -45,6 +54,7 @@ export function qamScreenContext(
   sampleBits: number,
   ber: string,
   ser: string,
+  figure?: ScreenFigure,
 ): ScreenContext {
   return {
     no: 0,
@@ -58,6 +68,7 @@ export function qamScreenContext(
       { label: "误码率", value: ber },
       { label: "误符号率", value: ser },
     ],
+    figure,
   };
 }
 
@@ -69,6 +80,7 @@ export function labScreenContext(
   title: string,
   params: ScreenParam[],
   readouts: ScreenReadout[],
+  figure?: ScreenFigure,
 ): ScreenContext {
-  return { no: 0, title, params, readouts };
+  return { no: 0, title, params, readouts, figure };
 }

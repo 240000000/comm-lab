@@ -885,6 +885,11 @@ export function CoursePage() {
         return row ? [row] : [];
       }),
       conclusion: view.conclusion,
+      figure: {
+        xLabel: view.xLabel,
+        yLabel: view.yLabel,
+        series: view.series.map((one) => one.name),
+      },
       readouts: view.readouts
         .slice(0, 3)
         .map((readout) => ({ label: readout.label, value: readout.value })),

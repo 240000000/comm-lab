@@ -43,6 +43,19 @@ export function buildExplainPrompt(
     if (readouts.length > 0) {
       lines.push(`这一屏的读数：${readouts.map((row) => `${row.label} = ${row.value}`).join('；')}`)
     }
+    const figure = screen.figure
+    if (figure) {
+      const series = figure.series.map((name) => name.trim()).filter(Boolean).slice(0, 3)
+      const axes = [
+        figure.xLabel ? `横轴 ${figure.xLabel}` : '',
+        figure.yLabel ? `纵轴 ${figure.yLabel}` : '',
+      ].filter(Boolean)
+      if (axes.length > 0 || series.length > 0) {
+        const parts = [...axes]
+        if (series.length > 0) parts.push(`画的是 ${series.join('、')}`)
+        lines.push(`这一屏的图：${parts.join('；')}`)
+      }
+    }
   }
   lines.push(`用户问：${question}`)
   lines.push('请按上面的要求讲这一段。')
