@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R336 · 把「运行时不调模型」改成「默认不调，答题上传一次例外」
+
+- 存档：`docs/dialogues/2026-12-05-session-192.md`
+- 评审指出 `preview.md` 与 `works-intro` 第七节的说法和 `answer-config.json` 里的真实转发地址对不上；六处文案统一成「默认不调，答题上传一次例外」，数字一个没动。
+- 闸门：761 单测 / 97 文件、lint 0/0（224 文件 116 rules）、入口 366.48 kB、check:docs 336 行 210/0。
+
 ### R335 · 61 个死滑块接到 10 个：能进图的进图，进不去的写清为什么
 
 - 存档：`docs/dialogues/2026-12-04-session-191.md`

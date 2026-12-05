@@ -431,7 +431,7 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 761 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 366.48 kB、gzip 133.84 kB，`index-*.css` 58,558 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 761 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 366.48 kB、gzip 133.85 kB，`index-*.css` 58,558 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
@@ -471,7 +471,7 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 761 条测试。
 
-"运行时不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四页各点一遍，除了本地静态文件没有任何请求；`src/` 里搜不到 `fetch`、`XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
+"默认不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四个实验台各点一遍（不点答题上传），除了本地静态文件没有任何请求；`src/` 里只有答题链路那一个 `fetch`（`src/answer/provider.ts`），其余模块没有 `XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。答题上传是唯一的联网出口：你配了端点、并且主动点了上传，那一张截图才会 POST 过去。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
 
 
 ### 8.4 种子为什么定死
