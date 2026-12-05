@@ -779,6 +779,144 @@
         "when": "fs <= 1",
         "note": "采样率 1 kHz 时 0.2fs 与 0.8fs 折到同一处，两个不同的模拟频率在数字域里再也分不开。"
       }
+    },
+    {
+      "id": "mit-2nd",
+      "no": 11,
+      "title": "二阶系统：阻尼比决定超调多少",
+      "question": "阻尼比从 0.1 拉到 0.95，阶跃响应怎么变？",
+      "params": [
+        {
+          "key": "z",
+          "label": "阻尼比 ζ",
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "ωn·t / rad",
+        "yLabel": "阶跃响应",
+        "from": "0",
+        "to": "15",
+        "count": 300,
+        "curves": [
+          {
+            "label": "y(t)",
+            "expr": "1-exp(-z*x)*(cos(sqrt(1-z^2+1e-9)*x)+z/sqrt(1-z^2+1e-9)*sin(sqrt(1-z^2+1e-9)*x))"
+          },
+          {
+            "label": "1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "超调量",
+          "expr": "100*exp(-pi*z/sqrt(1-z^2+1e-9))",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "峰值时刻",
+          "expr": "pi/sqrt(1-z^2+1e-9)",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "上升时间 10–90%",
+          "expr": "1.8/z",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "digits": 3
+        }
+      ],
+      "conclusion": "二阶系统的超调只由阻尼比决定：exp(−πζ/√(1−ζ²))，ζ 越小振得越凶、峰值越晚；ζ 到 0.7 左右基本无超调。",
+      "fail": {
+        "params": {
+          "z": 0.1
+        },
+        "when": "z <= 0.1",
+        "note": "ζ=0.1 时超调 73%，振荡十几拍才收住——工程上一般要求 ζ≥0.4。"
+      }
+    },
+    {
+      "id": "mit-slew",
+      "no": 12,
+      "title": "压摆率：上升沿最快能多陡",
+      "question": "运放压摆率不够时，1 V 阶跃要多久才到顶？",
+      "params": [
+        {
+          "key": "sr",
+          "label": "压摆率",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "V/μs",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / μs",
+        "yLabel": "输出 / V",
+        "from": "0",
+        "to": "2",
+        "count": 201,
+        "curves": [
+          {
+            "label": "受限于压摆率的输出",
+            "expr": "min(x*sr,1)"
+          },
+          {
+            "label": "理想幅度",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "上升时间",
+          "expr": "1/sr",
+          "unit": "μs",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "满功率带宽",
+          "expr": "sr*1000/(2*pi)",
+          "unit": "kHz",
+          "digits": 0
+        },
+        {
+          "label": "20 kHz 满幅所需",
+          "expr": "2*pi*0.02",
+          "unit": "V/μs",
+          "digits": 3
+        },
+        {
+          "label": "压摆率余量",
+          "expr": "sr/(2*pi*0.02)",
+          "digits": 1
+        }
+      ],
+      "conclusion": "压摆率把「小信号带宽」和「大信号速度」分开：SR 决定 1 V 台阶的上升时间，满功率带宽约 SR/(2πA)，20 kHz 满幅至少要 0.126 V/μs。",
+      "fail": {
+        "params": {
+          "sr": 0.1
+        },
+        "when": "sr <= 0.1",
+        "note": "0.1 V/μs 连 20 kHz 满幅正弦（需 0.126 V/μs）都撑不住，输出只能变成三角波。"
+      }
     }
   ]
 }

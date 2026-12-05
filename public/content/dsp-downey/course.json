@@ -816,6 +816,140 @@
         "when": "order >= 1",
         "note": "差分把低频压到近零：直流增益只有 0.001，慢变化的漂移被去掉，但信号的低频成分也一起没了。"
       }
+    },
+    {
+      "id": "td-ma",
+      "no": 11,
+      "title": "移动平均的频率响应：第一个零点在 1/M",
+      "question": "窗长 M 的移动平均，频响是什么形状？",
+      "params": [
+        {
+          "key": "m",
+          "label": "窗长 M",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "点",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 / fs",
+        "yLabel": "增益",
+        "from": "0.002",
+        "to": "0.5",
+        "count": 400,
+        "markerX": "1/m",
+        "markerLabel": "第一个零点 1/M",
+        "curves": [
+          {
+            "label": "|H|",
+            "expr": "abs(sin(pi*x*m)/(m*sin(pi*x)))"
+          },
+          {
+            "label": "1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "第一个零点",
+          "expr": "1/m",
+          "unit": "fs",
+          "digits": 3
+        },
+        {
+          "label": "主瓣宽度",
+          "expr": "2/m",
+          "unit": "fs",
+          "digits": 3
+        },
+        {
+          "label": "旁瓣峰值",
+          "expr": "-13",
+          "unit": "dB",
+          "digits": 0
+        }
+      ],
+      "conclusion": "M 点移动平均的频响是 |sin(πMf)/(M sin πf)|：第一个零点在 1/M，主瓣宽 2/M；M 越大通带越窄、平滑越狠。",
+      "fail": {
+        "params": {
+          "m": 1
+        },
+        "when": "m <= 1",
+        "note": "窗长 1 的移动平均就是直通，频响平得像一根线，压不住任何高频。"
+      }
+    },
+    {
+      "id": "td-iir",
+      "no": 12,
+      "title": "一阶 IIR 低通：冲激响应是指数尾巴",
+      "question": "系数 a 越小，冲激响应衰减多快？",
+      "params": [
+        {
+          "key": "a",
+          "label": "系数 a",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "h[n]",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "curves": [
+          {
+            "label": "h[n]=a(1−a)^n",
+            "expr": "a*pow(1-a,x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数",
+          "expr": "1/a",
+          "unit": "样点",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "h[0]",
+          "expr": "a",
+          "digits": 2
+        },
+        {
+          "label": "降到 1% 需要",
+          "expr": "ln(100)/a",
+          "unit": "样点",
+          "digits": 1
+        },
+        {
+          "label": "直流增益 Σh",
+          "expr": "1",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一阶 IIR 的冲激响应是 a(1−a)^n：时间常数 1/a 个样点，直流增益 Σh 恰好为 1——a 越小，尾巴越长。",
+      "fail": {
+        "params": {
+          "a": 0.95
+        },
+        "when": "a >= 0.95",
+        "note": "a=0.95 时时间常数只有 1.05 个样点，冲激响应几乎是一根 δ，滤波作用消失。"
+      }
     }
   ]
 }

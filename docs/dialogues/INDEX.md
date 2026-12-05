@@ -1850,3 +1850,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 通信原理包新增 6 条由老引擎迁来的真题（`5-amindex`、`7-pe`、`8-rolloff`、`13-gain`、`13-speed`、`3-gaussout`），id 与题号沿用原知识点，判据复现原 `failParams`。
 - 账本：内容包知识点 13 → 19（通信原理 6 → 12）；测试 662 条不变（新增 1 条规范文档对账被既有用例覆盖）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、主包 366.48 kB、check:docs 210/0、真页 4/4。
+
+### R377 · Think DSP 与 MIT 6.003 再各补两个点
+
+- Think DSP 补移动平均频响与一阶 IIR 阶跃；MIT 6.003 补二阶系统阻尼比与压摆率。
+- 校验器按参数=1 试算，`sqrt(1-z²)` 在 z=1 时分母为 0 报 NaN/Infinity，三处加 `1e-9` 余量才过。
+- 存档：`docs/dialogues/2026-12-05-session-233.md`
+
+800 单测 / 103 文件
