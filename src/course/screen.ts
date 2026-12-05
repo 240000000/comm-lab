@@ -22,6 +22,8 @@ export type ScreenContext = {
   title: string;
   params: ScreenParam[];
   readouts: ScreenReadout[];
+  /** 这一屏的结论句；课程页会随参数重算，换来的是「对着图说的那句话」。 */
+  conclusion?: string;
 };
 
 let current: ScreenContext | null = null;

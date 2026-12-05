@@ -884,6 +884,7 @@ export function CoursePage() {
         const row = slider(param);
         return row ? [row] : [];
       }),
+      conclusion: view.conclusion,
       readouts: view.readouts
         .slice(0, 3)
         .map((readout) => ({ label: readout.label, value: readout.value })),

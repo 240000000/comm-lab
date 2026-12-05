@@ -16,6 +16,10 @@ export const EXPLAIN_SYSTEM_PROMPT = [
   '只输出这段讲解本身，不要加标题、编号或 Markdown 代码块。',
 ].join('\n')
 
+function trimTo(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max)}…`
+}
+
 export type ExplainReply = { status: 'ok'; text: string } | { status: 'offline' } | { status: 'error' }
 
 export function buildExplainPrompt(
@@ -28,6 +32,9 @@ export function buildExplainPrompt(
     `这一屏的疑问句：${point.question}`,
   ]
   if (point.failNote) lines.push(`这一档失效的地方：${point.failNote}`)
+  if (screen?.conclusion?.trim()) {
+    lines.push(`本站这一节的结论：${trimTo(screen.conclusion.trim(), 180)}`)
+  }
   if (screen) {
     const params = screen.params.filter((param) => param.value).slice(0, 4)
     if (params.length > 0) {

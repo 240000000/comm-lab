@@ -66,9 +66,11 @@ test('带上这一屏的滑块与读数，模型才知道用户在问哪张图',
     title: '香农公式',
     params: [{ label: '带宽', value: '3kHz' }],
     readouts: [{ label: '容量', value: '9.6 kbit/s' }],
+    conclusion: '容量按带宽线性涨，按信噪比对数涨。',
   })
   assert.match(prompt, /用户此刻的滑块：带宽=3kHz/)
   assert.match(prompt, /这一屏的读数：容量 = 9.6 kbit\/s/)
+  assert.match(prompt, /本站这一节的结论：容量按带宽线性涨/)
   // 没登记这一屏时提示词保持原样，不多出空行。
   const plain = buildExplainPrompt(POINT, '为什么')
   assert.doesNotMatch(plain, /用户此刻的滑块/)
@@ -93,6 +95,21 @@ test('explainFor 把这一屏一起递进去', async () => {
   assert.deepEqual(reply, { status: 'ok', text: '按对数长。' })
   assert.match(seen, /信噪比=12dB/)
   assert.match(seen, /30 kbit\/s/)
+})
+
+test('结论只带一段，太长就截断，不把整节文字塞进提示词', () => {
+  const long = '容量'.repeat(120)
+  const prompt = buildExplainPrompt(POINT, '为什么', {
+    no: 1,
+    title: '香农公式',
+    params: [],
+    readouts: [],
+    conclusion: long,
+  })
+  const line = prompt.split('\n').find((row) => row.startsWith('本站这一节的结论：')) ?? ''
+  assert.ok(line.length > 0, '结论行应该出现')
+  assert.ok(line.length <= '本站这一节的结论：'.length + 181, `结论行太长：${line.length}`)
+  assert.ok(line.endsWith('…'), '截断后应该有省略号')
 })
 
 test('这一屏的现场随页面登记，离开就清空', () => {

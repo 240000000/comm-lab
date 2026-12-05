@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R345 · 讲解带上这一节的结论句
+
+- 存档：`docs/dialogues/2026-12-05-session-201.md`
+- `ScreenContext` 多带一个 `conclusion`（课程页用 `view.conclusion`，随参数重算），提示词在「失效的地方」之后加一行「本站这一节的结论：…」。
+- 结论超过一百八十字截断并补省略号，免得整节文字占满提示词；786 单测 / 100 文件。
+
 ### R344 · 助教讲解带上「这一屏」的滑块和读数
 
 - 存档：`docs/dialogues/2026-12-05-session-200.md`
