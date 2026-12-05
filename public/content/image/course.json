@@ -875,6 +875,154 @@
         "note": "2 位只剩 4 级灰度，信噪比 13.8 dB，平滑渐变全变成色带——这就是量化不足的「banding」。"
       },
       "no": 12
+    },
+    {
+      "id": "img-morph",
+      "no": 13,
+      "title": "膨胀腐蚀把边界推多远",
+      "question": "半径 3 的圆盘结构元，会让 40% 宽的亮条膨胀到多宽？",
+      "params": [
+        {
+          "key": "k",
+          "label": "结构元半径 k",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "px",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "横向位置（归一化）",
+        "yLabel": "亮度",
+        "from": "0",
+        "to": "1",
+        "count": 200,
+        "curves": [
+          {
+            "label": "原亮条 30%–70%",
+            "expr": "(x > 0.3)*(x < 0.7)"
+          },
+          {
+            "label": "膨胀",
+            "expr": "(x > 0.3-k/100)*(x < 0.7+k/100)"
+          },
+          {
+            "label": "腐蚀",
+            "expr": "(x > 0.3+k/100)*(x < 0.7-k/100)",
+            "dashed": true
+          }
+        ],
+        "markerX": "0.3",
+        "markerLabel": "左边界"
+      },
+      "readouts": [
+        {
+          "label": "原宽度",
+          "expr": "40",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "膨胀后",
+          "expr": "40+2*k",
+          "unit": "%",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "腐蚀后",
+          "expr": "40-2*k",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "边界移动",
+          "expr": "k",
+          "unit": "px",
+          "digits": 0
+        }
+      ],
+      "conclusion": "膨胀把边界往外推 k、腐蚀往里收 k：40% 宽的亮条膨胀到 46%、腐蚀到 34%，差 2k 正是结构元直径——形态学滤波全靠这个「推边界」。",
+      "fail": {
+        "params": {
+          "k": 8
+        },
+        "when": "k >= 7",
+        "note": "k=8 时腐蚀把 40% 的亮条收成 24%，再大一点目标直接消失。"
+      }
+    },
+    {
+      "id": "img-bitplane",
+      "no": 14,
+      "title": "丢掉低两位为什么看不出差别",
+      "question": "只看第 7 位（最高位），图像为什么还留着轮廓？",
+      "params": [
+        {
+          "key": "k",
+          "label": "位平面 k",
+          "min": 0,
+          "max": 7,
+          "step": 1,
+          "unit": "位",
+          "default": 7
+        }
+      ],
+      "figure": {
+        "xLabel": "灰度 / 255",
+        "yLabel": "位平面重建灰度",
+        "from": "0",
+        "to": "255",
+        "count": 256,
+        "curves": [
+          {
+            "label": "原灰度",
+            "expr": "x",
+            "dashed": true
+          },
+          {
+            "label": "第 k 位平面",
+            "expr": "(floor(x/pow(2,k))-2*floor(x/pow(2,k)/2))*255"
+          }
+        ],
+        "markerX": "0",
+        "markerLabel": "黑"
+      },
+      "readouts": [
+        {
+          "label": "该位权重",
+          "expr": "pow(2,k)",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "占满量程",
+          "expr": "pow(2,k)/255*100",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "最高位权重",
+          "expr": "128",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "最低位权重",
+          "expr": "1",
+          "unit": "级",
+          "digits": 0
+        }
+      ],
+      "conclusion": "位平面切片把灰度拆成 8 张二值图：第 7 位权重 128、承载一半动态范围，轮廓清晰；第 0 位权重只有 1、基本是噪声——这就是可以先丢低两位再压缩的原因。",
+      "fail": {
+        "params": {
+          "k": 0
+        },
+        "when": "k <= 0",
+        "note": "第 0 位只剩 ±1 的抖动：截掉它几乎无损，留下它压缩率也上不去。"
+      }
     }
   ]
 }

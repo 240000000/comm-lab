@@ -9,7 +9,7 @@
       "course": "信号与系统",
       "textbook": "奥本海姆《信号与系统》",
       "path": "signals/course.json",
-      "points": 12
+      "points": 14
     },
     {
       "id": "dsp",
@@ -69,7 +69,7 @@
       "course": "数字图像处理",
       "textbook": "冈萨雷斯《数字图像处理》",
       "path": "image/course.json",
-      "points": 12
+      "points": 14
     }
   ]
 }
