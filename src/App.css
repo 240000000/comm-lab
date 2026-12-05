@@ -4051,6 +4051,26 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--accent);
 }
 
+/* 助教小窗的「图」按钮：和声音开关同一套边框，放在输入框前面不抢注意力。 */
+.assistant-shot {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.assistant-shot:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.assistant-shot:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 /* R325：课程视图顶部那条「内容包实验室」入口卡——把原来的一行灰字抬成一块可点的卡片 */
 .pack-entry {
   display: grid;

@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { answerFor, type TalkTurn } from '../course/assistantTalk.ts'
 import { explainFor, explainLine, explainScreen, screenExplainLine, shouldExplain } from '../course/assistantExplain.ts'
 import { getScreenContext } from '../course/screen.ts'
+import { answerLines } from '../answer/answerLines.ts'
+import { defaultProvider } from '../answer/provider.ts'
 import { KNOWLEDGE_TOTAL, knowledgeById } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
@@ -59,6 +61,9 @@ export function AssistantDock() {
   // 声音默认开着；关掉只影响之后说的，已经在念的会立刻停。
   const [voiceOn, setVoiceOn] = useState(true)
   const [mouth, setMouth] = useState(0)
+  // 识图是一次网络请求，按钮要显式忙起来，免得连点堆一屏重复回话。
+  const [imageBusy, setImageBusy] = useState(false)
+  const fileRef = useRef<HTMLInputElement | null>(null)
   const stopSpeak = useRef<() => void>(() => {})
   const dragMoved = useRef(false)
   const linesRef = useRef<Line[]>(OPENING)
@@ -212,6 +217,33 @@ export function AssistantDock() {
     }, 380)
   }
 
+  // 图走答题那条模型通道：同一份 provider、同一套回执结构，差别只在题面是图。
+  // 默认不联网的承诺不变——端点没配就退回一句话，不编内容。
+  const askImage = (file: File | null | undefined) => {
+    if (!file || imageBusy) return
+    if (!file.type.startsWith('image/')) return
+    const q = draft.trim() || '这张图在讲什么？用两三句话说清横纵轴和关键形状。'
+    talkSeq.current += 1
+    const seq = talkSeq.current
+    setLines((prev) => [...prev, { who: 'me', text: `（图）${q}` }])
+    setDraft('')
+    setImageBusy(true)
+    setState('thinking')
+    void defaultProvider({ image: file, text: q, topicId: 0 })
+      .then((reply) => {
+        if (seq !== talkSeq.current) return
+        setLines((prev) => [...prev, ...answerLines(reply).map((text) => ({ who: 'ai' as const, text }))])
+        setImageBusy(false)
+        setState('idle')
+      })
+      .catch(() => {
+        if (seq !== talkSeq.current) return
+        setLines((prev) => [...prev, { who: 'ai', text: '识图没走通：这次请求没发出去。' }])
+        setImageBusy(false)
+        setState('idle')
+      })
+  }
+
   const style = spot ? { left: spot.left, top: spot.top } : undefined
 
   if (!open) {
@@ -298,7 +330,19 @@ export function AssistantDock() {
         </button>
       </header>
 
-      <div className="assistant-dock-log" aria-live="polite">
+      <div
+        className="assistant-dock-log"
+        aria-live="polite"
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+        }}
+        onDrop={(event) => {
+          const file = event.dataTransfer.files?.[0]
+          if (!file || !file.type.startsWith('image/')) return
+          event.preventDefault()
+          askImage(file)
+        }}
+      >
         {lines.map((line, index) => (
           <p key={index} className={`assistant-line is-${line.who}`}>
             {line.text}
@@ -319,10 +363,36 @@ export function AssistantDock() {
         }}
       >
         <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            askImage(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <button
+          type="button"
+          className="assistant-shot"
+          title="发一张图给助教（也可以直接粘贴截图）"
+          aria-label="发一张图给助教"
+          disabled={imageBusy}
+          onClick={() => fileRef.current?.click()}
+        >
+          {imageBusy ? '看图中' : '图'}
+        </button>
+        <input
           type="text"
           value={draft}
           placeholder="比如：眼图为什么会闭上"
           aria-label="问助教一句话"
+          onPaste={(event) => {
+            const file = Array.from(event.clipboardData.files).find((item) => item.type.startsWith('image/'))
+            if (!file) return
+            event.preventDefault()
+            askImage(file)
+          }}
           onChange={(event) => {
             setDraft(event.target.value)
             setState('listening')
