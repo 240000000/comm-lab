@@ -1013,6 +1013,163 @@
         "when": "B <= 12",
         "note": "8 位只有 187.5 Hz 分辨率，1 kHz 根本调不准。"
       }
+    },
+    {
+      "id": "dsp-cic",
+      "no": 15,
+      "title": "CIC 滤波器的增益和零点怎么算",
+      "question": "抽取因子 8、差分延迟 1，直流增益是多少？",
+      "params": [
+        {
+          "key": "R",
+          "label": "抽取因子 R",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "M",
+          "label": "差分延迟 M",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / Hz",
+        "yLabel": "幅度（线性）",
+        "from": "0",
+        "to": "24000",
+        "count": 97,
+        "curves": [
+          {
+            "label": "CIC 幅频响应",
+            "expr": "abs(sin(pi*x*M*R/48000)/(R*sin(pi*x*M/48000)+1e-9))"
+          }
+        ],
+        "markerX": "R",
+        "markerLabel": "当前 R"
+      },
+      "readouts": [
+        {
+          "label": "直流增益 R^M",
+          "expr": "pow(R,M)",
+          "unit": "",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "第一个零点",
+          "expr": "48000/R",
+          "unit": "Hz",
+          "digits": 0
+        },
+        {
+          "label": "零点间距",
+          "expr": "48000/R",
+          "unit": "Hz",
+          "digits": 0
+        },
+        {
+          "label": "定点位宽增长",
+          "expr": "M*log2(R)",
+          "unit": "bit",
+          "digits": 1
+        }
+      ],
+      "conclusion": "CIC 的直流增益是 R^M：R=8、M=1 时增益 8（3 位），零点落在 fs/R 的整数倍（6 kHz 一个）。R 越大阻带越密，但定点位宽要多留 log₂(R^M) 位，否则会溢出。",
+      "fail": {
+        "params": {
+          "R": 32
+        },
+        "when": "pow(R,M) >= 32",
+        "note": "增益 32，定点实现要留 5 位余量，不加缩放直接溢出。"
+      }
+    },
+    {
+      "id": "dsp-polyphase",
+      "no": 16,
+      "title": "多相分解把乘法砍掉多少",
+      "question": "4 相、每相 64 抽头，每输出还要乘多少次？",
+      "params": [
+        {
+          "key": "L",
+          "label": "相数 L",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "N",
+          "label": "每相抽头数",
+          "min": 16,
+          "max": 128,
+          "step": 16,
+          "unit": "",
+          "default": 64
+        }
+      ],
+      "figure": {
+        "xLabel": "相数 L",
+        "yLabel": "每输出乘法次数",
+        "from": "2",
+        "to": "16",
+        "count": 15,
+        "curves": [
+          {
+            "label": "直接实现 L·N",
+            "expr": "x*N"
+          },
+          {
+            "label": "多相结构 N",
+            "expr": "N"
+          }
+        ],
+        "markerX": "L",
+        "markerLabel": "当前 L"
+      },
+      "readouts": [
+        {
+          "label": "直接实现",
+          "expr": "L*N",
+          "unit": "次",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "多相实现",
+          "expr": "N",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "乘法节省",
+          "expr": "100*(1-1/L)",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "48 kHz 下的乘加速率（多相）",
+          "expr": "N*48000/1e6",
+          "unit": "M次/秒",
+          "digits": 1
+        }
+      ],
+      "conclusion": "多相分解把「L 倍插值后滤波」的 L·N 次乘法压到 N 次：4 相 64 抽头从 256 次降到 64 次（省 75%），48 kHz 下只要 3.1 M 次/秒；相数越多省得越多，但每相仍要 N 次。",
+      "fail": {
+        "params": {
+          "L": 16,
+          "N": 128
+        },
+        "when": "L*N > 1024",
+        "note": "直接实现每输出 2048 次乘法，48 kHz 下要 98 M 次/秒，实时跑不动。"
+      }
     }
   ]
 }

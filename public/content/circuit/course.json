@@ -1200,6 +1200,184 @@
         "when": "RL >= 18",
         "note": "RL=18 Ω 时效率 81.8%，功率只有峰值的 56%：追求效率就必然离开匹配点。"
       }
+    },
+    {
+      "id": "circuit-3phase",
+      "no": 15,
+      "title": "两表法测三相功率：一表为什么读零",
+      "question": "对称三相负载，φ=30° 时两只功率表各读多少？",
+      "params": [
+        {
+          "key": "U",
+          "label": "线电压",
+          "min": 100,
+          "max": 450,
+          "step": 10,
+          "unit": "V",
+          "default": 380
+        },
+        {
+          "key": "I",
+          "label": "线电流",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "A",
+          "default": 10
+        },
+        {
+          "key": "phi",
+          "label": "负载阻抗角 φ",
+          "min": 0,
+          "max": 60,
+          "step": 5,
+          "unit": "°",
+          "default": 30
+        }
+      ],
+      "figure": {
+        "xLabel": "阻抗角 φ / °",
+        "yLabel": "功率表读数 / W",
+        "from": "0",
+        "to": "60",
+        "count": 31,
+        "curves": [
+          {
+            "label": "表 1（U_AB 与 I_A）",
+            "expr": "U*I*cos((x+30)*pi/180)"
+          },
+          {
+            "label": "表 2",
+            "expr": "U*I*cos((x-30)*pi/180)"
+          }
+        ],
+        "markerX": "phi",
+        "markerLabel": "当前 φ"
+      },
+      "readouts": [
+        {
+          "label": "表 1 读数",
+          "expr": "U*I*cos((phi+30)*pi/180)",
+          "unit": "W",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "表 2 读数",
+          "expr": "U*I*cos((phi-30)*pi/180)",
+          "unit": "W",
+          "digits": 0
+        },
+        {
+          "label": "总有功 P",
+          "expr": "sqrt(3)*U*I*cos(phi*pi/180)",
+          "unit": "W",
+          "digits": 0
+        },
+        {
+          "label": "总无功 Q",
+          "expr": "sqrt(3)*U*I*sin(phi*pi/180)",
+          "unit": "var",
+          "digits": 0
+        }
+      ],
+      "conclusion": "两表法：P₁=U·I·cos(φ+30°)，P₂=U·I·cos(φ−30°)，两表读数之和就是总有功 √3·U·I·cosφ，之差乘 √3 是无功。380 V/10 A、φ=30° 时两表读 1900 W 与 3800 W，合计 5.70 kW、无功 3.29 kvar；φ=60° 时表 1 为零。",
+      "fail": {
+        "params": {
+          "phi": 0
+        },
+        "when": "phi <= 1",
+        "note": "φ=0 时两表读数相等，无功为零——从表上分不出负载是感性还是容性。"
+      }
+    },
+    {
+      "id": "circuit-mutual",
+      "no": 16,
+      "title": "互感把两个线圈串成几毫亨",
+      "question": "两个线圈顺串和反串，电感差多少？",
+      "params": [
+        {
+          "key": "L1",
+          "label": "线圈 1 自感",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "mH",
+          "default": 10
+        },
+        {
+          "key": "L2",
+          "label": "线圈 2 自感",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "mH",
+          "default": 20
+        },
+        {
+          "key": "k",
+          "label": "耦合系数 k",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "耦合系数 k",
+        "yLabel": "串联总电感 / mH",
+        "from": "0.1",
+        "to": "1",
+        "count": 19,
+        "curves": [
+          {
+            "label": "顺串 L₁+L₂+2M",
+            "expr": "L1+L2+2*x*sqrt(L1*L2)"
+          },
+          {
+            "label": "反串 L₁+L₂−2M",
+            "expr": "L1+L2-2*x*sqrt(L1*L2)"
+          }
+        ],
+        "markerX": "k",
+        "markerLabel": "当前 k"
+      },
+      "readouts": [
+        {
+          "label": "互感 M",
+          "expr": "k*sqrt(L1*L2)",
+          "unit": "mH",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "顺串总电感",
+          "expr": "L1+L2+2*k*sqrt(L1*L2)",
+          "unit": "mH",
+          "digits": 2
+        },
+        {
+          "label": "反串总电感",
+          "expr": "L1+L2-2*k*sqrt(L1*L2)",
+          "unit": "mH",
+          "digits": 2
+        },
+        {
+          "label": "1 kHz、1 A 时的互感电压",
+          "expr": "2*pi*1000*k*sqrt(L1*L2)/1000",
+          "unit": "V",
+          "digits": 1
+        }
+      ],
+      "conclusion": "互感 M=k√(L₁L₂)：k=0.5、10 mH 与 20 mH 时 M=7.07 mH，顺串 44.14 mH、反串 15.86 mH；同名端接反，互感电压反号。k 越接近 1，反串越接近漏感（k=0.95 时只剩 3.1 mH）。",
+      "fail": {
+        "params": {
+          "k": 0.95
+        },
+        "when": "k >= 0.9",
+        "note": "接近全耦合，反串只剩不到 2 mH 的漏感，两线圈几乎叠成一个。"
+      }
     }
   ]
 }
