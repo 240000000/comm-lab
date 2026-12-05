@@ -115,3 +115,13 @@ export function screenExplainLine(text: string): string {
   return `讲解（这一屏）：${text}`
 }
 
+/**
+ * 哪几种本地回答值得再要一段模型讲解。
+ * 只答内容题：导航（换一屏）与考点（先让学生自己想）不该被讲解提前代答，
+ * 闲聊与没命中也没有可依据的条目。
+ */
+const EXPLAINABLE_KINDS: readonly string[] = ['hit', 'detail']
+
+export function shouldExplain(kind: string): boolean {
+  return EXPLAINABLE_KINDS.includes(kind)
+}

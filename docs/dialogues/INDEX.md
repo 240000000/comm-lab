@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R351 · 四套冒烟第一次一次跑全，抓到一个回归
+
+- 存档：`docs/dialogues/2026-12-05-session-207.md`
+- 冒烟抓到收起再展开后「下一个」被模型讲解挤掉：导航答复不该再有第二层，改成只在本地命中（hit）与追问（detail）上讲解，导航与考点直接回。
+- 四套真页冒烟一次跑全：dock 8 页追问、页面红绿 19/19、点击 11/11、移动端 16/16；另记 vite preview 的 `/comm-lab/` base 与 click-audit 只认 `--base=URL` 两个环境坑。
+- 796 单测 / 102 文件。
+
 ### R350 · 助教本地命中回话补上这一节的结论
 
 - 存档：`docs/dialogues/2026-12-05-session-206.md`

@@ -6,6 +6,7 @@ import {
   buildExplainPrompt,
   explainFor,
   explainLine,
+  shouldExplain,
 } from '../src/course/assistantExplain.ts'
 import type { KnowledgePoint } from '../src/course/knowledge.ts'
 import { getScreenContext, setScreenContext } from '../src/course/screen.ts'
@@ -125,4 +126,13 @@ test('这一屏的现场随页面登记，离开就清空', () => {
   assert.equal(getScreenContext()?.title, '眼图')
   setScreenContext(null)
   assert.equal(getScreenContext(), null)
+})
+
+test('导航与考点不追加讲解：只有内容题值得第二层', () => {
+  assert.equal(shouldExplain('hit'), true)
+  assert.equal(shouldExplain('detail'), true)
+  assert.equal(shouldExplain('next'), false)
+  assert.equal(shouldExplain('quiz'), false)
+  assert.equal(shouldExplain('chat'), false)
+  assert.equal(shouldExplain('miss'), false)
 })
