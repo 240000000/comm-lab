@@ -17,6 +17,10 @@ export type ReviewStore = {
 export type ReviewRecord = {
   /** 知识点 id（全站唯一，如 `circ-rc`）。 */
   id: string
+  /** 这个点属于哪份课程包；老记录没有这个字段，打开该包时补。 */
+  pack?: string
+  /** 知识点标题；老记录没有，补归属时一起补，队列里就不用再加载整包。 */
+  label?: string
   /** 下一次该复习的时间戳（毫秒）。 */
   due: number
   /** 连对次数，决定下一次的间隔。 */
@@ -38,6 +42,8 @@ function isReviewRecord(value: unknown): value is ReviewRecord {
   const record = value as Record<string, unknown>
   return (
     typeof record.id === 'string' &&
+    (record.pack === undefined || typeof record.pack === 'string') &&
+    (record.label === undefined || typeof record.label === 'string') &&
     typeof record.due === 'number' &&
     Number.isFinite(record.due) &&
     typeof record.streak === 'number' &&
@@ -82,9 +88,49 @@ export function nextReview(
   hit: boolean,
   now: number,
   id = record?.id ?? '',
+  pack = record?.pack,
+  label = record?.label,
 ): ReviewRecord {
   const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
-  return { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit }
+  const next: ReviewRecord = { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit }
+  if (pack) next.pack = pack
+  if (label) next.label = label
+  return next
+}
+
+/** 老记录没有 pack：打开某个包时，把属于这个包的点补上归属。 */
+export function assignPack(
+  records: ReviewRecord[],
+  pack: string,
+  titles: Map<string, string>,
+): ReviewRecord[] {
+  let changed = false
+  const next = records.map((record) => {
+    if (!titles.has(record.id)) return record
+    if (record.pack !== undefined && record.label !== undefined) return record
+    const filled: ReviewRecord = { ...record, pack: record.pack ?? pack }
+    const label = titles.get(record.id)
+    if (label && !filled.label) filled.label = label
+    changed = true
+    return filled
+  })
+  return changed ? next : records
+}
+
+export type ReviewGroup = { pack: string; records: ReviewRecord[] }
+
+/** 全站到点的记录按课程分组：组内最早到期的在前，组间也按最早到期排。 */
+export function dueByPack(records: ReviewRecord[], now: number): ReviewGroup[] {
+  const groups = new Map<string, ReviewRecord[]>()
+  for (const record of dueReviews(records, now)) {
+    if (!record.pack) continue
+    const list = groups.get(record.pack)
+    if (list) list.push(record)
+    else groups.set(record.pack, [record])
+  }
+  return [...groups.entries()]
+    .map(([pack, list]) => ({ pack, records: list }))
+    .sort((a, b) => a.records[0].due - b.records[0].due)
 }
 
 /** 把一条记录并进队列：同一个 id 更新，不同 id 追加。 */

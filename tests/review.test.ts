@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   REVIEW_INTERVALS,
   REVIEW_KEY,
+  assignPack,
+  dueByPack,
   dueReviews,
   nextReview,
   readReviews,
@@ -95,4 +97,38 @@ test("复习：倒计时说人话", () => {
   assert.equal(reviewLabel(2 * 60 * MIN, 0), "2 小时后");
   assert.equal(reviewLabel(30 * 60 * MIN, 0), "明天");
   assert.equal(reviewLabel(5 * DAY, 0), "5 天后");
+});
+
+test("复习：记录带上课程与标题，队列按课程分组", () => {
+  const first = nextReview(undefined, true, 1000, "a", "circuit", "RC 电路");
+  assert.equal(first.pack, "circuit");
+  assert.equal(first.label, "RC 电路");
+  const again = nextReview(first, false, 2000);
+  assert.equal(again.pack, "circuit", "再押一次仍记得是哪门课");
+  assert.equal(again.label, "RC 电路");
+  assert.equal(again.streak, 0);
+
+  const records: ReviewRecord[] = [
+    { id: "a", due: 100, streak: 1, lastHit: true, pack: "circuit", label: "RC 电路" },
+    { id: "b", due: 50, streak: 0, lastHit: false, pack: "dsp", label: "谱线" },
+    { id: "c", due: 60, streak: 0, lastHit: true },
+  ];
+  const groups = dueByPack(records, 1000);
+  assert.deepEqual(
+    groups.map((group) => group.pack),
+    ["dsp", "circuit"],
+  );
+  assert.deepEqual(
+    groups.map((group) => group.records.length),
+    [1, 1],
+  );
+});
+
+test("复习：老记录没有归属时，打开包就补上", () => {
+  const records: ReviewRecord[] = [{ id: "a", due: 100, streak: 0, lastHit: false }];
+  const titles = new Map([["a", "RC 电路"]]);
+  const filled = assignPack(records, "circuit", titles);
+  assert.equal(filled[0].pack, "circuit");
+  assert.equal(filled[0].label, "RC 电路");
+  assert.equal(assignPack(filled, "circuit", titles), filled, "没有可补的就原样返回");
 });

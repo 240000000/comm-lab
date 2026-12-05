@@ -3243,6 +3243,62 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--text);
 }
 
+.review-board {
+  margin: 10px 0 18px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.review-board-head {
+  margin: 0 0 8px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.review-board-head b {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.review-board-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-board-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.review-board-pack {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.review-board-group a {
+  color: var(--text);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.review-board-group a:hover {
+  color: var(--accent);
+}
+
+.review-board-when {
+  margin-left: 6px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
 .course-preset-id {
   display: inline-grid;
   place-items: center;

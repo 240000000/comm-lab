@@ -26,6 +26,8 @@ import {
   type Verdict,
 } from './predict'
 import {
+  assignPack,
+  dueByPack,
   dueReviews,
   nextReview,
   readReviews,
@@ -84,6 +86,12 @@ export function PackPage() {
         const pack = await loadPack(entry)
         if (!alive) return
         setStatus({ kind: 'ready', pack, entries })
+        // 老记录没有课程归属与标题：包加载好后补上这个包的部分，队列才能按课程分组。
+        const titles = new Map(pack.points.map((one) => [one.id, one.title]))
+        const fresh = readReviews(window.localStorage)
+        const filled = assignPack(fresh, pack.id, titles)
+        if (filled !== fresh) writeReviews(window.localStorage, filled)
+        setReviews(filled)
       } catch (error) {
         if (!alive) return
         setStatus({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
@@ -93,6 +101,8 @@ export function PackPage() {
       alive = false
     }
   }, [query.id])
+
+  // 老记录没有课程归属与标题：包加载好后补上这个包的部分，队列才能按课程分组。
 
   // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
   const [treeOpen, setTreeOpen] = useState(false)
@@ -160,6 +170,9 @@ export function PackPage() {
   const dueHere = dueReviews(reviews, now()).filter((item) =>
     pack.points.some((candidate) => candidate.id === item.id),
   )
+  // 全站到点的记录按课程分组：列表视图的复习队列用它，跨包也能直接跳。
+  const dueGroups = dueByPack(reviews, now())
+  const dueTotal = dueGroups.reduce((sum, group) => sum + group.records.length, 0)
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
   const changedParams = (target: PackPoint, values: Record<string, number>) => {
@@ -185,6 +198,11 @@ export function PackPage() {
     resetPrediction()
     backToStage()
   }
+  // 复习队列里可能是别的包：本包就直接换点，别的包就改地址让路由重新加载。
+  const goTo = (packId: string, id: string) => {
+    if (packId === pack.id) openPoint(id)
+    else window.location.replace(packHash(packId, id))
+  }
   // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
   // 同时把这一题记进复习队列：押对拉长间隔，押错回到 10 分钟档。
   const answer = (pick: Guess) => {
@@ -198,6 +216,8 @@ export function PackPage() {
         verdict === 'right',
         now(),
         point.id,
+        pack.id,
+        point.title,
       )
       const merged = upsertReview(reviews, next)
       setReviews(merged)
@@ -234,6 +254,37 @@ export function PackPage() {
           {pack.subtitle ? ` · ${pack.subtitle}` : ''}
         </p>
       </header>
+
+      {dueTotal > 0 ? (
+        <section className="review-board" aria-label="全站复习队列">
+          <p className="review-board-head">
+            全站该复习 <b>{dueTotal}</b> 个
+          </p>
+          <ul className="review-board-list">
+            {dueGroups.map((group) => {
+              const entry = status.entries.find((one) => one.id === group.pack)
+              return (
+                <li key={group.pack} className="review-board-group">
+                  <span className="review-board-pack">{entry?.title ?? group.pack}</span>
+                  {group.records.slice(0, 3).map((record) => (
+                    <a
+                      key={record.id}
+                      href={packHash(group.pack, record.id)}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        goTo(group.pack, record.id)
+                      }}
+                    >
+                      {record.label ?? record.id}
+                      <span className="review-board-when">{reviewLabel(record.due, now())}</span>
+                    </a>
+                  ))}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <nav className="pack-strip" aria-label="换一份教材">
         {status.entries.map((one) => (

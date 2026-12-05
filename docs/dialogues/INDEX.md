@@ -2056,6 +2056,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-05-session-261.md
 - 测试：804 单测 / 103 文件
 
+### R408 · 复习队列跨课程：首页看到期的屏
+
+- 内容：`review.ts` 给记录补 `pack`/`label` 与 `assignPack`、`dueByPack`；`PackPage` 书单上方加「该复习 N 个」队列，按课程分组、点一条跳回那一屏；跨包用 `packHash` 导航。
+- 踩坑：复习迁移的 `setState` 放进 effect 会被 `react-hooks` 判 set-state-in-effect，挪进加载回调；`window.location.hash =` 被 immutability 规则拦，改用 `location.replace`。
+- 存档：`docs/dialogues/2026-12-06-session-264.md`
+- 测试：818 单测 / 105 文件
+
 ### R407 · 复习队列：押完记一笔，到点回来再押
 
 - 内容：`src/course/review.ts`（错回 10 分钟、对则 1/3/7/30 天），`PackPage` 押完记一笔，预设行出现「该复习 N 个」，押注结果下方写「下次复习：…」。
