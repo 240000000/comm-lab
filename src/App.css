@@ -3299,6 +3299,50 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 12px;
 }
 
+.review-board-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.review-board-chip,
+.review-board-sort {
+  appearance: none;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.review-board-chip:hover,
+.review-board-sort:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.review-board-chip.active {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.review-board-sort {
+  margin-left: auto;
+}
+
+.review-board-empty {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
 .course-preset-id {
   display: inline-grid;
   place-items: center;

@@ -119,8 +119,15 @@ export function assignPack(
 
 export type ReviewGroup = { pack: string; records: ReviewRecord[] }
 
-/** 全站到点的记录按课程分组：组内最早到期的在前，组间也按最早到期排。 */
-export function dueByPack(records: ReviewRecord[], now: number): ReviewGroup[] {
+/** 队列的两种排法：按最早到期，或按连对次数（最不熟的先看）。 */
+export type ReviewSort = 'due' | 'streak'
+
+/** 全站到点的记录按课程分组：组内先排，组间也按同一口径排。 */
+export function dueByPack(
+  records: ReviewRecord[],
+  now: number,
+  sort: ReviewSort = 'due',
+): ReviewGroup[] {
   const groups = new Map<string, ReviewRecord[]>()
   for (const record of dueReviews(records, now)) {
     if (!record.pack) continue
@@ -128,9 +135,26 @@ export function dueByPack(records: ReviewRecord[], now: number): ReviewGroup[] {
     if (list) list.push(record)
     else groups.set(record.pack, [record])
   }
+  const rank = (one: ReviewRecord) => (sort === 'streak' ? one.streak : one.due)
   return [...groups.entries()]
-    .map(([pack, list]) => ({ pack, records: list }))
-    .sort((a, b) => a.records[0].due - b.records[0].due)
+    .map(([pack, list]) => ({ pack, records: [...list].sort((a, b) => rank(a) - rank(b)) }))
+    .sort((a, b) => rank(a.records[0]) - rank(b.records[0]))
+}
+
+/** 掌握度：连对到最长档（30 天）算「稳」，其余算「在学」，到点的单独计数。 */
+export type MasteryCount = { due: number; learning: number; mastered: number }
+
+export function masteryOf(records: ReviewRecord[], now: number): MasteryCount {
+  const goal = REVIEW_INTERVALS.length - 1
+  let due = 0
+  let learning = 0
+  let mastered = 0
+  for (const record of records) {
+    if (record.streak >= goal) mastered += 1
+    else if (record.due <= now) due += 1
+    else learning += 1
+  }
+  return { due, learning, mastered }
 }
 
 /** 把一条记录并进队列：同一个 id 更新，不同 id 追加。 */

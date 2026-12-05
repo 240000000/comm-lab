@@ -2076,3 +2076,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：押注要用拖动前的读数当基准——react 的 `view` 在 onChange 闭包里正好是旧值；`numberIn` 要认全角减号 `−` 和 `1.2e3`，否则读数为负的知识点全被判成 flat。
 - 存档：docs/dialogues/2026-12-05-session-262.md
 - 测试：808 单测 / 103 文件
+
+### R409 · 复习队列：筛课程、换排序、看掌握度
+
+- 内容：复习板 head 加「该复习 · 在学 · 稳」三档计数；加课程筛选 chips（全部 + 各门到期课程，带数量）与排序切换（按到期 / 按连对少）；`review.ts` 出 `ReviewSort` 与 `masteryOf`，到期、在学、稳三档互斥。
+- 踩坑：`masteryOf` 起初把「到点且没掌握」同时算进到期和在学（820 条测试当场抓住）；`npm run build` 换了 CSS 体积后 `tech-report` 的 60,373 与测试条数 818 要一起改，check-docs 的 210 条断言会逐行指出。
+- 存档：docs/dialogues/2026-12-06-session-265.md
+- 测试：820 单测 / 105 文件

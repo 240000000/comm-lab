@@ -6,6 +6,7 @@ import {
   assignPack,
   dueByPack,
   dueReviews,
+  masteryOf,
   nextReview,
   readReviews,
   reviewLabel,
@@ -131,4 +132,36 @@ test("复习：老记录没有归属时，打开包就补上", () => {
   assert.equal(filled[0].pack, "circuit");
   assert.equal(filled[0].label, "RC 电路");
   assert.equal(assignPack(filled, "circuit", titles), filled, "没有可补的就原样返回");
+});
+
+test("复习：切到「按连对少」时，连对少的排前面", () => {
+  const records: ReviewRecord[] = [
+    { id: "a", due: 100, streak: 4, lastHit: true, pack: "circuit", label: "RC" },
+    { id: "b", due: 50, streak: 0, lastHit: false, pack: "dsp", label: "谱线" },
+    { id: "c", due: 60, streak: 1, lastHit: true, pack: "circuit", label: "分压" },
+  ];
+  const groups = dueByPack(records, 1000, "streak");
+  assert.deepEqual(
+    groups.map((group) => group.pack),
+    ["dsp", "circuit"],
+    "组间也按第一名的连对数排",
+  );
+  assert.deepEqual(
+    groups[1].records.map((record) => record.id),
+    ["c", "a"],
+    "组内连对少的在前",
+  );
+});
+
+test("复习：掌握度分三档，到期单独计", () => {
+  const now = 1000;
+  const goal = REVIEW_INTERVALS.length - 1;
+  const records: ReviewRecord[] = [
+    { id: "a", due: now - 1, streak: 0, lastHit: false, pack: "circuit" },
+    { id: "b", due: now + 1, streak: 1, lastHit: true, pack: "circuit" },
+    { id: "c", due: now + 1, streak: goal, lastHit: true, pack: "dsp" },
+    { id: "d", due: now + 5, streak: goal + 3, lastHit: true, pack: "dsp" },
+  ];
+  assert.deepEqual(masteryOf(records, now), { due: 1, learning: 1, mastered: 2 });
+  assert.deepEqual(masteryOf([], now), { due: 0, learning: 0, mastered: 0 });
 });

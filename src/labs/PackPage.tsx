@@ -29,12 +29,14 @@ import {
   assignPack,
   dueByPack,
   dueReviews,
+  masteryOf,
   nextReview,
   readReviews,
   reviewLabel,
   upsertReview,
   writeReviews,
   type ReviewRecord,
+  type ReviewSort,
 } from '../course/review'
 
 // 把「现在」包一层：React 的纯度检查只认直接调 Date.now，事件处理与派生都要用。
@@ -74,6 +76,9 @@ export function PackPage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
+  // 复习板只看某一门课，或全站；排序在「按到期」和「按连对少」之间切换。
+  const [reviewCourse, setReviewCourse] = useState<string>('all')
+  const [reviewSort, setReviewSort] = useState<ReviewSort>('due')
 
   useEffect(() => {
     let alive = true
@@ -171,8 +176,18 @@ export function PackPage() {
     pack.points.some((candidate) => candidate.id === item.id),
   )
   // 全站到点的记录按课程分组：列表视图的复习队列用它，跨包也能直接跳。
-  const dueGroups = dueByPack(reviews, now())
-  const dueTotal = dueGroups.reduce((sum, group) => sum + group.records.length, 0)
+  const mastery = masteryOf(reviews, now())
+  const dueGroups = dueByPack(reviews, now(), reviewSort)
+  const dueTotal = mastery.due
+  const reviewCourses = dueGroups.map((group) => ({
+    id: group.pack,
+    title: status.entries.find((one) => one.id === group.pack)?.title ?? group.pack,
+    count: group.records.length,
+  }))
+  const visibleGroups =
+    reviewCourse === 'all'
+      ? dueGroups
+      : dueGroups.filter((group) => group.pack === reviewCourse)
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
   const changedParams = (target: PackPoint, values: Record<string, number>) => {
@@ -258,10 +273,37 @@ export function PackPage() {
       {dueTotal > 0 ? (
         <section className="review-board" aria-label="全站复习队列">
           <p className="review-board-head">
-            全站该复习 <b>{dueTotal}</b> 个
+            全站该复习 <b>{dueTotal}</b> 个 · 在学 <b>{mastery.learning}</b> · 稳{' '}
+            <b>{mastery.mastered}</b>
+          </p>
+          <p className="review-board-filter">
+            <button
+              type="button"
+              className={'review-board-chip' + (reviewCourse === 'all' ? ' active' : '')}
+              onClick={() => setReviewCourse('all')}
+            >
+              全部 {dueTotal}
+            </button>
+            {reviewCourses.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                className={'review-board-chip' + (reviewCourse === course.id ? ' active' : '')}
+                onClick={() => setReviewCourse(course.id)}
+              >
+                {course.title} {course.count}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="review-board-sort"
+              onClick={() => setReviewSort(reviewSort === 'due' ? 'streak' : 'due')}
+            >
+              {reviewSort === 'due' ? '按到期' : '按连对少'}
+            </button>
           </p>
           <ul className="review-board-list">
-            {dueGroups.map((group) => {
+            {visibleGroups.map((group) => {
               const entry = status.entries.find((one) => one.id === group.pack)
               return (
                 <li key={group.pack} className="review-board-group">
@@ -283,6 +325,9 @@ export function PackPage() {
               )
             })}
           </ul>
+          {visibleGroups.length === 0 ? (
+            <p className="review-board-empty">这个课程暂时没有到点的屏。</p>
+          ) : null}
         </section>
       ) : null}
 
