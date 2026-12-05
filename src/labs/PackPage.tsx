@@ -16,7 +16,7 @@ import {
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
-import { parsePackQuery } from '../router'
+import { packHash, parsePackQuery } from '../router'
 
 type Status =
   | { kind: 'loading' }
@@ -37,6 +37,8 @@ export function PackPage() {
   const [pointId, setPointId] = useState(query.point)
   const [tuning, setTuning] = useState<Tuning | null>(null)
   const stageRef = useRef<HTMLElement | null>(null)
+  // 地址栏参数只并进默认值一次；之后再拖动不再覆盖用户当前这屏。
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -80,8 +82,11 @@ export function PackPage() {
     return found ?? status.pack.points[0] ?? null
   }, [status, pointId])
 
+  // 地址里带的参数（分享链接 / 刷新）只当首屏默认值：不必 setState 去「灌」，
+  // 渲染期合并一次即可；用户一拖滑块，tuning 就接管，这几行不再起作用。
+  const seeded = point ? { ...defaultsOf(point), ...query.params } : {}
   const params = point
-    ? (tuning && tuning.point === point.id ? tuning.params : defaultsOf(point))
+    ? (tuning && tuning.point === point.id ? tuning.params : seeded)
     : {}
   const view = point ? viewOfPoint(point, params) : null
   const splitCols = new Set(view?.matrix?.blocks?.cols ?? [])
@@ -115,11 +120,35 @@ export function PackPage() {
   const groups = groupPacks(status.entries)
   const failed = view?.failed ?? false
 
+  // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
+  const changedParams = (target: PackPoint, values: Record<string, number>) => {
+    const defaults = defaultsOf(target)
+    const out: Record<string, number> = {}
+    for (const [key, value] of Object.entries(values)) {
+      if (value !== defaults[key]) out[key] = value
+    }
+    return out
+  }
+  const syncAddress = (nextPoint: string, values: Record<string, number>) => {
+    const target = pack.points.find((one) => one.id === nextPoint)
+    window.history.replaceState(null, '', packHash(pack.id, nextPoint, target ? changedParams(target, values) : {}))
+  }
   // 换点走同一条路：改地址、换选中、把视线带回题目。搜索框回车与点链接共用。
   const openPoint = (id: string) => {
     setPointId(id)
-    window.history.replaceState(null, '', `#/pack?id=${pack.id}&kp=${id}`)
+    syncAddress(id, {})
     backToStage()
+  }
+  // 复制当前这屏的链接（含滑块参数）；剪贴板不可用（http 或旧浏览器）时退回提示框。
+  const copyLink = async () => {
+    const url = window.location.href
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('复制这个链接', url)
+    }
   }
   const matched = matchPoints(pack.points, filter)
 
@@ -244,7 +273,9 @@ export function PackPage() {
               type="button"
               className={`course-preset${!failed ? ' is-active' : ''}`}
               onClick={() => {
-                setTuning({ point: shown.id, params: defaultsOf(shown) })
+                const next = defaultsOf(shown)
+                setTuning({ point: shown.id, params: next })
+                syncAddress(shown.id, next)
               }}
             >
               回到默认
@@ -253,10 +284,15 @@ export function PackPage() {
               type="button"
               className={`course-preset${failed ? ' is-active' : ''}`}
               onClick={() => {
-                setTuning({ point: shown.id, params: failPresetOf(shown) })
+                const next = failPresetOf(shown)
+                setTuning({ point: shown.id, params: next })
+                syncAddress(shown.id, next)
               }}
             >
               让它失效
+            </button>
+            <button type="button" className="course-preset" onClick={() => void copyLink()}>
+              {copied ? '已复制' : '复制本屏链接'}
             </button>
           </div>
 
@@ -278,13 +314,12 @@ export function PackPage() {
                   value={params[param.key] ?? param.default}
                   onChange={(event) => {
                     const value = Number(event.target.value)
-                    setTuning((previous) => ({
-                      point: shown.id,
-                      params: {
-                        ...(previous && previous.point === shown.id ? previous.params : defaultsOf(shown)),
-                        [param.key]: value,
-                      },
-                    }))
+                    const next = {
+                      ...(tuning && tuning.point === shown.id ? tuning.params : defaultsOf(shown)),
+                      [param.key]: value,
+                    }
+                    setTuning({ point: shown.id, params: next })
+                    syncAddress(shown.id, next)
                   }}
                 />
               </label>
@@ -309,7 +344,11 @@ export function PackPage() {
                 series2={view.series2}
         yLabel2={view.yLabel2}
         markerX={view.markerX}
-                label={`${shown.title} 的曲线`}
+                label={`${shown.title}：${shown.figure.yLabel} 随 ${shown.figure.xLabel} 变化${
+                  seriesOfView(view).length > 0
+                    ? `，曲线为 ${seriesOfView(view).map((one) => one.name).join('、')}`
+                    : ''
+                }${failed ? '；当前处于「让它失效」档，读数已标红' : ''}`}
               />
             ) : null}
             {view.matrix ? (

@@ -2048,3 +2048,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：PDF 抽出来的行是硬折的，不拼回去切出来的全是半句；python 控制台是 GBK，pypdf 结果要写 UTF-8 文件再读；`tar -xf` 解 pptx 失败时要带出真实原因而不是只报 Command failed。
 - 存档：docs/dialogues/2026-12-05-session-260.md
 - 测试：800 单测 / 103 文件
+
+### R405 · 把一屏变成可分享的链接：参数进地址，图有文字说明
+
+- 内容：地址栏带参数——拖动滑块就把非默认值写进 `#/pack?id=…&kp=…&<参数>`，刷新、前进后退、复制链接都回到同一屏；预设行加「复制本屏链接」。图的读屏说明从「标题 的曲线」升级成「标题：纵轴随横轴变化，曲线为 A；B；…；失效档时读数已标红」。新增 `docs/framework-review.md`：对照 Brilliant / PhET / Explorable Explanations 的六条做法与本站现状，列 P0–P2 缺口。
+- 踩坑：`Number('') === 0`，空参数得先跳过再转数；`seriesOfView` 的字段是 `name` 不是 `label`；把「并入地址参数」的 effect 放在 `point` 声明前会 TS2448；加了 4 条路由测试后文档里的 800 条全部要改 804，产物体积句也要按新 build 改。
+- 存档：docs/dialogues/2026-12-05-session-261.md
+- 测试：804 单测 / 103 文件

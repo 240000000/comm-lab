@@ -7,7 +7,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseHash } from '../src/router.ts'
+import { packHash, parseHash, parsePackQuery } from '../src/router.ts'
 
 test('空 hash 回首页', () => {
   assert.equal(parseHash(''), 'home')
@@ -53,4 +53,28 @@ test('#/limits 回 limits（R136 已知限制页）', () => {
 
 test('#/limits?part=course 带定位参数仍回 limits', () => {
   assert.equal(parseHash('#/limits?part=course'), 'limits')
+})
+
+test('内容包地址里的滑块参数解析成数字', () => {
+  const query = parsePackQuery('#/pack?id=signals&kp=sig-rc&k=0.5&tau=2')
+  assert.equal(query.id, 'signals')
+  assert.equal(query.point, 'sig-rc')
+  assert.deepEqual(query.params, { k: 0.5, tau: 2 })
+})
+
+test('非数字的参数被忽略，手敲错地址不炸', () => {
+  const query = parsePackQuery('#/pack?id=signals&kp=sig-rc&k=abc&tau=')
+  assert.deepEqual(query.params, {})
+})
+
+test('packHash 与 parsePackQuery 往返一致', () => {
+  const hash = packHash('signals', 'sig-rc', { k: 0.5, tau: 2 })
+  const query = parsePackQuery(hash)
+  assert.equal(query.id, 'signals')
+  assert.equal(query.point, 'sig-rc')
+  assert.deepEqual(query.params, { k: 0.5, tau: 2 })
+})
+
+test('packHash 不带知识点时不写空 kp', () => {
+  assert.equal(packHash('signals'), '#/pack?id=signals')
 })

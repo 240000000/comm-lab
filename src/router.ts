@@ -43,12 +43,35 @@ export function currentRoute(): Route {
  * 内容包页面要显示的包 id：`#/pack?id=signals` → `signals`，没写就返回空串
  * （页面据此显示第一份包，地址栏保持干净）。
  */
-export function parsePackQuery(hash: string): { id: string; point: string } {
+export type PackQuery = { id: string; point: string; params: Record<string, number> }
+
+export function parsePackQuery(hash: string): PackQuery {
   const at = hash.indexOf('?')
   const query = at === -1 ? '' : hash.slice(at + 1)
   const params = new URLSearchParams(query)
+  const values: Record<string, number> = {}
+  // 除了 id / kp，其余键都当成滑块参数：数值才收，非数值忽略（手敲错地址不炸）。
+  for (const [key, raw] of params) {
+    if (key === 'id' || key === 'kp') continue
+    if (raw.trim() === '') continue
+    const number = Number(raw)
+    if (Number.isFinite(number)) values[key] = number
+  }
   return {
     id: (params.get('id') ?? '').trim(),
     point: (params.get('kp') ?? '').trim(),
+    params: values,
   }
+}
+
+/**
+ * 把「包 + 知识点 + 非默认参数」拼回 hash，地址栏与「复制本屏链接」共用。
+ * 参数按原样写，排序交给 URLSearchParams（插入顺序），刷新后复原同一屏。
+ */
+export function packHash(id: string, point = '', params: Record<string, number> = {}): string {
+  const search = new URLSearchParams()
+  search.set('id', id)
+  if (point) search.set('kp', point)
+  for (const [key, value] of Object.entries(params)) search.set(key, String(value))
+  return `#/pack?${search.toString()}`
 }
