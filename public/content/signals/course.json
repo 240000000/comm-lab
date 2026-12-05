@@ -1012,6 +1012,173 @@
         "when": "fc <= 2",
         "note": "fc=1 kHz 时两级 −3 dB 点只有 644 Hz，语音的高频辅音基本被削平。"
       }
+    },
+    {
+      "id": "sig-envelope",
+      "no": 15,
+      "title": "包络检波：调制度过 1 就翻转",
+      "question": "AM 信号的上、下包络在什么条件下会穿过零点？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "fm",
+          "label": "调制频率 fm",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "2",
+        "count": 400,
+        "curves": [
+          {
+            "label": "上包络 1+m·cos",
+            "expr": "1+m*cos(2*pi*fm*x/1000)"
+          },
+          {
+            "label": "下包络 −(1+m·cos)",
+            "expr": "-(1+m*cos(2*pi*fm*x/1000))"
+          },
+          {
+            "label": "AM 波形（载波 10·fm）",
+            "expr": "(1+m*cos(2*pi*fm*x/1000))*cos(2*pi*10*fm*x/1000)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络峰值",
+          "expr": "1+m",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "包络谷值",
+          "expr": "1-m",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "调制度",
+          "expr": "100*m",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "载波频率",
+          "expr": "10*fm",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "包络检波的前提是包络不翻转：m<1 时谷值仍为正；m 一旦超过 1，包络穿过零点，检波器在谷底切出 180° 反相段，声音就破了。",
+      "fail": {
+        "params": {
+          "m": 1.2,
+          "fm": 1
+        },
+        "when": "m>=1",
+        "note": "m=1.2 过调制：包络谷值 −0.2 V，检波后的波形在谷底反相，听起来是爆音而不是音乐。"
+      }
+    },
+    {
+      "id": "sig-thd",
+      "no": 16,
+      "title": "轻微削顶，失真随幅度平方长",
+      "question": "y = x + a·x³ 的失真，输入幅度加倍会变成几倍？",
+      "params": [
+        {
+          "key": "a",
+          "label": "三次项系数 a",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "amp",
+          "label": "输入幅度 A",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "2",
+        "count": 300,
+        "curves": [
+          {
+            "label": "输入 A·cos(2π·1 kHz·t)",
+            "expr": "amp*cos(2*pi*x)"
+          },
+          {
+            "label": "输出 x+a·x³",
+            "expr": "amp*cos(2*pi*x)+a*amp*amp*amp*cos(2*pi*x)*cos(2*pi*x)*cos(2*pi*x)"
+          },
+          {
+            "label": "三次谐波 ×20",
+            "expr": "20*a*amp*amp*amp/4*cos(6*pi*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波幅度",
+          "expr": "amp+3*a*amp*amp*amp/4",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "三次谐波",
+          "expr": "a*amp*amp*amp/4",
+          "unit": "V",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "THD",
+          "expr": "100*(a*amp*amp*amp/4)/(amp+3*a*amp*amp*amp/4)",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "THD（dB）",
+          "expr": "20*log10((a*amp*amp*amp/4)/(amp+3*a*amp*amp*amp/4))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "y=x+a·x³ 看起来只是「轻微削顶」，但 THD≈aA²/4 随幅度平方长：A 从 1 加到 2，THD 从 2.3% 涨到 7.7%——收小音量比调大功放更有效。",
+      "fail": {
+        "params": {
+          "a": 0.1,
+          "amp": 2
+        },
+        "when": "amp>=2",
+        "note": "输入 2 V 时 THD 7.7%（约 −22.3 dB），三次谐波 0.2 V，已经能听出「发毛」。"
+      }
     }
   ]
 }

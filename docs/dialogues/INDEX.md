@@ -1929,3 +1929,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：反例体检要求反例档至少一条读数标红，读数得带 `warnWhen`；`viewOfPoint().readouts` 的字段是 `value` 不是 `text`。
 - 存档：`docs/dialogues/2026-12-05-session-243.md`
 - 测试：800 单测 / 103 文件
+
+### R388 · 信号与系统补包络检波与三次谐波失真
+
+- 内容：`sig-envelope`（AM 包络：m=0.5 时峰值 1.50 V、谷值 0.50 V；m=1.2 过调制谷值 −0.20 V 翻转）、`sig-thd`（y=x+a·x³：A=1 时 THD 2.33%、A=2 时 7.69%，随幅度平方长）；signals 14→16，七包合计 249→251。
+- 踩坑：R267 信号与系统那行历史遗留缺前两列，本轮补成完整四列；反例读数仍靠 `warnWhen`/`answer` 才会标红。
+- 存档：`docs/dialogues/2026-12-05-session-244.md`
+- 测试：800 单测 / 103 文件
