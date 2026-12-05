@@ -354,6 +354,9 @@ export function PackPage() {
               return (
                 <li key={group.pack} className="review-board-group">
                   <span className="review-board-pack">{entry?.title ?? group.pack}</span>
+                  <span className="review-board-earliest">
+                    最早 {reviewLabel(group.records[0].due, now())}
+                  </span>
                   {group.records.slice(0, 3).map((record) => (
                     <a
                       key={record.id}

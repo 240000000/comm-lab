@@ -3283,6 +3283,12 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 12px;
 }
 
+.review-board-earliest {
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .review-board-group a {
   color: var(--text);
   font-size: 13px;
