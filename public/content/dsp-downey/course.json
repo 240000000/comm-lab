@@ -1399,6 +1399,169 @@
         "when": "m >= 8",
         "note": "M=8 时截止只剩 62.5 Hz，不先滤掉就抽，200 Hz 的分量会 fold 到 125 Hz 处。"
       }
+    },
+    {
+      "id": "td-ola",
+      "no": 19,
+      "title": "重叠相加：FFT 该取多大",
+      "question": "滤波器 128 点、FFT 取 1024 点时，每段能出多少有效输出？每秒要跑多少帧？",
+      "params": [
+        {
+          "key": "n",
+          "label": "FFT 点数",
+          "min": 256,
+          "max": 4096,
+          "step": 256,
+          "unit": "",
+          "default": 1024
+        },
+        {
+          "key": "lh",
+          "label": "滤波器长度",
+          "min": 32,
+          "max": 256,
+          "step": 32,
+          "unit": "",
+          "default": 128
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 点数",
+        "yLabel": "每秒帧数（48 kHz）",
+        "from": "256",
+        "to": "4096",
+        "count": 300,
+        "curves": [
+          {
+            "label": "每秒帧数",
+            "expr": "48000/(x-lh+1)",
+            "bold": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "每段有效输出",
+          "expr": "n-lh+1",
+          "unit": "样本",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "每秒帧数",
+          "expr": "48000/(n-lh+1)",
+          "unit": "帧",
+          "digits": 1,
+          "warnWhen": "n-lh<64"
+        },
+        {
+          "label": "重叠样本",
+          "expr": "lh-1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "FFT 点数",
+          "expr": "n",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "取 n 远大于 lh 才能摊薄 FFT 开销：重叠部分每段都要重算，有效输出只有 n−lh+1 点；为了补重叠把 n 缩到和滤波器一样长，每段只剩 1 个有效输出，帧率飙到 4.8 万帧/秒，重叠完全吃掉收益。",
+      "fail": {
+        "params": {
+          "n": 256,
+          "lh": 256
+        },
+        "when": "n-lh<64",
+        "note": "FFT 与滤波器一样长时有效输出只剩 1 点（8 kHz 时也不划算），帧率 48000/秒。"
+      }
+    },
+    {
+      "id": "td-zeropad",
+      "no": 20,
+      "title": "补零只是把网格画细",
+      "question": "256 点信号补零到 2048 点，频率间隔变小了，但真分辨率变了吗？",
+      "params": [
+        {
+          "key": "l",
+          "label": "信号长度",
+          "min": 64,
+          "max": 256,
+          "step": 32,
+          "unit": " 点",
+          "default": 256
+        },
+        {
+          "key": "z",
+          "label": "补零倍数",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "×",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 点数",
+        "yLabel": "频率间隔（Hz）",
+        "from": "64",
+        "to": "2048",
+        "count": 300,
+        "curves": [
+          {
+            "label": "网格间隔 = fs/N",
+            "expr": "1000/x",
+            "bold": true
+          },
+          {
+            "label": "真分辨率 = fs/L",
+            "expr": "1000/l",
+            "dashed": true
+          }
+        ],
+        "markerX": "l*z",
+        "markerLabel": "当前 FFT"
+      },
+      "readouts": [
+        {
+          "label": "网格间隔",
+          "expr": "1000/(l*z)",
+          "unit": "Hz",
+          "digits": 2,
+          "warnWhen": "z>=8"
+        },
+        {
+          "label": "真分辨率",
+          "expr": "1000/l",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "视觉倍数",
+          "expr": "z",
+          "unit": "×",
+          "digits": 0
+        },
+        {
+          "label": "FFT 点数",
+          "expr": "l*z",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "补零把 FFT 点数变多，只把频率网格画细（fs/N 变小）；两条谱线能不能分开由窗长决定（真分辨率 fs/L 不变）。把网格当分辨率，会在 0.49 Hz 的网格上误以为分开了相隔 3.91 Hz 的两条线。",
+      "fail": {
+        "params": {
+          "l": 256,
+          "z": 8
+        },
+        "when": "z>=8",
+        "note": "网格细到 0.49 Hz，但真分辨率仍是 3.91 Hz——补零不会让靠得太近的两条谱线分开。"
+      }
     }
   ]
 }

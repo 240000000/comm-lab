@@ -1978,3 +1978,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`curves2` 的第二纵轴必须同时给 `yLabel2` 才画出来，只写 `curves2` 会被 schema 当未知字段忽略；`il` 起初只进读数被判死滑块，加一条随它变的「总传输功率」水平线才动；`logX` 图里 `from`/`to` 仍是表达式字符串，写数字照样报「横轴起点算不了」。
 - 存档：`docs/dialogues/2026-12-05-session-250.md`
 - 测试：800 单测 / 103 文件
+
+### R395 · Think DSP 补重叠相加与补零
+
+- 内容：`td-ola`（每段有效输出 n−lh+1：1024/128 → 897 点、48 kHz 下 53.5 帧/秒；256/256 → 有效输出 1、帧率 48000——FFT 点数最少要等于滤波器长度）、`td-zeropad`（网格 1000/N 与真分辨率 1000/L；256 点补零到 2048 点网格 0.49 Hz，真分辨率仍 3.91 Hz，视觉倍数 8×；两条谱线能不能分开由窗长决定）；dsp-downey 18→20，七包合计 263→265。
+- 踩坑：读数的 `unit` 自带前导空格会渲染成双空格，单位一律不带空格；`viewOfPoint` 的图形字段在顶层（`series/xLabel/yLabel/markerX`），不是 `view.figure`；`filler` 参数若只进读数会被 content-figure-moves 判死滑块。
+- 存档：`docs/dialogues/2026-12-05-session-251.md`
+- 测试：800 单测 / 103 文件
+
