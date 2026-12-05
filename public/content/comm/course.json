@@ -11655,6 +11655,268 @@
     "when": "n <= 1",
     "note": "拨回单天线：容量只剩 1×1 的 133 Mb/s，复用增益全没了。"
    }
+  },
+  {
+   "no": 153,
+   "id": "comm-eye",
+   "title": "滚降系数：省带宽还是省拖尾",
+   "question": "α=0.35 的升余弦滚降，500 kBd 要占多少带宽？α 拉到 1 会贵多少？",
+   "params": [
+    {
+     "key": "rs",
+     "label": "符号率",
+     "min": 100,
+     "max": 1000,
+     "step": 50,
+     "unit": "kBd",
+     "default": 500
+    },
+    {
+     "key": "alpha",
+     "label": "滚降系数 α",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "unit": "",
+     "default": 0.35
+    }
+   ],
+   "figure": {
+    "xLabel": "滚降系数 α",
+    "yLabel": "占用带宽（kHz）",
+    "from": "0",
+    "to": "1",
+    "count": 100,
+    "curves": [
+     {
+      "label": "当前符号率",
+      "expr": "(1+x)*rs/2",
+      "color": "#2563eb"
+     },
+     {
+      "label": "1 MBd",
+      "expr": "(1+x)*500",
+      "color": "#94a3b8",
+      "dashed": true
+     }
+    ],
+    "markerX": "alpha",
+    "markerLabel": "当前"
+   },
+   "readouts": [
+    {
+     "label": "占用带宽",
+     "expr": "(1+alpha)*rs/2",
+     "unit": "kHz",
+     "digits": 1,
+     "answer": true
+    },
+    {
+     "label": "频带效率",
+     "expr": "2/(1+alpha)",
+     "unit": "Bd/Hz",
+     "digits": 2
+    },
+    {
+     "label": "比 α=0 多占",
+     "expr": "100*alpha",
+     "unit": "%",
+     "digits": 0
+    },
+    {
+     "label": "α=0 时的最小带宽",
+     "expr": "rs/2",
+     "unit": "kHz",
+     "digits": 1
+    }
+   ],
+   "conclusion": "α=0.35、500 kBd 时占用带宽 337.5 kHz、频带效率 1.48 Bd/Hz；α 拉到 1 带宽翻到 500 kHz、效率掉到 1 Bd/Hz——滚降越小越省带宽，但时域拖尾越长、对定时误差越敏感。",
+   "fail": {
+    "params": {
+     "alpha": 1
+    },
+    "when": "alpha >= 1",
+    "note": "滚降拉满：带宽是 α=0 时的两倍，频带效率只剩 1 Bd/Hz。"
+   }
+  },
+  {
+   "no": 154,
+   "id": "comm-linkbudget",
+   "title": "卫星链路预算：205 dB 的损耗花在哪",
+   "question": "36 000 km、12 GHz、EIRP 50 dBW。接收功率还剩多少？距离或频率翻倍各多花多少 dB？",
+   "params": [
+    {
+     "key": "eirp",
+     "label": "EIRP",
+     "min": 40,
+     "max": 60,
+     "step": 1,
+     "unit": "dBW",
+     "default": 50
+    },
+    {
+     "key": "d",
+     "label": "距离",
+     "min": 20000,
+     "max": 40000,
+     "step": 1000,
+     "unit": "km",
+     "default": 36000
+    },
+    {
+     "key": "f",
+     "label": "频率",
+     "min": 2,
+     "max": 30,
+     "step": 1,
+     "unit": "GHz",
+     "default": 12
+    }
+   ],
+   "figure": {
+    "xLabel": "距离（km）",
+    "yLabel": "接收功率（dBW）",
+    "from": "20000",
+    "to": "40000",
+    "count": 120,
+    "curves": [
+     {
+      "label": "当前频率",
+      "expr": "eirp-(92.45+20*log10(f)+20*log10(x))+45-3",
+      "color": "#2563eb"
+     },
+     {
+      "label": "6 GHz 参考",
+      "expr": "eirp-(92.45+20*log10(6)+20*log10(x))+45-3",
+      "color": "#94a3b8",
+      "dashed": true
+     }
+    ],
+    "markerX": "d",
+    "markerLabel": "当前"
+   },
+   "readouts": [
+    {
+     "label": "自由空间损耗",
+     "expr": "92.45+20*log10(f)+20*log10(d)",
+     "unit": "dB",
+     "digits": 1
+    },
+    {
+     "label": "接收功率",
+     "expr": "eirp-(92.45+20*log10(f)+20*log10(d))+45-3",
+     "unit": "dBW",
+     "digits": 1,
+     "answer": true
+    },
+    {
+     "label": "接收功率（dBm）",
+     "expr": "eirp-(92.45+20*log10(f)+20*log10(d))+45-3+30",
+     "unit": "dBm",
+     "digits": 1
+    },
+    {
+     "label": "距离翻倍多花",
+     "expr": "6.02",
+     "unit": "dB",
+     "digits": 2
+    }
+   ],
+   "conclusion": "36 000 km、12 GHz、EIRP 50 dBW、接收天线 45 dBi 时自由空间损耗 205.2 dB，落到 -113.2 dBW（-83.2 dBm）；距离翻倍多 6 dB，频率翻倍也多 6 dB——链路预算里距离和频率都是对数账。",
+   "fail": {
+    "params": {
+     "d": 40000,
+     "f": 30
+    },
+    "when": "f >= 30",
+    "note": "30 GHz + 4 万公里：接收功率掉到 -122 dBW，链路预算见底。"
+   }
+  },
+  {
+   "no": 155,
+   "id": "comm-ofdm",
+   "title": "OFDM 的循环前缀：省下的多径余量要付多少开销",
+   "question": "30 kHz 间隔、4.7 μs 循环前缀，开销占多少？间隔拉到 120 kHz 呢？",
+   "params": [
+    {
+     "key": "df",
+     "label": "子载波间隔",
+     "min": 15,
+     "max": 120,
+     "step": 15,
+     "unit": "kHz",
+     "default": 30
+    },
+    {
+     "key": "nfft",
+     "label": "FFT 点数",
+     "min": 128,
+     "max": 4096,
+     "step": 128,
+     "unit": "点",
+     "default": 2048
+    }
+   ],
+   "figure": {
+    "xLabel": "子载波间隔（kHz）",
+    "yLabel": "循环前缀开销（%）",
+    "from": "15",
+    "to": "120",
+    "count": 120,
+    "curves": [
+     {
+      "label": "CP=4.7 μs",
+      "expr": "100*4.7/(1000/x+4.7)",
+      "color": "#2563eb"
+     }
+    ],
+    "markerX": "df",
+    "markerLabel": "当前",
+    "yLabel2": "带宽（MHz）",
+    "curves2": [
+     {
+      "label": "带宽",
+      "expr": "nfft*x/1000",
+      "color": "#f97316",
+      "dashed": true
+     }
+    ]
+   },
+   "readouts": [
+    {
+     "label": "符号时长",
+     "expr": "1000/df",
+     "unit": "μs",
+     "digits": 1
+    },
+    {
+     "label": "CP 开销",
+     "expr": "100*4.7/(1000/df+4.7)",
+     "unit": "%",
+     "digits": 1,
+     "answer": true
+    },
+    {
+     "label": "每符号采样数",
+     "expr": "30.72*(1000/df)",
+     "unit": "点",
+     "digits": 0
+    },
+    {
+     "label": "额定带宽",
+     "expr": "nfft*df/1000",
+     "unit": "MHz",
+     "digits": 1
+    }
+   ],
+   "conclusion": "30 kHz 间隔、2048 点 FFT：符号长 33.3 μs、4.7 μs 的 CP 占 12.4%、带宽 61.44 MHz；间隔拉到 120 kHz，符号只剩 8.3 μs、CP 开销涨到 36%——间隔越大越抗多普勒，但保护间隔越贵。",
+   "fail": {
+    "params": {
+     "df": 120
+    },
+    "when": "df >= 120",
+    "note": "间隔拉到 120 kHz：CP 开销 36%，一多半时间在发保护间隔。"
+   }
   }
  ]
 }

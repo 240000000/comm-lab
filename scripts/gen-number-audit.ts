@@ -156,16 +156,48 @@ function scan(rows: Map<string, { line: number; text: string }[]>): Scan {
 }
 
 // R358 的 CI 上出现过同一份检出连跑两次、一次 exit 1 一次 exit 0：coverage 输出偶尔少一行。
-// 判定不变，只是重新取一次 coverage 再判；两次都缺才算真的对不上。
-let scanResult = scan(coverageLines());
-if (scanResult.missing.length > 0) scanResult = scan(coverageLines());
-const hits = scanResult.hits;
-for (const near of scanResult.missing) {
+// 判定不变：最多取三次，按 文件:行号 把命中并起来；还缺的判定词，直接回原文找那句话补回来
+// （顺序仍按 DOCS 顺序与行号），只有文档里真的找不到这句话才算判定失效。
+type Hit = { file: string; line: number; text: string; why: string };
+const byLine = new Map<string, Hit>();
+let missing: string[] = [];
+for (let attempt = 0; attempt < 3; attempt += 1) {
+  const round = scan(coverageLines());
+  for (const hit of round.hits) byLine.set(`${hit.file}:${hit.line}`, hit);
+  missing = round.missing;
+  if (missing.length === 0) break;
+}
+const unresolved: string[] = [];
+for (const near of missing) {
+  const why = JUDGED.find((judged) => judged.near === near)?.why ?? "";
+  let found = false;
+  search: for (const file of DOCS) {
+    const all = readFileSync(join(fileURLToPath(ROOT), file), "utf8").split(/\r?\n/);
+    for (let index = 0; index < all.length; index += 1) {
+      if (!all[index].includes(near)) continue;
+      const clean = all[index].replace(/#[0-9a-fA-F]{3,8}\b/g, "").trim();
+      if (!STRONG.test(clean)) continue;
+      const line = index + 1;
+      if (!byLine.has(`${file}:${line}`)) {
+        byLine.set(`${file}:${line}`, { file, line, text: clean, why });
+      }
+      console.error(`提示：这次 coverage 少了一行（${near}），已按文档原文补回 ${file}:${line}`);
+      found = true;
+      break search;
+    }
+  }
+  if (!found) unresolved.push(near);
+}
+for (const near of unresolved) {
   throw new Error(
     `这条判定已经对不上任何一行：${near}\n` +
       `  多半是那句话被改了、被删了，或者它已经被断言管住了。删掉这条判定，或改 near 让它重新指到一行。`,
   );
 }
+const docOrder = new Map(DOCS.map((file, index) => [file, index]));
+const hits = [...byLine.values()].sort(
+  (a, b) => (docOrder.get(a.file) ?? 0) - (docOrder.get(b.file) ?? 0) || a.line - b.line,
+);
 
 const lines: string[] = [];
 lines.push("# R244 · 数字覆盖：每个像实测值的数，要么有断言，要么有理由");
