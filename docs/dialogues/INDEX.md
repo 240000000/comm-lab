@@ -2210,6 +2210,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-06-session-265.md
 - 测试：820 单测 / 105 文件
 
+### R429 · 颜色之外再给一种编码：曲线的点画成圆、方、三角
+- 内容：`PackCurve` 加 `symbol`（circle/square/triangle/diamond），`validatePack` 只认这四种；引擎透传到 `CourseSeries`，画布沿线每 12 个点补一个 2.4px 形状，颜色不再是唯一通道；`comm-am` 两条曲线先用上圆与三角。
+- 存档：`docs/dialogues/2026-12-06-session-285.md`
+- 测试：851 单测 / 105 文件
+
 ### R428 · 结论随参数变：一句话里的数跟滑块走
 
 - 内容：`src/content/engine.ts` 新增 `fillConclusion(text, readouts)`，`conclusion` 里写 `{{读数标签}}` 就换成当前值（带单位），认不出的标签原样留着让人看见；`viewOfPoint` 用它生成 `view.conclusion`，作者不用改 JSON 结构。

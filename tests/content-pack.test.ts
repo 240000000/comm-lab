@@ -262,3 +262,26 @@ test("内容包：结论里的 {{读数}} 换成当前值，认不出的标签�
     "调制度现在是 50%，镜像抑制比 30.5 dB；没有的 {{没这个读数}} 留着。",
   );
 });
+
+test("内容包：曲线形状只认四种，写错了要报", () => {
+  const entry = manifest.packs[0];
+  const pack = JSON.parse(JSON.stringify(readJson<CoursePack>(entry.path))) as CoursePack;
+  const point = pack.points[0];
+  point.figure.curves = point.figure.curves ?? [];
+  point.figure.curves[0] = { ...point.figure.curves[0], symbol: "star" as never };
+  const problems = validatePack(pack);
+  assert.ok(
+    problems.some((one) => one.includes("symbol 只能是")),
+    `写了 star 却没人管：${problems.join("；")}`,
+  );
+});
+
+test("内容包：形状透传到画布序列上", () => {
+  const entry = manifest.packs[0];
+  const pack = readJson<CoursePack>(entry.path);
+  const point = JSON.parse(JSON.stringify(pack.points[0])) as PackPoint;
+  point.figure.curves = point.figure.curves ?? [];
+  point.figure.curves[0] = { ...point.figure.curves[0], symbol: "diamond" };
+  const view = viewOfPoint(point);
+  assert.equal(view.series[0]?.symbol, "diamond", "引擎把形状丢了");
+});

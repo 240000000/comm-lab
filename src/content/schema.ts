@@ -32,6 +32,8 @@ export interface PackCurve {
   bold?: boolean;
   /** 只画点、不连线（星座图、散点用）。 */
   marker?: boolean;
+  /** 颜色之外的第二种编码：沿线每隔几个点画一个形状。 */
+  symbol?: "circle" | "square" | "triangle" | "diamond";
 }
 
 /** 一组散点：星座图、眼图取样点这类「只有点、没有连线」的图。 */
@@ -481,6 +483,9 @@ export function validatePack(pack: CoursePack): string[] {
           labels.add(curve?.label ?? "");
           const error = checkExpr(curve?.expr ?? "", allowed);
           if (error) problems.push(`${at} 的曲线「${curve?.label}」算不了：${error}`);
+          if (curve?.symbol !== undefined && !["circle", "square", "triangle", "diamond"].includes(curve.symbol)) {
+            problems.push(`${at} 的曲线「${curve?.label}」symbol 只能是 circle / square / triangle / diamond`);
+          }
         }
       }
       if (figure.matrix) {

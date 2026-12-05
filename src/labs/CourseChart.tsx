@@ -35,6 +35,34 @@ function clampCenter(ctx: CanvasRenderingContext2D, text: string, center: number
   return Math.min(Math.max(center, half), width - half)
 }
 
+/** 颜色之外的第二种编码：同一条曲线的点画成不同形状。 */
+function fillSymbol(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  shape: 'circle' | 'square' | 'triangle' | 'diamond' | undefined,
+): void {
+  ctx.beginPath()
+  if (shape === 'square') {
+    ctx.rect(x - r, y - r, r * 2, r * 2)
+  } else if (shape === 'triangle') {
+    ctx.moveTo(x, y - r * 1.15)
+    ctx.lineTo(x + r * 1.1, y + r)
+    ctx.lineTo(x - r * 1.1, y + r)
+    ctx.closePath()
+  } else if (shape === 'diamond') {
+    ctx.moveTo(x, y - r * 1.2)
+    ctx.lineTo(x + r * 1.2, y)
+    ctx.lineTo(x, y + r * 1.2)
+    ctx.lineTo(x - r * 1.2, y)
+    ctx.closePath()
+  } else {
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+  }
+  ctx.fill()
+}
+
 export function CourseChart({
   series,
   xLabel,
@@ -547,8 +575,7 @@ export function CourseChart({
         for (const [x, y] of s.points) {
           if (!Number.isFinite(x) || !Number.isFinite(y)) continue
           ctx.beginPath()
-          ctx.arc(px(x), py(y), 3.5, 0, Math.PI * 2)
-          ctx.fill()
+          fillSymbol(ctx, px(x), py(y), 3.5, s.symbol)
         }
         continue
       }
@@ -573,6 +600,15 @@ export function CourseChart({
       }
       ctx.stroke()
       ctx.setLineDash([])
+      // 形状编码只在线旁边补几个点，不喧宾夺主；颜色之外多一条能分辨的通道。
+      if (s.symbol) {
+        const step = Math.max(1, Math.floor(s.points.length / 12))
+        for (let i = 0; i < s.points.length; i += step) {
+          const [x, y] = s.points[i]
+          if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+          fillSymbol(ctx, px(x), py(y), 2.4, s.symbol)
+        }
+      }
     }
     ctx.globalAlpha = 1
 

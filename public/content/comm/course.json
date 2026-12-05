@@ -230,12 +230,14 @@
           {
             "label": "包络 A₀(1+m sin)",
             "expr": "A0*(1 + m*sin(2*pi*x))",
-            "bold": true
+            "bold": true,
+            "symbol": "circle"
           },
           {
             "label": "已调波",
             "expr": "A0*(1 + m*sin(2*pi*x))*cos(20*pi*x)",
-            "dashed": true
+            "dashed": true,
+            "symbol": "triangle"
           }
         ]
       },

@@ -130,6 +130,7 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
     if (curve.dashed) series.dashed = true;
     if (curve.bold) series.bold = true;
     if (curve.marker) series.marker = true;
+    if (curve.symbol) series.symbol = curve.symbol;
     return series;
   });
 
