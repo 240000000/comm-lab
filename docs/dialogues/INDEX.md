@@ -2210,6 +2210,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-06-session-265.md
 - 测试：820 单测 / 105 文件
 
+### R430 · 反例参数必须落在滑块档位上
+- 内容：`checkpoint.ts` 在反例体检里加一条硬检查——`fail.params` 的键必须是本屏滑块、值必须在 `[min,max]`、离最近档位不超过 1e-6，`when` 不许空；`content-pack` 加两条用例（全站扫一遍 + 半档反例必须在体检里报出来）。
+- 踩坑：测试断言写的「不在档位上」，检查文案是「不在滑块档位上」，差一个词就红；早退的唯一性/编号检查会盖掉后面的问题，草稿测试要先把 `no` 与 id 让开。
+- 存档：`docs/dialogues/2026-12-06-session-286.md`
+- 测试：853 单测 / 105 文件
+
 ### R429 · 颜色之外再给一种编码：曲线的点画成圆、方、三角
 - 内容：`PackCurve` 加 `symbol`（circle/square/triangle/diamond），`validatePack` 只认这四种；引擎透传到 `CourseSeries`，画布沿线每 12 个点补一个 2.4px 形状，颜色不再是唯一通道；`comm-am` 两条曲线先用上圆与三角。
 - 存档：`docs/dialogues/2026-12-06-session-285.md`

@@ -109,6 +109,31 @@ export function checkPoint(draft: PackPoint, packId: string, packs: CoursePack[]
     issues.push(error("normal", "默认参数下就标红了：反例要能红，但正例不能红"));
   }
 
+  // 反例参数得是滑块真能拖到的档位：作者手写 3.7 而滑块步长 0.5 时，裁判永远见不到那一档。
+  if (draft.fail !== undefined) {
+    const defs = new Map(draft.params.map((one) => [one.key, one]));
+    for (const [key, value] of Object.entries(draft.fail.params ?? {})) {
+      const def = defs.get(key);
+      if (def === undefined) {
+        issues.push(error("fail", `反例参数「${key}」不是这一屏的滑块`));
+        continue;
+      }
+      if (!Number.isFinite(value) || value < def.min - 1e-9 || value > def.max + 1e-9) {
+        issues.push(error("fail", `反例参数「${key}」= ${value} 不在滑块范围 ${def.min}..${def.max} 里`));
+        continue;
+      }
+      const steps = (value - def.min) / def.step;
+      if (Math.abs(steps - Math.round(steps)) > 1e-6) {
+        issues.push(
+          error("fail", `反例参数「${key}」= ${value} 不在档位上（从 ${def.min} 起每 ${def.step} 一档）`),
+        );
+      }
+    }
+    if (!draft.fail.when.trim()) {
+      issues.push(error("fail", "反例的 `when` 是空的：至少写一句判据"));
+    }
+  }
+
   // 4. 反例必须红，而且得有一条读数变红
   let failChecked = false;
   let failFailed = false;

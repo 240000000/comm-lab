@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { checkPoint } from "../src/content/checkpoint.ts";
 import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
 import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
@@ -284,4 +285,43 @@ test("内容包：形状透传到画布序列上", () => {
   point.figure.curves[0] = { ...point.figure.curves[0], symbol: "diamond" };
   const view = viewOfPoint(point);
   assert.equal(view.series[0]?.symbol, "diamond", "引擎把形状丢了");
+});
+
+test("内容包：反例参数必须落在滑块档位上（全站扫一遍）", () => {
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    for (const point of pack.points) {
+      if (!point.fail) continue;
+      const defs = new Map(point.params.map((one) => [one.key, one]));
+      for (const [key, value] of Object.entries(point.fail.params ?? {})) {
+        const def = defs.get(key);
+        assert.ok(def !== undefined, `${point.id} 的反例参数「${key}」不是这一屏的滑块`);
+        assert.ok(
+          value >= def.min - 1e-9 && value <= def.max + 1e-9,
+          `${point.id}.${key} = ${value} 不在滑块范围 ${def.min}..${def.max}`,
+        );
+        const steps = (value - def.min) / def.step;
+        assert.ok(
+          Math.abs(steps - Math.round(steps)) < 1e-6,
+          `${point.id}.${key} = ${value} 不在档位上（从 ${def.min} 起每 ${def.step} 一档）`,
+        );
+      }
+    }
+  }
+});
+
+test("内容包：写歪的反例参数在草稿体检里会报出来", () => {
+  const pack = readJson<CoursePack>(manifest.packs[0].path);
+  const draft = JSON.parse(JSON.stringify(pack.points[0])) as PackPoint;
+  const param = draft.params[0];
+  draft.id = `${param.key}-off-step-draft`;
+  draft.no = pack.points.length + 1;
+  draft.title = `${draft.title}（档位测试）`;
+  draft.question = `${draft.question}（档位测试）？`;
+  draft.fail = { params: { [param.key]: param.min + param.step / 2 }, when: "x > 0", note: "档位测试" };
+  const check = checkPoint(draft, pack.id, [pack]);
+  assert.ok(
+    check.issues.some((issue) => issue.text.includes("不在滑块档位上")),
+    `没查出半档反例：${JSON.stringify(check.issues)}`,
+  );
 });
