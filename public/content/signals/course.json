@@ -521,6 +521,215 @@
         "when": "fc <= 1",
         "note": "截止频率压到 1 kHz，等效噪声带宽只剩 1.57 kHz：噪声是小了，可阶跃的建立时间被拖到毫秒级，快信号全被磨平。"
       }
+    },
+    {
+      "id": "sig-phase",
+      "no": 8,
+      "title": "纯延迟的相位是一条直线",
+      "question": "延迟 0.5 ms，1 kHz 处相位差多少度？",
+      "params": [
+        {
+          "key": "delay",
+          "label": "延迟",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "ms",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "相位 / 度",
+        "from": "0",
+        "to": "2",
+        "count": 201,
+        "curves": [
+          {
+            "label": "φ = −360·delay·f",
+            "expr": "-360*delay*x"
+          },
+          {
+            "label": "零相位",
+            "expr": "0",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "群时延",
+          "expr": "delay",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "相位斜率",
+          "expr": "-360*delay",
+          "unit": "度/kHz",
+          "digits": 1
+        },
+        {
+          "label": "1 kHz 处相位",
+          "expr": "-360*delay",
+          "unit": "度",
+          "digits": 1
+        },
+        {
+          "label": "2 kHz 处相位",
+          "expr": "-720*delay",
+          "unit": "度",
+          "digits": 1
+        }
+      ],
+      "conclusion": "纯延迟不改变幅度、只把相位拧成一条过原点的直线：斜率 −360·delay 度/kHz，延迟越大线越陡；群时延就是这条线的斜率。",
+      "fail": {
+        "params": {
+          "delay": 2
+        },
+        "when": "delay >= 1.5",
+        "note": "2 ms 延迟在 1 kHz 已有 −720°——相位绕了两圈，单看一个频率的相位说不清延迟，得看整条线。"
+      }
+    },
+    {
+      "id": "sig-step",
+      "no": 9,
+      "title": "低通接上阶跃，上升有多快",
+      "question": "截止 1 kHz 的一阶低通，阶跃后多久到 90%？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "输出",
+        "from": "0",
+        "to": "10",
+        "count": 401,
+        "curves": [
+          {
+            "label": "1 − e^(−t/τ)，τ=1/(2πfc)",
+            "expr": "1-exp(-x*2*pi*fc/1000)"
+          },
+          {
+            "label": "90% 线",
+            "expr": "0.9",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 τ",
+          "expr": "1000/(2*pi*fc)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "10%→90% 上升时间",
+          "expr": "2.2*1000/(2*pi*fc)",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "到 90% 的时刻",
+          "expr": "2.3*1000/(2*pi*fc)",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "1 ms 时的输出",
+          "expr": "1-exp(-1*2*pi*fc/1000)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一阶低通的阶跃响应是指数上升：τ=1/(2πfc)，10%→90% 约 2.2τ；截止频率越高，上升越快、带宽越宽。",
+      "fail": {
+        "params": {
+          "fc": 0.2
+        },
+        "when": "fc <= 0.25",
+        "note": "fc=0.2 kHz 时 τ=796 ms、到 90% 要 1.8 s，10 ms 的窗口里几乎是一条平线——不是「不动」，是太慢。"
+      }
+    },
+    {
+      "id": "sig-gd",
+      "no": 10,
+      "title": "群时延：不同频率谁先到",
+      "question": "RC 低通在截止频率处的群时延是直流的多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / fc",
+        "yLabel": "群时延 / ms",
+        "from": "0",
+        "to": "5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "τg = 1/(2πfc(1+(f/fc)²))",
+            "expr": "1000/(2*pi*fc*(1+x*x))"
+          },
+          {
+            "label": "直流群时延",
+            "expr": "1000/(2*pi*fc)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流群时延",
+          "expr": "1000/(2*pi*fc)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "fc 处的群时延",
+          "expr": "500/(2*pi*fc)",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "5fc 处剩多少",
+          "expr": "1000/(2*pi*fc*26)",
+          "unit": "ms",
+          "digits": 3
+        },
+        {
+          "label": "fc 处相位",
+          "expr": "-45",
+          "unit": "度",
+          "digits": 0
+        }
+      ],
+      "conclusion": "RC 低通的群时延随频率下降：直流 1/(2πfc)、截止处一半、5fc 处只剩 1/26——所以宽带信号的高频成分先到，波形会被抹圆。",
+      "fail": {
+        "params": {
+          "fc": 0.2
+        },
+        "when": "fc <= 0.25",
+        "note": "fc=0.2 kHz 时直流群时延 796 ms，5fc 处仍有 30 ms——不同频率到达时间差了二十多倍，阶跃边沿被拖成斜坡。"
+      }
     }
   ]
 }
