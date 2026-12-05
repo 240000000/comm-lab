@@ -1922,3 +1922,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：读数的 `expr` 只能吃参数，边界值要挑真实滑块档位（`n` 最小 5、步长 2）；python 控制台直接 print 中文会 GBK 崩，一律写 UTF-8 文件再读。
 - 存档：`docs/dialogues/2026-12-05-session-242.md`
 - 测试：800 单测 / 103 文件
+
+### R387 · 数字图像处理补频域低通与 DCT
+
+- 内容：`img-freq`（理想低通 vs 三阶巴特沃斯：过渡带 0.135、D0 处 3.01 dB、振铃过冲 8.95%）、`img-dct`（8×8 保留 k 个系数：79.4% 能量、6.40× 压缩、1.25 bit/像素）；image 14→16，七包合计 247→249。
+- 踩坑：反例体检要求反例档至少一条读数标红，读数得带 `warnWhen`；`viewOfPoint().readouts` 的字段是 `value` 不是 `text`。
+- 存档：`docs/dialogues/2026-12-05-session-243.md`
+- 测试：800 单测 / 103 文件
