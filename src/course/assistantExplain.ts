@@ -1,0 +1,54 @@
+import { askText } from '../answer/provider.ts'
+import type { KnowledgePoint } from './knowledge.ts'
+
+/**
+ * 助教的第二层：本地检索命中之后，把这一屏的知识点当上下文，向模型要一段讲解。
+ *
+ * 和答题模式的取舍一样——先给确定的东西（这一屏、可跳转），再给生成的解释；
+ * 端点没配、超时、回执不是 JSON 都不算错，只是没有第二层，本地答案照旧。
+ */
+
+export const EXPLAIN_SYSTEM_PROMPT = [
+  '你是「通信原理交互实验室」里的助教，只讲本站知识点覆盖的内容。',
+  '回话用两到四句中文，先说结论，再说成立条件；必要时写清用到的关系式。',
+  '不要编造题目里没给的数字，不要推荐外部资料，不要复述页面上已经写着的原话。',
+  '只输出这段讲解本身，不要加标题、编号或 Markdown 代码块。',
+].join('\n')
+
+export type ExplainReply = { status: 'ok'; text: string } | { status: 'offline' } | { status: 'error' }
+
+export function buildExplainPrompt(point: KnowledgePoint, question: string): string {
+  const lines = [
+    `知识点（第 ${point.no} 章）：${point.title}`,
+    `这一屏的疑问句：${point.question}`,
+  ]
+  if (point.failNote) lines.push(`这一档失效的地方：${point.failNote}`)
+  lines.push(`用户问：${question}`)
+  lines.push('请按上面的要求讲这一段。')
+  return lines.join('\n')
+}
+
+export type AskExplain = (prompt: string, system: string) => Promise<
+  { status: 'ok'; content: string } | { status: 'offline' } | { status: 'error'; message: string }
+>
+
+export async function explainFor(
+  point: KnowledgePoint,
+  question: string,
+  ask: AskExplain = askText,
+): Promise<ExplainReply> {
+  let reply: Awaited<ReturnType<AskExplain>>
+  try {
+    reply = await ask(buildExplainPrompt(point, question), EXPLAIN_SYSTEM_PROMPT)
+  } catch {
+    return { status: 'error' }
+  }
+  if (reply.status !== 'ok') return { status: reply.status === 'offline' ? 'offline' : 'error' }
+  const text = reply.content.trim()
+  if (!text) return { status: 'error' }
+  return { status: 'ok', text }
+}
+
+export function explainLine(point: KnowledgePoint, text: string): string {
+  return `讲解（依据：《${point.title}》）：${text}`
+}

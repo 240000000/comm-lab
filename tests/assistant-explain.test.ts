@@ -1,0 +1,60 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  EXPLAIN_SYSTEM_PROMPT,
+  buildExplainPrompt,
+  explainFor,
+  explainLine,
+} from '../src/course/assistantExplain.ts'
+import type { KnowledgePoint } from '../src/course/knowledge.ts'
+
+const POINT = {
+  id: '1-capacity',
+  no: 1,
+  title: '香农公式',
+  question: '一条带噪信道最多能塞多少比特？',
+  params: {},
+  failParams: {},
+  failNote: '把带宽当成能无限换速率，信噪比掉下去时容量会跟着掉。',
+  status: 'ready',
+} as KnowledgePoint
+
+test('讲解的提示词带上这一屏的知识点与失效说明', () => {
+  const prompt = buildExplainPrompt(POINT, '为什么信噪比翻倍只多一比特？')
+  assert.match(prompt, /第 1 章/)
+  assert.match(prompt, /香农公式/)
+  assert.match(prompt, /一条带噪信道最多能塞多少比特/)
+  assert.match(prompt, /把带宽当成能无限换速率/)
+  assert.match(prompt, /为什么信噪比翻倍只多一比特/)
+  assert.match(EXPLAIN_SYSTEM_PROMPT, /两到四句/)
+  assert.match(EXPLAIN_SYSTEM_PROMPT, /不要编造/)
+})
+
+test('模型回话去掉首尾空白后原样返回', async () => {
+  const reply = await explainFor(POINT, '为什么', async () => ({
+    status: 'ok',
+    content: '  容量随带宽线性长，随信噪比只按对数长。  ',
+  }))
+  assert.deepEqual(reply, { status: 'ok', text: '容量随带宽线性长，随信噪比只按对数长。' })
+})
+
+test('端点没配时返回 offline，不算错误', async () => {
+  const reply = await explainFor(POINT, '为什么', async () => ({ status: 'offline' }))
+  assert.deepEqual(reply, { status: 'offline' })
+})
+
+test('请求抛异常或回话为空都归为 error', async () => {
+  const thrown = await explainFor(POINT, '为什么', async () => {
+    throw new Error('boom')
+  })
+  assert.deepEqual(thrown, { status: 'error' })
+  const empty = await explainFor(POINT, '为什么', async () => ({ status: 'ok', content: '   ' }))
+  assert.deepEqual(empty, { status: 'error' })
+})
+
+test('第二层回话带出处，和本地答案分得开', () => {
+  const line = explainLine(POINT, '带宽翻倍容量翻倍。')
+  assert.match(line, /依据：《香农公式》/)
+  assert.match(line, /带宽翻倍容量翻倍/)
+})

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 import { answerFor, type TalkTurn } from '../course/assistantTalk.ts'
-import { KNOWLEDGE_TOTAL } from '../course/knowledge.ts'
+import { explainFor, explainLine } from '../course/assistantExplain.ts'
+import { KNOWLEDGE_TOTAL, knowledgeById } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
 import {
@@ -135,6 +136,8 @@ export function AssistantDock() {
     handle.addEventListener('pointercancel', onUp)
   }
 
+  const talkSeq = useRef(0)
+
   const speak = (text: string, done: () => void) => {
     if (voiceOn && speechSupported()) {
       stopSpeak.current = speakText(text, {
@@ -156,6 +159,8 @@ export function AssistantDock() {
   const ask = (raw: string) => {
     const q = raw.trim()
     if (!q) return
+    talkSeq.current += 1
+    const seq = talkSeq.current
     const history: TalkTurn[] = linesRef.current.map((line) => ({
       who: line.who,
       text: line.text,
@@ -177,6 +182,17 @@ export function AssistantDock() {
       if (answer.kind === 'miss') {
         setState('idle')
         return
+      }
+      // 第二层：本地检索命中的这一屏就是上下文，向模型要一段讲解。
+      // 端点没配 / 超时 / 回执不是话，都只是没有第二层，本地答案照旧。
+      if (pointId) {
+        const point = knowledgeById(pointId)
+        if (point) {
+          void explainFor(point, q).then((reply) => {
+            if (reply.status !== 'ok' || seq !== talkSeq.current) return
+            setLines((prev) => [...prev, { who: 'ai', text: explainLine(point, reply.text), pointId }])
+          })
+        }
       }
       speak(answer.text, () => setState('idle'))
     }, 380)
