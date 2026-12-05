@@ -151,6 +151,11 @@ export function ConvPage() {
           { label: '译码后残留的错位', value: `${demo.infoErrors} 位` },
           { label: '单窗口能纠', value: `${correctable} 位` },
         ],
+        {
+          xLabel: 'Eb/N0 / dB',
+          yLabel: '误码率 / 误比特率',
+          series: ['不编码', '硬判决', '软判决'],
+        },
       ),
     )
     return () => setScreenContext(null)
