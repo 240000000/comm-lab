@@ -8,6 +8,7 @@ import {
   dueReviews,
   masteryOf,
   nextReview,
+  planOf,
   readReviews,
   reviewLabel,
   upsertReview,
@@ -164,4 +165,39 @@ test("复习：掌握度分三档，到期单独计", () => {
   ];
   assert.deepEqual(masteryOf(records, now), { due: 1, learning: 1, mastered: 2 });
   assert.deepEqual(masteryOf([], now), { due: 0, learning: 0, mastered: 0 });
+});
+
+test("复习：今天就做这三屏，到点的按到期先后排前面", () => {
+  const now = 1000;
+  const records: ReviewRecord[] = [
+    { id: "later", due: now - 100, streak: 2, lastHit: true, pack: "circuit" },
+    { id: "early", due: now - 500, streak: 0, lastHit: false, pack: "dsp" },
+    { id: "future", due: now + 5000, streak: 0, lastHit: false, pack: "circuit" },
+  ];
+  assert.deepEqual(
+    planOf(records, now).map((record) => record.id),
+    ["early", "later", "future"],
+    "先到点的、再补还没到点的",
+  );
+  assert.deepEqual(planOf([], now), []);
+  assert.deepEqual(
+    planOf(records, now, 2).map((record) => record.id),
+    ["early", "later"],
+    "limit 能砍到两屏",
+  );
+});
+
+test("复习：不够三屏时，补连对最少的那几屏", () => {
+  const now = 1000;
+  const records: ReviewRecord[] = [
+    { id: "steady", due: now + 5, streak: 3, lastHit: true, pack: "circuit" },
+    { id: "shaky", due: now + 50, streak: 0, lastHit: false, pack: "dsp" },
+    { id: "mid", due: now + 20, streak: 1, lastHit: true, pack: "image" },
+    { id: "orphan", due: now - 1, streak: 0, lastHit: false },
+  ];
+  assert.deepEqual(
+    planOf(records, now).map((record) => record.id),
+    ["shaky", "mid", "steady"],
+    "没有归属的记录不进计划",
+  );
 });

@@ -31,6 +31,7 @@ import {
   dueReviews,
   masteryOf,
   nextReview,
+  planOf,
   readReviews,
   reviewLabel,
   upsertReview,
@@ -188,6 +189,8 @@ export function PackPage() {
     reviewCourse === 'all'
       ? dueGroups
       : dueGroups.filter((group) => group.pack === reviewCourse)
+  // 今天先做哪三屏：到点的优先，不够就补最不熟的。
+  const plan = planOf(reviews, now())
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
   const changedParams = (target: PackPoint, values: Record<string, number>) => {
@@ -269,6 +272,36 @@ export function PackPage() {
           {pack.subtitle ? ` · ${pack.subtitle}` : ''}
         </p>
       </header>
+
+      {plan.length > 0 ? (
+        <section className="study-plan" aria-label="今天先做这三屏">
+          <p className="study-plan-head">
+            <strong>今天先做这三屏</strong>
+            <span className="review-board-when">到点的先来，不够三屏就补最不熟的</span>
+          </p>
+          <ol className="study-plan-list">
+            {plan.map((record, index) => {
+              const entry = status.entries.find((one) => one.id === record.pack)
+              return (
+                <li key={record.id}>
+                  <span className="study-plan-index">{index + 1}</span>
+                  <a
+                    href={packHash(record.pack ?? '', record.id)}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      goTo(record.pack ?? '', record.id)
+                    }}
+                  >
+                    {record.label ?? record.id}
+                  </a>
+                  <span className="study-plan-pack">{entry?.title ?? record.pack}</span>
+                  <span className="review-board-when">{reviewLabel(record.due, now())}</span>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ) : null}
 
       {dueTotal > 0 ? (
         <section className="review-board" aria-label="全站复习队列">

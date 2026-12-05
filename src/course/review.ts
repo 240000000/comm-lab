@@ -157,6 +157,18 @@ export function masteryOf(records: ReviewRecord[], now: number): MasteryCount {
   return { due, learning, mastered }
 }
 
+/** 今天先做哪几屏：到点的按到期先后，不够时补「还没到点但连对最少」的。 */
+export function planOf(records: ReviewRecord[], now: number, limit = 3): ReviewRecord[] {
+  const placed = records.filter((record) => record.pack)
+  const due = placed
+    .filter((record) => record.due <= now)
+    .sort((a, b) => a.due - b.due || a.streak - b.streak)
+  const upcoming = placed
+    .filter((record) => record.due > now)
+    .sort((a, b) => a.streak - b.streak || a.due - b.due)
+  return [...due, ...upcoming].slice(0, Math.max(1, limit))
+}
+
 /** 把一条记录并进队列：同一个 id 更新，不同 id 追加。 */
 export function upsertReview(records: ReviewRecord[], record: ReviewRecord): ReviewRecord[] {
   const rest = records.filter((item) => item.id !== record.id)
