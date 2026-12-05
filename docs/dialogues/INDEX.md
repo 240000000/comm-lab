@@ -2247,3 +2247,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：中文编号带空格（「第 2 节」）时正则要写 `第\s*[0-9…]+\s*[章节篇部]`，否则切不出章；CLI 里拼「未归章」中文要避开 python 的 GBK 控制台。
 - 存档：`docs/dialogues/2026-12-06-session-289.md`
 - 测试：863 单测 / 107 文件
+
+### R434 · 公式归章顺手长成骨架：一章一组，直接喂给导入通道
+
+- 内容：`formulas.ts` 新增 `sectionsToOutline(sections, maxPerChapter)`——每个非空章变成一章、一条公式一个「公式：…」候选点，未归章叫「未归章公式」；`content:formulas` 加 `--sections --pack <id> [--out <dir>]`，写出 `*.outline.json` 并打印下一步 `content:book`。
+- 踩坑：对 `formulas.ts` 的存在性断言写成了 `export interface`，实际是 `export type`，脚本在改文件前就退出；改代码前先用 grep 确认声明形态。
+- 存档：`docs/dialogues/2026-12-06-session-290.md`
+- 测试：865 单测 / 107 文件

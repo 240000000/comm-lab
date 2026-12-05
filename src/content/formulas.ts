@@ -118,3 +118,20 @@ export function extractFormulaSections(text: string): FormulaSection[] {
   }
   return sections.filter((section) => section.formulas.length > 0)
 }
+
+export type FormulaPointDraft = { title: string }
+export type FormulaChapterDraft = { title: string; points: FormulaPointDraft[] }
+export type FormulaOutline = { chapters: FormulaChapterDraft[] }
+
+/** 把按章归好的公式变成 book-import 能吃的骨架：一条公式一个候选点。 */
+export function sectionsToOutline(sections: FormulaSection[], maxPerChapter = 8): FormulaOutline {
+  const chapters: FormulaChapterDraft[] = []
+  for (const section of sections) {
+    const points = section.formulas
+      .slice(0, Math.max(1, maxPerChapter))
+      .map((formula) => ({ title: `公式：${formula}` }))
+    if (points.length === 0) continue
+    chapters.push({ title: section.chapter || "未归章公式", points })
+  }
+  return { chapters }
+}

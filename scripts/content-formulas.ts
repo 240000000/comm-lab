@@ -4,8 +4,13 @@
  *
  * 用法：npm run content:formulas -- --source docs/books/xxx.txt
  */
-import { readFileSync } from "node:fs";
-import { extractFormulaSections, extractFormulas } from "../src/content/formulas.ts";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import {
+  extractFormulaSections,
+  extractFormulas,
+  sectionsToOutline,
+} from "../src/content/formulas.ts";
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -41,4 +46,21 @@ if (sections.length > 1) {
     console.log(`- ${section.chapter || "（未归章）"}：${section.formulas.length} 条`);
     for (const formula of section.formulas) console.log(`  · ${formula}`);
   }
+}
+
+if (process.argv.includes("--sections")) {
+  const pack = option("pack");
+  const outDir = option("out") ?? "docs/drafts";
+  if (!pack) {
+    console.error("--sections 需要 --pack <包 id>：骨架要知道落进哪一门课。");
+    process.exit(1);
+  }
+  const name = basename(source).replace(/\.[^.]+$/, "");
+  const outline = { pack, book: name, ...sectionsToOutline(sections) };
+  const path = join(outDir, `${name}.outline.json`);
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(path, `${JSON.stringify(outline, null, 2)}\n`, "utf8");
+  const points = outline.chapters.reduce((sum, chapter) => sum + chapter.points.length, 0);
+  console.log(`\n已写 ${path}：${outline.chapters.length} 章、${points} 个候选点（骨架，待补问题与图）。`);
+  console.log(`下一步：npm run content:book -- --outline ${path}`);
 }
