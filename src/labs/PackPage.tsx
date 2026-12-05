@@ -31,6 +31,7 @@ import {
   dueReviews,
   exportReviews,
   firstSkipOnly,
+  importSkips,
   masteryOf,
   mergeReviews,
   missedLastTime,
@@ -112,6 +113,7 @@ export function PackPage() {
   const [pendingImport, setPendingImport] = useState<{
     incoming: ReviewRecord[]
     summary: MergeSummary
+    skips: SkipBatch[]
   } | null>(null)
   // 复习板只看某一门课，或全站；排序在「按到期」和「按连对少」之间切换。
   const [reviewCourse, setReviewCourse] = useState<string>('all')
@@ -120,7 +122,7 @@ export function PackPage() {
   // 进度备份：换浏览器/换机器时不至于从零开始。
   function downloadReviews() {
     if (typeof window === 'undefined' || reviews.length === 0) return
-    const blob = new Blob([exportReviews(reviews, now())], { type: 'application/json' })
+    const blob = new Blob([exportReviews(reviews, now(), skipStack)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -133,7 +135,8 @@ export function PackPage() {
     void file.text().then((text) => {
       const incoming = parseReviews(text)
       if (!incoming) return
-      setPendingImport({ incoming, summary: summarizeMerge(reviews, incoming) })
+      const skips = importSkips(text, now()) ?? []
+      setPendingImport({ incoming, summary: summarizeMerge(reviews, incoming), skips })
     })
   }
 
@@ -142,6 +145,13 @@ export function PackPage() {
     const merged = mergeReviews(reviews, pendingImport.incoming)
     setReviews(merged)
     writeReviews(window.localStorage, merged)
+    if (pendingImport.skips.length > 0) {
+      setSkipStack((stack) => {
+        const seen = new Set(stack.map((batch) => batch.join('|')))
+        const fresh = pendingImport.skips.filter((batch) => !seen.has(batch.join('|')))
+        return [...stack, ...fresh].slice(-20)
+      })
+    }
     setPendingImport(null)
   }
 
@@ -911,6 +921,11 @@ export function PackPage() {
               新增 {pendingImport.summary.added} · 更新 {pendingImport.summary.updated} · 保留{' '}
               {pendingImport.summary.kept}
             </span>
+            {pendingImport.skips.length > 0 ? (
+              <span className="import-dialog-skips">
+                另带 {pendingImport.skips.length} 把今天的跳过批次
+              </span>
+            ) : null}
           </div>
           <ul className="import-dialog-list">
             {importPreview.slice(0, 12).map((row) => (

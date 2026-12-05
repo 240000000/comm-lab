@@ -7,6 +7,7 @@ import {
   dueByPack,
   dueReviews,
   exportReviews,
+  importSkips,
   masteryOf,
   pressedOn,
   startOfLocalDay,
@@ -512,4 +513,20 @@ test("过一阵再说：押对、没记录、昨天押错，都不出现", () =>
     null,
     "昨天押错是上次的事",
   );
+});
+
+test("导出带今天的跳过批次，导入认；隔天的不认", () => {
+  const now = new Date(2026, 11, 6, 10, 0).getTime();
+  const records = [{ id: "a", due: now, streak: 1, lastHit: true, pack: "p" as const }];
+  const text = exportReviews(records, now, [["a", "b"], ["c"]]);
+  assert.deepEqual(importSkips(text, now), [["a", "b"], ["c"]]);
+  const tomorrow = now + 24 * 60 * 60 * 1000;
+  assert.equal(importSkips(text, tomorrow), null, "隔天带来的跳过批次不收");
+});
+
+test("坏文件或空批次：返回 null，不动现有队列", () => {
+  const now = Date.now();
+  assert.equal(importSkips("不是 json", now), null);
+  assert.equal(importSkips(JSON.stringify({ version: 1, exported: now, records: [] }), now), null);
+  assert.equal(importSkips(JSON.stringify({ version: 1, exported: now, skips: [["a"], []] }), now), null);
 });

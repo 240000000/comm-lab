@@ -247,8 +247,36 @@ export function reviewLabel(due: number, now: number): string {
 }
 
 /** 导出成一段可以存文件、也可以贴进聊天窗口的 JSON。 */
-export function exportReviews(records: ReviewRecord[], now: number): string {
-  return JSON.stringify({ version: 1, exported: now, records }, null, 2)
+export function exportReviews(records: ReviewRecord[], now: number, skips: SkipBatch[] = []): string {
+  return JSON.stringify({ version: 1, exported: now, records, skips }, null, 2)
+}
+
+/**
+ * 从同一份导出里捞「今天换过几把」。导出不是今天的不收——那批是人家昨天的节奏，
+ * 带过来只会让今天的计划乱跳。
+ */
+export function importSkips(text: string, now: number): SkipBatch[] | null {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!data || typeof data !== 'object') return null
+  const bag = data as { exported?: unknown; skips?: unknown }
+  if (!Array.isArray(bag.skips)) return null
+  if (!sameLocalDay(typeof bag.exported === 'number' ? bag.exported : 0, now)) return null
+  const batches: SkipBatch[] = []
+  for (const batch of bag.skips) {
+    if (!Array.isArray(batch) || batch.length === 0) return null
+    const ids: string[] = []
+    for (const id of batch) {
+      if (typeof id !== 'string' || !id) return null
+      ids.push(id)
+    }
+    batches.push(ids)
+  }
+  return batches.slice(-20)
 }
 
 /** 解析导入的文件；坏数据返回 null —— 宁可不动现有进度，也不要把队列弄乱。 */

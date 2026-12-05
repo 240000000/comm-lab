@@ -4593,6 +4593,11 @@ video::-webkit-media-controls-overlay-play-button {
 
 .import-dialog-more { margin: 0; color: var(--ink-3); font-size: 12px; }
 
+.import-dialog-skips {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .import-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
 .review-report {
