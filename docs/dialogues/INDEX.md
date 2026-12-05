@@ -2006,3 +2006,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`mit-loop` 的 `warnWhen` 起初写 `a*b<=10`，默认 Aβ=5 就被判红，正常档 `failed=true`；改成 `a*b<=1` 后正常不红、反例 A=10（Aβ=0.5）才红。
 - 存档：`docs/dialogues/2026-12-05-session-254.md`
 - 测试：800 单测 / 103 文件
+
+### R399 · 信号与系统补帕塞瓦尔与噪声带宽
+
+- 内容：`sig-parseval`（1 V 基波 + 0.5 V 三次谐波：P=0.625 W、三次占 20%、峰值 1.5 V、峰值因子 1.897）、`sig-noisebw`（一阶 RC 等效噪声带宽 =(π/2)fc：fc=1 kHz 时 1.571 kHz、比 1.571）。
+- 踩坑：`signals` 早已有 `sig-phase`/`sig-gd`，按原设计写 JSON 直接 AssertionError，新点先列 ids；读数字段是 `value`/`warn`，拼错只打印 undefined 不报错。
+- 存档：`docs/dialogues/2026-12-05-session-255.md`
+- 测试：800 单测 / 103 文件

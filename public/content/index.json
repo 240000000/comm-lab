@@ -9,7 +9,7 @@
       "course": "信号与系统",
       "textbook": "奥本海姆《信号与系统》",
       "path": "signals/course.json",
-      "points": 16
+      "points": 18
     },
     {
       "id": "dsp",

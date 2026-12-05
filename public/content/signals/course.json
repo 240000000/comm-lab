@@ -1179,6 +1179,169 @@
         "when": "amp>=2",
         "note": "输入 2 V 时 THD 7.7%（约 −22.3 dB），三次谐波 0.2 V，已经能听出「发毛」。"
       }
+    },
+    {
+      "id": "sig-parseval",
+      "no": 17,
+      "title": "帕塞瓦尔：时域功率等于频域功率和",
+      "question": "a1=1 V 基波加 a2=0.5 V 三次谐波，平均功率、峰值和峰值因子各是多少？功率为什么能按分量直接相加？",
+      "params": [
+        {
+          "key": "a1",
+          "label": "基波幅度 A1（V）",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "a2",
+          "label": "三次谐波幅度 A2（V）",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "V",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间（周期）",
+        "yLabel": "电压（V）",
+        "from": "0",
+        "to": "2",
+        "count": 400,
+        "curves": [
+          {
+            "label": "基波",
+            "expr": "a1*sin(2*pi*x)",
+            "dashed": true
+          },
+          {
+            "label": "三次谐波",
+            "expr": "a2*sin(6*pi*x)",
+            "dashed": true
+          },
+          {
+            "label": "合成",
+            "expr": "a1*sin(2*pi*x)+a2*sin(6*pi*x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均功率",
+          "expr": "(a1*a1+a2*a2)/2",
+          "unit": "W",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "三次谐波占比",
+          "expr": "100*a2*a2/(a1*a1+a2*a2)",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "a2>=0.9"
+        },
+        {
+          "label": "峰值",
+          "expr": "a1+a2",
+          "unit": "V",
+          "digits": 2,
+          "answer": false
+        },
+        {
+          "label": "峰值因子",
+          "expr": "(a1+a2)/sqrt((a1*a1+a2*a2)/2)",
+          "unit": "",
+          "digits": 3,
+          "answer": false
+        }
+      ],
+      "conclusion": "两个不同频率的正弦功率可以直接相加：P=(A1²+A2²)/2=0.625 W，其中三次谐波占 20%。峰值却是 A1+A2=1.5 V——峰值因子 1.897，比单正弦的 1.414 高；功率看均方，峰值看同相相加，两笔账不能混。",
+      "fail": {
+        "params": {
+          "a2": 1
+        },
+        "when": "a2>=0.9",
+        "note": "三次谐波拉到 1 V 时它占了一半功率、峰值到 2 V——此时「近似正弦」的假设已经失效，峰值因子升到 2.0。"
+      }
+    },
+    {
+      "id": "sig-noisebw",
+      "no": 18,
+      "title": "噪声带宽：比 3 dB 带宽宽 π/2 倍",
+      "question": "一阶 RC 低通 fc=1 kHz，白噪声进来后等效噪声带宽是多少？为什么不是 fc？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率（kHz）",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率（kHz）",
+        "yLabel": "|H|²（归一化）",
+        "from": "0",
+        "to": "10",
+        "count": 300,
+        "curves": [
+          {
+            "label": "|H|²=1/(1+(f/fc)²)",
+            "expr": "1/(1+pow(x/fc,2))"
+          },
+          {
+            "label": "等效矩形（高 1、宽 πfc/2）",
+            "expr": "0*x+1",
+            "dashed": true
+          }
+        ],
+        "markerX": "fc"
+      },
+      "readouts": [
+        {
+          "label": "3 dB 带宽",
+          "expr": "fc",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "等效噪声带宽",
+          "expr": "pi/2*fc",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "噪声带宽比",
+          "expr": "pi/2",
+          "unit": "",
+          "digits": 3,
+          "answer": false
+        },
+        {
+          "label": "白噪声功率（归一化）",
+          "expr": "pi/2*fc",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": false,
+          "warnWhen": "fc>=8"
+        }
+      ],
+      "conclusion": "一阶 RC 的等效噪声带宽是 (π/2)fc ≈ 1.571 fc：fc=1 kHz 时 3 dB 点看着只有 1 kHz，白噪声却积到 1.571 kHz 的宽度。|H|² 的尾巴拖得长，噪声功率按积分算，不能拿 3 dB 带宽顶替。",
+      "fail": {
+        "params": {
+          "fc": 10
+        },
+        "when": "fc>=8",
+        "note": "fc=10 kHz 时噪声带宽到 15.708 kHz——把 3 dB 带宽当噪声带宽，噪声功率会少算 57%。"
+      }
     }
   ]
 }
