@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R341 · 指令面板：认不出的话交给模型，只执行白名单
+
+- 存档：`docs/dialogues/2026-12-05-session-197.md`
+- 新增 `src/answer/planner.ts`：模型只能回 say / order / snrDb / action，越界的值夹紧或作废；本地认得出的话不联网。
+- 面板改成两道闸：本地命中即执行，reject 时才问模型，阶数与信噪比走与滑块同一个 setter。
 ### R340 · 技术报告补一节「AI 能力怎么接进来」
 
 - 存档：`docs/dialogues/2026-12-05-session-196.md`

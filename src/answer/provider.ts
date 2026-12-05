@@ -383,3 +383,75 @@ export const defaultProvider: AnswerProvider = async (request) => {
     }
   }
 }
+
+/** 纯文字请求的回复：指令面板的「模型规划」用它，和答题共用同一个端点与错误语义。 */
+export type TextReply =
+  | { status: 'ok'; content: string }
+  | { status: 'offline' }
+  | { status: 'error'; errorKind: AnswerErrorKind; message: string }
+
+/**
+ * 只发文字、不带图片的一次请求。
+ *
+ * 存在的理由：指令面板需要在本地规则认不出时问一句「这句话想干什么」，
+ * 但答题通道要求 image Blob。这里把端点、超时、错误映射复用一遍，
+ * 回执仍然是结构化 JSON（response_format），解析与执行由 planner 负责。
+ */
+export async function askText(prompt: string, system: string): Promise<TextReply> {
+  const resolved = await resolveEndpoint()
+  if (!resolved) return { status: 'offline' }
+
+  const model = resolved.model ?? 'deepseek-flash'
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS)
+  const send = (thinking: boolean) =>
+    fetch(resolved.endpoint, {
+      signal: controller.signal,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: prompt },
+        ],
+        ...(thinking ? { thinking: { type: 'disabled' } } : {}),
+      }),
+    })
+
+  try {
+    let response = await send(true)
+    if (response.status === 400) {
+      const probe = await response.clone().text().catch(() => '')
+      if (/thinking/i.test(probe)) response = await send(false)
+    }
+    if (!response.ok) {
+      const failure = await httpFailure(response)
+      clearTimeout(timer)
+      return {
+        status: 'error',
+        errorKind: failure.errorKind ?? 'http',
+        message: failure.message,
+      }
+    }
+    clearTimeout(timer)
+    const body = (await response.json()) as ChatReply
+    return { status: 'ok', content: contentText(body.choices?.[0]?.message?.content) }
+  } catch (error) {
+    clearTimeout(timer)
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return {
+        status: 'error',
+        errorKind: 'timeout',
+        message: `等了 ${MODEL_TIMEOUT_MS / 1000} s 还没有回复，这次没规划出来`,
+      }
+    }
+    return {
+      status: 'error',
+      errorKind: 'network',
+      message: `连不上模型端点（${error instanceof Error ? error.message : '调用模型失败'}）`,
+    }
+  }
+}
