@@ -1888,6 +1888,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-05-session-237.md`
 - 测试：800 单测 / 103 文件
 
+### R383 · 通信原理补到 152 个点
+
+- 内容：`comm` 加保护间隔效率（T=40/Tg=4 → 90.9%、0.41 dB）、IQ 失配镜像抑制（5%/2° → 30.5 dB）、采样抖动信噪比（10 kHz/1 ns → 84 dB）、MIMO 容量（4×4/20 dB → 26.6 b/s/Hz、533 Mb/s）。
+- 踩坑：加完点后迁移账本过期（手写题 12→16），要跑 `node scripts/gen-migration-ledger.ts`；IQ 与抖动的结论数字按实测改正。
+- 存档：`docs/dialogues/2026-12-05-session-239.md`
+- 测试：800 单测 / 103 文件
+
 ### R382 · Think DSP 与 MIT 6.003 各补两个点
 
 - 内容：`dsp-downey` 加线性调频（f0=0.5 kHz、k=2 kHz/s、T=0.5 s → 带宽 1 kHz、TB=0.5）与互相关测距（峰在 12 采样 @48 kHz → 声程 8.58 cm）；`mit6003` 加零阶保持（fs/2 处 −3.92 dB、第一零点在 fs）与矩形卷积（0.4 s ⋆ 0.7 s = 1.1 s 梯形，平台 0.3 s）。

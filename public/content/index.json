@@ -1,75 +1,75 @@
 {
-  "schema": 1,
-  "packs": [
-    {
-      "id": "signals",
-      "title": "信号与系统 · 抽样、卷积与一阶低通",
-      "subtitle": "抽样、卷积、一阶低通三个入口",
-      "major": "通信工程",
-      "course": "信号与系统",
-      "textbook": "奥本海姆《信号与系统》",
-      "path": "signals/course.json",
-      "points": 14
-    },
-    {
-      "id": "dsp",
-      "title": "数字信号处理 · 量化与线性相位 FIR",
-      "subtitle": "量化台阶与线性相位 FIR",
-      "major": "通信工程",
-      "course": "数字信号处理",
-      "textbook": "程佩青《数字信号处理》",
-      "path": "dsp/course.json",
-      "points": 14
-    },
-    {
-      "id": "dsp-downey",
-      "title": "Think DSP · 用 Python 想信号",
-      "subtitle": "同是数字信号处理，换一本书的四个入口",
-      "major": "通信工程",
-      "course": "数字信号处理",
-      "textbook": "Downey《Think DSP》",
-      "path": "dsp-downey/course.json",
-      "points": 14
-    },
-    {
-      "id": "comm",
-      "title": "通信原理 · 从容量到误码率",
-      "subtitle": "从信噪比预算到误码率，一路算下去",
-      "major": "通信工程",
-      "course": "通信原理",
-      "textbook": "樊昌信《通信原理》",
-      "path": "comm/course.json",
-      "points": 148
-    },
-    {
-      "id": "circuit",
-      "title": "电路分析 · 一阶与谐振",
-      "subtitle": "一阶充电与串联谐振",
-      "major": "通信工程",
-      "course": "电路分析",
-      "textbook": "邱关源《电路》",
-      "path": "circuit/course.json",
-      "points": 14
-    },
-    {
-      "id": "mit6003",
-      "title": "MIT 6.003 · 用三条曲线讲信号",
-      "subtitle": "傅里叶级数、离散频率、卷积宽度与反馈增益",
-      "major": "通信工程",
-      "course": "信号与系统",
-      "textbook": "MIT 6.003 讲义",
-      "path": "mit6003/course.json",
-      "points": 14
-    },
-    {
-      "id": "image",
-      "title": "数字图像处理 · 灰度、伽马与模糊",
-      "subtitle": "把灰度曲线和模糊核拖给你看",
-      "major": "电子信息",
-      "course": "数字图像处理",
-      "textbook": "冈萨雷斯《数字图像处理》",
-      "path": "image/course.json",
-      "points": 14
-    }
-  ]
+ "schema": 1,
+ "packs": [
+  {
+   "id": "signals",
+   "title": "信号与系统 · 抽样、卷积与一阶低通",
+   "subtitle": "抽样、卷积、一阶低通三个入口",
+   "major": "通信工程",
+   "course": "信号与系统",
+   "textbook": "奥本海姆《信号与系统》",
+   "path": "signals/course.json",
+   "points": 14
+  },
+  {
+   "id": "dsp",
+   "title": "数字信号处理 · 量化与线性相位 FIR",
+   "subtitle": "量化台阶与线性相位 FIR",
+   "major": "通信工程",
+   "course": "数字信号处理",
+   "textbook": "程佩青《数字信号处理》",
+   "path": "dsp/course.json",
+   "points": 14
+  },
+  {
+   "id": "dsp-downey",
+   "title": "Think DSP · 用 Python 想信号",
+   "subtitle": "同是数字信号处理，换一本书的四个入口",
+   "major": "通信工程",
+   "course": "数字信号处理",
+   "textbook": "Downey《Think DSP》",
+   "path": "dsp-downey/course.json",
+   "points": 14
+  },
+  {
+   "id": "comm",
+   "title": "通信原理 · 从容量到误码率",
+   "subtitle": "从信噪比预算到误码率，一路算下去",
+   "major": "通信工程",
+   "course": "通信原理",
+   "textbook": "樊昌信《通信原理》",
+   "path": "comm/course.json",
+   "points": 152
+  },
+  {
+   "id": "circuit",
+   "title": "电路分析 · 一阶与谐振",
+   "subtitle": "一阶充电与串联谐振",
+   "major": "通信工程",
+   "course": "电路分析",
+   "textbook": "邱关源《电路》",
+   "path": "circuit/course.json",
+   "points": 14
+  },
+  {
+   "id": "mit6003",
+   "title": "MIT 6.003 · 用三条曲线讲信号",
+   "subtitle": "傅里叶级数、离散频率、卷积宽度与反馈增益",
+   "major": "通信工程",
+   "course": "信号与系统",
+   "textbook": "MIT 6.003 讲义",
+   "path": "mit6003/course.json",
+   "points": 14
+  },
+  {
+   "id": "image",
+   "title": "数字图像处理 · 灰度、伽马与模糊",
+   "subtitle": "把灰度曲线和模糊核拖给你看",
+   "major": "电子信息",
+   "course": "数字图像处理",
+   "textbook": "冈萨雷斯《数字图像处理》",
+   "path": "image/course.json",
+   "points": 14
+  }
+ ]
 }
