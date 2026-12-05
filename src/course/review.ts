@@ -198,8 +198,16 @@ export function planReason(record: ReviewRecord, now: number): string {
   return '保持手感'
 }
 
-export function planOf(records: ReviewRecord[], now: number, limit = 3): ReviewRecord[] {
-  const placed = records.filter((record) => record.pack && !sameLocalDay(record.lastAt ?? 0, now))
+export function planOf(
+  records: ReviewRecord[],
+  now: number,
+  limit = 3,
+  skipIds: string[] = [],
+): ReviewRecord[] {
+  const placed = records.filter(
+    (record) =>
+      record.pack && !sameLocalDay(record.lastAt ?? 0, now) && !skipIds.includes(record.id),
+  )
   const due = placed
     .filter((record) => record.due <= now)
     .sort((a, b) => a.due - b.due || a.streak - b.streak)

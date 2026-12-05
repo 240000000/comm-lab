@@ -89,6 +89,8 @@ export function PackPage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
+  // 「换一把」时记下跳过的那几屏；不在本轮再端上来，明天照旧。
+  const [skippedIds, setSkippedIds] = useState<string[]>([])
   // 点柱条看那一天押了哪些屏；null 表示收起。
   const [pickedDay, setPickedDay] = useState<number | null>(null)
   // 导入前的预览：先算清会新增/更新/保留哪些，确认后才动手。
@@ -247,7 +249,7 @@ export function PackPage() {
       ? dueGroups
       : dueGroups.filter((group) => group.pack === reviewCourse)
   // 今天先做哪三屏：到点的优先，不够就补最不熟的。
-  const plan = planOf(reviews, now())
+  const plan = planOf(reviews, now(), 3, skippedIds)
   const progresses = packProgress(reviews, now())
   const importPreview = pendingImport ? previewMerge(reviews, pendingImport.incoming) : []
 
@@ -337,6 +339,14 @@ export function PackPage() {
           <p className="study-plan-head">
             <strong>今天先做这三屏</strong>
             <span className="review-board-when">到点的先来，不够三屏就补最不熟的</span>
+            <button
+              type="button"
+              className="review-board-sort"
+              onClick={() => setSkippedIds((prev) => [...prev, ...plan.map((record) => record.id)])}
+              disabled={plan.length === 0}
+            >
+              换一把
+            </button>
           </p>
           <ol className="study-plan-list">
             {plan.map((record, index) => {

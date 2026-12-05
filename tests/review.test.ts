@@ -425,3 +425,19 @@ test("按下哪一天：次数多的排前面，同次数按 id", () => {
   )
   assert.deepEqual(rows.map((row) => row.id), ["c", "a", "b"])
 })
+
+test("换一把：跳过的三屏不再排进今天先做这三屏", () => {
+  const now = 1_700_000_000_000
+  const records: ReviewRecord[] = [
+    { id: "a", due: now - 3, streak: 0, lastHit: true, pack: "comm" },
+    { id: "b", due: now - 2, streak: 0, lastHit: true, pack: "comm" },
+    { id: "c", due: now - 1, streak: 0, lastHit: true, pack: "comm" },
+    { id: "d", due: now + 1, streak: 0, lastHit: true, pack: "comm" },
+  ]
+  assert.deepEqual(
+    planOf(records, now, 3, ["a", "b"]).map((record) => record.id),
+    ["c", "d"],
+    "跳过两屏，剩下两屏补上",
+  )
+  assert.deepEqual(planOf(records, now, 3, ["a", "b", "c", "d"]), [], "全跳过就是空计划")
+})
