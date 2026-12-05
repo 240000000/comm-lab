@@ -224,3 +224,42 @@ export function reviewLabel(due: number, now: number): string {
   if (left < 2 * DAY) return '明天'
   return `${Math.round(left / DAY)} 天后`
 }
+
+/** 导出成一段可以存文件、也可以贴进聊天窗口的 JSON。 */
+export function exportReviews(records: ReviewRecord[], now: number): string {
+  return JSON.stringify({ version: 1, exported: now, records }, null, 2)
+}
+
+/** 解析导入的文件；坏数据返回 null —— 宁可不动现有进度，也不要把队列弄乱。 */
+export function parseReviews(text: string): ReviewRecord[] | null {
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (typeof data !== 'object' || data === null) return null
+  const rows = Array.isArray(data) ? data : (data as { records?: unknown }).records
+  if (!Array.isArray(rows)) return null
+  const valid = rows.filter((row): row is ReviewRecord => isReviewRecord(row))
+  return valid.length > 0 ? valid : null
+}
+
+/** 合并两份进度：同一个点留「练得更多」的那份，平手留到期更早的；缺的归属字段互相补。 */
+export function mergeReviews(current: ReviewRecord[], incoming: ReviewRecord[]): ReviewRecord[] {
+  const byId = new Map(current.map((record) => [record.id, record]))
+  for (const next of incoming) {
+    const old = byId.get(next.id)
+    if (!old) {
+      byId.set(next.id, next)
+      continue
+    }
+    const better = next.streak > old.streak || (next.streak === old.streak && next.due < old.due) ? next : old
+    byId.set(next.id, {
+      ...better,
+      pack: next.pack ?? old.pack,
+      label: next.label ?? old.label,
+    })
+  }
+  return [...byId.values()].sort((a, b) => a.due - b.due)
+}

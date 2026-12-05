@@ -6,7 +6,10 @@ import {
   assignPack,
   dueByPack,
   dueReviews,
+  exportReviews,
   masteryOf,
+  mergeReviews,
+  parseReviews,
   missedLastTime,
   planReason,
   nextReview,
@@ -247,4 +250,34 @@ test("计划的理由：到点了、上次押错、补最不熟、保持手感",
 
   const master = { ...learning, streak: REVIEW_INTERVALS.length - 1, due: now + 24 * 60 * MIN }
   assert.equal(planReason(master, now), "保持手感")
+})
+
+test("进度备份：导出再导入，记录一条不少", () => {
+  const now = 1_700_000_000_000
+  const records = [
+    nextReview(null, true, now, "a", "p", "A"),
+    nextReview(null, false, now, "b", "p", "B"),
+  ]
+  const text = exportReviews(records, now)
+  const back = parseReviews(text)
+  assert.ok(back)
+  assert.equal(back.length, 2)
+  assert.deepEqual(back.map((record) => record.id).sort(), ["a", "b"])
+})
+
+test("进度备份：合并时同一个点留练得更多的那份，归属缺的互相补上", () => {
+  const now = 1_700_000_000_000
+  const mine = { ...nextReview(null, true, now, "a"), streak: 1 }
+  const theirs = { ...nextReview(null, true, now, "a", "p", "A"), streak: 3 }
+  const merged = mergeReviews([mine], [theirs])
+  assert.equal(merged.length, 1)
+  assert.equal(merged[0].streak, 3)
+  assert.equal(merged[0].pack, "p")
+  assert.equal(merged[0].label, "A")
+})
+
+test("进度备份：坏文件当没发生，不动现有进度", () => {
+  assert.equal(parseReviews("not json"), null)
+  assert.equal(parseReviews('{"records":[{"id":1}]}'), null)
+  assert.deepEqual(mergeReviews([], []), [])
 })

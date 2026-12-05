@@ -3283,6 +3283,18 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 12px;
 }
 
+.review-board-backup {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+.review-board-backup .review-board-chip {
+  cursor: pointer;
+  font: inherit;
+}
+
 .review-board-earliest {
   color: var(--dim);
   font-size: 11px;

@@ -29,8 +29,11 @@ import {
   assignPack,
   dueByPack,
   dueReviews,
+  exportReviews,
   masteryOf,
+  mergeReviews,
   missedLastTime,
+  parseReviews,
   planReason,
   nextReview,
   planOf,
@@ -82,6 +85,28 @@ export function PackPage() {
   // 复习板只看某一门课，或全站；排序在「按到期」和「按连对少」之间切换。
   const [reviewCourse, setReviewCourse] = useState<string>('all')
   const [reviewSort, setReviewSort] = useState<ReviewSort>('due')
+
+  // 进度备份：换浏览器/换机器时不至于从零开始。
+  function downloadReviews() {
+    if (typeof window === 'undefined' || reviews.length === 0) return
+    const blob = new Blob([exportReviews(reviews, now())], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'comm-lab-review.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function importReviews(file: File) {
+    void file.text().then((text) => {
+      const incoming = parseReviews(text)
+      if (!incoming) return
+      const merged = mergeReviews(reviews, incoming)
+      setReviews(merged)
+      writeReviews(window.localStorage, merged)
+    })
+  }
 
   useEffect(() => {
     let alive = true
@@ -321,6 +346,24 @@ export function PackPage() {
           <p className="review-board-head">
             全站该复习 <b>{dueTotal}</b> 个 · 在学 <b>{mastery.learning}</b> · 稳{' '}
             <b>{mastery.mastered}</b>
+            <span className="review-board-backup">
+              <button type="button" className="review-board-chip" onClick={downloadReviews}>
+                导出进度
+              </button>
+              <label className="review-board-chip">
+                导入进度
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) importReviews(file)
+                    event.target.value = ''
+                  }}
+                />
+              </label>
+            </span>
           </p>
           <p className="review-board-filter">
             <button
