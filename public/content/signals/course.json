@@ -310,6 +310,217 @@
         "when": "tau <= 0.25",
         "note": "脉冲太窄，第一零点被推到 4 kHz 以外，主瓣宽得把旁瓣全挤到右边，图上只剩一条缓慢衰减的尾巴。"
       }
+    },
+    {
+      "id": "sig-harm",
+      "no": 5,
+      "title": "方波的谐波为什么只剩奇数",
+      "question": "占空比 50% 的方波，二次谐波去哪了？",
+      "params": [
+        {
+          "key": "duty",
+          "label": "占空比 τ/T",
+          "min": 0.1,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "谐波次数 n",
+        "yLabel": "相对幅度",
+        "from": "1",
+        "to": "15",
+        "count": 15,
+        "curves": [
+          {
+            "label": "第 n 次谐波幅度",
+            "expr": "2*abs(sin(pi*x*duty))/(pi*x)"
+          },
+          {
+            "label": "1/n 包络",
+            "expr": "2/(pi*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波幅度",
+          "expr": "2*sin(pi*duty)/pi",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "二次谐波幅度",
+          "expr": "2*abs(sin(2*pi*duty))/(2*pi)",
+          "digits": 3
+        },
+        {
+          "label": "直流分量",
+          "expr": "2*duty - 1",
+          "digits": 2
+        },
+        {
+          "label": "三次谐波占基波比例",
+          "expr": "abs(sin(3*pi*duty))/(3*abs(sin(pi*duty)))",
+          "digits": 3
+        }
+      ],
+      "conclusion": "方波是对称的，偶次谐波刚好互相抵消，只剩 1、3、5… 这些奇次项，幅度按 1/n 衰减——边沿越陡，需要的高次谐波越多。",
+      "fail": {
+        "params": {
+          "duty": 0.2
+        },
+        "when": "duty < 0.25",
+        "note": "占空比 20% 时波形不再对称，偶次谐波不再归零，谱线挤成一排，单看包络已分不出基波是哪根。"
+      }
+    },
+    {
+      "id": "sig-am",
+      "no": 6,
+      "title": "调幅后为什么多出两根线",
+      "question": "正弦调幅的频谱里，载波两边那两根线是什么？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0.0,
+          "max": 1.4,
+          "step": 0.1,
+          "default": 0.5
+        },
+        {
+          "key": "fm",
+          "label": "调制频率 fm",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "相对幅度",
+        "from": "2",
+        "to": "18",
+        "count": 161,
+        "curves": [
+          {
+            "label": "调幅信号的谱",
+            "expr": "exp(-pow((x-10)/0.08,2)) + m/2*exp(-pow((x-10-fm)/0.08,2)) + m/2*exp(-pow((x-10+fm)/0.08,2))"
+          },
+          {
+            "label": "载波位置",
+            "expr": "0",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "载波幅度",
+          "expr": "1",
+          "digits": 2
+        },
+        {
+          "label": "边带幅度 m/2",
+          "expr": "m/2",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "边带间隔",
+          "expr": "fm",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "已调信号带宽",
+          "expr": "2*fm",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "正弦调幅只是把载波乘上 (1+m·cos2πf_m t)，频谱就是载波加两根边带：位置在 f_c±f_m，高度各是载波的一半乘 m。带宽是调制频率的两倍。",
+      "fail": {
+        "params": {
+          "m": 1.3
+        },
+        "when": "m > 1",
+        "note": "m 超过 1 就是过调制：包络开始反相，边带幅度比载波一半还高，普通包络检波会解出失真。"
+      }
+    },
+    {
+      "id": "sig-rcpsd",
+      "no": 7,
+      "title": "白噪声过 RC，谱被削掉多少",
+      "question": "白噪声经过一阶 RC 低通，功率谱在截止频率处掉了多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率 fc",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "功率谱密度（归一化）",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "markerX": "fc",
+        "markerLabel": "截止频率",
+        "curves": [
+          {
+            "label": "输出功率谱",
+            "expr": "1/(1+pow(x/fc,2))"
+          },
+          {
+            "label": "-3 dB 线",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "截止频率处功率比",
+          "expr": "1/(1+pow(fc/fc,2))",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "等效噪声带宽",
+          "expr": "pi/2*fc",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "高频每十倍频衰减",
+          "expr": "20",
+          "unit": "dB",
+          "digits": 0
+        },
+        {
+          "label": "输出总功率（相对）",
+          "expr": "pi/2*fc",
+          "digits": 2
+        }
+      ],
+      "conclusion": "白噪声是平的，过 RC 之后功率谱变成 1/(1+(f/fc)²)：在 fc 处掉一半（−3 dB），再往上按每十倍频 20 dB 往下滚。",
+      "fail": {
+        "params": {
+          "fc": 1
+        },
+        "when": "fc <= 1",
+        "note": "截止频率压到 1 kHz，等效噪声带宽只剩 1.57 kHz：噪声是小了，可阶跃的建立时间被拖到毫秒级，快信号全被磨平。"
+      }
     }
   ]
 }
