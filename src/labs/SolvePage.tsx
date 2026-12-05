@@ -15,6 +15,7 @@ import {
   type BankProblem,
 } from '../answer/bank.ts'
 import { locateProblem, MIN_SCORE, type LocateOutcome } from '../answer/locate.ts'
+import { buildKnowledgeContext, type KnowledgeCitation } from '../answer/rag.ts'
 import { bandMissNote, channelPreset, encodePreset, type PresetSpec } from '../answer/presets.ts'
 import { AnswerDiagram, type DiagramScheme } from './AnswerDiagram.tsx'
 import {
@@ -115,6 +116,8 @@ export default function SolvePage() {
   const [modelChapter, setModelChapter] = useState<number | null>(null)
   const [problem, setProblem] = useState<BankProblem | null>(null)
   const [model, setModel] = useState<ModelState>({ kind: 'idle' })
+  // 本题命中的本站知识点：发出去时作为资料，答完在卡片下面回显「依据」链接
+  const [citation, setCitation] = useState<KnowledgeCitation | null>(null)
   const [note, setNote] = useState(IDLE_NOTE)
   const [wired, setWired] = useState<boolean | null>(null)
   const [showConfig, setShowConfig] = useState(false)
@@ -167,13 +170,22 @@ export default function SolvePage() {
    * 返回 'done' 表示这一轮已经处理完（成功或失败）；'fallback' 表示端点没配成；
    * 'origin' 表示转发层按来源白名单把请求挡回来了，这一趟只能走本机。
    */
-  const askModelFirst = async (blob: Blob, label: string): Promise<'done' | 'fallback' | 'origin'> => {
+  const askModelFirst = async (blob: Blob, label: string, hint = ''): Promise<'done' | 'fallback' | 'origin'> => {
     setPhase('发送中')
     setNote(`${label}：原图直接发给模型，等它看图…`)
     const started = nowMs()
     // 图传完就是纯等模型，400 ms 后把话术换成「等模型看图」
     const waiting = window.setTimeout(() => setPhase('等模型看图'), 400)
-    const reply: AnswerReply = await defaultProvider({ image: blob, text: '', topicId: 0 })
+    // 先查本站：题面（本机 OCR 或样本题）命中知识点时，把定义与失效条件一起交给模型。
+    // 没命中就是空串，绝不塞一段没头没尾的「参考资料」。
+    const knowledge = buildKnowledgeContext(hint)
+    setCitation(knowledge.citation)
+    const reply: AnswerReply = await defaultProvider({
+      image: blob,
+      text: '',
+      topicId: 0,
+      knowledge: knowledge.text,
+    })
     window.clearTimeout(waiting)
     if (!alive.current) return 'done'
 
@@ -233,7 +245,7 @@ export default function SolvePage() {
     setModel({ kind: 'pending' })
 
     if (wired === true) {
-      const handled = await askModelFirst(blob, label)
+      const handled = await askModelFirst(blob, label, known?.prompt ?? '')
       if (handled === 'done') return
       if (handled === 'origin' && known) {
         // 端点在这个端口上不认（演示模式）：样本的答案本机就有，别再让 OCR 猜一遍。
@@ -573,6 +585,13 @@ export default function SolvePage() {
             ) : (
               <p className="solve-note">还没有答案。</p>
             )}
+            {citation && model.kind === 'ok' ? (
+              <p className="solve-note">
+                依据：
+                <a href={`#/course?no=${citation.no}&kp=${citation.id}`}>{citation.title}</a>
+                {citation.words.length > 0 ? `（命中：${citation.words.join('、')}）` : ''}
+              </p>
+            ) : null}
           </article>
         </section>
 

@@ -69,6 +69,8 @@ export type AnswerRequest = {
   text: string
   /** 定位到的章节号，0 表示没定位到 */
   topicId: number
+  /** 本站检索到的知识点资料（rag.ts 生成）；没有命中就是空串 */
+  knowledge?: string
 }
 
 export type AnswerProvider = (request: AnswerRequest) => Promise<AnswerReply>
@@ -139,6 +141,8 @@ const SYSTEM_PROMPT = [
   '       题目要画星座图、眼图、频谱图或别的图形时不要编，直接省略 diagram 字段。',
   '    别自己造别的图形类型，也别把波形写成坐标数组——画图交给前端。',
   '数值必须自己算，写清代入过程；单位与量纲要保留在 label 里。',
+  '如果用户消息里附了「本站知识点」，那是本站课程里检索到的条目：与本题相关时优先采用它的定义与失效条件，',
+  '并在 steps 里写一句「依据：<知识点标题>」；与本题无关就不要硬套，也不要编造没给的资料。',
 ].join('\n')
 
 /** 把 Blob 读成 data URL，直接塞进 image_url。 */
@@ -324,6 +328,7 @@ export const defaultProvider: AnswerProvider = async (request) => {
       '请按系统提示要求的 JSON 字段作答，只输出 JSON。',
       request.text ? `本机 OCR 顺手识别到的题面（可能有错，以图为准）：\n${request.text}` : '',
       request.topicId > 0 ? `课程定位参考：第 ${request.topicId} 章。` : '',
+      request.knowledge ? request.knowledge : '',
     ]
       .filter(Boolean)
       .join('\n')
