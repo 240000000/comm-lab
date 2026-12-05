@@ -1943,3 +1943,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`td-decimate` 的 `markerX` 一开始写成 `m`，会落在 4 Hz 这种无意义位置，改成 `500/m` 才标在抗混叠截止上。
 - 存档：`docs/dialogues/2026-12-05-session-245.md`
 - 测试：800 单测 / 103 文件
+
+### R390 · 通信原理补 EVM 与删余卷积码
+
+- 内容：`comm-evm`（EVM 8% → 等效 SNR 21.9 dB、16QAM 门限余量 1.9 dB、64QAM 差 4.1 dB；EVM 20% → 14 dB 起红）、`comm-puncture`（1/2 母码删余：p=2 → 码率 0.667、每信息比特 1.5 个编码比特、省 25% 带宽；p=4 → 码率 1.0 等于无编码）；comm 155→157，七包合计 253→255。
+- 踩坑：`figure.from/to` 必须是表达式字符串，写成数字会被 `validatePack` 报「横轴起点算不了：表达式是空的」；`count` 有 8..2001 下限，3 个点的曲线要写 9。
+- 存档：`docs/dialogues/2026-12-05-session-246.md`
+- 测试：800 单测 / 103 文件
