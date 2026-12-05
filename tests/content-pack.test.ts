@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkPoint } from "../src/content/checkpoint.ts";
 import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
+import { coverageOf, coverageTable } from "../src/content/coverage.ts";
 import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
@@ -397,4 +398,13 @@ test("内容包：第二种讲法换读数与结论，图还是同一张", () =>
   assert.ok(other.conclusion.startsWith("另一种说法："));
   // 越界的讲法序号退回主读数，不抛错
   assert.equal(viewOfPoint(withAlt, {}, 9).readouts.length, plain.readouts.length);
+});
+
+test("覆盖报告：另讲列数的是 alternates 总数，comm 至少有一条示范", () => {
+  const pack = readJson<CoursePack>("comm/course.json");
+  const row = coverageOf(pack);
+  const total = pack.points.reduce((n, point) => n + (point.alternates?.length ?? 0), 0);
+  assert.equal(row.alternates, total);
+  assert.ok(total >= 1);
+  assert.ok(coverageTable([row]).split("\n")[0]?.includes("| 另讲 |"));
 });

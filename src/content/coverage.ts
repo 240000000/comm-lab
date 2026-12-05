@@ -29,6 +29,8 @@ export type PackCoverage = {
   id: string;
   course: string;
   points: number;
+  /** 第二种讲法（alternates）一共有几条。 */
+  alternates: number;
   /** 每种画法用在了几个点上。 */
   features: Record<CoverageFeature, number>;
   /** 写了几条读数 / 其中会标红的 / 点名的答案。 */
@@ -98,6 +100,7 @@ export function coverageOf(pack: CoursePack): PackCoverage {
     id: pack.id,
     course: pack.course ?? "",
     points: pack.points.length,
+    alternates: pack.points.reduce((n, point) => n + (point.alternates?.length ?? 0), 0),
     features,
     readouts,
     warnReadouts,
@@ -114,7 +117,7 @@ export function coverageOfAll(packs: CoursePack[]): PackCoverage[] {
 
 /** 生成一张 markdown 表；数字将来会变，所以只给 CLI 打印，不落成会被体检的文档。 */
 export function coverageTable(rows: PackCoverage[]): string {
-  const head = ["包", "点", ...Object.values(FEATURE_LABELS), "读数", "红字", "答案", "反例点"];
+  const head = ["包", "点", "另讲", ...Object.values(FEATURE_LABELS), "读数", "红字", "答案", "反例点"];
   const lines = [
     `| ${head.join(" | ")} |`,
     `| ${head.map(() => "---").join(" | ")} |`,
@@ -123,6 +126,7 @@ export function coverageTable(rows: PackCoverage[]): string {
     const cells = [
       row.id,
       String(row.points),
+      String(row.alternates),
       ...(Object.keys(FEATURE_LABELS) as CoverageFeature[]).map((key) => String(row.features[key])),
       String(row.readouts),
       String(row.warnReadouts),

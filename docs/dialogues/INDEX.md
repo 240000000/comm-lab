@@ -2276,3 +2276,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：先用 `useEffect` 在换屏时把 `altIndex` 置 0，触发 lint 的 `set-state-in-effect`；改成 `altPick: {id,index}` 派生后 0 warning。
 - 存档：`docs/dialogues/2026-12-06-session-293.md`
 - 测试：871 单测 / 107 文件
+
+
+### R438 · 覆盖报告多一列：看每个包换了几种讲法
+
+- 内容：`PackCoverage` 加 `alternates`（该包所有 alternates 条数），`coverageTable` 多一列「另讲」，`content:coverage` 直接打出来；补一条测试核对 comm 的统计与主读数。
+- 踩坑：这一列不进页面、只给命令行看，build 哈希没变，别以为没生效——先跑 `content:coverage` 看表头。
+- 存档：`docs/dialogues/2026-12-06-session-294.md`
+- 测试：872 单测 / 107 文件
