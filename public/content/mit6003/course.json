@@ -917,6 +917,149 @@
         "when": "sr <= 0.1",
         "note": "0.1 V/μs 连 20 kHz 满幅正弦（需 0.126 V/μs）都撑不住，输出只能变成三角波。"
       }
+    },
+    {
+      "id": "mit-zoh",
+      "no": 13,
+      "title": "零阶保持不是理想低通",
+      "question": "零阶保持输出，在 20 kHz 处比理想低通多掉多少？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 24,
+          "max": 96,
+          "step": 4,
+          "unit": "kHz",
+          "default": 48
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "幅度（ZOH sinc）",
+        "from": "1",
+        "to": "48",
+        "count": 200,
+        "curves": [
+          {
+            "label": "|sin(πf/fs)/(πf/fs)|",
+            "expr": "abs(sin(pi*x/fs)/(pi*x/fs+1e-9))"
+          }
+        ],
+        "markerX": "fs",
+        "markerLabel": "fs"
+      },
+      "readouts": [
+        {
+          "label": "fs/2 处衰减",
+          "expr": "20*log10(2/pi)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "10 kHz 处衰减",
+          "expr": "20*log10(abs(sin(pi*10/fs)/(pi*10/fs)))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "第一零点",
+          "expr": "fs",
+          "unit": "kHz",
+          "digits": 0
+        },
+        {
+          "label": "0.4fs 处衰减",
+          "expr": "20*log10(abs(sin(pi*0.4)/(pi*0.4)))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "零阶保持的频响是 sinc：fs/2 处已掉 3.92 dB，第一零点在 fs——所以 DAC 后面要跟重建滤波器补这个 sinc 衰减。",
+      "fail": {
+        "params": {
+          "fs": 24
+        },
+        "when": "fs <= 28",
+        "note": "fs=24 kHz 时 10 kHz 已经掉了 2.6 dB，高频声音明显发闷。"
+      }
+    },
+    {
+      "id": "mit-conv-rect",
+      "no": 14,
+      "title": "两个矩形卷积出梯形",
+      "question": "宽度 0.4 和 0.7 的两个矩形卷积，结果多宽？",
+      "params": [
+        {
+          "key": "a",
+          "label": "矩形 A 宽",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.4
+        },
+        {
+          "key": "b",
+          "label": "矩形 B 宽",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.7
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / s",
+        "yLabel": "卷积结果",
+        "from": "0",
+        "to": "2",
+        "count": 200,
+        "curves": [
+          {
+            "label": "A⋆B",
+            "expr": "min(x,b)-max(0,x-a)"
+          }
+        ],
+        "markerX": "a",
+        "markerLabel": "A 的宽度"
+      },
+      "readouts": [
+        {
+          "label": "卷积宽度",
+          "expr": "a+b",
+          "unit": "s",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "平台宽度",
+          "expr": "abs(a-b)",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "峰值",
+          "expr": "min(a,b)",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "面积",
+          "expr": "a*b",
+          "unit": "s²",
+          "digits": 3
+        }
+      ],
+      "conclusion": "矩形⋆矩形 = 梯形：宽度相加、平台宽 |a−b|、峰值取小者——卷积把支撑区间相加，这就是系统冲激响应与输入宽度共同决定输出宽度的原因。",
+      "fail": {
+        "params": {
+          "a": 0.7
+        },
+        "when": "abs(a-b) < 0.05",
+        "note": "两宽相等时梯形退化成三角形，平台消失——退化的卷积还是一个卷积。"
+      }
     }
   ]
 }

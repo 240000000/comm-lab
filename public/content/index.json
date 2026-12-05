@@ -29,7 +29,7 @@
       "course": "数字信号处理",
       "textbook": "Downey《Think DSP》",
       "path": "dsp-downey/course.json",
-      "points": 12
+      "points": 14
     },
     {
       "id": "comm",
@@ -59,7 +59,7 @@
       "course": "信号与系统",
       "textbook": "MIT 6.003 讲义",
       "path": "mit6003/course.json",
-      "points": 12
+      "points": 14
     },
     {
       "id": "image",

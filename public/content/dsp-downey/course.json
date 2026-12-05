@@ -950,6 +950,163 @@
         "when": "a >= 0.95",
         "note": "a=0.95 时时间常数只有 1.05 个样点，冲激响应几乎是一根 δ，滤波作用消失。"
       }
+    },
+    {
+      "id": "td-chirp",
+      "no": 13,
+      "title": "线性调频：扫频扫出多少带宽",
+      "question": "k=2 kHz/s、T=0.5 s 的线性调频，扫过多宽？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "起始频率 f0",
+          "min": 0,
+          "max": 2,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 0.5
+        },
+        {
+          "key": "k",
+          "label": "调频斜率 k",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz/s",
+          "default": 2
+        },
+        {
+          "key": "T",
+          "label": "时长 T",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / s",
+        "yLabel": "瞬时频率 / kHz",
+        "from": "0",
+        "to": "1",
+        "count": 100,
+        "curves": [
+          {
+            "label": "f(t)=f0+k·t",
+            "expr": "f0+k*x"
+          },
+          {
+            "label": "扫描上限 f0+k·T",
+            "expr": "f0+k*T",
+            "dashed": true
+          }
+        ],
+        "markerX": "T",
+        "markerLabel": "T"
+      },
+      "readouts": [
+        {
+          "label": "起始频率",
+          "expr": "f0",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "终止频率",
+          "expr": "f0+k*T",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "扫频带宽",
+          "expr": "k*T",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "时宽带宽积",
+          "expr": "k*T*T",
+          "unit": "kHz·s",
+          "digits": 2
+        }
+      ],
+      "conclusion": "线性调频的瞬时频率 f(t)=f0+kt：带宽 kT、时宽带宽积 kT²——雷达用它把距离分辨率与脉宽解耦，脉宽再长也不牺牲分辨率。",
+      "fail": {
+        "params": {
+          "T": 0.1
+        },
+        "when": "T <= 0.2",
+        "note": "T=0.1 s 时带宽只有 0.2 kHz，距离分辨率立刻掉一个量级。"
+      }
+    },
+    {
+      "id": "td-cross",
+      "no": 14,
+      "title": "互相关测延迟：峰在哪里",
+      "question": "互相关峰在 12 个采样处，声源有多远？",
+      "params": [
+        {
+          "key": "delay",
+          "label": "真实延迟",
+          "min": 0,
+          "max": 40,
+          "step": 1,
+          "unit": "采样",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "滞后 / 采样",
+        "yLabel": "归一化互相关",
+        "from": "-40",
+        "to": "40",
+        "count": 161,
+        "curves": [
+          {
+            "label": "互相关峰",
+            "expr": "exp(-abs(x-delay)/2)"
+          }
+        ],
+        "markerX": "delay",
+        "markerLabel": "峰位"
+      },
+      "readouts": [
+        {
+          "label": "峰位置",
+          "expr": "delay",
+          "unit": "采样",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "时延",
+          "expr": "delay/48",
+          "unit": "ms",
+          "digits": 3
+        },
+        {
+          "label": "声程",
+          "expr": "delay*343/48000*100",
+          "unit": "cm",
+          "digits": 2
+        },
+        {
+          "label": "单采样分辨率",
+          "expr": "1/48*343/1000*100",
+          "unit": "cm",
+          "digits": 2
+        }
+      ],
+      "conclusion": "互相关在延迟 τ 处出峰：τ=12 采样 @48 kHz → 0.25 ms → 声程 8.6 cm。麦克风阵列测向、雷达测距都是先找这个峰。",
+      "fail": {
+        "params": {
+          "delay": 0
+        },
+        "when": "delay <= 1",
+        "note": "峰在 0 处说明两路同时到达，测不出距离（正对声源）。"
+      }
     }
   ]
 }
