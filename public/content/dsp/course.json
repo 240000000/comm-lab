@@ -285,6 +285,210 @@
         "when": "fs/N >= 0.5",
         "note": "Δf=750 Hz，两根相邻谱线糊成一根：分辨率不够，换什么窗都救不回来。"
       }
+    },
+    {
+      "id": "dsp-leak",
+      "no": 5,
+      "title": "截断一段正弦，频谱为什么会漏",
+      "question": "取样 32 点去看一根正弦的谱，为什么它不是一根线而是一排？",
+      "params": [
+        {
+          "key": "N",
+          "label": "截断长度 N",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "矩形窗的谱",
+            "expr": "abs(sin(pi*x*N)/(N*(sin(pi*x)+0.0000001)))"
+          },
+          {
+            "label": "第一零点 1/N",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "主瓣宽度",
+          "expr": "2/N",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "第一零点位置",
+          "expr": "1/N",
+          "digits": 4
+        },
+        {
+          "label": "第一旁瓣电平",
+          "expr": "-13.2",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "窗长翻倍主瓣怎么变",
+          "expr": "1",
+          "digits": 0
+        }
+      ],
+      "conclusion": "截断就是乘了一个矩形窗，频域上等于和 sinc 卷积：一根线被抹成主瓣加旁瓣。窗越长主瓣越窄，但旁瓣始终在 −13.2 dB 附近——泄漏不是算错，是截断的必然。",
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N <= 8",
+        "note": "只截 8 点，主瓣宽 0.25，两条靠近的谱线直接糊成一条：分辨不开了。"
+      }
+    },
+    {
+      "id": "dsp-pole",
+      "no": 6,
+      "title": "极点越靠近单位圆，峰越尖",
+      "question": "二阶系统的极点半径从 0.5 推到 0.95，频响会尖成什么样？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.2,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.8
+        },
+        {
+          "key": "f0",
+          "label": "谐振频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "幅频响应 |H|",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "markerX": "f0",
+        "markerLabel": "谐振频率",
+        "curves": [
+          {
+            "label": "幅频响应",
+            "expr": "1/sqrt(0.000000001 + pow(1 - 2*r*cos(2*pi*f0)*cos(2*pi*x) + r*r*cos(4*pi*x),2) + pow(2*r*cos(2*pi*f0)*sin(2*pi*x) - r*r*sin(4*pi*x),2))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谐振峰增益",
+          "expr": "1/((0.000001 + 1 - r)*sqrt(2+2*r))",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "−3 dB 带宽",
+          "expr": "2*(1-r)",
+          "digits": 3
+        },
+        {
+          "label": "极点离单位圆还有多远",
+          "expr": "1-r",
+          "digits": 2
+        },
+        {
+          "label": "稳定吗",
+          "expr": "(r < 1)",
+          "digits": 0
+        }
+      ],
+      "conclusion": "一对共轭极点越靠近单位圆，谐振峰越高越窄：峰值约 1/((1−r)√(2+2r))，带宽约 2(1−r)。r 一旦到 1，系统就站在稳定边界上。",
+      "fail": {
+        "params": {
+          "r": 0.95
+        },
+        "when": "r >= 0.95",
+        "note": "r=0.95 时带宽只有 0.1：窄带是窄了，可稍有偏差就把信号漏在带外，选频太尖反而不好用。"
+      }
+    },
+    {
+      "id": "dsp-mova",
+      "no": 7,
+      "title": "移动平均的零点落在哪",
+      "question": "N 点移动平均，为什么某些频率会被完全抹掉？",
+      "params": [
+        {
+          "key": "N",
+          "label": "平均点数 N",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "点",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "幅频响应 |H|",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "移动平均的幅频响应",
+            "expr": "abs(sin(pi*x*N)/(N*(sin(pi*x)+0.0000001)))"
+          },
+          {
+            "label": "第一零点 1/N",
+            "expr": "0",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点",
+          "expr": "1/N",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "digits": 2
+        },
+        {
+          "label": "通带主瓣宽度",
+          "expr": "2/N",
+          "digits": 4
+        },
+        {
+          "label": "阶跃延迟",
+          "expr": "(N-1)/2",
+          "unit": "拍",
+          "digits": 1
+        }
+      ],
+      "conclusion": "N 点移动平均的幅频响应是 |sin(πfN)/(N sin πf)|，在 f=1/N 处第一次归零：周期正好 N 拍的成分被平均掉了。点数越多，零点越靠近直流，平滑越狠、延迟越大。",
+      "fail": {
+        "params": {
+          "N": 32
+        },
+        "when": "N >= 32",
+        "note": "32 点平均的第一零点在 0.031：几乎整个通带都被削掉，阶跃要 15.5 拍才爬完一半。"
+      }
     }
   ]
 }
