@@ -222,6 +222,231 @@
         "when": "sigma >= 3.5",
         "note": "σ 到 4 像素时，半幅频率只剩 0.07 周期/像素，画面上只剩大块轮廓。"
       }
+    },
+    {
+      "id": "img-alias",
+      "no": 4,
+      "title": "采样不够时，高频会折回低频",
+      "question": "采样率只有 4 kHz 时，12 kHz 的正弦在重建后看起来是多少 Hz？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        },
+        {
+          "key": "f0",
+          "label": "输入频率 f0",
+          "min": 0.5,
+          "max": 12,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f / kHz",
+        "yLabel": "重建后的频率 / kHz",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "markerX": "f0",
+        "markerLabel": "当前输入",
+        "curves": [
+          {
+            "label": "折回后的表观频率",
+            "expr": "abs(x - fs*round(x/fs))"
+          },
+          {
+            "label": "奈奎斯特上限 fs/2",
+            "expr": "fs/2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "奈奎斯特上限 fs/2",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "表观频率",
+          "expr": "abs(f0 - fs*round(f0/fs))",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "每个周期采几个点",
+          "expr": "fs/f0",
+          "digits": 2
+        },
+        {
+          "label": "是否混叠",
+          "expr": "(f0 > fs/2)",
+          "digits": 0
+        }
+      ],
+      "conclusion": "采样率不够时，高于 fs/2 的频率不会消失，而是折回低频，看起来像另一个频率——这就是混叠。要测到 f0，采样率至少 2f0。",
+      "fail": {
+        "params": {
+          "fs": 4,
+          "f0": 3
+        },
+        "when": "f0 > fs/2",
+        "note": "3 kHz 超过 2 kHz 的奈奎斯特上限，重建后落到 1 kHz：屏幕上那条“慢波”其实是快波折回来的假象。"
+      }
+    },
+    {
+      "id": "img-quant",
+      "no": 5,
+      "title": "灰度只留 4 级会看到什么",
+      "question": "把 8 位灰度压到 2 位（只有 4 级），渐变上会冒出什么？",
+      "params": [
+        {
+          "key": "bits",
+          "label": "灰度位数",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "位",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "原始灰度",
+        "yLabel": "量化后灰度",
+        "from": "0",
+        "to": "255",
+        "count": 256,
+        "curves": [
+          {
+            "label": "阶梯状量化映射",
+            "expr": "floor(x/(256/pow(2,bits)))*(256/pow(2,bits))"
+          },
+          {
+            "label": "理想直线",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "灰度级数",
+          "expr": "pow(2,bits)",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "量化台阶",
+          "expr": "256/pow(2,bits)",
+          "digits": 2
+        },
+        {
+          "label": "最大量化误差",
+          "expr": "128/pow(2,bits)",
+          "digits": 2
+        },
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "每多 1 位，台阶减半、信噪比涨 6.02 dB。位数压得太低，平滑渐变会断成一条条色阶，这就是假轮廓。",
+      "fail": {
+        "params": {
+          "bits": 2
+        },
+        "when": "bits <= 2",
+        "note": "只剩 4 级，台阶宽 64 个灰度：渐变变成四条色带，人眼一眼就能看出边界（假轮廓）。"
+      }
+    },
+    {
+      "id": "img-edge",
+      "no": 6,
+      "title": "模糊让边缘变矮变宽",
+      "question": "边缘越模糊，梯度峰值会怎么变？阈值卡在 0.2 还检得出几条边？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "边缘模糊 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.25,
+          "unit": "像素",
+          "default": 1.5
+        },
+        {
+          "key": "T",
+          "label": "检测阈值 T",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "位置 / 像素",
+        "yLabel": "梯度强度",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "markerX": "10",
+        "markerLabel": "边缘中心",
+        "curves": [
+          {
+            "label": "边缘处的梯度",
+            "expr": "exp(-pow(x-10,2)/(2*sigma*sigma))/(sqrt(2*pi)*sigma)"
+          },
+          {
+            "label": "检测阈值 T",
+            "expr": "T",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "梯度峰值",
+          "expr": "1/(sqrt(2*pi)*sigma)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "超过阈值的宽度",
+          "expr": "2*sigma*sqrt(2*ln(max(1/max(T*sqrt(2*pi)*sigma, 0.000001), 1.0001)))",
+          "unit": "像素",
+          "digits": 2
+        },
+        {
+          "label": "峰值/阈值",
+          "expr": "1/(sqrt(2*pi)*sigma)/T",
+          "digits": 2
+        },
+        {
+          "label": "模糊后总亮度不变",
+          "expr": "1",
+          "digits": 0
+        }
+      ],
+      "conclusion": "模糊不改变边缘两侧的总亮度，只把梯度摊开：σ 越大峰值越低、越宽。峰值掉到阈值以下，边缘检测就什么也检不到。",
+      "fail": {
+        "params": {
+          "sigma": 3,
+          "T": 0.5
+        },
+        "when": "sigma*0.6 >= 1.5",
+        "note": "σ=3 时梯度峰值只有 0.133，低于 0.5 的阈值：整条曲线都在线下，边缘一个都留不下。"
+      }
     }
   ]
 }
