@@ -3690,6 +3690,28 @@ video::-webkit-media-controls-overlay-play-button {
   line-height: 1.7;
 }
 
+/* 认得出滑块与档位的提示做成按钮：点一下就拨过去。 */
+.hands-on button {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hands-on button:hover:enabled {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.hands-on button:disabled {
+  border-bottom-color: transparent;
+  cursor: default;
+}
+
 .course-actions {
   display: flex;
   gap: 10px;

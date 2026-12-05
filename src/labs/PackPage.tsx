@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CourseSeries } from '../core/course'
 import { CourseChart } from './CourseChart'
-import { dateLabel } from '../course/dates'
+import { dateLabel, handsOnJump, handsOnText } from '../course/dates'
 import {
   defaultsOf,
   failPresetOf,
@@ -906,9 +906,29 @@ export function PackPage() {
             <section className="hands-on" aria-label="动手试试">
               <h3>动手试试</h3>
               <ul>
-                {(view.handsOn ?? []).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
+                {(view.handsOn ?? []).map((line) => {
+                  const jump = handsOnJump(line, shown.params)
+                  return (
+                    <li key={line}>
+                      <button
+                        type="button"
+                        disabled={!jump}
+                        aria-label={jump ? `照着做：${line}` : handsOnText(line, shown.params)}
+                        onClick={() => {
+                          if (!jump) return
+                          const next = {
+                            ...(tuning && tuning.point === shown.id ? tuning.params : defaultsOf(shown)),
+                            [jump.key]: jump.value,
+                          }
+                          setTuning({ point: shown.id, params: next })
+                          syncAddress(shown.id, next)
+                        }}
+                      >
+                        {handsOnText(line, shown.params)}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </section>
           ) : null}

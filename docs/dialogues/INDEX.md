@@ -2248,6 +2248,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-06-session-289.md`
 - 测试：863 单测 / 107 文件
 
+### R436 · 动手提示能点了：认得出滑块和那一档的，点一下直接拨过去
+
+- 内容：`dates.ts` 加 `handsOnJump`（按参数名找提示里的数，越界不跳）与 `handsOnText`（越界补一句说明），`PackPage` 把提示渲染成按钮，点一下拨到那一档并写回地址。
+- 踩坑：`WORD` 正则没写捕获组，`match[1]` 恒为 undefined，两只函数都静默失效；改用 `match[0]` 后 869 全过。
+- 存档：`docs/dialogues/2026-12-06-session-292.md`
+- 测试：869 单测 / 107 文件
+
 ### R435 · 动手试试：每屏列出两三条「先拖哪根、看哪条读数」
 
 - 内容：`PackPoint` 加 `handsOn?: string[]`（1–4 条、每条 ≤120 字），读数区下方多一块「动手试试」；`comm-am` 与 `sig-thd` 先各写两条。
