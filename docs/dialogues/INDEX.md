@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R346 · 知识点补一句结论句
+
+- 存档：`docs/dialogues/2026-12-05-session-202.md`
+- `KnowledgePoint` 增加 `summary`，136 条由脚本从 `comm/course.json` 的 `conclusion` 补入；助教提示词与答题检索都带上这句，遇到同屏结论一致时不重复。
+- 新增测试比对每条 summary 与课程点结论一致、不超两百字；787 单测 / 100 文件。
+
 ### R345 · 讲解带上这一节的结论句
 
 - 存档：`docs/dialogues/2026-12-05-session-201.md`

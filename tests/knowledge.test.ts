@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import {
   chapterByNo,
@@ -1843,4 +1844,16 @@ test("QPSK 相位映射：7-13 的相位序列能直接抄", () => {
   const bad = computeKnowledgePoint("phase-map", { ...pointParams(point.no, point), ...point.failParams });
   assert.equal(bad.failed, true);
   assert.equal(bad.readouts[3].value, "2 位");
+});
+
+test("知识点的结论句与课程点一致，且都在两百字以内", () => {
+  const pack = JSON.parse(
+    readFileSync(new URL("../public/content/comm/course.json", import.meta.url), "utf8"),
+  ) as { points: Array<{ id: string; conclusion: string }> };
+  const byId = new Map(pack.points.map((point) => [point.id, point]));
+  for (const item of KNOWLEDGE_POINTS) {
+    assert.ok(item.summary.trim().length > 0, `${item.id} 没有结论句`);
+    assert.ok(item.summary.length <= 200, `${item.id} 的结论句太长`);
+    assert.equal(item.summary, byId.get(item.id)?.conclusion, `${item.id} 的结论句与课程点不一致`);
+  }
 });

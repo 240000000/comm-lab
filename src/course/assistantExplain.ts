@@ -31,10 +31,9 @@ export function buildExplainPrompt(
     `知识点（第 ${point.no} 章）：${point.title}`,
     `这一屏的疑问句：${point.question}`,
   ]
+  const summary = screen?.conclusion?.trim() || point.summary?.trim() || ''
+  if (summary) lines.push(`本站这一节的结论：${trimTo(summary, 180)}`)
   if (point.failNote) lines.push(`这一档失效的地方：${point.failNote}`)
-  if (screen?.conclusion?.trim()) {
-    lines.push(`本站这一节的结论：${trimTo(screen.conclusion.trim(), 180)}`)
-  }
   if (screen) {
     const params = screen.params.filter((param) => param.value).slice(0, 4)
     if (params.length > 0) {

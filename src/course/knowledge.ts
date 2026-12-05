@@ -32,6 +32,8 @@ export type KnowledgePoint = {
   title: string;
   /** 这一屏开头那句疑问句，与章那层同一写法。 */
   question: string;
+  /** 这一节的结论句，取自课程点的 conclusion（脚本补的，别手改）。 */
+  summary: string;
   /** 打开就是这组参数：必须是「站得住」的那一档。 */
   params: Record<string, number>;
   /** 「让它失效」按钮跳到的反例档。 */
@@ -56,6 +58,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "能量该按 |X|² 加还是按 |X| 加",
     question: "同一段脉冲，能量从时域算和从频域算为什么必须相等？",
+    summary: "能量的定义是 |x(t)|² 的积分，频域就必须先平方再加；只加幅度等于把单位从 V²/Hz 换成 V/Hz，数量级全错。",
     params: { tau: 1.5, shape: 0, ebasis: 0 },
     failParams: { ebasis: 1 },
     failNote:
@@ -69,6 +72,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "平均功率要除以什么",
     question: "周期信号的平均功率，为什么换多长的窗都不变？",
+    summary: "功率是「平均」功率：窗内平方和除以窗长。窗长加倍，能量加倍，功率不变——曲线是平的才对。",
     params: { tau: 1.5, shape: 0, pbasis: 0 },
     failParams: { pbasis: 1 },
     failNote: "不除窗长，窗内 3.000 就被当成功率，比真值 0.375 大 8 倍。",
@@ -81,6 +85,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "能量谱与功率谱密度差一项",
     question: "同一个 |X|²，凭什么有时叫能量谱、有时叫功率谱密度？",
+    summary: "能量谱是「一次脉冲的总能量怎么分布」，量纲带秒；功率谱密度是「功率怎么按频率分布」，得先把能量除成平均功率。",
     params: { tau: 1.5, shape: 0, psdbasis: 0 },
     failParams: { psdbasis: 1 },
     failNote:
@@ -94,6 +99,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "自相关从哪个谱反变换",
     question: "自相关与功率谱互为傅氏对，那反变换该喂 |X|² 还是 |X|？",
+    summary: "功率谱是 |X|²，反变换回来才是自相关；喂 |X| 会把峰值压低、旁瓣也变形。",
     params: { tau: 1.5, shape: 0, abasis: 0 },
     failParams: { abasis: 1 },
     failNote: "用 |X| 反变换，R(0) 只剩 2.559，峰值跑偏、曲线也不再左右对称。",
@@ -106,6 +112,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "窄脉冲是省带宽还是费带宽",
     question: "把脉冲做窄一点，占的带宽会跟着窄吗？",
+    summary: "窄脉冲在时间上短，在频率上就必须宽：做窄不是省带宽，是拿带宽换时间分辨率。",
     params: { tau: 1.5, shape: 0 },
     failParams: { tau: 0.2 },
     failNote:
@@ -119,6 +126,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "想压旁瓣得换形状",
     question: "旁瓣压不下去，是不是把幅度调小就行？",
+    summary: "旁瓣由包络形状决定，不由幅度决定：矩形 −13.2 dB，三角 −26.5 dB。",
     params: { tau: 1.5, shape: 1 },
     failParams: { shape: 0 },
     failNote: "矩形脉冲第一旁瓣只压到 −12.9 dB，邻道一有信号就漏进来。",
@@ -131,6 +139,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "谱线隔多远一根",
     question: "周期信号的谱为什么是一根根线，间隔由什么决定？",
+    summary: "周期信号是离散谱，谱线落在 n/T 上，间隔只由周期定；幅度决定每根线多高。",
     params: { tau: 1.5, shape: 0, tbasis: 0 },
     failParams: { tbasis: 1 },
     failNote:
@@ -144,6 +153,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "卷积把宽度怎么样",
     question: "两个一样宽的矩形卷起来，结果有多宽？",
+    summary: "两个矩形卷积的宽度是两者相加；只有把它们看成独立的两段才需要相乘。",
     params: { tau: 1.5, shape: 0, cbasis: 0 },
     failParams: { cbasis: 1 },
     failNote: "按宽度相乘算成 2.3 ms，实际卷积出来宽 3.0 ms——宽度是相加的。",
@@ -156,6 +166,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "正弦的谱只有两根线",
     question: "一根正弦信号的频谱长什么样，和脉冲串差在哪儿？",
+    summary: "正弦的谱就是 ±f0 两根线，高度各是 A/2，中间什么都没有。脉冲串才在 1/T 的整数倍上排一长串。",
     params: { kpsw: 0, kpsa: 6, kpsf: 2, kpst: 0.5, kpsp: 1 },
     failParams: { kpsw: 0, kpsa: 6, kpsf: 2.5, kpst: 0.5, kpsp: 1 },
     failNote:
@@ -169,6 +180,7 @@ const CH2: KnowledgePoint[] = [
     no: 2,
     title: "谱线间隔由周期定",
     question: "周期矩形脉冲串的谱线间隔和包络第一零点各由什么决定？",
+    summary: "谱线位置只认周期：每隔 1/T 一根。包络形状只认脉宽：第一零点在 1/τ。两个参数管两件事。",
     params: { kpsw: 1, kpsa: 6, kpsf: 2, kpst: 0.4, kpsp: 2 },
     failParams: { kpsw: 1, kpsa: 6, kpsf: 2, kpst: 2, kpsp: 1.5 },
     failNote:
@@ -191,6 +203,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "平均信息量要多少样本",
     question: "平均信息量是算出来的还是量出来的，样本少的时候它准吗？",
+    summary: "稀有事件按 1−(1−p)^N 累积：p=1e−2 要 300 个才有 95% 把握看到，p=1e−3 要 3000 个。经验法则就是 3/p。",
     params: { p: 0.125, sample: 2, basis: 0 },
     failParams: { p: 0.01, sample: 0, basis: 0 },
     failNote:
@@ -204,6 +217,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "熵到不了 log₂M",
     question: "符号数加到 16，熵就能顶到 4 bit 吗？",
+    summary: "熵只跟「有多不确定」有关：p=0.1 和 p=0.9 一样不确定，曲线在 p=0.5 处才到顶。",
     params: { sym: 1, p: 0.25 },
     failParams: { sym: 1, p: 0.9 },
     failNote: "主符号占到 90%，熵从 2.000 掉到 0.63，只剩等概上限的 31%",
@@ -216,6 +230,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "误码一半就没信息",
     question: "交叉概率到了 0.5，收到的东西还能告诉你发了什么吗？",
+    summary: "q=0 时每符号 1 bit 全用上；q=0.5 时输出和输入无关，互信息掉到 0。",
     params: { q: 0.01 },
     failParams: { q: 0.5 },
     failNote: "交叉概率拉到 0.50，条件熵顶到 1 bit，互信息归零，观察等于没观察",
@@ -228,6 +243,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "带宽至少是符号率一半",
     question: "每秒想传 8 千个码元，至少要留多宽的频带？",
+    summary: "理想奈奎斯特带宽是码元速率的一半；2PSK 一个符号一个比特，所以 8 kBd 要 4 kHz。",
     params: { rate: 8, bw: 8 },
     failParams: { rate: 8, bw: 2 },
     failNote:
@@ -241,6 +257,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "S/N 与 Eb/N0 差多少",
     question: "同一个链路，为什么两种信噪比读数能差出 6 dB？",
+    summary: "E_b/N0 与 S/N 差的是 B/R_b：带宽越宽、比特率越低，这个换算差越大。",
     params: { snr: 10, bw: 64, rate: 16, unit: 0 },
     failParams: { snr: 10, bw: 64, rate: 16, unit: 1 },
     failNote:
@@ -254,6 +271,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "量化位数定死信噪比",
     question: "采样采得再准，量化位数少了会不会白搭？",
+    summary: "每多 1 位，信噪比多 6.02 dB；位数不够，采样再准也补不回来。",
     params: { bits: 12 },
     failParams: { bits: 6 },
     failNote:
@@ -267,6 +285,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "速率不能超过容量",
     question: "带宽和信噪比都够，速率是不是就能随便提？",
+    summary: "香农给的是上限：超过它的速率，再好的编码也做不到无差错。",
     params: { bw: 64, snr: 20, rate: 100 },
     failParams: { bw: 64, snr: 20, rate: 496 },
     failNote:
@@ -280,6 +299,7 @@ const CH1: KnowledgePoint[] = [
     no: 1,
     title: "快是用能量换的",
     question: "功率不变，传快十几倍，误码率会涨到什么程度？",
+    summary: "功率固定，速率越快每比特分到的能量越少，误码率按 Q 函数往外坠。",
     params: { snr: 10, bw: 64, rate: 64 },
     failParams: { snr: 10, bw: 64, rate: 1024 },
     failNote:
@@ -296,6 +316,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "基带信号的频谱",
     question: "滚降压到最小，带宽是省了，可旁瓣还压得住吗？",
+    summary: "滚降越小越省带宽，但旁瓣衰减越差，对定时和滤波器的要求越高。",
     params: {
       alpha: 0.35,
       eyeSnrDb: 20,
@@ -320,6 +341,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "码间串扰",
     question: "采样时刻偏 0.1 个码元，相邻码元还分得开吗？",
+    summary: "眼图的横轴是时间、纵轴是幅度，十二条波形叠在一起，中间那块空白就是「采样时刻」——偏得越多空白越窄，偏到半个码元就整个闭上，相邻码元分不开了。",
     params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0.1 },
     failParams: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0.45 },
     failNote: "偏到 0.45 个码元，眼图整个闭上、峰值 ISI 冲到 0.82",
@@ -330,6 +352,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "眼图",
     question: "信噪比掉到 4 dB，眼高还剩多少？",
+    summary: "眼图张开的高度就是判决裕量；噪声一大，眼就闭上，误码随之而来。",
     params: { alpha: 0.35, eyeSnrDb: 20, multipath: 0, timing: 0 },
     failParams: { alpha: 0.35, eyeSnrDb: 4, multipath: 0, timing: 0 },
     failNote: "噪声把眼图糊成一片，眼高从 1.70 跌到 0.30",
@@ -340,6 +363,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "均衡",
     question: "抽头只剩 1 个的时候，多径拖尾还压得住吗？",
+    summary: "每个抽头压掉两成拖尾，抽头不够就留着残余 ISI。",
     params: {
       alpha: 0.35,
       eyeSnrDb: 20,
@@ -366,6 +390,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "部分响应",
     question: "拿带宽换码率，噪声被放大几倍？",
+    summary: "部分响应用相关编码把带宽压到 Rb/2，代价是噪声功率放大 3 dB——带宽不是白省的。",
     params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0, response: 0 },
     failParams: {
       alpha: 0.5,
@@ -384,6 +409,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "码型与长连零",
     question: "一长串 0 传过去，收端的位定时从哪儿来？",
+    summary: "AMI 遇到 4 个连零就没法提取定时；HDB3 把每 4 个连零换成 000V 或 B00V，连零压到 3 个以内。",
     params: { lcode: 1 },
     failParams: { lcode: 0 },
     failNote:
@@ -397,6 +423,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "一串长连零怎么传",
     question: "序列 1011000000000101 用 AMI 传，中间 9 个连零会不会把位定时饿死？换成 HDB3 又变成什么样？",
+    summary: "HDB3 每 4 个连零就插一个破坏脉冲，最长连零压到 3；AMI 不插脉冲，8 个连零全留着，定时提取会失锁。",
     params: { kpbw: 45061, kpbwl: 16, kpbc: 1, kpbcd: 0, kpbbr: 2400 },
     failParams: { kpbc: 0 },
     failNote:
@@ -410,6 +437,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "奈奎斯特上限",
     question: "给定带宽 B，符号率最多能顶到多少？",
+    summary: "理想低通下符号率上限是 2B，滚降、滤波和定时都要占余量。",
     params: { kpb: 4, kpbaud: 8 },
     failParams: { kpb: 2, kpbaud: 8 },
     failNote:
@@ -423,6 +451,7 @@ const CH6: KnowledgePoint[] = [
     no: 6,
     title: "单极性与双极性",
     question: "同样传一个比特，单极性为什么更怕噪声？",
+    summary: "单极性的两电平距离只有双极性的一半，同样的 Eb 要多吃 3 dB。",
     params: { kpebn0: 13, kpbase: 0 },
     failParams: { kpebn0: 13, kpbase: 1 },
     failNote:
@@ -447,6 +476,7 @@ const CH7: KnowledgePoint[] = [
     no: 6,
     title: "过零点间距决定能传多快",
     question: "理想低通 H(ω) 截止频率 B = 10 kHz，码元间隔 T = 50 μs，问第一过零点在哪、最大无 ISI 码元速率是多少？",
+    summary: "理想低通的过零点间隔决定不需要 ISI 的码元速率上限 2B；速率再高，相邻码元就压进采样点。",
     params: { kpbbh: 0, kpbbb: 10, kpbba: 0, kpbbt: 50 },
     failParams: { kpbbt: 40 },
     failNote: "T 压到 40 μs，速率 25 kBd 超过理想低通撑得住的 20 kBd：过零点间距对不上，相邻码元压进采样点，眼图闭上。",
@@ -459,6 +489,7 @@ const CH7: KnowledgePoint[] = [
     no: 6,
     title: "无 ISI 速率的上限",
     question: "升余弦 H(ω)，B = 10 kHz、滚降 α = 0.5，码元间隔 T = 100 μs，问最大无 ISI 速率与当前余量？",
+    summary: "滚降买的不是省带宽，而是让冲激响应尾巴落得更快；同样的 B，α 越大能跑的速率越低。",
     params: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 100 },
     failParams: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 70 },
     failNote: "T 压到 70 μs，速率 14.29 kBd 超过升余弦的 13.33 kBd（2B/(1+α)）：滚降多花的带宽在这里变成速率上限。",
@@ -471,6 +502,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "带宽与频带利用率",
     question: "同样的比特率，2FSK 为什么占两倍带宽？",
+    summary: "2FSK 用两个频点表示 0 和 1，两条支路各占一份带宽；频谱效率因此只有 2PSK 的一半。",
     params: { scheme: 0, ebn0Db: 8, phaseDeg: 0, symbolRateBd: 10 },
     failParams: { scheme: 1, ebn0Db: 8, phaseDeg: 0, symbolRateBd: 10 },
     failNote: "FSK 两条支路各占 2Rb，频带利用率直接砍半",
@@ -484,6 +516,7 @@ const CH7: KnowledgePoint[] = [
     title: "信道带宽够不够用",
     question:
       "比特率 4800 b/s，用 M = 4、α = 0.5 的 MPSK，要占多宽的频带？α 拉到 1 呢？",
+    summary: "滚降越小越省带宽，α=0 时恰好是奈奎斯特带宽 R_s/2；α 拉到 1，带宽翻倍。",
     params: { kpbwrb: 4800, kpbwm: 4, kpbwa: 0.5, kpbwch: 4000 },
     failParams: { kpbwa: 1 },
     failNote:
@@ -497,6 +530,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "单极性的 3 dB",
     question: "同样的 Eb/N0，2ASK 为什么比 2PSK 差 3 dB？",
+    summary: "2ASK 是单极性，一半发、一半不发，噪声方差减半的好处全被门限吃掉；2PSK 双极性，判决只看符号。",
     params: { scheme: 0, ebn0Db: 8, phaseDeg: 0, thresholdShift: 0 },
     failParams: { scheme: 0, ebn0Db: 8, phaseDeg: 0, thresholdShift: 0.2 },
     failNote: "单极性判决门限吊在 A/2，噪声方差减半的便宜占不到，3 dB 白丢",
@@ -509,6 +543,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "相对 2FSK 的增益",
     question: "2PSK 省下的 3.01 dB 是怎么算出来的？",
+    summary: "2PSK 的两点间隔是 2A，2ASK/2FSK 只有 A；同样的 Eb/N0 下差 3.01 dB。",
     params: { scheme: 2, ebn0Db: 8, phaseDeg: 0 },
     failParams: { scheme: 1, ebn0Db: 8, phaseDeg: 0 },
     failNote: "切到 FSK 基准，增益归零：两条曲线落在同一条 Q(√γ) 上",
@@ -521,6 +556,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "差分码与相位差",
     question: "绝对码 011010 送进 2DPSK，差分码 b_n 是什么？为什么收端只认相位差就不怕载波反相？",
+    summary: "差分译码把「本码元判错」变成「这一对码元都错」，单比特错翻成双比特错，误码率大约乘 2，换来的是不用恢复载波相位。",
     params: { kpbw: 26, kpbwl: 6, kpbc: 3, kpbcd: 0, kpbbr: 1200 },
     failParams: { kpbc: 3, kpbcd: 1 },
     failNote:
@@ -534,6 +570,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "链路预算：功率掉在哪儿",
     question: "发射 30 dBm、两端天线各 10 dBi、2 GHz 传 10 km，接收机还剩多少功率，够不够解调？载波 A = 10 V 时的功率又是多少？",
+    summary: "2 GHz 每公里衰减靠 20lg d 那一项，距离翻倍多 6 dB。",
     params: { kplpt: 30, kpla: 10, kplgt: 10, kplgr: 10, kplf: 2, kpld: 10, kplt: 290, kplb: 100, kplnf: 2 },
     failParams: { kpld: 40000 },
     failNote:
@@ -547,6 +584,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "相位误差的代价",
     question: "相位参考错了 40°，那 3 dB 还剩多少？",
+    summary: "相干解调是乘同相载波再积分，相位误差相当于把有用分量乘 cos φ；45° 时只剩 0.707，功率掉一半，正好 3 dB。",
     params: { scheme: 2, ebn0Db: 8, phaseDeg: 0 },
     failParams: { scheme: 2, ebn0Db: 8, phaseDeg: 45 },
     failNote: "cos 45° 的平方只剩 0.5，3 dB 优势被吃光、曲线和 2FSK 打平",
@@ -557,6 +595,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "差分的代价",
     question: "省掉相干载波，2DPSK 要多付几 dB？",
+    summary: "差分译码把错误成对放大，误码率约翻倍，等价于多付 3 dB 功率。",
     params: { scheme: 3, ebn0Db: 8, phaseDeg: 0 },
     failParams: { scheme: 3, ebn0Db: 2, phaseDeg: 0 },
     failNote: "差分译码把错误成对扩散，低信噪比下实测点整条偏离理论曲线",
@@ -569,6 +608,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "相干与非相干",
     question: "省掉载波恢复换成包络检波，代价是几个 dB？",
+    summary: "非相干检波在低信噪比时明显吃亏，高信噪比时趋近 0 dB——所以「省掉载波恢复」的账，要看你工作在哪个区间。",
     params: { kpebn0: 13, kpdet: 0 },
     failParams: { kpebn0: 13, kpdet: 1 },
     failNote: "非相干在 13 dB 时误码率 2.32e−5，追平相干要多花 0.71 dB",
@@ -581,6 +621,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "MFSK 的带宽账",
     question: "多进制多占的带宽，到底换来了什么？",
+    summary: "MFSK 用带宽换能量：M 每翻一倍，带宽翻倍、每赫兹的效率反而下降。",
     params: { kpm: 0, kpbit: 10 },
     failParams: { kpm: 3, kpbit: 10 },
     failNote:
@@ -594,6 +635,7 @@ const CH7: KnowledgePoint[] = [
     no: 7,
     title: "QPSK 的功率标价",
     question: "同带宽塞两倍比特，为什么不算白拿？",
+    summary: "星座图不是“把点随便摆上去”：点的位置决定每符号能带几个比特，点与点之间的最小距离决定抗噪能力。8PSK 的八个点把 360° 均分，相邻只差 45°，最小距离 2A·sin(π/8) ≈ 0.765A——想把点再挤多，就得接受更小的距离。",
     params: { kpebn0: 10, kpqbasis: 0 },
     failParams: { kpebn0: 10, kpqbasis: 1 },
     failNote: "把 QPSK 每比特能量当成和 2PSK 一样，就漏掉了 3.01 dB 的功率代价",
@@ -607,6 +649,7 @@ const CH7: KnowledgePoint[] = [
     title: "给定 Eb/N0，误码率是这么多",
     question:
       "Eb/N0 = 11 dB 时 2PSK 的理论误码率是多少？要压到 1e−5 还差几 dB？",
+    summary: "2PSK 的误码率只由 Eb/N0 决定：Pe = Q(√(2Eb/N0))。要 1e−5 大约需要 9.6 dB，往下每 1 dB 差不多改善一个数量级。",
     params: { kpebn0: 11, kptarget: -5 },
     failParams: { kpebn0: 8 },
     failNote: "8 dB 时误码率 1.91e−4，比目标 1e−5 差 1.59 dB 才够。",
@@ -620,6 +663,7 @@ const CH7: KnowledgePoint[] = [
     title: "先验一变，门限就得挪开中点",
     question:
       "OOK 相干接收，发「1」的概率 0.9、幅度 2 V、噪声 0.3 V，最佳判决门限是多少伏？",
+    summary: "门限要往「大概率符号」那边挪：V_opt = A/2 + σ²/A·ln[P(0)/P(1)]。等概时才是 A/2；σ 越小、A 越大，偏移越小。",
     params: { kpooka: 2, kpooks: 0.3, kpookp: 0.5 },
     failParams: { kpooka: 2, kpooks: 0.3, kpookp: 0.9 },
     failNote:
@@ -634,6 +678,7 @@ const CH7: KnowledgePoint[] = [
     title: "QPSK 的四个相位怎么排",
     question:
       "8 位比特 10110001 按格雷映射送进 QPSK，四个符号的相位依次是多少？",
+    summary: "QPSK 用同一条 90° 等间隔的圆周，格雷映射把那串比特排成 270°/180°/0°/90°——相邻符号相位只差 90°，误判一个相位只错一个比特。",
     params: { kppmb: 177, kppmm: 0, kppmg: 1 },
     failParams: { kppmb: 177, kppmm: 0, kppmg: 0 },
     failNote:
@@ -655,6 +700,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "阶数越高越脆",
     question: "同样的 12 dB，16QAM 还行，256QAM 为什么就崩了？",
+    summary: "平均功率固定时，点数翻四倍，最小距离就缩一半：判决门限之间的空隙越来越窄，同样的噪声更容易把点推过界。这就是高阶调制「更脆」的原因。",
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 3, ebn0Db: 12, alpha: 0.35 },
     failNote: "同样的 C/N 摊到 256 个点上，每个点只分到 1/16 的判决距离",
@@ -665,6 +711,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "256QAM 的余量",
     question: "256QAM 要把 Eb/N0 抬到多少才撑得住？",
+    summary: "阶数每涨 4 倍（k 加 2），需要的 Eb/N0 多约 6 dB，余量就是这么被吃掉的。",
     params: { mod: 3, ebn0Db: 20, alpha: 0.35 },
     failParams: { mod: 3, ebn0Db: 12, alpha: 0.35 },
     failNote: "抬回 12 dB，误码率从 5.05e-4 掉到 5.20e-2，星座点开始互相串门",
@@ -675,6 +722,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "滚降换带宽",
     question: "滚降系数从 0.35 压到 0.05，省下来的带宽真能省下来吗？",
+    summary: "升余弦占的带宽是 Rs(1+α)：α 越小越省带宽，但 α = 0 是理想矩形滤波器，时域无限长、物理上做不出来。",
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 1, ebn0Db: 12, alpha: 0.05 },
     failNote:
@@ -688,6 +736,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "每上一阶要几 dB",
     question: "16QAM 换 64QAM，同一条误码率要多花几 dB？",
+    summary: "每上一阶（比特数 +1），理论 SNR 要多 3 dB 左右，实际因为方形星座的最小距离还要再紧一点：16QAM → 64QAM 是 4.35 dB。",
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 2, ebn0Db: 12, alpha: 0.35 },
     failNote: "64QAM 每上一阶要 4.35 dB，超过 4 dB 的工程预算",
@@ -700,6 +749,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "实测点落在理论线上",
     question: "两万个符号的实测点，凭什么说它是照着理论曲线走的？",
+    summary: "OFDM 的理想曲线是「所有子载波都完美同步」的画法；实际有相位噪声、频偏、峰均比回退，实测点会偏到理论线上方。看实测点要先问它是哪条线。",
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 1, ebn0Db: 6, alpha: 0.35 },
     failNote: "6 dB 下实测 4.24e-2 比理论 2.79e-2 高 52%，点掉出了 3σ 抽样带",
@@ -713,6 +763,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "子载波越多，峰越高",
     question: "256 个子载波并排传，功放为什么不敢贴饱和点用？",
+    summary: "多载波叠出来的峰值远高于平均功率，回退越多功放效率越低。",
     params: { subs: 0 },
     failParams: { subs: 3 },
     model: "ofdm-papr",
@@ -726,6 +777,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "每赫兹能塞几个比特",
     question: "二十兆赫的带宽，凭什么装下四十兆的比特？",
+    summary: "带宽不是白扔的：升余弦滚降把带宽扩成 (1+α) 倍，换来的是一点码间干扰都没有。α 越小越省带宽，但时域拖尾越长、对定时越敏感。",
     params: { mod: 1, alpha: 0.35 },
     failParams: { mod: 0, alpha: 0.35 },
     model: "band-efficiency",
@@ -739,6 +791,7 @@ const CH8: KnowledgePoint[] = [
     no: 8,
     title: "循环前缀吃掉多少速率",
     question: "循环前缀把符号前面又抄了一遍，这笔时间花得值吗？",
+    summary: "循环前缀把符号时长拉长到 (1+cp) 倍，速率按 1/(1+cp) 掉——但它把多径拖尾整段挡在符号之外，省下的是均衡器的复杂度。",
     params: { cp: 0 },
     failParams: { cp: 2 },
     model: "cp-cost",
@@ -753,6 +806,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "采样时刻的代价",
     question: "采样点偏了 0.2 个码元，白丢多少 dB？",
+    summary: "采样时刻偏了，匹配滤波器的输出就按 ρ = 1 − |dt| 掉，等效 Eb/N0 少 −20lgρ。偏 0.2 个码元已经丢 1.94 dB，比把发射功率翻倍还亏。",
     params: { wave: 0, dt: 0.2, ebn0Db: 8 },
     failParams: { wave: 0, dt: 0.4, ebn0Db: 8 },
     failNote:
@@ -764,6 +818,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "换波形不变的是什么",
     question: "换一种波形，峰值信噪比为什么一点不动？",
+    summary: "匹配滤波的峰值信噪比只由 Eb/N0 决定；换了形状却忘了把能量归一化，才会凭空多出几 dB 的损失。",
     params: { wave: 0, dt: 0, ebn0Db: 8 },
     failParams: { wave: 2, dt: 0, ebn0Db: 8 },
     failNote:
@@ -777,6 +832,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "归一化相关与失配损失",
     question: "滤波器没错，凭什么采样一偏就丢 dB？",
+    summary: "ρ 是「实际输出」与「理想输出」的归一化相关：采样偏一点，ρ 就掉一点，等效信噪比按 −20lg|ρ| 打折。升余弦的 ρ 比矩形脉冲平缓，滚降越大越耐偏移。",
     params: { wave: 0, dt: 0.1, ebn0Db: 8 },
     failParams: { wave: 0, dt: 0.45, ebn0Db: 8 },
     failNote: "偏到 0.45 Ts 时 ρ 只剩 0.55，−20·log10ρ = 5.19 dB 白送掉",
@@ -789,6 +845,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "匹配滤波器的形状",
     question: "滤波器的形状凭什么由发送波形自己决定？",
+    summary: "匹配滤波器的冲激响应就是发送波形的镜像：增益只由波形能量（2BT）决定，形状不是随便挑的。",
     params: { wave: 1, dt: 0, ebn0Db: 8, mfKind: 0 },
     failParams: { wave: 1, dt: 0, ebn0Db: 8, mfKind: 1 },
     failNote:
@@ -802,6 +859,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "Eb/N0 与误码率",
     question: "Eb/N0 抬 3 dB，误码率能降几个数量级？",
+    summary: "对 Q 函数，Eb/N0 每加 1 dB 误码率大约降到原来的三分之一。",
     params: { wave: 0, dt: 0, ebn0Db: 8 },
     failParams: { wave: 0, dt: 0, ebn0Db: 4 },
     failNote:
@@ -816,6 +874,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "门限为什么落在正中间",
     question: "等概双极性的判决门限，凭什么就是零？",
+    summary: "等概时门限在两眼正中（双极性就是 0 V），偏一点误码率就抬头。",
     params: { kpoff: 0 },
     failParams: { kpoff: 0.6 },
     model: "decide-threshold",
@@ -828,6 +887,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "接收滤波器不是越宽越好",
     question: "带宽多给一点不是更保险吗？",
+    summary: "带宽压窄会削掉信号高频，放宽又多进噪声；匹配滤波那个宽度才是最省的。",
     params: { kprxB: 1 },
     failParams: { kprxB: 0.6 },
     model: "rx-bandwidth",
@@ -841,6 +901,7 @@ const CH9: KnowledgePoint[] = [
     no: 9,
     title: "积分窗只能开一个码元",
     question: "相关器为什么非要在正好一个码元里积分？",
+    summary: "匹配滤波要求积分窗正好覆盖一个码元；短了丢能量，长了把相邻码元也算进来——两种都按 sinc 掉。",
     params: { kpwin: 1 },
     failParams: { kpwin: 1.5 },
     model: "integrate-window",
@@ -857,6 +918,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "抽样率与混叠",
     question: "抽样率降到 2 倍最高频率以下，多出来的那些频率是哪来的？",
+    summary: "抽样率低于 2 倍最高频率，高频会折回来冒充低频；折回来的频率与原频率不同，重建波形就变样了。",
     params: { fs: 4, bits: 8, compand: 0 },
     failParams: { fs: 1.2, bits: 8, compand: 0 },
     failNote: "fs 掉到 1.2 倍时混叠误差 142.1%——重建波形和原波形已经不是一条线",
@@ -867,6 +929,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "量化位数与 6.02n + 1.76",
     question: "每多一位量化，信噪比为什么刚好涨 6 dB？",
+    summary: "量化误差均匀落在 ±Δ/2 里，功率是 Δ²/12；满幅正弦功率是 (MΔ)²/8，一比就得到 6.02n + 1.76 dB。位数每加一，级数翻倍，噪声功率掉到四分之一，正好 6 dB。",
     params: { bits: 8 },
     failParams: { bits: 6 },
     failNote:
@@ -880,6 +943,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "A 律压扩的代价",
     question: "压扩是为小信号准备的，那关掉它小信号会掉多少？",
+    summary: "A 律把量化间隔按信号大小缩放，小信号等效级数被放大 A/ln(1+A) 倍（87.6 时约 16 倍、24 dB）；A 调到 1 附近这条曲线就贴零了，等于没压扩。",
     params: { compand: 1, bits: 8 },
     failParams: { compand: 0, bits: 8 },
     failNote:
@@ -893,6 +957,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "PCM 码率与信道预算",
     question: "把抽样率和位数一起拉满，码率会涨到多少？",
+    summary: "PCM 的码率等于抽样率乘位数；每多一位，量化信噪比多 6 dB。",
     params: { fs: 4, bits: 8 },
     failParams: { fs: 8, bits: 12 },
     failNote:
@@ -906,6 +971,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "差分与预测编码",
     question: "相邻样点那么像，为什么还要每个都传 8 位？",
+    summary: "DPCM 赌的是相邻样点强相关；相关系数越高，差值越小，同样的误差需要的位数越少。",
     params: { spc: 32, bits: 8 },
     failParams: { spc: 8, bits: 8 },
     failNote:
@@ -919,6 +985,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "量化噪声不看你信号大小",
     question: "把信号调小一半，量化信噪比为什么掉 6 dB？",
+    summary: "每少用一半满量程掉 6 dB，位数给不了这个损失。",
     params: { bits: 8, amp: 1 },
     failParams: { bits: 8, amp: 0.02 },
     failNote:
@@ -932,6 +999,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "复用的路数是拿带宽换的",
     question: "八路语音复接已经占了 128 kHz，再翻到三十二路会怎样？",
+    summary: "每多一路就多 f_s·n 个比特每秒，带宽跟着翻。八路占 128 kHz，三十二路就是 512 kHz——复用从来不是免费的。",
     params: { fs: 4, bits: 8, mux: 8 },
     failParams: { fs: 4, bits: 8, mux: 32 },
     failNote:
@@ -945,6 +1013,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "零阶保持把高频压掉一截",
     question: "DAC 出来明明是阶梯波，为什么高频端会矮一截？",
+    summary: "零阶保持等效成一个宽 T_h 的矩形窗，频域乘上 Sa 函数：频率越高衰减越大，f_s/2 处先掉一截，后面还要靠补偿滤波器找回来。",
     params: { hold: 0.2 },
     failParams: { hold: 0.45 },
     failNote:
@@ -958,6 +1027,7 @@ const CH10: KnowledgePoint[] = [
     no: 10,
     title: "抽样频率最低取多少",
     question: "信号最高频率 4 kHz，抽样频率最低取多少？取 6 kHz 会怎样？",
+    summary: "抽样率低于 2f_max，副本会压进基带，混叠之后再也分不开。",
     params: { kpfmax: 4, kpfs: 10 },
     failParams: { kpfs: 6 },
     failNote:
@@ -972,6 +1042,7 @@ const CH10: KnowledgePoint[] = [
     title: "码元速率和信息速率差着一个 log₂M",
     question:
       "每秒发 8 千个符号、每个符号 8 个比特，码元速率和信息速率各是多少？加到 16 路还塞得下吗？",
+    summary: "码元速率由带宽决定，信息速率还要乘上每符号的比特数——多进制就是拿信噪比换比特。",
     params: { kpfs: 8, bits: 8, mux: 1, kpratec: 1 },
     failParams: { mux: 16 },
     failNote:
@@ -986,6 +1057,7 @@ const CH10: KnowledgePoint[] = [
     title: "多路复用要占多宽的信道",
     question:
       "每路 8 kHz 抽样、8 bit 量化，4 路复用，需要多宽的信道？加到 16 路还行吗？",
+    summary: "复用后的总码率是每路码率乘以路数；路数一多，信道先满。",
     params: { kpfs: 8, bits: 8, mux: 4, kpratec: 1 },
     failParams: { mux: 16 },
     failNote:
@@ -1001,6 +1073,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "纠一位的边界",
     question: "多传 3 个校验位，为什么只能纠 1 位错？",
+    summary: "汉明码的码长只能是 2^m−1；m 越大码率越高，但冗余比例掉得很快。",
     params: { level: 0, errors: 1 },
     failParams: { level: 0, errors: 2 },
     failNote:
@@ -1013,6 +1086,7 @@ const CH11: KnowledgePoint[] = [
     title: "给生成多项式写出全部码字",
     question:
       "给 g(x) = x³ + x + 1，(7,4) 循环码的 16 个码字是哪些？最小码重和纠错能力是多少？错 3 位还能还原吗？",
+    summary: "16 条码字的码重是 0、3、4、7 三档，最小非零码重 d_min=3，所以能纠 1 位错；只枚举 8 条时码字清单不全，d_min 只是子集的最小值，不能代表整个码。",
     params: { kpbn: 7, kpbk: 4, kpbe: 0 },
     failParams: { kpbe: 3 },
     failNote:
@@ -1027,6 +1101,7 @@ const CH11: KnowledgePoint[] = [
     title: "多一个寄存器只多零点几 dB",
     question:
       "(2,1,3) 卷积码的生成多项式 g1 = 111、g2 = 101，输入 1011 的输出序列是什么？状态数和编码增益各是多少？",
+    summary: "三位寄存器有两个状态位，共 4 个状态；两路生成多项式不同，自由距离 5，速率 1/2 的编码增益约 10lg(2.5) ≈ 3.98 dB。把 g2 拨到和 g1 一样，两路输出完全相同，自由距离掉到 3，增益只剩 1.76 dB。",
     params: { kpcn: 0, kpcb: 11, kpcbl: 4, kpcr: 3 },
     failParams: { kpcn: 0, kpcb: 11, kpcbl: 4, kpcr: 5 },
     failNote:
@@ -1041,6 +1116,7 @@ const CH11: KnowledgePoint[] = [
     title: "约束长度拉满还是差一口气",
     question:
       "把约束长度从 3 一路加到 9，状态数从 4 涨到 256，编码增益能涨到多少？够不够 8 dB？",
+    summary: "编码增益按 R·d_free 算：码率打五折、自由距离 5，恰好 4 dB；码率再掉，增益也跟着掉。",
     params: { kpcn: 4, kpcb: 45, kpcbl: 6, kpcr: 7 },
     failParams: { kpcn: 4, kpcb: 45, kpcbl: 6, kpcr: 8 },
     failNote:
@@ -1054,6 +1130,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "校正子桶怎么装下 2^k 个模式",
     question: "8 个校正子，凭什么装得下 64 个错误模式？",
+    summary: "校正子只有 2^r 个，却要容纳 2^n 个错误向量：同一桶里的模式彼此分不开，所以校验位能纠正的错误位数由 n 和 r 定。",
     params: { level: 0, errors: 1 },
     failParams: { level: 0, errors: 2 },
     failNote:
@@ -1067,6 +1144,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "错两位比不纠还糟",
     question: "错两位为什么会被「救」到更远的地方？",
+    summary: "纠 t 位要求 d≥2t+1；检错能力比纠错多一倍，是因为检错不需要定位。",
     params: { level: 0, errors: 1 },
     failParams: { level: 0, errors: 2 },
     failNote:
@@ -1080,6 +1158,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "静默放行的边界",
     question: "错三位时，解码器为什么可能一声不吭？",
+    summary: "(7,4) 码的码距是 3，纠正一位、检出两位；错到三位就可能正好落在另一个码字上，解码器认为它没出错。",
     params: { level: 0, errors: 2 },
     failParams: { level: 0, errors: 3 },
     failNote:
@@ -1093,6 +1172,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "交织把一片错摊成一条一位",
     question: "突发错了连着四位，凭什么一个只会纠一位的码还救得回来？",
+    summary: "交织不减少错误总数，只把连续错摊到各路；深度要 cover 住突发长度，每路才只剩一位。",
     params: { level: 0, inter: 4, burst: 4 },
     failParams: { level: 0, inter: 1, burst: 4 },
     failNote:
@@ -1106,6 +1186,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "纠错是拿码率换的",
     question: "多传校验位换来纠错，这份代价在能量上怎么算？",
+    summary: "码率越低抗错越强、带宽代价越大；(7,4) 码 4/7 的码率，换来纠一位错。",
     params: { level: 2 },
     failParams: { level: 0 },
     failNote:
@@ -1119,6 +1200,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "奇偶校验只认奇数位错",
     question: "同时错两位，校验和为什么一点没变？",
+    summary: "奇偶校验只统计「1 的个数是奇是偶」：错一位奇偶翻转，错两位互相抵消，校验和一点没变。",
     params: { werr: 1 },
     failParams: { werr: 2 },
     failNote: "两位一起翻，校验位奇偶不变，接收端认为没错——偶数位错全漏",
@@ -1131,6 +1213,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "CRC 的检错上限是突发长度",
     question: "错了 12 位，16 位 CRC 为什么还一个不落？",
+    summary: "r 位 CRC 能检出所有长度 ≤ r 的突发错误：突发短于余式长度，就必然留下非零余式。",
     params: { crcbits: 2, crcburst: 12 },
     failParams: { crcbits: 1, crcburst: 12 },
     failNote:
@@ -1144,6 +1227,7 @@ const CH11: KnowledgePoint[] = [
     no: 11,
     title: "码距决定能纠几位",
     question: "两个码字最少差 3 位，这套码能纠几位错？错 2 位会怎样？",
+    summary: "纠错能力只看码距：d=3 纠 1 位、d=5 纠 2 位；错到 t 位以上就会纠成邻居码字。",
     params: { kpdmin: 3, kperr: 1 },
     failParams: { kperr: 2 },
     failNote: "错 2 位超过 t = 1，落进邻居码字的球里，收端会把它纠成那个码字。",
@@ -1159,6 +1243,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "自相关为什么只有两个值",
     question: "m 序列的自相关，为什么只取 1 和 −1/N 两个值？",
+    summary: "m 序列的自相关只在零位移处出主峰 1，其余位移的旁瓣都压到码长的倒数，所以接收端滑一格就能对上；码画短了或多项式不本原，旁瓣立刻抬起来。",
     params: { level: 3, tau: 0, taps: 0 },
     failParams: { level: 0, tau: 0, taps: 1 },
     failNote:
@@ -1170,6 +1255,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "抽头选错，周期就短一截",
     question: "反馈多项式换一个，周期凭什么从 127 掉到 35？",
+    summary: "这条序列周期 7 位；画 63 位能看到 9 个完整周期，只画 3 位就只能看到周期的一小截。",
     params: { level: 3, tau: 0, taps: 0 },
     failParams: { level: 3, tau: 0, taps: 1 },
     failNote:
@@ -1181,6 +1267,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "一个周期里 1 比 0 多一个",
     question: "为什么每个周期里 1 的个数恰好比 0 多一个？",
+    summary: "m 序列的非零状态有 2ⁿ−1 个，其中一半状态的最低位是 1，于是这个周期里 1 的个数是 2ⁿ⁻¹、0 的个数是 2ⁿ⁻¹−1，正好多一个；抽头不本原时周期变短，这条「多一个」的规律随之失效。",
     params: { level: 2, tau: 0, taps: 0 },
     failParams: { level: 2, tau: 0, taps: 1 },
     failNote:
@@ -1192,6 +1279,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "正交码凭什么互不干扰",
     question: "Walsh 码靠什么做到两两正交、相关为零？",
+    summary: "Hadamard 矩阵任意两行点积为 0，所以同一码组里各码字互不干扰；取到同一行时两行完全重合，点积变成码片数，正交性没了。",
     params: { worder: 1, wcode: 1 },
     failParams: { worder: 1, wcode: 0 },
     failNote:
@@ -1205,6 +1293,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "全零初态会把 m 序列锁死",
     question: "寄存器初态全零，为什么输出一直是零？",
+    summary: "全零状态下反馈恒为 0，寄存器永远是全零，输出是一条 0 直线——所以 m 序列的初态必须非零，2ⁿ 个状态里只能用到 2ⁿ−1 个。",
     params: { seqinit: 0 },
     failParams: { seqinit: 1 },
     failNote:
@@ -1218,6 +1307,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "抽头不是随便挑的",
     question: "四个寄存器全参与反馈，周期为什么只有 5 拍？",
+    summary: "特征多项式 x³+x²+1 的掩码是 5，三级寄存器正好跑满 2³−1=7 位；抽头挪到别的位上，周期立刻缩短。",
     params: { seqpoly: 0 },
     failParams: { seqpoly: 1 },
     failNote:
@@ -1231,6 +1321,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "本原多项式一个周期里有几个 1",
     question: "3 级移存器用 1 + x + x³ 反馈，一个周期里 1 和 0 各几个？",
+    summary: "3 级寄存器的非零状态只有 7 个，能跑满 7 位的抽头（s0⊕s1、s0⊕s2）才是本原多项式；抽头取 s0⊕s1⊕s2 时状态会掉进短循环，周期不到 7。",
     params: { kpn: 3, kpg: 5, kpinit: 4, kpk: 1 },
     failParams: { kpn: 3, kpg: 7, kpinit: 4, kpk: 1 },
     failNote:
@@ -1244,6 +1335,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "Gold 族的互相关峰值随阶数降",
     question: "阶数越高，多用户之间的干扰为什么越小？",
+    summary: "两路 m 序列异或出来的还是周期序列，1 的个数大致均衡；可要是两路用同一个多项式，两个用户拿到的是同一串码，谁也分不开谁。",
     params: { gorder: 2 },
     failParams: { gorder: 0 },
     failNote:
@@ -1257,6 +1349,7 @@ const CH12: KnowledgePoint[] = [
     no: 12,
     title: "码分多址的容量就是扩频因子",
     question: "扩频因子 128，为什么最多只能有 128 个用户？",
+    summary: "同一串 m 序列错开几位就是另一个用户的正交码：错开 4 位时只有 3 位重合，互相关系数接近 0；错开 0 位两组码完全一样，多址就退化成单用户。",
     params: { sf: 1, users: 64 },
     failParams: { sf: 1, users: 256 },
     failNote:
@@ -1273,6 +1366,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "功率预算卡在哪一项",
     question: "1 GHz、1000 km、40 dBm、两端各 20 dBi，接收功率与载噪比是多少？发射功率降到 0 dBm 还够不够？",
+    summary: "损耗按 20lg d 长，1000 km 就是 120 dB 起；发射功率降 40 dB，接收端直接掉到门限以下。",
     params: { kplpt: 40, kpla: 10, kplgt: 20, kplgr: 20, kplf: 1, kpld: 1000, kplt: 290, kplb: 10, kplnf: 2 },
     failParams: { kplpt: 0, kpld: 40000 },
     failNote:
@@ -1286,6 +1380,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "增益超过 2 就散架",
     question: "环路增益给到 2 以上，相位为什么反而越追越远？",
+    summary: "一阶环路每步把误差乘上 (1−K)：0 < K < 2 时收缩，K ≥ 2 时每步放大，相位越过目标再也不会回头。",
     params: { k: 0.6, theta0: 2, sigma: 0 },
     failParams: { k: 2.4, theta0: 2, sigma: 0 },
     failNote:
@@ -1297,6 +1392,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "增益太小，稳却追不上",
     question: "增益压到 0.05，为什么 60 步还进不了判定带？",
+    summary: "K 小收敛稳但慢：每步只缩 5%，30 步才缩到 21%，还在判定带外面。",
     params: { k: 0.2, theta0: 2, sigma: 0 },
     failParams: { k: 0.05, theta0: 2, sigma: 0 },
     failNote:
@@ -1308,6 +1404,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "噪声把残余顶起来",
     question: "噪声一直灌进来，末段残余为什么收不到 0？",
+    summary: "没有噪声时残余按 (1−k)^n 掉到零；噪声在环里不断灌，最终被 σ²/(2(1−k)) 托住，永远到不了 0。",
     params: { k: 0.6, theta0: 2, sigma: 0.1 },
     failParams: { k: 0.6, theta0: 2, sigma: 0.6 },
     failNote:
@@ -1321,6 +1418,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "「锁住」是怎么判的",
     question: "屏幕上那句「锁住」，凭什么说它锁住了？",
+    summary: "门限抬高压虚警、丢检测；等概等代价时 A/2 最优。门限一旦超过 A，检测概率就掉到 50% 以下。",
     params: { k: 0.6, theta0: 2, sigma: 0 },
     failParams: { k: 0.6, theta0: 2, sigma: 0.3 },
     failNote:
@@ -1334,6 +1432,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "科斯塔斯环的相位模糊",
     question: "科斯塔斯环锁住了，为什么还可能整圈反相？",
+    summary: "科斯塔斯环的鉴相特性是 sin 2θ，在 0° 和 180° 都有零点，锁到哪一个取决于起始相位——这就是载波恢复的「整圈反相」，需要靠差分编码或独特字来消。",
     params: { k: 0.4, theta0: 1, sigma: 0 },
     failParams: { k: 0.4, theta0: 2, sigma: 0 },
     failNote:
@@ -1347,6 +1446,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "帧同步码短一位，虚警翻一倍",
     question: "帧头只有 8 位，为什么接收机老认错帧？",
+    summary: "同步头是按帧摊的固定开销：帧越长摊得越薄。短帧如果配长同步头，接近一半带宽都花在同步上。",
     params: { syncbits: 16 },
     failParams: { syncbits: 8 },
     failNote:
@@ -1360,6 +1460,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "巴克码的旁瓣只有一格",
     question: "13 位巴克码，主瓣 13、旁瓣最大 1，为什么这就是群同步想要的形状？",
+    summary: "巴克码的副峰只到 1，主副峰比就是码长；翻掉一片副峰立刻涨到 3 以上，同步器会被假峰骗走。",
     params: { kpblen: 13, kpbert: 1, kpbpe: 0.01, kpbthr: 6, kpbwin: 4 },
     failParams: { kpblen: 5, kpbthr: 3, kpbwin: 16 },
     failNote:
@@ -1372,6 +1473,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "门限抬到主瓣之上就再也同步不上",
     question: "把判决门限调到比主瓣还高，看着更保险，为什么一个同步码也认不出？",
+    summary: "同步字每多 1 位，随机数据碰巧对上概率就减半；16 位时是 1/65536，4 位时高达 1/16，帧会频繁假同步。",
     params: { kpblen: 7, kpbert: 0, kpbpe: 0.02, kpbthr: 4, kpbwin: 1 },
     failParams: { kpblen: 7, kpbthr: 9, kpbwin: 1 },
     failNote:
@@ -1384,6 +1486,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "位定时偏一点，信噪比掉一截",
     question: "采样偏 0.2 个码元，为什么白丢 4 dB？",
+    summary: "矩形脉冲的样本值随定时偏差线性掉：偏 0.1 个码元就丢 1.9 dB，偏 0.2 丢 4.4 dB。定时误差是最贵的误差来源之一。",
     params: { bterr: 0.02 },
     failParams: { bterr: 0.2 },
     failNote:
@@ -1397,6 +1500,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "平方环把噪声翻倍还留 π 模糊",
     question: "平方环锁得又快又稳，为什么还要用科斯塔斯环？",
+    summary: "平方环靠「平方」把载波提出来，噪声跟着被平方，等效信噪比掉 3 dB，而且 cos² 的周期只有一半，仍留 π 模糊；科斯塔斯环直接在基带上做相位比较，没有这两笔代价。",
     params: { loopkind: 1 },
     failParams: { loopkind: 0 },
     failNote:
@@ -1410,6 +1514,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "同步没对准，Eb/N0 白丢",
     question: "Eb/N0 给到 20 dB，相位偏 45 度，为什么等效信噪比只剩 17 dB？",
+    summary: "相位误差按 cos φ 压信号，3 dB 对应 45°，过了这条线误码率就收不住。",
     params: { kpsebn: 20, kpseps: 0.5, kpsphi: 5, kpsalp: 0.35 },
     failParams: { kpsebn: 20, kpseps: 0.5, kpsphi: 45, kpsalp: 0.35 },
     failNote:
@@ -1423,6 +1528,7 @@ const CH13: KnowledgePoint[] = [
     no: 13,
     title: "带宽和信噪比能换来多少速率",
     question: "10 kHz 带宽、20 dB 信噪比，这条信道最高能无差错传多少 kb/s？",
+    summary: "低信噪比时加大功率立竿见影；高信噪比时 log 已经饱和，加带宽才是线性收益。",
     params: { bw: 10, snr: 20, rate: 48 },
     failParams: { bw: 10, snr: 20, rate: 80 },
     failNote:
@@ -1440,6 +1546,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "经过系统之后还剩什么",
     question: "输入均值 0、标准差 1 V 的高斯过程，过 Y = aX + b（a = 2、b = 1 V）：输出均值、标准差各是多少？a 取 0 会怎样？",
+    summary: "线性变换只搬位置、缩放宽度：E[Y] = aμ + b，σ_Y = |a|σ。a = 0 时输出退化成常数 b，概率密度变成一个冲激，不再是高斯。",
     params: { kprpmu: 0, kprpsg: 1, kprpa: 2, kprpb: 1, kprpm: 0, kprprc: 1, kprpbw: 10, kprpn0: 1, kprps: 1 },
     failParams: { kprpa: 0 },
     failNote: "a 取 0 时输出被压成一根线，方差与功率都是 0，随机过程退化成常数",
@@ -1452,6 +1559,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "噪声功率落在哪一段",
     question: "N₀ = 1 nW/Hz 的白噪声过理想带通（带宽 10 kHz），输出功率多少？信号只有 0.05 mW 时信噪比还剩几 dB？",
+    summary: "白噪声的输出功率只认带宽，nW/Hz 乘 kHz 正好是 μW。",
     params: { kprpmu: 0, kprpsg: 1, kprpa: 2, kprpb: 0, kprpm: 2, kprprc: 1, kprpbw: 10, kprpn0: 1, kprps: 0.05 },
     failParams: { kprpm: 2, kprpbw: 10, kprps: 0.05, kprpn0: 20 },
     failNote: "N₀ 从 1 抬到 20 nW/Hz，输出噪声功率 0.2 mW 压过 0.05 mW 的信号，信噪比落到 −6 dB",
@@ -1464,6 +1572,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "观测越长，时间平均就越好用",
     question: "样本数翻十倍，估计的起伏能缩到几分之一？",
+    summary: "独立样本平均，起伏按 1/√N 缩：样本翻十倍只降 3.2 倍，翻 100 倍才降 10 倍——想稳十倍就得百倍样本。",
     params: { kind: 0, timeIndex: 3, k: 100 },
     failParams: { kind: 2 },
     failNote:
@@ -1477,6 +1586,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "一条曲线凭什么代表整体",
     question: "随手抓一条曲线的时间平均，能代替同一时刻的集平均吗？",
+    summary: "集平均靠样本数收敛，数量不够时时间平均会留下 1/√N 的抖动。",
     params: { kind: 0, timeIndex: 3, k: 100 },
     failParams: { kind: 2 },
     failNote:
@@ -1490,6 +1600,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "前后两段像不像，就是平稳性的试纸",
     question: "同一段观测，为什么前后两半的均值对不上？",
+    summary: "平稳过程的均值不随时间漂；两半一对就露出来了。",
     params: { kind: 0, timeIndex: 3 },
     failParams: { kind: 2 },
     failNote:
@@ -1503,6 +1614,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "相关时间：隔多久还像同一个值",
     question: "自相关要掉到 1/e，得隔多少个样本？",
+    summary: "相关时间以上 колебания 基本无关；采样间隔远小于 τ0 只是重复记录同一段起伏，不会带来新信息。",
     params: { kind: 1, timeIndex: 3 },
     failParams: { kind: 0 },
     failNote:
@@ -1516,6 +1628,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "高斯过程：两个矩就定完了",
     question: "为什么高斯过程只要均值和方差就够描述全部统计特性？",
+    summary: "均值方差只钉住前两阶矩；尾巴的形状要看更高阶矩，重尾时它们完全不够。",
     params: { kind: 0, timeIndex: 3 },
     failParams: { kind: 2 },
     failNote:
@@ -1529,6 +1642,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "窄带噪声的包络是瑞利的",
     question: "两路高斯噪声合成的包络，为什么不再是高斯的？",
+    summary: "两路独立高斯叠加取包络，幅度是瑞利分布：非负、单峰、拖长尾。它没有负值，不能用零均值高斯去套。",
     params: { rbasis: 0 },
     failParams: { rbasis: 1 },
     failNote:
@@ -1542,6 +1656,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "白噪声的自相关只有零点",
     question: "为什么白噪声的自相关是一根冲激、谱是一条平线？",
+    summary: "白噪声各时刻独立，自相关只在零滞后有值；过一阶低通后样本相关，自相关变成 ρ^m 的尾巴。",
     params: { kind: 0, timeIndex: 3 },
     failParams: { kind: 1 },
     failNote:
@@ -1555,6 +1670,7 @@ const CH3: KnowledgePoint[] = [
     no: 3,
     title: "噪声过系统，方差会被放大",
     question: "白噪声过一阶低通，输出方差为什么反而变大？",
+    summary: "输出的每个样本是过去样本的加权和，权重把方差累加；相关越强，放大越多。",
     params: { fbasis: 0, timeIndex: 3 },
     failParams: { fbasis: 1 },
     failNote:
@@ -1571,6 +1687,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "噪声系数为什么不能直接相加",
     question: "两级各 2 dB 和 4 dB，链路总噪声系数是 6 dB 吗？",
+    summary: "Friis：后级的噪声要先除以第一级增益，再和自己相加；增益够大时总噪声系数就贴着第一级。",
     params: { nfbasis: 0 },
     failParams: { nfbasis: 1 },
     failNote:
@@ -1584,6 +1701,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "多径把信道切成了很多块",
     question: "时延展宽 10 微秒时，100 kBd 的信号还落在平坦区里吗？",
+    summary: "B_c = 1/(5σ_τ)；信号带宽比它宽就是频率选择性衰落，得均衡；比它窄才是平坦衰落，一个复系数就够。",
     params: { kpdelay: 1, kprate: 100 },
     failParams: { kpdelay: 10 },
     failNote:
@@ -1597,6 +1715,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "跑起来信道就一直在变",
     question: "120 km/h 时相干时间还剩多少，够发完一帧吗？",
+    summary: "车速越高多普勒越大，相干时间越短；相干时间短过一帧，就不能拿帧头估的信道撑完这一帧。",
     params: { kpspeed: 10, kpframe: 10 },
     failParams: { kpspeed: 120 },
     failNote:
@@ -1610,6 +1729,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "距离放进公式前先看单位",
     question: "1 km、900 MHz 的自由空间损耗是多少 dB？",
+    summary: "后级噪声先被前级增益除掉再相加：第一级增益越大，总噪声系数越贴近 F1。",
     params: { kpdist: 1, kpfreq: 900, frbasis: 0 },
     failParams: { frbasis: 1 },
     failNote:
@@ -1623,6 +1743,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "阴影衰落靠余量硬扛",
     question: "阴影标准差 10 dB 时，3 dB 余量够挡住 99% 的中断吗？",
+    summary: "中断概率只由「余量 / σ」决定：想压到 1%，余量得 2.33σ。",
     params: { kpsigma: 4, kpmargin: 10 },
     failParams: { kpsigma: 10, kpmargin: 3 },
     failNote:
@@ -1636,6 +1757,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "均衡器要做多长",
     question: "拖尾摊到 5 个符号上时，一个抽头还够用吗？",
+    summary: "每个抽头只管约一个符号的拖尾；拖尾摊开几个符号，就要几个抽头。",
     params: { kpdelay: 1, kprate: 100 },
     failParams: { kpdelay: 5, kprate: 1024 },
     failNote:
@@ -1649,6 +1771,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "两路独立接收值多少钱",
     question: "两路分集能把 9.52% 的中断压到多少？",
+    summary: "选择分集把「一路不通」变成「两路都不通」，中断率近似平方。",
     params: { kpbranch: 2 },
     failParams: { kpbranch: 1 },
     failNote:
@@ -1662,6 +1785,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "−174 只是每赫兹的底噪",
     question: "接收带宽 1 MHz 时，热噪声功率还是 −174 dBm 吗？",
+    summary: "kTB 在双对数图上是一条 1 dB/dB 的直线：带宽翻十倍，噪声涨 10 dB。",
     params: { kpband: 1000, tnbasis: 0 },
     failParams: { tnbasis: 1 },
     failNote:
@@ -1676,6 +1800,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "视距能通多远",
     question: "地球是圆的，50 m 的基站加上 10 m 的手机，视距能覆盖 40 km 吗？",
+    summary: "视距由两端高度开方后相加再乘系数决定；用真地球半径会低估，必须按 4/3 等效半径。",
     params: { h1: 50, h2: 10, reqd: 40, vbasis: 0 },
     failParams: { h1: 50, h2: 10, reqd: 40, vbasis: 1 },
     failNote:
@@ -1690,6 +1815,7 @@ const CH4: KnowledgePoint[] = [
     title: "噪声系数换成噪声温度",
     question:
       "噪声系数 3 dB 的接收机，等效噪声温度是多少、1 MHz 带宽里噪声多大？",
+    summary: "噪声系数是相对 290 K 的倍数，换算成噪声温度要按 T_e = T₀(F−1)；把 dB 数直接当开尔文会让噪声算低一大截。",
     params: { t0: 290, nf: 3, bwm: 1, tebasis: 0 },
     failParams: { t0: 290, nf: 3, bwm: 1, tebasis: 1 },
     failNote:
@@ -1703,6 +1829,7 @@ const CH4: KnowledgePoint[] = [
     no: 4,
     title: "连续信道的容量由谁定",
     question: "连续信道的容量由哪几个参量决定？现在这条线上还剩多少余量？",
+    summary: "C = B·log₂(1+S/N)：三个参量里，瓶颈几乎总是信噪比——功率翻倍只多 1 bit/(s·Hz)，带宽翻倍能线性放大容量。",
     params: { bw: 64, snr: 20, rate: 100 },
     failParams: { bw: 64, snr: 20, rate: 496 },
     failNote:
@@ -1717,6 +1844,7 @@ const CH4: KnowledgePoint[] = [
     title: "一条链路算到底",
     question:
       "发射 30 dBm、5 km 的 2.4 GHz 链路，1 MHz 带宽能拿到 10 dB 载噪比吗？",
+    summary: "链路预算就是发射加天线增益再减掉路损，最后看余量还剩多少。",
     params: { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 0 },
     failParams: { pt: 30, kpdist: 5, kpfreq: 2400, bwm: 1, nf: 3, lbbasis: 1 },
     failNote:
@@ -1733,6 +1861,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "调制度压到 1 以内才不翻",
     question: "调制度 1.4 时，包络检波器读到的还是消息形状吗？",
+    summary: "包络检波只跟包络走：m ≤ 1 时包络形状就是消息，m > 1 时正负包络交叉，检出来的是包络而不是消息。",
     params: { m: 0.6 },
     failParams: { m: 1.4 },
     failNote:
@@ -1746,6 +1875,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "调制度抬一点，功率就上去了",
     question: "调制指数 0.5 的单音 AM，总功率比载波多几成？",
+    summary: "单音 AM 边带只吃 m²/2，m=1 时也不过三分之一。",
     params: { kpamt: 0, kpamc: 10, kpamm: 0.5, kpama: 5, kpaml: 50, kpamf: 1, kpamd: 5, kpamn: 0.01, kpamch: 20 },
     failParams: { kpamm: 1.5 },
     failNote: "m 超过 1：包络过零点翻转，检波输出把翻转读成两倍频的音频",
@@ -1758,6 +1888,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "调频拿带宽换信噪比",
     question: "Δf = 5 kHz、f_m = 1 kHz 的调频，占多宽、制度增益多少？",
+    summary: "宽带的代价是带宽，换来的是 3β²(β+1) 的增益。",
     params: { kpamt: 3, kpamc: 10, kpamm: 0.5, kpama: 5, kpaml: 50, kpamf: 1, kpamd: 5, kpamn: 0.01, kpamch: 20 },
     failParams: { kpamt: 3, kpamd: 75 },
     failNote: "Δf 拉到 75 kHz，卡森带宽 152 kHz 顶进 20 kHz 的信道：β 换来的信噪比，全被带宽吃掉了",
@@ -1770,6 +1901,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "单边带正好省一半带宽",
     question: "消息最高 1.5 kHz，单边带占的带宽也是 3 kHz 吗？",
+    summary: "SSB 只送一个边带，带宽是 DSB 的一半，也正是 f_m。",
     params: { dbbasis: 0 },
     failParams: { dbbasis: 1 },
     failNote: "按 2fm 给 SSB 算带宽，3.0 kHz 里有一半是空的",
@@ -1782,6 +1914,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "检波 RC 有上下两个边界",
     question: "包络检波的 RC 取 200 µs，会跟上包络还是跟上载波？",
+    summary: "RC 下界由载波定（放电要慢于载波周期）、上界由调制定（要跟得上包络）：1/(2πfc) ≪ RC ≪ 1/(2πfm)。载波 1 MHz、调制 5 kHz 时上界只有 31.8 μs。",
     params: { kprc: 50 },
     failParams: { kprc: 200 },
     failNote:
@@ -1795,6 +1928,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "卡森带宽里那两个边带",
     question: "β = 2 的调频信号，只按两倍频偏给带宽够不够？",
+    summary: "卡森公式把两倍频偏之外的两个第一边带也算进来了。只按两倍频偏给带宽，两个第一边带就被削掉——β 越大，少掉的相对份额越小，但绝对带宽 2f_m 始终存在。",
     params: { beta: 2, cabasis: 0 },
     failParams: { cabasis: 1 },
     failNote: "只算 2Δf = 6.0 kHz，比卡森带宽少了两个第一边带",
@@ -1807,6 +1941,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "调频的制度增益是 3β²(β+1)",
     question: "β = 0.5 时按 3β² 算出的制度增益，为什么差得远？",
+    summary: "β 不很大时 (β+1) 不能省：β = 2 差 4.8 dB，β 越大差得越少。",
     params: { beta: 2, gbbasis: 0 },
     failParams: { gbbasis: 1 },
     failNote: "3β² = 12.0 倍，真值是 3β²(β+1) = 36.0 倍，漏掉 (β+1)",
@@ -1819,6 +1954,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "预加重的转折要落在带内",
     question: "预加重 RC 取 200 µs，调频的三角噪声真的被压下去了吗？",
+    summary: "转折频率要落在消息带内或边缘，加重才在有用的频段上起作用。",
     params: { kppre: 200 },
     failParams: { kppre: 20 },
     failNote:
@@ -1832,6 +1968,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "调频的高增益只在门限以上",
     question: "输入信噪比掉到 12 dB 时，调频输出还按制度增益往上算吗？",
+    summary: "门限以下进入阈值效应，输出信噪比断崖式下跌，制度增益不再成立。",
     params: { beta: 2, snrIn: 25 },
     failParams: { beta: 2, snrIn: 8 },
     failNote: "输入 8 dB 低于门限 14.75 dB，输出按 2.5 dB/dB 陡降",
@@ -1844,6 +1981,7 @@ const CH5: KnowledgePoint[] = [
     no: 5,
     title: "弱信号下 AM 反而赢",
     question: "同样的 8 dB 输入，AM 和 FM 谁的输出信噪比高？",
+    summary: "FM 的增益 3β²(β+1) 靠带宽换：β=2 时约 14.8 dB，β=0.5 时只有 4.8 dB。弱信号下 FM 还有门限效应，所以低 β、低信噪比时 AM 反而占便宜。",
     params: { m: 0.6, beta: 2, snrIn: 25 },
     failParams: { m: 0.6, beta: 2, snrIn: 4 },
     failNote:
