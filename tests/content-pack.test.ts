@@ -408,3 +408,32 @@ test("覆盖报告：另讲列数的是 alternates 总数，comm 至少有一条
   assert.ok(total >= 1);
   assert.ok(coverageTable([row]).split("\n")[0]?.includes("| 另讲 |"));
 });
+
+test("comm 的两屏第二种讲法：换读数不换图，默认参数下数值对得上", () => {
+  const pack = readJson<CoursePack>("comm/course.json");
+  const num = (text: string | undefined) => Number((text ?? "").match(/-?\d+(\.\d+)?/)?.[0] ?? "NaN");
+  const pointOf = (id: string) => pack.points.find((point) => point.id === id)!;
+
+  const iq = pointOf("comm-iq");
+  const iqMain = viewOfPoint(iq, { g: 5, th: 2 });
+  const iqAlt = viewOfPoint(iq, { g: 5, th: 2 }, 1);
+  assert.deepEqual(iqAlt.series, iqMain.series);
+  assert.notEqual(iqAlt.conclusion, iqMain.conclusion);
+  assert.equal(iqAlt.readouts.length, 4);
+  // 5% 幅度、2° 相位：单边压到 32.3 / 35.2 dB，合成 30.5 dB，余量 5
+  assert.ok(Math.abs(num(iqAlt.readouts[0]!.value) - 32.3) < 0.1);
+  assert.ok(Math.abs(num(iqAlt.readouts[1]!.value) - 35.2) < 0.1);
+  assert.ok(Math.abs(num(iqAlt.readouts[2]!.value) - 30.5) < 0.1);
+  assert.equal(num(iqAlt.readouts[3]!.value), 5);
+  assert.ok(num(viewOfPoint(iq, { g: 8, th: 8 }, 1).readouts[3]!.value) < 0);
+
+  const eye = pointOf("comm-eye");
+  const eyeMain = viewOfPoint(eye, { alpha: 0.35 });
+  const eyeAlt = viewOfPoint(eye, { alpha: 0.35 }, 1);
+  assert.deepEqual(eyeAlt.series, eyeMain.series);
+  assert.ok(Math.abs(num(eyeAlt.readouts[0]!.value) - 1.48) < 0.01);
+  assert.ok(Math.abs(num(eyeAlt.readouts[1]!.value) - 148.1) < 0.1);
+  assert.equal(num(eyeAlt.readouts[2]!.value), 26);
+  assert.equal(num(eyeAlt.readouts[3]!.value), 0);
+  assert.equal(num(viewOfPoint(eye, { alpha: 0.9 }, 1).readouts[3]!.value), 1);
+});

@@ -11511,7 +11511,40 @@
         },
         "when": "g + th >= 12",
         "note": "8% + 8°：镜像只剩 22.0 dB 抑制，带内干扰已经压不住。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：两路失配谁在拖后腿",
+          "conclusion": "幅度失配单独只压到 {{幅度失配单独压到}}，相位失配单独能压到 {{相位失配单独压到}}；两路一起只剩 {{两路一起}}。镜像功率是两路电压误差直接相加，谁大谁说话。",
+          "readouts": [
+            {
+              "label": "幅度失配单独压到",
+              "expr": "20*log10((2+g/100)/(g/100+1e-9))",
+              "unit": "dB",
+              "digits": 1
+            },
+            {
+              "label": "相位失配单独压到",
+              "expr": "20*log10(1/(tan(th*pi/360)+1e-9))",
+              "unit": "dB",
+              "digits": 1
+            },
+            {
+              "label": "两路一起",
+              "expr": "10*log10((1+pow(1+g/100,2)+2*(1+g/100)*cos(th*pi/180))/(1+pow(1+g/100,2)-2*(1+g/100)*cos(th*pi/180)+1e-9))",
+              "unit": "dB",
+              "digits": 1
+            },
+            {
+              "label": "失配余量",
+              "expr": "12-(g+th)",
+              "unit": "",
+              "digits": 0,
+              "warnWhen": "(g+th)>=12"
+            }
+          ]
+        }
+      ]
     },
     {
       "no": 151,
@@ -11775,7 +11808,40 @@
         },
         "when": "alpha >= 1",
         "note": "滚降拉满：带宽是 α=0 时的两倍，频带效率只剩 1 Bd/Hz。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：每赫兹塞得下多少符号",
+          "conclusion": "α=0.35 时每 Hz 传 {{频带效率}} 符号，100 kHz 里塞 {{100 kHz 塞得下}}；滚降白占 {{滚降白占}}——α 越大，标称带宽越虚。",
+          "readouts": [
+            {
+              "label": "频带效率",
+              "expr": "2/(1+alpha)",
+              "unit": "Bd/Hz",
+              "digits": 2
+            },
+            {
+              "label": "100 kHz 塞得下",
+              "expr": "200/(1+alpha)",
+              "unit": "kBd",
+              "digits": 1
+            },
+            {
+              "label": "滚降白占",
+              "expr": "alpha*100/(1+alpha)",
+              "unit": "%",
+              "digits": 0
+            },
+            {
+              "label": "α 已拉满",
+              "expr": "alpha >= 0.8",
+              "unit": "",
+              "digits": 0,
+              "warnWhen": "alpha >= 0.8"
+            }
+          ]
+        }
+      ]
     },
     {
       "no": 154,
