@@ -5,7 +5,7 @@
  * 用法：npm run content:formulas -- --source docs/books/xxx.txt
  */
 import { readFileSync } from "node:fs";
-import { extractFormulas } from "../src/content/formulas.ts";
+import { extractFormulaSections, extractFormulas } from "../src/content/formulas.ts";
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
@@ -33,4 +33,12 @@ for (const [index, formula] of formulas.entries()) {
 }
 if (formulas.length === 0) {
   console.log("一条都没有：只认 \\( ... \\)，$...$ 或 \\[...\\] 请先转成行内写法。");
+}
+const sections = extractFormulaSections(text);
+if (sections.length > 1) {
+  console.log("\n按章节归组（填内容时按节找）：");
+  for (const section of sections) {
+    console.log(`- ${section.chapter || "（未归章）"}：${section.formulas.length} 条`);
+    for (const formula of section.formulas) console.log(`  · ${formula}`);
+  }
 }

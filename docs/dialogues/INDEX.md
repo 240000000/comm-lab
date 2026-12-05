@@ -2240,3 +2240,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`locale.split(...)[0] ?? 'zh'` 对空串不生效（空串不是 nullish），空 locale 会得到 `2/1` 而不是中文；改成 `|| 'zh'` 后正确。
 - 存档：`docs/dialogues/2026-12-06-session-288.md`
 - 测试：861 单测 / 107 文件
+
+### R433 · 公式按章节归组：清单上标出每条出自哪一节
+
+- 内容：`formulas.ts` 拆出内部 `scanFormulas`（带原文起点），新增 `extractFormulaSections(text)`——按 Markdown `#` 标题与「第一章/第 2 节」这类编号标题切章，每条公式归到最近的标题下，未归章的放空章；`content:formulas` 在多章时额外打印「按章节归组」清单。
+- 踩坑：中文编号带空格（「第 2 节」）时正则要写 `第\s*[0-9…]+\s*[章节篇部]`，否则切不出章；CLI 里拼「未归章」中文要避开 python 的 GBK 控制台。
+- 存档：`docs/dialogues/2026-12-06-session-289.md`
+- 测试：863 单测 / 107 文件

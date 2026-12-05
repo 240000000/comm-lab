@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractFormulas } from "../src/content/formulas.ts";
+import { extractFormulaSections, extractFormulas } from "../src/content/formulas.ts";
 
 test("公式抽取：按出现顺序去重，首尾空白去掉", () => {
   const text = "先看 \\( x^2 + y^2 = r^2 \\)，再看 \\( \\frac{a}{b} \\)，最后又是 \\( x^2 + y^2 = r^2 \\)。";
@@ -20,4 +20,27 @@ test("公式抽取：没配对的、太短的都跳过", () => {
 test("公式抽取：最多只返回 50 条", () => {
   const text = Array.from({ length: 60 }, (_, index) => `\\( f_${index} \\)`).join(" ");
   assert.equal(extractFormulas(text).length, 50);
+});
+
+test("公式归章：按最近的标题分组，未归章放空章", () => {
+  const text = [
+    "开头 \\( a+b \\)",
+    "# 第一章 绪论",
+    "这里 \\( c+d \\)",
+    "## 1.1 小节",
+    "这里 \\( e+f \\) 和 \\( c+d \\)",
+  ].join("\n");
+  assert.deepEqual(extractFormulaSections(text), [
+    { chapter: "", formulas: ["a+b"] },
+    { chapter: "第一章 绪论", formulas: ["c+d"] },
+    { chapter: "1.1 小节", formulas: ["e+f", "c+d"] },
+  ]);
+});
+
+test("公式归章：认「第 2 节」这类编号标题，同一章内去重", () => {
+  const text = "第 2 节 采样\n公式 \\( x[n] \\)，又是 \\( x[n] \\)\n第3章 重建\n公式 \\( y[n] \\)";
+  assert.deepEqual(extractFormulaSections(text), [
+    { chapter: "第 2 节 采样", formulas: ["x[n]"] },
+    { chapter: "第3章 重建", formulas: ["y[n]"] },
+  ]);
 });
