@@ -38,7 +38,9 @@ import {
   nextReview,
   packProgress,
   planOf,
+  pressedOn,
   recentActivity,
+  startOfLocalDay,
   previewMerge,
   readReviews,
   reviewLabel,
@@ -87,6 +89,8 @@ export function PackPage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
+  // 点柱条看那一天押了哪些屏；null 表示收起。
+  const [pickedDay, setPickedDay] = useState<number | null>(null)
   // 导入前的预览：先算清会新增/更新/保留哪些，确认后才动手。
   const [pendingImport, setPendingImport] = useState<{
     incoming: ReviewRecord[]
@@ -224,6 +228,13 @@ export function PackPage() {
   const activity = recentActivity(reviews, now())
   const activityTotal = activity.reduce((sum, count) => sum + count, 0)
   const activityPeak = Math.max(1, ...activity)
+  const dayMs = 24 * 60 * 60 * 1000
+  const todayStart = startOfLocalDay(now())
+  const pickedPresses =
+    pickedDay === null
+      ? []
+      : pressedOn(reviews, todayStart - pickedDay * dayMs, todayStart - (pickedDay - 1) * dayMs)
+  const pickedTotal = pickedPresses.reduce((sum, row) => sum + row.count, 0)
   const dueGroups = dueByPack(reviews, now(), reviewSort)
   const dueTotal = mastery.due
   const reviewCourses = dueGroups.map((group) => ({
@@ -371,15 +382,51 @@ export function PackPage() {
                 {progresses.reduce((sum, row) => sum + row.mastered, 0)} 屏
               </span>
               <span className="review-report-week" title={`近 7 天押过 ${activityTotal} 次`}>
-                {activity.map((count, index) => (
-                  <i
-                    key={index}
-                    style={{ height: `${4 + Math.round((count / activityPeak) * 10)}px` }}
-                    aria-label={`${index === activity.length - 1 ? '今天' : `${activity.length - 1 - index} 天前`} ${count} 次`}
-                  />
-                ))}
+                {activity.map((count, index) => {
+                  const daysAgo = activity.length - 1 - index
+                  const label = daysAgo === 0 ? '今天' : `${daysAgo} 天前`
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      className={`review-week-bar${pickedDay === daysAgo ? ' is-picked' : ''}`}
+                      style={{ height: `${4 + Math.round((count / activityPeak) * 10)}px` }}
+                      aria-pressed={pickedDay === daysAgo}
+                      aria-label={`${label} ${count} 次，点开看是哪几屏`}
+                      onClick={() => setPickedDay(pickedDay === daysAgo ? null : daysAgo)}
+                    />
+                  )
+                })}
               </span>
             </p>
+            {pickedDay !== null ? (
+              <div className="review-day">
+                <p className="review-day-head">
+                  {pickedDay === 0 ? '今天' : `${pickedDay} 天前`}押过 {pickedTotal} 次
+                  {pickedPresses.length > 0 ? `，共 ${pickedPresses.length} 屏` : ''}
+                </p>
+                {pickedPresses.length === 0 ? (
+                  <p className="review-day-empty">那一天没有押过。</p>
+                ) : (
+                  <ul className="review-day-list">
+                    {pickedPresses.map((row) => (
+                      <li key={row.id}>
+                        <a
+                          href={packHash(row.pack ?? '', row.id)}
+                          onClick={() => goTo(row.pack ?? '', row.id)}
+                        >
+                          <span className="review-day-title">{row.label ?? row.id}</span>
+                          <span className="review-day-pack">
+                            {status.entries.find((one) => one.id === row.pack)?.title ?? row.pack}
+                          </span>
+                          <span className="review-day-count">×{row.count}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : null}
             <ul className="review-report-list">
               {progresses.map((row) => {
                 const entry = status.entries.find((item) => item.id === row.pack)

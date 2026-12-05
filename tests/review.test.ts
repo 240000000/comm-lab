@@ -8,6 +8,8 @@ import {
   dueReviews,
   exportReviews,
   masteryOf,
+  pressedOn,
+  startOfLocalDay,
   mergeReviews,
   parseReviews,
   missedLastTime,
@@ -391,4 +393,35 @@ test("合并：两条记录的时间线取并集，重复只留一份", () => {
   const theirs: ReviewRecord = { ...nextReview(null, true, now, "a"), history: [now - 1000, now] }
   const [merged] = mergeReviews([mine], [theirs])
   assert.deepEqual(merged.history, [now - 1000, now])
+})
+
+test("按下哪一天：同一天押两次算两次，跨天不串", () => {
+  const base = startOfLocalDay(new Date(2026, 11, 6, 10, 0, 0).getTime())
+  const day = 24 * 60 * 60 * 1000
+  const rows = pressedOn(
+    [
+      { id: "p1", due: base + day, streak: 1, lastHit: true, history: [base, base + 3_600_000] },
+      { id: "p2", due: base + day, streak: 0, lastHit: true, history: [base - day] },
+    ],
+    base,
+    base + day,
+  )
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].id, "p1")
+  assert.equal(rows[0].count, 2)
+})
+
+test("按下哪一天：次数多的排前面，同次数按 id", () => {
+  const base = startOfLocalDay(new Date(2026, 11, 6, 9, 0, 0).getTime())
+  const day = 24 * 60 * 60 * 1000
+  const rows = pressedOn(
+    [
+      { id: "b", due: base, streak: 0, lastHit: true, history: [base] },
+      { id: "a", due: base, streak: 0, lastHit: true, history: [base] },
+      { id: "c", due: base, streak: 0, lastHit: true, history: [base, base + 1000] },
+    ],
+    base,
+    base + day,
+  )
+  assert.deepEqual(rows.map((row) => row.id), ["c", "a", "b"])
 })

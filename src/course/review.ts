@@ -284,7 +284,7 @@ function mergeHistory(a?: number[], b?: number[]): number[] | undefined {
   return [...new Set(all)].sort((x, y) => x - y).slice(-60)
 }
 
-function startOfLocalDay(ms: number): number {
+export function startOfLocalDay(ms: number): number {
   const date = new Date(ms)
   date.setHours(0, 0, 0, 0)
   return date.getTime()
@@ -303,6 +303,22 @@ export function recentActivity(records: ReviewRecord[], now: number, days = 7): 
     }
   }
   return counts
+}
+
+/** 某一天押过哪些屏：按次数降序，同次数按 id。 */
+export type DayPress = { id: string; pack?: string; label?: string; count: number }
+
+export function pressedOn(records: ReviewRecord[], start: number, end: number): DayPress[] {
+  const rows: DayPress[] = []
+  for (const record of records) {
+    let count = 0
+    for (const at of record.history ?? []) {
+      if (Number.isFinite(at) && at >= start && at < end) count += 1
+    }
+    if (count === 0) continue
+    rows.push({ id: record.id, pack: record.pack, label: record.label, count })
+  }
+  return rows.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
 }
 
 /** 合并之前先算一遍账：会新增几条、更新几条、原样保留几条。 */
