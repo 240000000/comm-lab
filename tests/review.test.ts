@@ -16,6 +16,7 @@ import {
   planReason,
   nextReview,
   packProgress,
+  firstSkipOnly,
   planOf,
   popSkip,
   pushSkip,
@@ -457,4 +458,11 @@ test("换回来：跳过分批压栈，回退一批就还回原来的三屏", ()
 test("换回来：同一屏被先后跳两次，只记一次", () => {
   const stack = pushSkip(pushSkip([], ["a", "b"]), ["b", "c"])
   assert.deepEqual(skippedFrom(stack), ["a", "b", "c"])
+})
+
+test("回到最早那批：只留第一次跳过的那三屏", () => {
+  const stack = pushSkip(pushSkip(pushSkip([], ["a"]), ["b"]), ["c"])
+  assert.deepEqual(firstSkipOnly(stack), [["a"]], "只留最早一批")
+  assert.deepEqual(firstSkipOnly([["a"]]), [["a"]], "一层不动")
+  assert.deepEqual(firstSkipOnly([]), [], "空栈还是空")
 })

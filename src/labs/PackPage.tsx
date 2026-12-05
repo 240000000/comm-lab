@@ -30,6 +30,7 @@ import {
   dueByPack,
   dueReviews,
   exportReviews,
+  firstSkipOnly,
   masteryOf,
   mergeReviews,
   missedLastTime,
@@ -359,6 +360,14 @@ export function PackPage() {
               disabled={skipStack.length === 0}
             >
               换回来
+            </button>
+            <button
+              type="button"
+              className="review-board-sort"
+              onClick={() => setSkipStack(firstSkipOnly)}
+              disabled={skipStack.length < 2}
+            >
+              回到最早那批
             </button>
             {skipStack.length > 0 ? (
               <span className="study-plan-skips">

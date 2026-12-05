@@ -435,3 +435,8 @@ export function skippedFrom(stack: SkipBatch[]): string[] {
   return [...new Set(stack.flat())]
 }
 
+/** 只留最早批：换得太多时回到第一次跳过的那三屏。 */
+export function firstSkipOnly(stack: SkipBatch[]): SkipBatch[] {
+  return stack.length <= 1 ? stack : [stack[0]]
+}
+
