@@ -2210,6 +2210,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-06-session-265.md
 - 测试：820 单测 / 105 文件
 
+### R431 · 公式抽取：先把清单列出来，人工确认再填
+- 内容：`src/content/formulas.ts` 的 `extractFormulas` 只认 `\( ... \)`，按出现顺序去重、最多 50 条、括号按深度配对、没配对就停；`scripts/content-formulas.ts` 加 `npm run content:formulas -- --source <讲义.txt>`；`tests/content-formulas.test.ts` 四条（去重/跨行/坏括号/上限）。
+- 踩坑：加测试后忘了同步文档条数，`number-audit` 的 `--check` 直接退 1；补 README/preview/tech-report/works-intro 的 853→857 再重生 R244。
+- 存档：`docs/dialogues/2026-12-06-session-287.md`
+- 测试：857 单测 / 106 文件
+
 ### R430 · 反例参数必须落在滑块档位上
 - 内容：`checkpoint.ts` 在反例体检里加一条硬检查——`fail.params` 的键必须是本屏滑块、值必须在 `[min,max]`、离最近档位不超过 1e-6，`when` 不许空；`content-pack` 加两条用例（全站扫一遍 + 半档反例必须在体检里报出来）。
 - 踩坑：测试断言写的「不在档位上」，检查文案是「不在滑块档位上」，差一个词就红；早退的唯一性/编号检查会盖掉后面的问题，草稿测试要先把 `no` 与 id 让开。

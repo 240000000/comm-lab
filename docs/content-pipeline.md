@@ -179,6 +179,13 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 - 导入只生成「骨架草稿」（`k 1–10` 的抛物线、两句默认读数、一条反例），所有 `question` 都是 `TODO：…？`；真正要人补的是公式、参数、图、读数与反例。
 - 生成的草稿用 `npm run content:batch -- --dir <目录>` 再体检一遍，全过才 `--write`。
 
+### 公式抽取：先列出来，再人工确认
+
+- 命令：`npm run content:formulas -- --source docs/books/xxx.txt`，只认行内写法 `\( ... \)`（课件导出、OCR 之后最常见），按出现顺序去重，最多 50 条。
+- 只做「列清单」，不自动改内容：抽出来的表达式要人工挑、人工填进 `question` 或 `conclusion`；填完跑 `npm run content:new`（或 `content:batch`）过体检。
+- 没配对的 `\(` 直接停（不猜后半截）；`$...$` 与 `\[...\]` 不认，要先转成行内写法——宁可漏，不许猜错。
+- 结论里要引用读数时用 `{{读数标签}}` 模板（R428 起 `fillConclusion` 负责替换），别把数写死。
+
 ## 八、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |
