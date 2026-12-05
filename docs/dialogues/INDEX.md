@@ -1165,6 +1165,14 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R356 · 四套冒烟一次跑全，修掉两处接缝
+
+- 冒烟用 `.assistant-dock-form input` 选中了 R352 新加的文件输入；改成 `input[type="text"]`，dock 冒烟恢复全通。
+- spot-mobile 只认 `--base`，位置参数被吞、退回没有服务的 5174 端口；改用 `--base http://localhost:5173/` 后 16/16。
+- 删掉 R355 误带的 `cr.json`、`ann.json`（公开 API 取证缓存，无密钥）。
+- 存档：`docs/dialogues/2026-12-05-session-212.md`
+
+- 800 单测 / 103 个文件。
 ### R355 · 数字覆盖表的偶发红，先把现场留下来
 
 - R351 那次 CI 红只剩「退出 1」，注解只有尾部十行；这轮给生成脚本的 coverage 子进程加一次重试，测试把信号终止与缓冲溢出写进断言消息，CI 失败时把完整测试日志存成产物。

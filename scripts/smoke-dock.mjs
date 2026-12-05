@@ -154,7 +154,7 @@ await wait(2000);
 await click(".assistant-dock-toggle");
 await wait(500);
 await evaluate(`(() => {
-  const input = document.querySelector('.assistant-dock-form input');
+  const input = document.querySelector('.assistant-dock-form input[type="text"]');
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   setter.call(input, '眼图为什么会闭上');
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -166,7 +166,7 @@ await wait(2000);
 // 二·五、多轮：追问要接住上一屏，收起再展开不能把上下文丢了
 const say = async (text) => {
   await evaluate(`(() => {
-    const input = document.querySelector('.assistant-dock-form input');
+    const input = document.querySelector('.assistant-dock-form input[type="text"]');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     setter.call(input, ${JSON.stringify(text)});
     input.dispatchEvent(new Event('input', { bubbles: true }));
