@@ -1378,6 +1378,179 @@
         "when": "k >= 0.9",
         "note": "接近全耦合，反串只剩不到 2 mH 的漏感，两线圈几乎叠成一个。"
       }
+    },
+    {
+      "id": "circ-bode",
+      "no": 17,
+      "title": "一阶低通的波特图为什么用折线画",
+      "question": "一阶 RC 低通的幅频曲线，折线近似（0 dB 平台 + 每十倍频 -20 dB 斜坡）和真实曲线最大差多少？二阶、四阶呢？拐点处相位又转了多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "Hz",
+          "default": 100
+        },
+        {
+          "key": "n",
+          "label": "极点数（阶数）",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "阶",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率（Hz）",
+        "yLabel": "幅值（dB）",
+        "from": "1",
+        "to": "10000",
+        "count": 120,
+        "logX": true,
+        "curves": [
+          {
+            "label": "实际幅频",
+            "expr": "20*log10(pow(1+pow(x/fc,2),-n/2))",
+            "bold": true
+          },
+          {
+            "label": "渐近线",
+            "expr": "20*log10(pow(max(1,x/fc),-n))",
+            "dashed": true
+          }
+        ],
+        "markerX": "fc",
+        "markerLabel": "拐点"
+      },
+      "readouts": [
+        {
+          "label": "拐点处误差",
+          "expr": "10*n*log10(2)",
+          "unit": "dB",
+          "digits": 3
+        },
+        {
+          "label": "渐近线斜率",
+          "expr": "-20*n",
+          "unit": "dB/dec",
+          "digits": 2
+        },
+        {
+          "label": "拐点相位",
+          "expr": "-45*n",
+          "unit": "°",
+          "digits": 2,
+          "warnWhen": "n>=4"
+        },
+        {
+          "label": "跌到 40 dB 所需频率",
+          "expr": "fc*pow(100,1/n)/1000",
+          "unit": "kHz",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一阶低通的折线近似，拐点处差 3 dB，此后每十倍频差 3 dB（斜率同为 -20 dB/dec，只是折线永远在真实曲线之上）。阶数每加一，拐点误差翻倍（10·n·log10 2），相位也翻倍：一阶拐点 -45°，四阶已经是 -180°——这就是四阶低通闭环容易振荡的原因。跌到 40 dB 的频率是 fc·100^(1/n)：一阶要 100 倍 fc，四阶只要 3.16 倍。",
+      "fail": {
+        "params": {
+          "n": 4
+        },
+        "when": "n>=4",
+        "note": "四阶低通：拐点相位 -180°，跌到 40 dB 只要 3.162 倍 fc——折线近似在宽频段内偏乐观 12 dB。"
+      }
+    },
+    {
+      "id": "circ-sparam",
+      "no": 18,
+      "title": "S 参数里的回波损耗和驻波比是一回事吗",
+      "question": "二端口网络用 S 参数描述：S21 给插入损耗，S11 给回波损耗。回波损耗 15 dB 时，反射功率占多少、驻波比多大？匹配变差（5 dB）时这些数怎么变？",
+      "params": [
+        {
+          "key": "rl",
+          "label": "回波损耗",
+          "min": 5,
+          "max": 30,
+          "step": 1,
+          "unit": "dB",
+          "default": 15
+        },
+        {
+          "key": "il",
+          "label": "插入损耗",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "dB",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "回波损耗（dB）",
+        "yLabel": "反射功率（%）",
+        "from": "5",
+        "to": "30",
+        "count": 100,
+        "yLabel2": "电压驻波比",
+        "curves": [
+          {
+            "label": "反射功率",
+            "expr": "100*pow(10,-x/10)",
+            "bold": true
+          },
+          {
+            "label": "总传输功率",
+            "expr": "100*pow(10,-il/10)",
+            "dashed": true
+          }
+        ],
+        "curves2": [
+          {
+            "label": "电压驻波比",
+            "expr": "(1+pow(10,-x/20))/(1-pow(10,-x/20))",
+            "dashed": true
+          }
+        ],
+        "markerX": "rl",
+        "markerLabel": "当前匹配"
+      },
+      "readouts": [
+        {
+          "label": "反射功率",
+          "expr": "100*pow(10,-rl/10)",
+          "unit": "%",
+          "digits": 3,
+          "warnWhen": "rl<=10"
+        },
+        {
+          "label": "电压驻波比",
+          "expr": "(1+pow(10,-rl/20))/(1-pow(10,-rl/20))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "插入损耗",
+          "expr": "il",
+          "unit": "dB",
+          "digits": 3
+        },
+        {
+          "label": "传输效率",
+          "expr": "pow(pow(10,-il/20),2)*100",
+          "unit": "%",
+          "digits": 3
+        }
+      ],
+      "conclusion": "回波损耗 15 dB 意味着 |S11|=10^(-15/20)=0.178，反射功率 3.16%，驻波比 1.43——已经算「匹配良好」。回波损耗掉到 5 dB（|S11|=0.562），反射功率 31.6%，驻波比 3.57，入射功率有近三分之一被弹回来。S21 单独看插入损耗，S11 单独看反射；两者一起才说明能量去哪了。",
+      "fail": {
+        "params": {
+          "rl": 5
+        },
+        "when": "rl<=10",
+        "note": "回波损耗 5 dB：反射功率 31.6%、驻波比 3.57，反射功率读数起红——这种匹配在工程上已经算「没接好」。"
+      }
     }
   ]
 }
