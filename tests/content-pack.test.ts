@@ -409,6 +409,21 @@ test("覆盖报告：另讲列数的是 alternates 总数，comm 至少有一条
   assert.ok(coverageTable([row]).split("\n")[0]?.includes("| 另讲 |"));
 });
 
+test("七个包都有第二种讲法，且换讲不动图", () => {
+  const ids = ["signals", "dsp", "dsp-downey", "comm", "circuit", "mit6003", "image"];
+  for (const id of ids) {
+    const pack = readJson<CoursePack>(`${id}/course.json`);
+    const total = pack.points.reduce((n, point) => n + (point.alternates?.length ?? 0), 0);
+    assert.ok(total >= 1, `${id} 还一条另讲都没有`);
+    const point = pack.points.find((p) => p.alternates && p.alternates.length > 0)!;
+    const plain = viewOfPoint(point);
+    const other = viewOfPoint(point, {}, 1);
+    assert.deepEqual(other.series, plain.series, `${id} 的另讲改动了图`);
+    assert.notEqual(other.conclusion, plain.conclusion, `${id} 的另讲结论没换`);
+    assert.ok(other.readouts.length > 0);
+  }
+});
+
 test("comm 的两屏第二种讲法：换读数不换图，默认参数下数值对得上", () => {
   const pack = readJson<CoursePack>("comm/course.json");
   const num = (text: string | undefined) => Number((text ?? "").match(/-?\d+(\.\d+)?/)?.[0] ?? "NaN");

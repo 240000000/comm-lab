@@ -2291,3 +2291,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：相位单独失配是 `1/tan(θ/2)` 不是 `2/tan(θ/2)`，差 6 dB；读数 `expr` 支持比较表达式，布尔读数直接写 `alpha >= 0.8`。
 - 存档：`docs/dialogues/2026-12-06-session-295.md`
 - 测试：873 单测 / 107 文件
+
+### R440 · 七个包都有第二种讲法：图不动，只换读数与结论
+
+- 内容：signals/dsp/dsp-downey/circuit/mit6003/image 六包首个知识点各补一条入门的「另讲」（fs/f0 关系、量化台阶、三次谐波占比、RC 充满判据、方波奇次谐波、灰度夹取），加上 comm 已有的三条，七包都至少一条示范；只换读数与结论，series/labels/matrix 全不动。
+- 踩坑：参数默认值键是 `default` 不是 `value`；`image` 的 `a` 与 `mit6003` 的 `A` 有 unit，「默认值 × 倍数」不能用通用累乘，逐屏手写；`viewOfPoint` 的第三参是「第几种讲法」（1 起），0 是主视图。
+- 存档：`docs/dialogues/2026-12-06-session-296.md`
+- 测试：874 单测 / 107 文件
