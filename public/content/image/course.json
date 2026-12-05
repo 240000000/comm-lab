@@ -1306,6 +1306,151 @@
         "when": "w>=32",
         "note": "w=32 时每帧 34.5M 次、30 fps 要 1034.3M SAD/s，实时编码器只能改用三步/菱形等快速搜索。"
       }
+    },
+    {
+      "id": "img-otsu",
+      "no": 19,
+      "title": "Otsu 只认类间方差，不认你在哪切",
+      "question": "两个峰之间有一段平台时，阈值取平台里的哪个值最好？",
+      "params": [
+        {
+          "key": "a",
+          "label": "暗峰宽度 a",
+          "min": 3,
+          "max": 20,
+          "step": 1,
+          "unit": "灰阶",
+          "default": 8
+        },
+        {
+          "key": "b",
+          "label": "峰间平台宽度 b",
+          "min": 4,
+          "max": 40,
+          "step": 2,
+          "unit": "灰阶",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "峰间平台宽度 b（灰阶）",
+        "yLabel": "类间方差 σ²B",
+        "from": "4",
+        "to": "40",
+        "count": 37,
+        "curves": [
+          {
+            "label": "σ²B = 0.25·(a+b)²",
+            "expr": "0.25*pow(a+x,2)"
+          }
+        ],
+        "markerX": "b",
+        "markerLabel": "当前平台宽度"
+      },
+      "readouts": [
+        {
+          "label": "类间方差 σ²B",
+          "expr": "0.25*pow(a+b,2)",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "a+b<=10"
+        },
+        {
+          "label": "阈值区间下限",
+          "expr": "a",
+          "unit": "灰阶",
+          "digits": 0
+        },
+        {
+          "label": "阈值区间上限",
+          "expr": "a+b",
+          "unit": "灰阶",
+          "digits": 0
+        },
+        {
+          "label": "两峰均值差",
+          "expr": "a+b",
+          "unit": "灰阶",
+          "digits": 0
+        }
+      ],
+      "conclusion": "两个峰等质量、峰间为平台时，平台内任何阈值都给同一个分割：类间方差 0.25·(a+b)² 不随切点变。平台越窄（a+b 小）类间方差越小，Otsu 选出来的阈值越不可信；单峰图像它也会硬给一个数。",
+      "fail": {
+        "params": {
+          "a": 3,
+          "b": 4
+        },
+        "when": "a+b<=10",
+        "note": "a=3、b=4 时 σ²B 只有 12.25，两个峰挤在一起，分割已经没有意义"
+      }
+    },
+    {
+      "id": "img-morph-cost",
+      "no": 20,
+      "title": "结构元一大，形态学就按 k² 涨",
+      "question": "3×3 换到 9×9 结构元，开运算的每像素代价涨几倍？",
+      "params": [
+        {
+          "key": "k",
+          "label": "结构元边长 k",
+          "min": 3,
+          "max": 9,
+          "step": 2,
+          "unit": "px",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "结构元边长 k",
+        "yLabel": "每像素比较次数",
+        "from": "3",
+        "to": "9",
+        "count": 8,
+        "curves": [
+          {
+            "label": "每像素 k² 次",
+            "expr": "x*x"
+          }
+        ],
+        "markerX": "k",
+        "markerLabel": "当前结构元"
+      },
+      "readouts": [
+        {
+          "label": "每像素比较",
+          "expr": "k*k",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "warnWhen": "k>=9"
+        },
+        {
+          "label": "开运算两步",
+          "expr": "2*k*k",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "400×400 图像",
+          "expr": "k*k*160000/1e6",
+          "unit": "百万次",
+          "digits": 2
+        },
+        {
+          "label": "相对 3×3",
+          "expr": "k*k/9",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "conclusion": "形态学腐蚀/膨胀每像素要和 k² 个邻域比；开运算两步再乘 2。3×3 时每像素 9 次、400×400 图 1.44 M 次；9×9 时 81 次、12.96 M 次，正好 9 倍。",
+      "fail": {
+        "params": {
+          "k": 9
+        },
+        "when": "k>=9",
+        "note": "9×9 每像素 81 次、整图 12.96 M 次，是 3×3 的 9 倍"
+      }
     }
   ]
 }

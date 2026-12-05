@@ -1986,3 +1986,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-05-session-251.md`
 - 测试：800 单测 / 103 文件
 
+### R396 · 数字图像处理补 Otsu 与形态学代价
+
+- 内容：`img-otsu`（两峰等质量、峰间平台宽 b 时平台内任何阈值都等价，σ²B=0.25·(a+b)²；a+b=24 → 144，a=3/b=4 → 12.25 已经不可信）、`img-morph-cost`（每像素 k² 次比较、开运算再乘 2；k=5 → 25/50/4.0 M 次，k=9 → 81/162/12.96 M 次，正好 9 倍）；image 18→20，七包合计 265→267。
+- 踩坑：`figure.count` 有 8 的下限，3–9 的横轴铺 7 个点会被 schema 拦；python 控制台 print 中文按 GBK 崩，校验一律写文件或走 node。
+- 存档：`docs/dialogues/2026-12-05-session-252.md`
+- 测试：800 单测 / 103 文件
+
