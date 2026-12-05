@@ -1915,3 +1915,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：参数只进读数会被判死滑块——链路预算的频率、OFDM 的 FFT 点数都因此红过，前者改成「当前频率 + 6 GHz 参考」曲线，后者补第二纵轴带宽曲线。
 - 存档：`docs/dialogues/2026-12-05-session-241.md`
 - 测试：800 单测 / 103 文件
+
+### R386 · Think DSP 与 MIT 6.003 各补两个点
+
+- 内容：`td-hann`（矩形→Hann 旁瓣 −13.3→−31.5 dB、主瓣 2→4 bin）、`td-fir`（截断 sinc 低通，过渡带 4·fs/N、纹波 +0.75 dB）、`mit-pz`（极点实部 a 越靠近虚轴越慢，τ=1/a）、`mit-notch`（陷波器 −3 dB 带宽 = f0/Q）；dsp-downey / mit6003 各 14→16，七包合计 243→247。
+- 踩坑：读数的 `expr` 只能吃参数，边界值要挑真实滑块档位（`n` 最小 5、步长 2）；python 控制台直接 print 中文会 GBK 崩，一律写 UTF-8 文件再读。
+- 存档：`docs/dialogues/2026-12-05-session-242.md`
+- 测试：800 单测 / 103 文件

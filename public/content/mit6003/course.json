@@ -1060,6 +1060,155 @@
         "when": "abs(a-b) < 0.05",
         "note": "两宽相等时梯形退化成三角形，平台消失——退化的卷积还是一个卷积。"
       }
+    },
+    {
+      "id": "mit-pz",
+      "no": 15,
+      "title": "极点离虚轴越远，响应越快",
+      "question": "一阶系统的极点距离 a=10，时间常数和 −3 dB 频率各是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点距离 a",
+          "min": 0.5,
+          "max": 50,
+          "step": 0.5,
+          "unit": "1/s",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / s",
+        "yLabel": "阶跃响应",
+        "from": "0",
+        "to": "1",
+        "count": 400,
+        "curves": [
+          {
+            "label": "阶跃输入",
+            "expr": "1",
+            "dashed": true
+          },
+          {
+            "label": "一阶响应 1−e^(−at)",
+            "expr": "1-exp(-a*x)",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 τ=1/a",
+          "expr": "1/a",
+          "unit": "s",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "−3 dB 频率 a/2π",
+          "expr": "a/(2*pi)",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "上升时间（10–90%）",
+          "expr": "2.2/a",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "0.5 s 处输出",
+          "expr": "1-exp(-a*0.5)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一阶系统的极点落在 −a：a 越大离虚轴越远，时间常数 τ=1/a 越短，−3 dB 频率 a/2π 越高，上升时间 2.2/a 越短——快慢全由极点位置决定。",
+      "fail": {
+        "params": {
+          "a": 0.5
+        },
+        "when": "a < 1",
+        "note": "a=0.5 时 τ=2 s，图宽 1 s 内只爬到 39%，系统慢得几乎跟不上。"
+      }
+    },
+    {
+      "id": "mit-notch",
+      "no": 16,
+      "title": "陷波器的缺口有多窄，看 Q",
+      "question": "60 Hz、Q=10 的陷波器，−3 dB 带宽是多少？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "陷波频率 f0",
+          "min": 10,
+          "max": 240,
+          "step": 5,
+          "unit": "Hz",
+          "default": 60
+        },
+        {
+          "key": "q",
+          "label": "品质因数 Q",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / Hz",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "240",
+        "count": 480,
+        "curves": [
+          {
+            "label": "幅频响应",
+            "expr": "abs(1-pow(x/f0,2))/(sqrt(pow(1-pow(x/f0,2),2)+pow(x/(f0*q),2))+1e-9)",
+            "bold": true
+          },
+          {
+            "label": "−3 dB 线",
+            "expr": "0.707",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "−3 dB 带宽 f0/Q",
+          "expr": "f0/q",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "−20 dB 阻带",
+          "expr": "9.95*f0/q",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "q",
+          "digits": 0
+        },
+        {
+          "label": "中心频率",
+          "expr": "f0",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "陷波器在 f0 处把幅度压到 0，缺口宽窄由 Q 决定：−3 dB 带宽 = f0/Q = 6 Hz；Q 越大缺口越窄，对 50/60 Hz 工频干扰就能只挖掉那一根谱线。",
+      "fail": {
+        "params": {
+          "q": 1
+        },
+        "when": "q <= 1",
+        "note": "Q=1 时带宽 60 Hz，50–70 Hz 一起被削，有用信号也跟着掉。"
+      }
     }
   ]
 }

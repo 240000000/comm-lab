@@ -1107,6 +1107,156 @@
         "when": "delay <= 1",
         "note": "峰在 0 处说明两路同时到达，测不出距离（正对声源）。"
       }
+    },
+    {
+      "id": "td-hann",
+      "no": 15,
+      "title": "加窗把旁瓣压下去，主瓣换来两倍宽",
+      "question": "加 Hann 窗后，第一旁瓣压到多少、主瓣宽了多少？",
+      "params": [
+        {
+          "key": "m",
+          "label": "窗长 M",
+          "min": 8,
+          "max": 256,
+          "step": 8,
+          "unit": "点",
+          "default": 64
+        }
+      ],
+      "figure": {
+        "xLabel": "频率偏移（Hz，fs=1 kHz）",
+        "yLabel": "相对幅度",
+        "from": "0",
+        "to": "120",
+        "count": 400,
+        "curves": [
+          {
+            "label": "矩形窗",
+            "expr": "abs(sin(pi*x*m/1000)/(pi*x*m/1000+1e-9))"
+          },
+          {
+            "label": "Hann 窗",
+            "expr": "abs(0.5*sin(pi*x*m/1000)/(pi*x*m/1000+1e-9)+0.25*sin(pi*(x*m/1000-1))/(pi*(x*m/1000-1)+1e-9)+0.25*sin(pi*(x*m/1000+1))/(pi*(x*m/1000+1)+1e-9))",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率（fs=1 kHz）",
+          "expr": "1000/m",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "矩形窗第一旁瓣",
+          "expr": "-13.3",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "Hann 窗第一旁瓣",
+          "expr": "-31.5",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "Hann 窗主瓣宽",
+          "expr": "4",
+          "unit": "bin",
+          "digits": 0
+        }
+      ],
+      "conclusion": "直接截断（矩形窗）第一旁瓣只有 −13.3 dB；加 Hann 窗后压到 −31.5 dB，代价是主瓣从 2 bin 宽到 4 bin，频率分辨率减半——旁瓣和分辨率只能二选一。",
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "m <= 8",
+        "note": "只有 8 点窗，主瓣 4 bin 对应 500 Hz（fs=1 kHz），两个邻近频率根本分不开。"
+      }
+    },
+    {
+      "id": "td-fir",
+      "no": 16,
+      "title": "截断 sinc 做低通：过渡带约 4/N",
+      "question": "33 点截断 sinc 低通，过渡带宽和阻带衰减是多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "窗长 N",
+          "min": 5,
+          "max": 101,
+          "step": 2,
+          "unit": "点",
+          "default": 33
+        },
+        {
+          "key": "fc",
+          "label": "归一化截止 fc",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / fs",
+        "yLabel": "幅度",
+        "from": "0.001",
+        "to": "0.5",
+        "count": 400,
+        "curves": [
+          {
+            "label": "理想低通",
+            "expr": "(x<=fc)*1",
+            "dashed": true
+          },
+          {
+            "label": "截断 sinc",
+            "expr": "abs(sin(pi*(x-fc)*n)/(n*sin(pi*(x-fc))+1e-9))",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "过渡带宽（fs=1 kHz）",
+          "expr": "4000/n",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "群延迟",
+          "expr": "(n-1)/2",
+          "unit": "样本",
+          "digits": 0
+        },
+        {
+          "label": "通带纹波",
+          "expr": "20*log10(1.09)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "阻带衰减",
+          "expr": "20*log10(0.09)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "用矩形窗截断理想 sinc，得到通带纹波 +0.75 dB（Gibbs）、阻带只有 −20.9 dB，过渡带宽约 4/N·fs=121 Hz（N=33）；N 翻倍过渡带减半，但纹波不会变小——想压纹波要换窗。",
+      "fail": {
+        "params": {
+          "n": 5
+        },
+        "when": "n <= 5",
+        "note": "5 点截断，过渡带 800 Hz，几乎分不开通带和阻带。"
+      }
     }
   ]
 }
