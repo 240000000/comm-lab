@@ -447,6 +447,222 @@
         "when": "sigma*0.6 >= 1.5",
         "note": "σ=3 时梯度峰值只有 0.133，低于 0.5 的阈值：整条曲线都在线下，边缘一个都留不下。"
       }
+    },
+    {
+      "id": "img-histeq",
+      "no": 7,
+      "title": "直方图均衡到底把谁拉亮了",
+      "question": "暗部堆成一团的照片，均衡后中间灰会被拉到哪？",
+      "params": [
+        {
+          "key": "c",
+          "label": "原图灰度分布指数",
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "unit": "",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "输出灰度",
+        "from": "0",
+        "to": "255",
+        "count": 256,
+        "curves": [
+          {
+            "label": "均衡映射 255·(g/255)^(c+1)",
+            "expr": "255*pow(x/255,c+1)"
+          },
+          {
+            "label": "原样输出",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中间灰被拉到",
+          "expr": "255*pow(0.5,c+1)",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "暗部斜率",
+          "expr": "c+1",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "最暗端斜率",
+          "expr": "0",
+          "digits": 1
+        },
+        {
+          "label": "c=1 时中间灰",
+          "expr": "255*pow(0.5,2)",
+          "digits": 1
+        }
+      ],
+      "conclusion": "直方图均衡用累积分布当映射：暗部堆得越多，暗区斜率越大、被拉开；但它不认人，亮部本来正常也会一起被压。",
+      "fail": {
+        "params": {
+          "c": 3
+        },
+        "when": "c >= 2.5",
+        "note": "分布指数 3 时中间灰 255·0.5⁴≈16，整张图被压到黑端——不是「变暗」，是映射把动态范围全给了最暗的一小撮。"
+      }
+    },
+    {
+      "id": "img-clip",
+      "no": 8,
+      "title": "拉伸直方图会裁掉两头",
+      "question": "黑点 30、白点 220，有多少像素被直接压成 0 或 255？",
+      "params": [
+        {
+          "key": "black",
+          "label": "黑点",
+          "min": 0,
+          "max": 128,
+          "step": 1,
+          "unit": "级",
+          "default": 30
+        },
+        {
+          "key": "white",
+          "label": "白点",
+          "min": 128,
+          "max": 255,
+          "step": 1,
+          "unit": "级",
+          "default": 220
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "输出灰度",
+        "from": "0",
+        "to": "255",
+        "count": 256,
+        "curves": [
+          {
+            "label": "截断拉伸",
+            "expr": "255*min(1,max(0,(x-black)/(white-black+0.000001)))"
+          },
+          {
+            "label": "原样输出",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "拉伸倍数",
+          "expr": "255/(white-black+0.000001)",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "暗部被裁比例",
+          "expr": "100*black/255",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "亮部被裁比例",
+          "expr": "100*(255-white)/255",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "中间灰映射到",
+          "expr": "255*(128-black)/(white-black+0.000001)",
+          "digits": 1
+        }
+      ],
+      "conclusion": "直方图拉伸把 [black,white] 铺满 0–255：倍数 255/(white−black)，两头超出范围的像素直接被裁成 0 或 255。",
+      "fail": {
+        "params": {
+          "black": 120,
+          "white": 150
+        },
+        "when": "white - black <= 60",
+        "note": "黑点 120、白点 150 只隔 30 级，拉伸 8.5 倍——大部分像素被裁掉，画面出现大片死黑与死白。"
+      }
+    },
+    {
+      "id": "img-sharpen",
+      "no": 9,
+      "title": "锐化其实是把高频抬起来",
+      "question": "拉普拉斯锐化系数 1.5，最高频被放大几倍？",
+      "params": [
+        {
+          "key": "k",
+          "label": "锐化系数 k",
+          "min": 0,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "增益",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "1 + k(2 − 2cos2πf)",
+            "expr": "1+k*(2-2*cos(2*pi*x))"
+          },
+          {
+            "label": "不锐化（k=0）",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "最高频增益",
+          "expr": "1+4*k",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "中频（f=0.25）增益",
+          "expr": "1+2*k",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "放大倍数相对直流",
+          "expr": "1+4*k",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "拉普拉斯锐化的频率响应是 1+k(2−2cos2πf)：低频原样、高频被抬 1+4k 倍；k 越大边缘越硬，噪点也一起被放大。",
+      "fail": {
+        "params": {
+          "k": 2
+        },
+        "when": "k >= 1.8",
+        "note": "k=2 时最高频 9 倍增益——边缘是锐了，椒盐噪点也放大成白点黑点。"
+      }
     }
   ]
 }
