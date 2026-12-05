@@ -1622,67 +1622,67 @@
               }
             ]
           }
+        ],
+        "bits": 3,
+        "labels": [
+          {
+            "x": "A*cos(0*pi/4)",
+            "y": "A*sin(0*pi/4)",
+            "dx": "0.22*A*cos(0*pi/4)",
+            "dy": "0.22*A*sin(0*pi/4)",
+            "value": "0"
+          },
+          {
+            "x": "A*cos(1*pi/4)",
+            "y": "A*sin(1*pi/4)",
+            "dx": "0.22*A*cos(1*pi/4)",
+            "dy": "0.22*A*sin(1*pi/4)",
+            "value": "1"
+          },
+          {
+            "x": "A*cos(2*pi/4)",
+            "y": "A*sin(2*pi/4)",
+            "dx": "0.22*A*cos(2*pi/4)",
+            "dy": "0.22*A*sin(2*pi/4)",
+            "value": "gray*3+(1-gray)*2"
+          },
+          {
+            "x": "A*cos(3*pi/4)",
+            "y": "A*sin(3*pi/4)",
+            "dx": "0.22*A*cos(3*pi/4)",
+            "dy": "0.22*A*sin(3*pi/4)",
+            "value": "gray*2+(1-gray)*3"
+          },
+          {
+            "x": "A*cos(4*pi/4)",
+            "y": "A*sin(4*pi/4)",
+            "dx": "0.22*A*cos(4*pi/4)",
+            "dy": "0.22*A*sin(4*pi/4)",
+            "value": "gray*6+(1-gray)*4"
+          },
+          {
+            "x": "A*cos(5*pi/4)",
+            "y": "A*sin(5*pi/4)",
+            "dx": "0.22*A*cos(5*pi/4)",
+            "dy": "0.22*A*sin(5*pi/4)",
+            "value": "gray*7+(1-gray)*5"
+          },
+          {
+            "x": "A*cos(6*pi/4)",
+            "y": "A*sin(6*pi/4)",
+            "dx": "0.22*A*cos(6*pi/4)",
+            "dy": "0.22*A*sin(6*pi/4)",
+            "value": "gray*5+(1-gray)*6"
+          },
+          {
+            "x": "A*cos(7*pi/4)",
+            "y": "A*sin(7*pi/4)",
+            "dx": "0.22*A*cos(7*pi/4)",
+            "dy": "0.22*A*sin(7*pi/4)",
+            "value": "gray*4+(1-gray)*7"
+          }
         ]
-      ,
-      "bits": 3,
-      "labels": [
-        {
-          "x": "A*cos(0*pi/4)",
-          "y": "A*sin(0*pi/4)",
-          "dx": "0.22*A*cos(0*pi/4)",
-          "dy": "0.22*A*sin(0*pi/4)",
-          "value": "0"
-        },
-        {
-          "x": "A*cos(1*pi/4)",
-          "y": "A*sin(1*pi/4)",
-          "dx": "0.22*A*cos(1*pi/4)",
-          "dy": "0.22*A*sin(1*pi/4)",
-          "value": "1"
-        },
-        {
-          "x": "A*cos(2*pi/4)",
-          "y": "A*sin(2*pi/4)",
-          "dx": "0.22*A*cos(2*pi/4)",
-          "dy": "0.22*A*sin(2*pi/4)",
-          "value": "gray*3+(1-gray)*2"
-        },
-        {
-          "x": "A*cos(3*pi/4)",
-          "y": "A*sin(3*pi/4)",
-          "dx": "0.22*A*cos(3*pi/4)",
-          "dy": "0.22*A*sin(3*pi/4)",
-          "value": "gray*2+(1-gray)*3"
-        },
-        {
-          "x": "A*cos(4*pi/4)",
-          "y": "A*sin(4*pi/4)",
-          "dx": "0.22*A*cos(4*pi/4)",
-          "dy": "0.22*A*sin(4*pi/4)",
-          "value": "gray*6+(1-gray)*4"
-        },
-        {
-          "x": "A*cos(5*pi/4)",
-          "y": "A*sin(5*pi/4)",
-          "dx": "0.22*A*cos(5*pi/4)",
-          "dy": "0.22*A*sin(5*pi/4)",
-          "value": "gray*7+(1-gray)*5"
-        },
-        {
-          "x": "A*cos(6*pi/4)",
-          "y": "A*sin(6*pi/4)",
-          "dx": "0.22*A*cos(6*pi/4)",
-          "dy": "0.22*A*sin(6*pi/4)",
-          "value": "gray*5+(1-gray)*6"
-        },
-        {
-          "x": "A*cos(7*pi/4)",
-          "y": "A*sin(7*pi/4)",
-          "dx": "0.22*A*cos(7*pi/4)",
-          "dy": "0.22*A*sin(7*pi/4)",
-          "value": "gray*4+(1-gray)*7"
-        }
-      ]},
+      },
       "readouts": [
         {
           "label": "相邻点的相位间隔",
@@ -10507,6 +10507,11 @@
           {
             "label": "非零码字数 2^k-1",
             "expr": "pow(2,k)-1"
+          },
+          {
+            "label": "实际会静默的模式数（t<3 时是 0）",
+            "expr": "(t >= 3) * (pow(2,k) - 1)",
+            "dashed": true
           }
         ]
       },
@@ -10737,6 +10742,14 @@
             "depth": "depth",
             "bits": "1011",
             "name": "conv"
+          }
+        ],
+        "yLabel2": "编码增益 / dB",
+        "curves2": [
+          {
+            "label": "当前自由距离的编码增益",
+            "expr": "10*log10(0.5*dfree)",
+            "dashed": true
           }
         ]
       },
