@@ -17,6 +17,14 @@ import {
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { packHash, parsePackQuery } from '../router'
+import {
+  judgeGuess,
+  numberIn,
+  predictPrompt,
+  verdictText,
+  type Guess,
+  type Verdict,
+} from './predict'
 
 type Status =
   | { kind: 'loading' }
@@ -39,6 +47,15 @@ export function PackPage() {
   const stageRef = useRef<HTMLElement | null>(null)
   // 地址栏参数只并进默认值一次；之后再拖动不再覆盖用户当前这屏。
   const [copied, setCopied] = useState(false)
+  // 先猜后看：开着的时候，滑块一动先把读数藏起来，让用户押一个方向。
+  const [quizzing, setQuizzing] = useState(false)
+  const [pendingBefore, setPendingBefore] = useState<number | null>(null)
+  const [lastGuess, setLastGuess] = useState<{
+    pick: Guess
+    verdict: Verdict
+    before: number | null
+    after: number | null
+  } | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -89,6 +106,9 @@ export function PackPage() {
     ? (tuning && tuning.point === point.id ? tuning.params : seeded)
     : {}
   const view = point ? viewOfPoint(point, params) : null
+  const firstReadout = view?.readouts[0] ?? null
+  // 押注还没揭晓时，读数和结论都先藏起来；揭晓后自动放出。
+  const hidingReadouts = quizzing && pendingBefore !== null
   const splitCols = new Set(view?.matrix?.blocks?.cols ?? [])
   const splitRows = new Set(view?.matrix?.blocks?.rows ?? [])
 
@@ -134,10 +154,21 @@ export function PackPage() {
     window.history.replaceState(null, '', packHash(pack.id, nextPoint, target ? changedParams(target, values) : {}))
   }
   // 换点走同一条路：改地址、换选中、把视线带回题目。搜索框回车与点链接共用。
+  const resetPrediction = () => {
+    setPendingBefore(null)
+    setLastGuess(null)
+  }
   const openPoint = (id: string) => {
     setPointId(id)
     syncAddress(id, {})
+    resetPrediction()
     backToStage()
+  }
+  // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
+  const answer = (pick: Guess) => {
+    const after = numberIn(firstReadout?.value)
+    setLastGuess({ pick, verdict: judgeGuess(pick, pendingBefore, after), before: pendingBefore, after })
+    setPendingBefore(null)
   }
   // 复制当前这屏的链接（含滑块参数）；剪贴板不可用（http 或旧浏览器）时退回提示框。
   const copyLink = async () => {
@@ -276,6 +307,7 @@ export function PackPage() {
                 const next = defaultsOf(shown)
                 setTuning({ point: shown.id, params: next })
                 syncAddress(shown.id, next)
+                resetPrediction()
               }}
             >
               回到默认
@@ -287,9 +319,20 @@ export function PackPage() {
                 const next = failPresetOf(shown)
                 setTuning({ point: shown.id, params: next })
                 syncAddress(shown.id, next)
+                resetPrediction()
               }}
             >
               让它失效
+            </button>
+            <button
+              type="button"
+              className={`course-preset${quizzing ? ' is-active' : ''}`}
+              onClick={() => {
+                setQuizzing(!quizzing)
+                resetPrediction()
+              }}
+            >
+              {quizzing ? '预测模式：开' : '预测模式：关'}
             </button>
             <button type="button" className="course-preset" onClick={() => void copyLink()}>
               {copied ? '已复制' : '复制本屏链接'}
@@ -320,6 +363,10 @@ export function PackPage() {
                     }
                     setTuning({ point: shown.id, params: next })
                     syncAddress(shown.id, next)
+                    if (quizzing) {
+                      setPendingBefore(numberIn(firstReadout?.value))
+                      setLastGuess(null)
+                    }
                   }}
                 />
               </label>
@@ -391,6 +438,41 @@ export function PackPage() {
             ) : null}
           </div>
 
+          {quizzing ? (
+            <div className="predict">
+              {!lastGuess && pendingBefore === null ? (
+                <p className="predict-hint">预测模式开着：先拖一下滑块，再押读数会往哪走。</p>
+              ) : null}
+              {!lastGuess && pendingBefore !== null && firstReadout ? (
+                <>
+                  <p className="predict-question">{predictPrompt(firstReadout.label)}</p>
+                  <div className="predict-choices">
+                    <button type="button" className="chip" onClick={() => answer('up')}>
+                      会变大 ↑
+                    </button>
+                    <button type="button" className="chip" onClick={() => answer('down')}>
+                      会变小 ↓
+                    </button>
+                  </div>
+                </>
+              ) : null}
+              {lastGuess ? (
+                <p className={`predict-result ${lastGuess.verdict}`} role="status">
+                  {verdictText(lastGuess.verdict, lastGuess.before, lastGuess.after)}
+                  {firstReadout ? (
+                    <span className="predict-now">
+                      {' '}现在：{firstReadout.label} = {firstReadout.value}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {hidingReadouts ? (
+            <p className="predict-hint">读数先收起来——押完再看。</p>
+          ) : (
+            <>
           <div className="readouts course-readouts">
             {view.readouts.map((readout, index) => (
               <div
@@ -409,6 +491,8 @@ export function PackPage() {
             <p>{view.conclusion}</p>
             {view.failed && shown.fail ? <p className="course-evidence">{shown.fail.note}</p> : null}
           </section>
+            </>
+          )}
 
           <div className="course-actions">
             <a className="course-btn" href="#/course">

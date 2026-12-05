@@ -3168,6 +3168,69 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--text);
 }
 
+/* 先猜后看：押注卡。押完才放读数，所以只用虚线框和浅底，不抢读数位置。 */
+.predict {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.predict-hint {
+  margin: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.predict-question {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.predict-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.predict-choices .chip {
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.predict-choices .chip:hover {
+  border-color: var(--accent);
+}
+
+.predict-result {
+  margin: 0;
+  font-size: 14px;
+}
+
+.predict-result.right {
+  color: var(--accent);
+}
+
+.predict-result.wrong {
+  color: #d66;
+}
+
+.predict-result.flat {
+  color: var(--dim);
+}
+
+.predict-now {
+  color: var(--dim);
+}
+
 .course-preset-id {
   display: inline-grid;
   place-items: center;
