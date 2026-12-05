@@ -571,6 +571,214 @@
         "when": "tau >= 2.5",
         "note": "τ=3 s 时到 95% 要 9 s，可画布只给 8 s——看起来「永远到不了」，其实是时间轴不够长。"
       }
+    },
+    {
+      "id": "mit-bode",
+      "no": 8,
+      "title": "阶数决定滚降：一阶 20 dB，四阶 80 dB",
+      "question": "四个一阶低通串起来，十倍频处一共掉多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "阶数",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "阶",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率比 f/fc",
+        "yLabel": "增益 / dB",
+        "from": "0.1",
+        "to": "10",
+        "count": 401,
+        "logX": true,
+        "curves": [
+          {
+            "label": "n 阶低通",
+            "expr": "-10*n*log10(1+pow(x,2))"
+          },
+          {
+            "label": "−3 dB",
+            "expr": "-3",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "fc 处",
+          "expr": "-3*n",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "十倍频处",
+          "expr": "-20*n",
+          "unit": "dB",
+          "digits": 0
+        },
+        {
+          "label": "滚降",
+          "expr": "20*n",
+          "unit": "dB/十倍频",
+          "digits": 0
+        },
+        {
+          "label": "f=10fc 处",
+          "expr": "-10*n*log10(101)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "n 阶低通的幅度是 1/(1+(f/fc)²)^(n/2)：截止点掉 3n dB，十倍频处掉 20n dB——阶数就是滚降的斜率。",
+      "fail": {
+        "params": {
+          "n": 1
+        },
+        "when": "n <= 1",
+        "note": "一阶只掉 20 dB/十倍频：fc 之后 10 倍才压到 1/10，要压 60 dB 得三个十倍频。"
+      }
+    },
+    {
+      "id": "mit-cascade",
+      "no": 9,
+      "title": "级联越多，带宽越窄",
+      "question": "两级一样的 RC 串起来，−3 dB 点跑到哪？",
+      "params": [
+        {
+          "key": "n",
+          "label": "级数",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "级",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率比 f/fc",
+        "yLabel": "幅度",
+        "from": "0.05",
+        "to": "5",
+        "count": 401,
+        "logX": true,
+        "curves": [
+          {
+            "label": "|H| = (1/(1+(f/fc)²))^(n/2)",
+            "expr": "pow(1/(1+pow(x,2)),n/2)"
+          },
+          {
+            "label": "0.707",
+            "expr": "0.707",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "−3 dB 点（相对单级）",
+          "expr": "sqrt(pow(2,1/n)-1)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "单级时",
+          "expr": "sqrt(pow(2,1)-1)",
+          "digits": 3
+        },
+        {
+          "label": "四级时",
+          "expr": "sqrt(pow(2,0.25)-1)",
+          "digits": 3
+        },
+        {
+          "label": "n 级直流增益",
+          "expr": "1",
+          "digits": 0
+        }
+      ],
+      "conclusion": "同样的 RC 级联 n 级，−3 dB 点缩到 √(2^(1/n)−1) 倍：两级 0.64、四级 0.435——级联换陡度，付的是带宽。",
+      "fail": {
+        "params": {
+          "n": 4
+        },
+        "when": "n >= 4",
+        "note": "四级串起来 −3 dB 点只有单级的 0.435 倍，带宽几乎砍半；想又陡又宽，就不能靠同参数硬串。"
+      }
+    },
+    {
+      "id": "mit-alias",
+      "no": 10,
+      "title": "采样频率不够，高频会折到低频",
+      "question": "1.2 倍采样率的正弦，采出来像多少频率？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "kHz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "模拟频率 / kHz",
+        "yLabel": "折叠后的数字频率 / kHz",
+        "from": "0",
+        "to": "6",
+        "count": 401,
+        "curves": [
+          {
+            "label": "折回 |f − fs·round(f/fs)|",
+            "expr": "abs(x-fs*round(x/fs))"
+          },
+          {
+            "label": "fs/2 上限",
+            "expr": "fs/2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "能表示的上限",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "1.2fs 落到",
+          "expr": "abs(1.2*fs-fs*round(1.2*fs/fs))",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "0.8fs 落到",
+          "expr": "abs(0.8*fs-fs*round(0.8*fs/fs))",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "fs 处落到",
+          "expr": "abs(fs-fs*round(fs/fs))",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "采样后频率只在 0…fs/2 里有意义：超过它的成分按 |f−k·fs| 折回，1.2fs 看上去就是 0.2fs——混叠是采样这个动作本身带来的。",
+      "fail": {
+        "params": {
+          "fs": 1
+        },
+        "when": "fs <= 1",
+        "note": "采样率 1 kHz 时 0.2fs 与 0.8fs 折到同一处，两个不同的模拟频率在数字域里再也分不开。"
+      }
     }
   ]
 }

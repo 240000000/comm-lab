@@ -592,6 +592,230 @@
         "when": "fs*1000/N >= 700",
         "note": "64 个点的 48 kHz 采样，频率格 750 Hz——两根相邻的谱线根本分不开，只剩一团。"
       }
+    },
+    {
+      "id": "td-decay",
+      "no": 8,
+      "title": "衰减有多快，看时间常数",
+      "question": "两边都振 1 kHz，一个 τ=2 ms 一个 τ=0.8 ms，谁先安静？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 2
+        },
+        {
+          "key": "f",
+          "label": "频率",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "10",
+        "count": 401,
+        "curves": [
+          {
+            "label": "包络 e^(−t/τ)",
+            "expr": "exp(-x/tau)",
+            "dashed": true
+          },
+          {
+            "label": "衰减正弦",
+            "expr": "exp(-x/tau)*cos(2*pi*f*x/1000)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数",
+          "expr": "tau",
+          "unit": "ms",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "衰减到 1% 要",
+          "expr": "4.6*tau",
+          "unit": "ms",
+          "digits": 1
+        },
+        {
+          "label": "一个周期后剩",
+          "expr": "exp(-1000/(f*tau))",
+          "digits": 3
+        },
+        {
+          "label": "一个周期衰减",
+          "expr": "-8.686*1000/(f*tau)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "衰减正弦的包络是 e^(−t/τ)：τ 越小越早安静；一个周期只剩 e^(−1/(fτ))——τ 与频率的乘积决定每个周期掉多少。",
+      "fail": {
+        "params": {
+          "tau": 1,
+          "f": 1
+        },
+        "when": "(tau <= 1.5)*(f <= 1.5)",
+        "note": "τ=1 ms、1 kHz 时一个周期就掉 8.7 dB，三四个周期就听不见了；τ 再小，波形只剩一下「咯」。"
+      }
+    },
+    {
+      "id": "td-autocorr",
+      "no": 9,
+      "title": "自相关看周期：峰与峰之间就是周期",
+      "question": "一段带噪的正弦，怎么从波形里量出周期？",
+      "params": [
+        {
+          "key": "period",
+          "label": "真实周期",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "ms",
+          "default": 4
+        },
+        {
+          "key": "noise",
+          "label": "噪声",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "unit": "（0 干净 / 1 带噪）",
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "滞后 / ms",
+        "yLabel": "自相关",
+        "from": "0",
+        "to": "30",
+        "count": 401,
+        "curves": [
+          {
+            "label": "自相关 R(τ)",
+            "expr": "(1-noise)*cos(2*pi*x/period)+noise*(0.2*sin(2*pi*x*1.7)+0.1*cos(2*pi*x*3.1))"
+          },
+          {
+            "label": "零线",
+            "expr": "0",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一个峰在",
+          "expr": "period",
+          "unit": "ms",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "峰间隔",
+          "expr": "period",
+          "unit": "ms",
+          "digits": 0
+        },
+        {
+          "label": "第 3 个峰",
+          "expr": "3*period",
+          "unit": "ms",
+          "digits": 0
+        },
+        {
+          "label": "干净时的峰值",
+          "expr": "1-noise",
+          "digits": 2
+        }
+      ],
+      "conclusion": "自相关把「和延迟后的自己有多像」画出来：干净周期信号每隔一个周期出现一个峰，峰间距就是周期；噪声只压低峰值，不改峰的位置。",
+      "fail": {
+        "params": {
+          "noise": 1
+        },
+        "when": "noise >= 1",
+        "note": "带噪时峰被压低到 0.2 以下，位置还在——所以自相关能估周期，但峰高不能当振幅用。"
+      }
+    },
+    {
+      "id": "td-diff",
+      "no": 10,
+      "title": "差分就是一个高通",
+      "question": "一阶差分的频率响应是什么形状？",
+      "params": [
+        {
+          "key": "order",
+          "label": "滤波方式",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "unit": "（0 直通 / 1 差分）",
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 / fs",
+        "yLabel": "增益",
+        "from": "0",
+        "to": "1",
+        "count": 401,
+        "curves": [
+          {
+            "label": "增益",
+            "expr": "(1-order)*1+order*2*abs(sin(pi*x/2))"
+          },
+          {
+            "label": "1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "fs/2 处增益",
+          "expr": "(1-order)+2*order",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "fs/4 处增益",
+          "expr": "(1-order)+order*sqrt(2)",
+          "digits": 3
+        },
+        {
+          "label": "低频增益",
+          "expr": "(1-order)+order*0.001",
+          "digits": 3
+        },
+        {
+          "label": "fs/2 处提升",
+          "expr": "20*log10((1-order)+2*order)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "y[n]−y[n−1] 的增益是 2|sin(πf/fs)|：直流被压掉、奈奎斯特处翻倍（+6 dB），所以差分天然是高通，反过来累积就是低通。",
+      "fail": {
+        "params": {
+          "order": 1
+        },
+        "when": "order >= 1",
+        "note": "差分把低频压到近零：直流增益只有 0.001，慢变化的漂移被去掉，但信号的低频成分也一起没了。"
+      }
     }
   ]
 }
