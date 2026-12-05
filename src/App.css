@@ -3418,6 +3418,17 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--ink-3);
 }
 
+.study-settle {
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  color: var(--accent);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
 .study-plan-why {
   flex: 0 0 auto;
   color: var(--ink-3);

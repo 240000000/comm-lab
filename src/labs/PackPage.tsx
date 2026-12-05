@@ -40,6 +40,7 @@ import {
   packProgress,
   planOf,
   popSkip,
+  settleOf,
   pressedOn,
   pushSkip,
   readSkips,
@@ -265,6 +266,7 @@ export function PackPage() {
   // 今天先做哪三屏：到点的优先，不够就补最不熟的。
   const skippedIds = skippedFrom(skipStack)
   const plan = planOf(reviews, now(), 3, skippedIds)
+  const settle = plan[0] ? settleOf(plan[0], now()) : null
   const progresses = packProgress(reviews, now())
   const importPreview = pendingImport ? previewMerge(reviews, pendingImport.incoming) : []
 
@@ -383,6 +385,15 @@ export function PackPage() {
                 已换过 {skipStack.length} 把
                 {skipStack.length >= 2 ? '，都换完了？从最早跳过的开始看' : ''}
               </span>
+            ) : null}
+            {settle ? (
+              <button
+                type="button"
+                className="study-settle"
+                onClick={() => setSkipStack((prev) => pushSkip(prev, [settle.record.id]))}
+              >
+                过一阵再说 · {settle.days} 天后
+              </button>
             ) : null}
           </p>
           <ol className="study-plan-list">

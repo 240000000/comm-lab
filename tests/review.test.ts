@@ -17,6 +17,7 @@ import {
   nextReview,
   packProgress,
   firstSkipOnly,
+  settleOf,
   planOf,
   popSkip,
   pushSkip,
@@ -480,4 +481,35 @@ test("换一把的批次按天落盘：今天读回来，跨天清空", () => {
 test("换一把的批次按天落盘：坏数据当空，不锁死按钮", () => {
   const store = memoryStore({ "commlab.skips.v1": "{坏了" });
   assert.deepEqual(readSkips(store, Date.UTC(2026, 11, 6, 4, 0, 0)), []);
+});
+
+test("过一阵再说：今天押错一次是一天，连错三天封顶三天", () => {
+  const now = new Date(2026, 11, 6, 12, 0, 0).getTime();
+  const today = startOfLocalDay(now);
+  const base = { id: "a", due: now, streak: 0, lastHit: false, pack: "circuit" };
+  const once = settleOf({ ...base, history: [now - 2 * MIN] }, now);
+  assert.equal(once?.days, 1);
+  assert.equal(once?.when, today + DAY + 9 * 60 * MIN, "顺延到明天 9 点");
+  const three = settleOf(
+    { ...base, history: [today - 2 * DAY + 10 * 60 * MIN, today - DAY + 10 * 60 * MIN, now - 2 * MIN] },
+    now,
+  );
+  assert.equal(three?.days, 3, "连错三天封顶三天");
+  const broken = settleOf(
+    { ...base, history: [today - 5 * DAY, today - DAY + 10 * 60 * MIN, now - 2 * MIN] },
+    now,
+  );
+  assert.equal(broken?.days, 2, "中间断了一天就只算两连");
+});
+
+test("过一阵再说：押对、没记录、昨天押错，都不出现", () => {
+  const now = new Date(2026, 11, 6, 12, 0, 0).getTime();
+  const today = startOfLocalDay(now);
+  assert.equal(settleOf({ id: "a", due: now, streak: 1, lastHit: true, history: [now] }, now), null);
+  assert.equal(settleOf({ id: "a", due: now, streak: 0, lastHit: false }, now), null);
+  assert.equal(
+    settleOf({ id: "a", due: now, streak: 0, lastHit: false, history: [today - 2 * MIN] }, now),
+    null,
+    "昨天押错是上次的事",
+  );
 });

@@ -478,3 +478,26 @@ export function firstSkipOnly(stack: SkipBatch[]): SkipBatch[] {
   return stack.length <= 1 ? stack : [stack[0]]
 }
 
+export type SettleAsk = { record: ReviewRecord; days: number; covered: number; when: number }
+
+/**
+ * 押错过的屏，给一句「过一阵再说」：按最近一段连错的次数顺延 1–3 天。
+ *
+ * 顺延日的 9 点再回来；连错越多隔得越久，但封顶三天——再久就拖成放弃了。
+ * 只看「最近一次是不是押错」，押对了这屏就不需要这句话。
+ */
+export function settleOf(record: ReviewRecord, now: number): SettleAsk | null {
+  const history = record.history
+  if (!history || history.length === 0 || record.lastHit !== false) return null
+  const today = startOfLocalDay(now)
+  if (startOfLocalDay(history[history.length - 1]) !== today) return null
+  let covered = 1
+  for (let i = history.length - 2; i >= 0; i -= 1) {
+    if (startOfLocalDay(history[i]) === startOfLocalDay(history[i + 1]) - DAY) covered += 1
+    else break
+  }
+  const days = Math.min(3, covered)
+  const when = today + days * DAY + 9 * 60 * MIN
+  return { record, days, covered, when }
+}
+

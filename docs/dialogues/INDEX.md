@@ -2077,6 +2077,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-05-session-262.md
 - 测试：808 单测 / 103 文件
 
+### R426 · 押错的屏给一句「过一阵再说」
+
+- 内容：连错几天就隔几天（最多三天），到那天 9 点再回来。
+- 踩坑：UTC 会在东八区晚上提前清空；测试 import 重复会把整个文件判红。
+- 存档：`docs/dialogues/2026-12-06-session-282.md`
+- 测试：846 单测 / 105 文件
+
 ### R425 · 换一把按天记：刷新后还记得今天换过几把，跨天清空
 
 - 内容：`readSkips`/`writeSkips` 把跳过批次按本地日期存进 `commlab.skips.v1`；PackPage 初始值从存储读，`skipStack` 变化时写回。
