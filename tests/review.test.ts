@@ -201,3 +201,25 @@ test("复习：不够三屏时，补连对最少的那几屏", () => {
     "没有归属的记录不进计划",
   );
 });
+
+test("复习：今天已经押过的屏，不再排进今天先做这几屏", () => {
+  const morning = new Date(2026, 11, 6, 9, 30).getTime();
+  const now = new Date(2026, 11, 6, 14, 0).getTime();
+  const records: ReviewRecord[] = [
+    { id: "done", due: now - 1, streak: 0, lastHit: true, lastAt: morning, pack: "dsp" },
+    {
+      id: "stale",
+      due: now + 10,
+      streak: 0,
+      lastHit: true,
+      lastAt: new Date(2026, 11, 5, 20, 0).getTime(),
+      pack: "image",
+    },
+  ];
+  assert.deepEqual(
+    planOf(records, now).map((record) => record.id),
+    ["stale"],
+    "今天押过的不再推荐，昨天的照常排",
+  );
+  assert.deepEqual(planOf(records.slice(0, 1), now), [], "今天全做完了就是空计划");
+});

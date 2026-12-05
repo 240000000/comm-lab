@@ -27,6 +27,8 @@ export type ReviewRecord = {
   streak: number
   /** 最近一次是否押对，用来在界面上说「上次押错了」。 */
   lastHit: boolean
+  /** 最近一次押的时间戳；老记录没有，planOf 当作「不是今天」。 */
+  lastAt?: number
 }
 
 export const REVIEW_KEY = 'commlab.reviews.v1'
@@ -50,7 +52,9 @@ function isReviewRecord(value: unknown): value is ReviewRecord {
     Number.isInteger(record.streak) &&
     record.streak >= 0 &&
     record.streak < REVIEW_INTERVALS.length &&
-    typeof record.lastHit === 'boolean'
+    typeof record.lastHit === 'boolean' &&
+    (record.lastAt === undefined ||
+      (typeof record.lastAt === 'number' && Number.isFinite(record.lastAt)))
   )
 }
 
@@ -92,7 +96,7 @@ export function nextReview(
   label = record?.label,
 ): ReviewRecord {
   const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
-  const next: ReviewRecord = { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit }
+  const next: ReviewRecord = { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit, lastAt: now }
   if (pack) next.pack = pack
   if (label) next.label = label
   return next
@@ -157,9 +161,21 @@ export function masteryOf(records: ReviewRecord[], now: number): MasteryCount {
   return { due, learning, mastered }
 }
 
-/** 今天先做哪几屏：到点的按到期先后，不够时补「还没到点但连对最少」的。 */
+/** 同一天（本地时区）：今天已经押过的屏不再进「今天先做这几屏」。 */
+function sameLocalDay(one: number, two: number): boolean {
+  if (!Number.isFinite(one) || one <= 0) return false
+  const a = new Date(one)
+  const b = new Date(two)
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
+}
+
+/** 今天先做哪几屏：到点的按到期先后，不够时补「还没到点但连对最少」的；今天做过的先跳过。 */
 export function planOf(records: ReviewRecord[], now: number, limit = 3): ReviewRecord[] {
-  const placed = records.filter((record) => record.pack)
+  const placed = records.filter((record) => record.pack && !sameLocalDay(record.lastAt ?? 0, now))
   const due = placed
     .filter((record) => record.due <= now)
     .sort((a, b) => a.due - b.due || a.streak - b.streak)

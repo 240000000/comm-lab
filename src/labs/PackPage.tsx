@@ -301,6 +301,10 @@ export function PackPage() {
             })}
           </ol>
         </section>
+      ) : reviews.length > 0 ? (
+        <p className="study-plan-empty">
+          今天都押过一遍了——明天再来，或者从下面的队列里随便挑一屏。
+        </p>
       ) : null}
 
       {dueTotal > 0 ? (
