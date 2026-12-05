@@ -38,6 +38,7 @@ import {
   nextReview,
   packProgress,
   planOf,
+  recentActivity,
   previewMerge,
   readReviews,
   reviewLabel,
@@ -220,6 +221,9 @@ export function PackPage() {
   )
   // 全站到点的记录按课程分组：列表视图的复习队列用它，跨包也能直接跳。
   const mastery = masteryOf(reviews, now())
+  const activity = recentActivity(reviews, now())
+  const activityTotal = activity.reduce((sum, count) => sum + count, 0)
+  const activityPeak = Math.max(1, ...activity)
   const dueGroups = dueByPack(reviews, now(), reviewSort)
   const dueTotal = mastery.due
   const reviewCourses = dueGroups.map((group) => ({
@@ -365,6 +369,15 @@ export function PackPage() {
               <span className="review-board-when">
                 押过 {progresses.reduce((sum, row) => sum + row.total, 0)} 屏 · 稳{' '}
                 {progresses.reduce((sum, row) => sum + row.mastered, 0)} 屏
+              </span>
+              <span className="review-report-week" title={`近 7 天押过 ${activityTotal} 次`}>
+                {activity.map((count, index) => (
+                  <i
+                    key={index}
+                    style={{ height: `${4 + Math.round((count / activityPeak) * 10)}px` }}
+                    aria-label={`${index === activity.length - 1 ? '今天' : `${activity.length - 1 - index} 天前`} ${count} 次`}
+                  />
+                ))}
               </span>
             </p>
             <ul className="review-report-list">

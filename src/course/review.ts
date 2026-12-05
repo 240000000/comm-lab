@@ -29,6 +29,8 @@ export type ReviewRecord = {
   lastHit: boolean
   /** 最近一次押的时间戳；老记录没有，planOf 当作「不是今天」。 */
   lastAt?: number
+  /** 押过的历史时间戳（最近 60 次），给学习报告画近 7 天的条。老记录没有这栏。 */
+  history?: number[]
 }
 
 export const REVIEW_KEY = 'commlab.reviews.v1'
@@ -54,7 +56,10 @@ function isReviewRecord(value: unknown): value is ReviewRecord {
     record.streak < REVIEW_INTERVALS.length &&
     typeof record.lastHit === 'boolean' &&
     (record.lastAt === undefined ||
-      (typeof record.lastAt === 'number' && Number.isFinite(record.lastAt)))
+      (typeof record.lastAt === 'number' && Number.isFinite(record.lastAt))) &&
+    (record.history === undefined ||
+      (Array.isArray(record.history) &&
+        record.history.every((value) => typeof value === 'number' && Number.isFinite(value))))
   )
 }
 
@@ -96,7 +101,15 @@ export function nextReview(
   label = record?.label,
 ): ReviewRecord {
   const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
-  const next: ReviewRecord = { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit, lastAt: now }
+  const history = [...(record?.history ?? []), now].slice(-60)
+  const next: ReviewRecord = {
+    id,
+    due: now + REVIEW_INTERVALS[streak],
+    streak,
+    lastHit: hit,
+    lastAt: now,
+    history,
+  }
   if (pack) next.pack = pack
   if (label) next.label = label
   return next
@@ -259,9 +272,37 @@ export function mergeReviews(current: ReviewRecord[], incoming: ReviewRecord[]):
       ...better,
       pack: next.pack ?? old.pack,
       label: next.label ?? old.label,
+      history: mergeHistory(old.history, next.history),
     })
   }
   return [...byId.values()].sort((a, b) => a.due - b.due)
+}
+
+function mergeHistory(a?: number[], b?: number[]): number[] | undefined {
+  const all = [...(a ?? []), ...(b ?? [])].filter((value) => Number.isFinite(value))
+  if (all.length === 0) return undefined
+  return [...new Set(all)].sort((x, y) => x - y).slice(-60)
+}
+
+function startOfLocalDay(ms: number): number {
+  const date = new Date(ms)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
+}
+
+/** 近 days 天每天押了几次：下标 0 是最早的一天，末位是今天。 */
+export function recentActivity(records: ReviewRecord[], now: number, days = 7): number[] {
+  const size = Math.max(1, days)
+  const counts = new Array<number>(size).fill(0)
+  const today = startOfLocalDay(now)
+  for (const record of records) {
+    for (const at of record.history ?? []) {
+      if (!Number.isFinite(at)) continue
+      const daysAgo = Math.round((today - startOfLocalDay(at)) / (24 * 60 * MIN))
+      if (daysAgo >= 0 && daysAgo < size) counts[size - 1 - daysAgo] += 1
+    }
+  }
+  return counts
 }
 
 /** 合并之前先算一遍账：会新增几条、更新几条、原样保留几条。 */

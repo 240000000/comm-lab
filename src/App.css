@@ -4597,6 +4597,21 @@ video::-webkit-media-controls-overlay-play-button {
   margin: 0;
 }
 
+.review-report-week {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.review-report-week i {
+  display: block;
+  width: 5px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent, #6b8afd);
+  opacity: 0.75;
+}
+
 .review-report-list {
   margin: 0;
   padding: 0;

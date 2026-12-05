@@ -17,6 +17,7 @@ import {
   planOf,
   previewMerge,
   readReviews,
+  recentActivity,
   reviewLabel,
   summarizeMerge,
   upsertReview,
@@ -349,4 +350,45 @@ test("学习报告：每个包分稳、在学、到点三档", () => {
   assert.deepEqual(rows.map((row) => row.pack), ["p1", "p2"])
   assert.deepEqual(rows[0], { pack: "p1", mastered: 1, learning: 1, due: 1, total: 3 })
   assert.deepEqual(rows[1], { pack: "p2", mastered: 0, learning: 0, due: 1, total: 1 })
+})
+
+test("复习记录：每次押都往时间线里追加，最多留 60 条", () => {
+  const now = 1_700_000_000_000
+  const first = nextReview(null, true, now, "a")
+  assert.deepEqual(first.history, [now])
+  const second = nextReview(first, false, now + MIN, "a")
+  assert.deepEqual(second.history, [now, now + MIN])
+  const crowded: ReviewRecord = {
+    id: "a",
+    due: now,
+    streak: 1,
+    lastHit: true,
+    history: Array.from({ length: 60 }, (_, index) => now + index),
+  }
+  const next = nextReview(crowded, true, now + 1000, "a")
+  assert.equal(next.history?.length, 60)
+  assert.equal(next.history?.[59], now + 1000)
+})
+
+test("近 7 天：按本地日期数押的次数，今天在最后一格", () => {
+  const now = new Date(2026, 11, 6, 12, 0, 0).getTime()
+  const records: ReviewRecord[] = [
+    {
+      id: "a",
+      due: now,
+      streak: 1,
+      lastHit: true,
+      history: [now, now - DAY, now - 3 * DAY],
+    },
+  ]
+  assert.deepEqual(recentActivity(records, now), [0, 0, 0, 1, 0, 1, 1])
+  assert.deepEqual(recentActivity([], now), [0, 0, 0, 0, 0, 0, 0])
+})
+
+test("合并：两条记录的时间线取并集，重复只留一份", () => {
+  const now = 1_700_000_000_000
+  const mine: ReviewRecord = { ...nextReview(null, true, now, "a"), history: [now - 1000] }
+  const theirs: ReviewRecord = { ...nextReview(null, true, now, "a"), history: [now - 1000, now] }
+  const [merged] = mergeReviews([mine], [theirs])
+  assert.deepEqual(merged.history, [now - 1000, now])
 })
