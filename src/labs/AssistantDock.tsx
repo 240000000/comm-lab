@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 
 import { answerFor, type TalkTurn } from '../course/assistantTalk.ts'
 import { explainFor, explainLine } from '../course/assistantExplain.ts'
+import { getScreenContext } from '../course/screen.ts'
 import { KNOWLEDGE_TOTAL, knowledgeById } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
@@ -188,7 +189,7 @@ export function AssistantDock() {
       if (pointId) {
         const point = knowledgeById(pointId)
         if (point) {
-          void explainFor(point, q).then((reply) => {
+          void explainFor(point, q, undefined, getScreenContext()).then((reply) => {
             if (reply.status !== 'ok' || seq !== talkSeq.current) return
             setLines((prev) => [...prev, { who: 'ai', text: explainLine(point, reply.text), pointId }])
           })

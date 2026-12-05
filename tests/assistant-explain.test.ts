@@ -8,6 +8,7 @@ import {
   explainLine,
 } from '../src/course/assistantExplain.ts'
 import type { KnowledgePoint } from '../src/course/knowledge.ts'
+import { getScreenContext, setScreenContext } from '../src/course/screen.ts'
 
 const POINT = {
   id: '1-capacity',
@@ -57,4 +58,52 @@ test('第二层回话带出处，和本地答案分得开', () => {
   const line = explainLine(POINT, '带宽翻倍容量翻倍。')
   assert.match(line, /依据：《香农公式》/)
   assert.match(line, /带宽翻倍容量翻倍/)
+})
+
+test('带上这一屏的滑块与读数，模型才知道用户在问哪张图', () => {
+  const prompt = buildExplainPrompt(POINT, '现在这张图为啥是弯的？', {
+    no: 1,
+    title: '香农公式',
+    params: [{ label: '带宽', value: '3kHz' }],
+    readouts: [{ label: '容量', value: '9.6 kbit/s' }],
+  })
+  assert.match(prompt, /用户此刻的滑块：带宽=3kHz/)
+  assert.match(prompt, /这一屏的读数：容量 = 9.6 kbit\/s/)
+  // 没登记这一屏时提示词保持原样，不多出空行。
+  const plain = buildExplainPrompt(POINT, '为什么')
+  assert.doesNotMatch(plain, /用户此刻的滑块/)
+})
+
+test('explainFor 把这一屏一起递进去', async () => {
+  let seen = ''
+  const reply = await explainFor(
+    POINT,
+    '为什么',
+    async (prompt) => {
+      seen = prompt
+      return { status: 'ok', content: '按对数长。' }
+    },
+    {
+      no: 1,
+      title: '香农公式',
+      params: [{ label: '信噪比', value: '12dB' }],
+      readouts: [{ label: '容量', value: '30 kbit/s' }],
+    },
+  )
+  assert.deepEqual(reply, { status: 'ok', text: '按对数长。' })
+  assert.match(seen, /信噪比=12dB/)
+  assert.match(seen, /30 kbit\/s/)
+})
+
+test('这一屏的现场随页面登记，离开就清空', () => {
+  assert.equal(getScreenContext(), null)
+  setScreenContext({
+    no: 6,
+    title: '眼图',
+    params: [{ label: '噪声', value: '0.12' }],
+    readouts: [{ label: '眼高', value: '0.86' }],
+  })
+  assert.equal(getScreenContext()?.title, '眼图')
+  setScreenContext(null)
+  assert.equal(getScreenContext(), null)
 })

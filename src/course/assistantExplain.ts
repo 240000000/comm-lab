@@ -1,5 +1,6 @@
 import { askText } from '../answer/provider.ts'
 import type { KnowledgePoint } from './knowledge.ts'
+import type { ScreenContext } from './screen.ts'
 
 /**
  * 助教的第二层：本地检索命中之后，把这一屏的知识点当上下文，向模型要一段讲解。
@@ -17,12 +18,26 @@ export const EXPLAIN_SYSTEM_PROMPT = [
 
 export type ExplainReply = { status: 'ok'; text: string } | { status: 'offline' } | { status: 'error' }
 
-export function buildExplainPrompt(point: KnowledgePoint, question: string): string {
+export function buildExplainPrompt(
+  point: KnowledgePoint,
+  question: string,
+  screen: ScreenContext | null = null,
+): string {
   const lines = [
     `知识点（第 ${point.no} 章）：${point.title}`,
     `这一屏的疑问句：${point.question}`,
   ]
   if (point.failNote) lines.push(`这一档失效的地方：${point.failNote}`)
+  if (screen) {
+    const params = screen.params.filter((param) => param.value).slice(0, 4)
+    if (params.length > 0) {
+      lines.push(`用户此刻的滑块：${params.map((param) => `${param.label}=${param.value}`).join('；')}`)
+    }
+    const readouts = screen.readouts.filter((row) => row.value).slice(0, 3)
+    if (readouts.length > 0) {
+      lines.push(`这一屏的读数：${readouts.map((row) => `${row.label} = ${row.value}`).join('；')}`)
+    }
+  }
   lines.push(`用户问：${question}`)
   lines.push('请按上面的要求讲这一段。')
   return lines.join('\n')
@@ -36,10 +51,11 @@ export async function explainFor(
   point: KnowledgePoint,
   question: string,
   ask: AskExplain = (prompt, system) => askText(prompt, system, { format: 'text' }),
+  screen: ScreenContext | null = null,
 ): Promise<ExplainReply> {
   let reply: Awaited<ReturnType<AskExplain>>
   try {
-    reply = await ask(buildExplainPrompt(point, question), EXPLAIN_SYSTEM_PROMPT)
+    reply = await ask(buildExplainPrompt(point, question, screen), EXPLAIN_SYSTEM_PROMPT)
   } catch {
     return { status: 'error' }
   }

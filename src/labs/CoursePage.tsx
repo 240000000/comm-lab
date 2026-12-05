@@ -8,6 +8,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createDragCoalescer } from "./dragCommit";
+import { setScreenContext } from "../course/screen.ts";
 import { PackEntryCard } from "./PackEntryCard";
 import {
   COURSE_CHAPTERS,
@@ -861,6 +862,34 @@ export function CoursePage() {
           : null,
     [chapter, committed, pointModel],
   );
+
+  // 把「这一屏」登记给助教：换章、换知识点、拖滑块都会更新；离开这一页就清空。
+  useEffect(() => {
+    if (!view) {
+      setScreenContext(null);
+      return;
+    }
+    const slider = (param: CourseParam) => {
+      const value = params[param.key];
+      if (value === undefined) return null;
+      const text = param.options
+        ? (param.options[value] ?? String(value))
+        : `${value}${param.unit}`;
+      return { label: param.label, value: text };
+    };
+    setScreenContext({
+      no: chapter.no,
+      title: point ? point.title : chapter.title,
+      params: chapter.params.flatMap((param) => {
+        const row = slider(param);
+        return row ? [row] : [];
+      }),
+      readouts: view.readouts
+        .slice(0, 3)
+        .map((readout) => ({ label: readout.label, value: readout.value })),
+    });
+    return () => setScreenContext(null);
+  }, [chapter, point, params, view]);
 
   const pick = useCallback(
     (next: number) => {
