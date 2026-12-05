@@ -158,7 +158,7 @@ export function answerFor(query: string, turns: readonly TalkTurn[] = []): TalkR
     return {
       kind: "hit",
       pointId: hinted.id,
-      text: `${hinted.title}（第 ${hinted.no} 章）：要你回答的是「${hinted.question}」`,
+      text: `${hinted.title}（第 ${hinted.no} 章）：要你回答的是「${hinted.question}」；这一节的结论：${hinted.summary}`,
       href: hrefFor(hinted),
     };
   }
@@ -170,7 +170,7 @@ export function answerFor(query: string, turns: readonly TalkTurn[] = []): TalkR
   return {
     kind: "hit",
     pointId: point.id,
-    text: `${point.title}（第 ${point.no} 章）：${hitReason(hit)}`,
+    text: `${point.title}（第 ${point.no} 章）：${hitReason(hit)}；这一节的结论：${point.summary}`,
     href: hrefFor(point),
   };
 }

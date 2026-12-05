@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { ASSISTANT_MISS, answerFor, type TalkTurn } from '../src/course/assistantTalk.ts'
+import { knowledgeById } from '../src/course/knowledge.ts'
 
 /** 一句问答的简写：测试里只关心「谁说的、说的哪一屏」。 */
 const turn = (who: 'me' | 'ai', text: string, pointId?: string): TalkTurn => ({ who, text, pointId })
@@ -122,4 +123,20 @@ test('多轮：命中 → 追问 → 下一个，上下文一路接住', () => {
   assert.notEqual(next.pointId, first.pointId)
   assert.equal(next.pointId, '6-eq')
   assert.match(next.text, /第 6 章/)
+})
+
+test('本地命中也要带这一节的结论：不再只是「打开这一屏」的引子', () => {
+  const hinted = answerFor('香农公式怎么用')
+  assert.equal(hinted.kind, 'hit')
+  if (hinted.kind !== 'hit') return
+  const hintedPoint = knowledgeById('1-capacity')
+  assert.ok(hintedPoint?.summary)
+  assert.ok(hinted.text.endsWith(hintedPoint.summary), '命中回话的末尾应是这一节的结论')
+
+  const searched = answerFor('匹配滤波器为什么不怕波形不一样')
+  assert.equal(searched.kind, 'hit')
+  if (searched.kind !== 'hit') return
+  const searchedPoint = knowledgeById(searched.pointId)
+  assert.ok(searchedPoint?.summary)
+  assert.ok(searched.text.endsWith(searchedPoint.summary), '检索命中同样要带结论')
 })
