@@ -1551,6 +1551,166 @@
         "when": "rl<=10",
         "note": "回波损耗 5 dB：反射功率 31.6%、驻波比 3.57，反射功率读数起红——这种匹配在工程上已经算「没接好」。"
       }
+    },
+    {
+      "id": "circ-tpad",
+      "no": 19,
+      "title": "T 型衰减器：衰减越大串臂越大、并臂越小",
+      "question": "50 Ω 系统里要用 T 型电阻网络做出 A dB 的衰减，三个电阻各取多少？为什么衰减越大串臂越大、并臂越小？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减（dB）",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "dB",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "衰减（dB）",
+        "yLabel": "电阻（Ω）",
+        "from": "1",
+        "to": "20",
+        "count": 200,
+        "curves": [
+          {
+            "label": "串臂 R1",
+            "expr": "50*(pow(10,x/20)-1)/(pow(10,x/20)+1)"
+          },
+          {
+            "label": "并臂 R3",
+            "expr": "2*50*pow(10,x/20)/(pow(pow(10,x/20),2)-1)",
+            "dashed": true
+          }
+        ],
+        "markerX": "a"
+      },
+      "readouts": [
+        {
+          "label": "电压比",
+          "expr": "pow(10,a/20)",
+          "unit": "",
+          "digits": 2,
+          "answer": false
+        },
+        {
+          "label": "串臂 R1",
+          "expr": "50*(pow(10,a/20)-1)/(pow(10,a/20)+1)",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "并臂 R3",
+          "expr": "2*50*pow(10,a/20)/(pow(pow(10,a/20),2)-1)",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "a<=1"
+        },
+        {
+          "label": "两串臂之和",
+          "expr": "2*50*(pow(10,a/20)-1)/(pow(10,a/20)+1)",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": false
+        }
+      ],
+      "conclusion": "匹配 50 Ω 的 T 型衰减器：k=10^(A/20)，串臂 R1=R2=50(k−1)/(k+1)，并臂 R3=100k/(k²−1)。A=6 dB 时 k=2，R1=16.7 Ω、R3=66.9 Ω；衰减越大 k 越大，串臂趋近 50 Ω、并臂趋近 0，能量几乎全被串臂吃掉。",
+      "fail": {
+        "params": {
+          "a": 1
+        },
+        "when": "a<=1",
+        "note": "衰减压到 1 dB 时并臂冲到 433 Ω，和「衰减器」的直觉相反——衰减很小，网络几乎等于直通，只能靠一个很大的并臂去分掉那一点点功率。"
+      }
+    },
+    {
+      "id": "circ-nonsin",
+      "no": 20,
+      "title": "非正弦周期量：有效值看各次谐波平方和",
+      "question": "基波 1 V、三次谐波 h3%、五次谐波 h5% 的非正弦电压，有效值是多少？为什么 THD 很小有效值却几乎不变？",
+      "params": [
+        {
+          "key": "h3",
+          "label": "三次谐波占比（%）",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "%",
+          "default": 10
+        },
+        {
+          "key": "h5",
+          "label": "五次谐波占比（%）",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "%",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "三次谐波占比（%）",
+        "yLabel": "有效值（相对基波）",
+        "from": "0",
+        "to": "30",
+        "count": 300,
+        "curves": [
+          {
+            "label": "总有效值",
+            "expr": "sqrt(1+pow(x/100,2)+pow(h5/100,2))"
+          },
+          {
+            "label": "只看基波",
+            "expr": "1",
+            "dashed": true
+          }
+        ],
+        "markerX": "h3"
+      },
+      "readouts": [
+        {
+          "label": "有效值",
+          "expr": "sqrt(1+pow(h3/100,2)+pow(h5/100,2))",
+          "unit": "V",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "THD",
+          "expr": "100*sqrt(pow(h3/100,2)+pow(h5/100,2))",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "峰值（同相）",
+          "expr": "1+h3/100+h5/100",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "h3+h5>=40"
+        },
+        {
+          "label": "基波占总功率",
+          "expr": "100/(1+pow(h3/100,2)+pow(h5/100,2))",
+          "unit": "%",
+          "digits": 1,
+          "answer": false
+        }
+      ],
+      "conclusion": "非正弦周期量的有效值是各次谐波有效值的平方和开根：U=√(U1²+U3²+U5²)。10% 三次加 5% 五次只把有效值抬到 1.012 V；峰值却因为同相叠加变成 1.15 V。谐波对峰值和绝缘的威胁远大于对有效值的改变。",
+      "fail": {
+        "params": {
+          "h3": 30,
+          "h5": 20
+        },
+        "when": "h3+h5>=40",
+        "note": "三次 30%、五次 20% 同相时峰值到 1.50 V，比基波高一半——有效值只涨 18%，绝缘却要按 1.5 倍留。"
+      }
     }
   ]
 }
