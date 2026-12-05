@@ -489,6 +489,241 @@
         "when": "N >= 32",
         "note": "32 点平均的第一零点在 0.031：几乎整个通带都被削掉，阶跃要 15.5 拍才爬完一半。"
       }
+    },
+    {
+      "id": "dsp-butter",
+      "no": 8,
+      "title": "阶数每加一阶，滚降陡多少",
+      "question": "4 阶巴特沃斯在 10 倍截止频率处衰耗多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "阶数",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "阶",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "幅度",
+        "from": "0.1",
+        "to": "20",
+        "count": 401,
+        "logX": true,
+        "curves": [
+          {
+            "label": "|H| = 1/√(1+(f/fc)^2n)",
+            "expr": "1/sqrt(1+pow(x/fc,2*n))"
+          },
+          {
+            "label": "−3 dB",
+            "expr": "0.707",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "fc 处的幅度",
+          "expr": "0.707",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "10fc 处的衰耗",
+          "expr": "20*n",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "每倍频滚降",
+          "expr": "6*n",
+          "unit": "dB/倍频",
+          "digits": 0
+        },
+        {
+          "label": "10fc 处幅度",
+          "expr": "1/sqrt(1+pow(10,2*n))",
+          "digits": 5
+        }
+      ],
+      "conclusion": "巴特沃斯的幅度是 1/√(1+(f/fc)^2n)：阶数 n 只改滚降，每加一阶多 6 dB/倍频；10fc 处一共衰 20n dB。",
+      "fail": {
+        "params": {
+          "n": 1
+        },
+        "when": "n <= 2",
+        "note": "一阶在 10fc 处只有 20 dB 衰耗，隔一个倍频程才 6 dB——想压住远端干扰，阶数得够。"
+      }
+    },
+    {
+      "id": "dsp-decim",
+      "no": 10,
+      "title": "抽取之前为什么必须先滤波",
+      "question": "48 kHz 采的数据抽 8 倍，哪些频率会折回来？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "原采样率",
+          "min": 8,
+          "max": 48,
+          "step": 4,
+          "unit": "kHz",
+          "default": 48
+        },
+        {
+          "key": "M",
+          "label": "抽取因子",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 / kHz",
+        "yLabel": "抽取后落到 / kHz",
+        "from": "0.5",
+        "to": "24",
+        "count": 401,
+        "curves": [
+          {
+            "label": "折叠到 |f − fs/M·round|",
+            "expr": "abs(x-fs/M*round(x/(fs/M)))"
+          }
+        ],
+        "markerX": "fs/(2*M)",
+        "markerLabel": "新奈奎斯特"
+      },
+      "readouts": [
+        {
+          "label": "新采样率",
+          "expr": "fs/M",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "新奈奎斯特",
+          "expr": "fs/(2*M)",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "10 kHz 落到",
+          "expr": "abs(10-fs/M*round(10/(fs/M)))",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "抽取倍数",
+          "expr": "M",
+          "unit": "倍",
+          "digits": 0
+        }
+      ],
+      "conclusion": "抽取把采样率降到 fs/M，高于 fs/(2M) 的成分会折回低频：不先低通，混叠就永久留在数据里，事后滤不掉。",
+      "fail": {
+        "params": {
+          "fs": 48,
+          "M": 8
+        },
+        "when": "M >= 8",
+        "note": "抽 8 倍后新奈奎斯特只有 3 kHz，10 kHz 的输入折到 4 kHz——看上去是低频，其实是高频冒充的。"
+      }
+    },
+    {
+      "id": "dsp-hann",
+      "no": 9,
+      "title": "汉宁窗用主瓣变宽换旁瓣变低",
+      "question": "同样的 16 点，加汉宁窗后旁瓣压到多少？",
+      "params": [
+        {
+          "key": "w",
+          "label": "窗型",
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "unit": "（0 矩形 / 1 汉宁）",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 / 格",
+        "yLabel": "幅度 / dB",
+        "from": "0.5",
+        "to": "8",
+        "count": 401,
+        "curves": [
+          {
+            "label": "矩形窗 sinc（w=0）",
+            "expr": "(1-w)*20*log10(abs(sin(pi*x)/(pi*x+0.0000001))+0.0000001)"
+          },
+          {
+            "label": "汉宁窗（w=1）",
+            "expr": "w*20*log10(abs(0.5*sin(pi*x)/(pi*x+0.0000001)+0.25*sin(pi*(x-1))/(pi*(x-1)+0.0000001)+0.25*sin(pi*(x+1))/(pi*(x+1)+0.0000001))+0.0000001)"
+          },
+          {
+            "label": "−13.2 dB",
+            "expr": "-13.2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一旁瓣（矩形）",
+          "expr": "-13.2",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "第一旁瓣（汉宁）",
+          "expr": "-31.5",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "主瓣宽（矩形）",
+          "expr": "2",
+          "unit": "格",
+          "digits": 0
+        },
+        {
+          "label": "主瓣宽（汉宁）",
+          "expr": "4",
+          "unit": "格",
+          "digits": 0
+        },
+        {
+          "label": "分辨率损失",
+          "expr": "1+0.5*w",
+          "unit": "倍",
+          "digits": 1,
+          "answer": true
+        }
+      ],
+      "conclusion": "矩形窗旁瓣只压到 −13.2 dB，汉宁窗压到 −31.5 dB，代价是主瓣从 2 格宽到 4 格、分辨率掉一半——旁瓣与主瓣宽度是同一笔账。",
+      "fail": {
+        "params": {
+          "w": 0
+        },
+        "when": "w <= 0",
+        "note": "矩形窗的旁瓣只比主瓣低 13 dB，强信号旁边的弱信号会被旁瓣盖住；换汉宁窗能压到 −31.5 dB。"
+      }
     }
   ]
 }
