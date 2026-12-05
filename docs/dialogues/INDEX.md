@@ -2233,3 +2233,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`view.conclusion` 不能写在对象字面量里——那一刻 `view.readouts` 还没算完；正则里的花括号要转义；标签先 `trim()` 再查。
 - 存档：`docs/dialogues/2026-12-06-session-284.md`
 - 测试：849 单测 / 105 文件
+
+### R432 · 日期跟着浏览器语言走：中文「12月9日」，英文「12/9」，德俄「9.12.」
+
+- 内容：新增 `src/course/dates.ts` 的 `dateLabel(ms, locale)`：中文/日文/韩文写「12月9日」，英文写「12/9」，德俄波土等写「9.12.」，其余写「9/12」，跨年才带年份；不引 `Intl`，避免 Node/浏览器 ICU 数据差异让测试抖动。`PackPage` 用 `navigator.language`，把「下次复习」与计划行补上具体日期。
+- 踩坑：`locale.split(...)[0] ?? 'zh'` 对空串不生效（空串不是 nullish），空 locale 会得到 `2/1` 而不是中文；改成 `|| 'zh'` 后正确。
+- 存档：`docs/dialogues/2026-12-06-session-288.md`
+- 测试：861 单测 / 107 文件

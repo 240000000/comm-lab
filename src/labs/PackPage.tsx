@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CourseSeries } from '../core/course'
 import { CourseChart } from './CourseChart'
+import { dateLabel } from '../course/dates'
 import {
   defaultsOf,
   failPresetOf,
@@ -63,6 +64,7 @@ import {
 
 // 把「现在」包一层：React 的纯度检查只认直接调 Date.now，事件处理与派生都要用。
 const now = () => Date.now()
+const localeOf = () => (typeof navigator === 'undefined' ? 'zh-CN' : navigator.language)
 
 type Status =
   | { kind: 'loading' }
@@ -429,7 +431,9 @@ export function PackPage() {
                     <span className="study-plan-miss">上次押错</span>
                   ) : null}
                   <span className="study-plan-why">{planReason(record, now())}</span>
-                  <span className="review-board-when">{reviewLabel(record.due, now())}</span>
+                  <span className="review-board-when">
+                    {reviewLabel(record.due, now())}（{dateLabel(record.due, localeOf())}）
+                  </span>
                 </li>
               )
             })}
@@ -873,7 +877,9 @@ export function PackPage() {
                 </p>
               ) : null}
               {lastGuess && review ? (
-                <p className="review-note">下次复习：{reviewLabel(review.due, now())}</p>
+                <p className="review-note">
+                下次复习：{reviewLabel(review.due, now())}（{dateLabel(review.due, localeOf())}）
+              </p>
               ) : null}
             </div>
           ) : null}
