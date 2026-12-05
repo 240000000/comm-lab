@@ -7,11 +7,12 @@
  *
  * 所有数字都来自 src/core 的纯函数，页面不自己算概率、不自己编结果。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ConvCurveChart } from './ConvCurveChart'
 import { ParamSlider } from './ParamSlider'
 import { sweepConv } from '../core/convCurve'
 import { createRng } from '../core/rng'
+import { labScreenContext, setScreenContext } from '../course/screen.ts'
 import {
   correctionCapability,
   decodeHard,
@@ -134,6 +135,26 @@ export function ConvPage() {
   const correctable = correctionCapability(freed.distance)
   const flipCount = FLIP_SETS[flipKey].length
   const allOk = demo.infoErrors === 0
+
+  useEffect(() => {
+    setScreenContext(
+      labScreenContext(
+        '卷积码纠错实验台',
+        [
+          { label: 'Eb/N0', value: `${ebN0} dB` },
+          { label: '信息位数', value: `${infoBits} 位` },
+          { label: '噪声', value: noiseOn ? '开' : '关' },
+          { label: '译码方式', value: decoder === 'soft' ? '软判决' : '硬判决' },
+        ],
+        [
+          { label: '加噪后错的码位', value: `${demo.codedErrors} 位` },
+          { label: '译码后残留的错位', value: `${demo.infoErrors} 位` },
+          { label: '单窗口能纠', value: `${correctable} 位` },
+        ],
+      ),
+    )
+    return () => setScreenContext(null)
+  }, [ebN0, infoBits, noiseOn, decoder, demo.codedErrors, demo.infoErrors, correctable])
 
   // 加噪后那一行：跟编码后不一致的位标红。
   const noisyTones: Tone[] = demo.sliced.map((bit, index) =>

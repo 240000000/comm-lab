@@ -60,3 +60,15 @@ export function qamScreenContext(
     ],
   };
 }
+
+/**
+ * 通用实验台登记：哪一屏、哪些控件、哪几条读数。
+ * 实验台没有章节号，no 统一记 0，标题就是页面标题。
+ */
+export function labScreenContext(
+  title: string,
+  params: ScreenParam[],
+  readouts: ScreenReadout[],
+): ScreenContext {
+  return { no: 0, title, params, readouts };
+}

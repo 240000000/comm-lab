@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R348 · 三个实验台都登记「这一屏」
+
+- 存档：`docs/dialogues/2026-12-05-session-204.md`
+- 新增 `labScreenContext` 通用件：标题、参数、读数三样由页面传入，`no` 固定 0；OFDM 时频链路（CP、延时、符号数、两路误符号率）与卷积码纠错台（Eb/N0、信息位数、噪声、译码方式、三条派生读数）各自登记、退出清空。
+- 新增 `tests/screen.test.ts` 第 3 条（通用件原样带上标题与读数）；790 单测 / 101 文件。
+
 ### R347 · 实验台也能「这一屏」
 
 - 存档：`docs/dialogues/2026-12-05-session-203.md`

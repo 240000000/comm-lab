@@ -5,11 +5,12 @@
  * 版式（R16 第二批）：上半屏左时域、右接收点；参数压成一条横栏；读数在横栏右端；
  * 长说明默认折叠；页面底部留给结论卡片。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { MAX_CP, MAX_DELAY, SUBCARRIERS, runOfdm } from '../core/ofdm.ts'
 import { OfdmSpectrumChart } from './OfdmSpectrumChart.tsx'
 import { ParamSlider } from './ParamSlider.tsx'
+import { labScreenContext, setScreenContext } from '../course/screen.ts'
 import { OfdmTimeChart } from './OfdmTimeChart.tsx'
 import { FromQuestionNote } from './FromQuestionNote.tsx'
 import { ShortFilm } from './ShortFilm'
@@ -52,6 +53,25 @@ export function OfdmPage() {
   const noCp = readout(result.noCp.symbolErrors, result.noCp.symbolCount, ' QPSK 符号')
   const echoInCp = delay <= cpLen
   const intrude = result.wave.intrudingSamples
+
+  useEffect(() => {
+    setScreenContext(
+      labScreenContext(
+        'OFDM 时频链路',
+        [
+          { label: '循环前缀', value: `${cpLen} 个采样` },
+          { label: '延时径', value: `${delay} 个采样` },
+          { label: '符号数', value: `${symbolCount} 个` },
+        ],
+        [
+          { label: '有 CP 的误符号率', value: withCp.value },
+          { label: '没有 CP 的误符号率', value: noCp.value },
+          { label: '延时是否在 CP 内', value: echoInCp ? '在' : '超出' },
+        ],
+      ),
+    )
+    return () => setScreenContext(null)
+  }, [cpLen, delay, symbolCount, withCp.value, noCp.value, echoInCp])
 
   return (
     <main className="lab lab-ofdm">
