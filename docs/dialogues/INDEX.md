@@ -2013,3 +2013,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`signals` 早已有 `sig-phase`/`sig-gd`，按原设计写 JSON 直接 AssertionError，新点先列 ids；读数字段是 `value`/`warn`，拼错只打印 undefined 不报错。
 - 存档：`docs/dialogues/2026-12-05-session-255.md`
 - 测试：800 单测 / 103 文件
+
+### R400 · 数字信号处理补 Goertzel 与 LMS
+
+- 内容：`dsp-goertzel`（N=1024 时 Goertzel 1024 次乘加、FFT 51.2k 次、省 98.0%）、`dsp-lms`（μ=0.005、64 抽头：稳态失调 16.0%、5τ=500 样本；稳定上限 2/taps=0.0313）。
+- 踩坑：校验器按参数=1 试算，`100-100/(5*log2(n))` 在 n=1 得 −Infinity，分母补 `+1e-9`；右轴 `curves2` 必须配 `yLabel2`。
+- 存档：`docs/dialogues/2026-12-05-session-256.md`
+- 测试：800 单测 / 103 文件

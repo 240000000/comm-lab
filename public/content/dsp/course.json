@@ -1297,6 +1297,169 @@
         "when": "a>0.8",
         "note": "a=0.9 时奈奎斯特群时延 19 个样本，直流只剩 0.053，两端相差 361 倍。"
       }
+    },
+    {
+      "id": "dsp-goertzel",
+      "no": 19,
+      "title": "只测一个频点：Goertzel 比整段 FFT 省多少",
+      "question": "N=1024 点里只关心一个频率，用 Goertzel 递推算它要多少次乘加？做完整 FFT 呢？",
+      "params": [
+        {
+          "key": "n",
+          "label": "点数 N",
+          "min": 256,
+          "max": 4096,
+          "step": 256,
+          "unit": "",
+          "default": 1024
+        }
+      ],
+      "figure": {
+        "xLabel": "点数 N",
+        "yLabel": "乘加次数（k）",
+        "from": "256",
+        "to": "4096",
+        "count": 300,
+        "curves": [
+          {
+            "label": "Goertzel（≈N）",
+            "expr": "x/1000"
+          },
+          {
+            "label": "FFT（5N·log₂N）",
+            "expr": "5*x*log2(x)/1000",
+            "dashed": true
+          }
+        ],
+        "markerX": "n"
+      },
+      "readouts": [
+        {
+          "label": "Goertzel 乘加",
+          "expr": "n",
+          "unit": "次",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "FFT 乘加",
+          "expr": "5*n*log2(n)/1000",
+          "unit": "k 次",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "倍数",
+          "expr": "5*log2(n)",
+          "unit": "×",
+          "digits": 1,
+          "answer": false
+        },
+        {
+          "label": "只测一点省下的",
+          "expr": "100-100/(5*log2(n)+1e-9)",
+          "unit": "%",
+          "digits": 1,
+          "answer": false,
+          "warnWhen": "n>=4096"
+        }
+      ],
+      "conclusion": "Goertzel 递推只算一个频点：每点两次乘加，合计约 N 次；完整 FFT 是 5N·log₂N 量级。N=1024 时 1024 对 51.2k 次，省 98.0%——但要多测一个频点就重算一遍，点数少、频点单一的场景才划算。",
+      "fail": {
+        "params": {
+          "n": 4096
+        },
+        "when": "n>=4096",
+        "note": "N=4096 时 FFT 要 245.8k 次乘加、Goertzel 仍只要 4096 次；点数越大省得越多，但 Goertzel 的递推对定点舍入更敏感。"
+      }
+    },
+    {
+      "id": "dsp-lms",
+      "no": 20,
+      "title": "LMS 的步长：收敛速度与稳态失调的交换",
+      "question": "步长 μ 调大收敛快，稳态失调却按 μ· taps/2 长；这条交换曲线长什么样？μ 的上限在哪？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.001,
+          "max": 0.05,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.005
+        },
+        {
+          "key": "taps",
+          "label": "抽头数",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "unit": "",
+          "default": 64
+        }
+      ],
+      "figure": {
+        "xLabel": "步长 μ",
+        "yLabel": "稳态失调（%）",
+        "yLabel2": "收敛（k 样本）",
+        "from": "0.001",
+        "to": "0.05",
+        "count": 300,
+        "logX": true,
+        "curves": [
+          {
+            "label": "失调 μ·taps/2",
+            "expr": "100*x*taps/2"
+          }
+        ],
+        "curves2": [
+          {
+            "label": "收敛 5/(2μ)",
+            "expr": "5/(2*x)/1000",
+            "dashed": true
+          }
+        ],
+        "markerX": "mu"
+      },
+      "readouts": [
+        {
+          "label": "稳态失调",
+          "expr": "100*mu*taps/2",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "收敛 5τ",
+          "expr": "5/(2*mu)",
+          "unit": "样本",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "μ 上限",
+          "expr": "2/taps",
+          "unit": "",
+          "digits": 4,
+          "answer": false
+        },
+        {
+          "label": "离上限还有",
+          "expr": "2/(taps*mu)",
+          "unit": "×",
+          "digits": 2,
+          "answer": false,
+          "warnWhen": "mu*taps/2>=1"
+        }
+      ],
+      "conclusion": "LMS 的稳态失调 ≈ μ·taps/2（单位功率输入）：μ=0.005、64 抽头时 16.0%，收敛时间常数约 1/(2μ)=100 样本、5τ 见 500 样本。μ 超过 2/taps（这里 0.0313）就发散；调步长本质是拿失调换速度。",
+      "fail": {
+        "params": {
+          "mu": 0.05
+        },
+        "when": "mu*taps/2>=1",
+        "note": "μ=0.05 时 μ·taps/2=1.6，稳态失调超过 100%——已经越过 2/taps=0.0313 的稳定上限，滤波器不收敛。"
+      }
     }
   ]
 }
