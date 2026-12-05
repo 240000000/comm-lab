@@ -53,6 +53,8 @@ export function CourseChart({
   yRange,
   highlightX,
   label,
+  series2,
+  yLabel2,
 }: {
   series: CourseSeries[]
   xLabel: string
@@ -74,6 +76,10 @@ export function CourseChart({
   highlightX?: number
   /** 读屏器读的那句话（chartLabel 拼的）；画布本身对读屏器是空白，必须由外面传进来。 */
   label: string
+  /** 画在第二纵轴（右轴）上的曲线：量纲与左轴不同，比如带宽 / 速率。 */
+  series2?: CourseSeries[]
+  /** 第二纵轴的标题；只在有 series2 时画。 */
+  yLabel2?: string
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   // 宽度只量一次、之后读缓存：clientWidth 会强制浏览器同步重排，
@@ -98,7 +104,9 @@ export function CourseChart({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
 
-    const plotW = width - PAD.left - PAD.right
+    // 第二纵轴（右轴）只在有 series2 时占用右侧留白，其他图照旧。
+    const rightPad = series2 && series2.length > 0 ? 64 : PAD.right
+    const plotW = width - PAD.left - rightPad
     const plotH = height - PAD.top - PAD.bottom
     if (plotW <= 0 || plotH <= 0) return
 
@@ -178,6 +186,30 @@ export function CourseChart({
 
     const px = (x: number) => PAD.left + ((tx(x) - xMin) / (xMax - xMin)) * plotW
     const py = (y: number) => PAD.top + (1 - (ty(y) - yMin) / (yMax - yMin)) * plotH
+
+    // 右轴按 series2 自己的范围取，不受左轴量纲影响；留 8% 顶空，读数不贴边。
+    const hasRight = series2 !== undefined && series2.length > 0
+    let y2Min = Infinity
+    let y2Max = -Infinity
+    for (const s of series2 ?? []) {
+      for (const [, value] of s.points) {
+        if (!Number.isFinite(value)) continue
+        if (value < y2Min) y2Min = value
+        if (value > y2Max) y2Max = value
+      }
+    }
+    if (!Number.isFinite(y2Min) || !Number.isFinite(y2Max)) {
+      y2Min = 0
+      y2Max = 1
+    }
+    if (y2Max - y2Min < 1e-9) {
+      const base = Math.abs(y2Max) > 1e-9 ? Math.abs(y2Max) * 0.1 : 1
+      y2Min -= base
+      y2Max += base
+    }
+    y2Min -= (y2Max - y2Min) * 0.08
+    y2Max += (y2Max - y2Min) * 0.08
+    const py2 = (value: number) => PAD.top + (1 - (value - y2Min) / (y2Max - y2Min)) * plotH
 
     // 对数轴把上下界对齐到整十次幂，刻度落在 10^k 上，读起来才是 1e-2、1e-4 这种整档。
     if (logY) {
@@ -292,6 +324,56 @@ export function CourseChart({
     ctx.fillText(yLabel, 0, 0)
     ctx.restore()
 
+    // 右轴：刻度与标题只在有第二纵轴时出现；刻度按左轴的同高位置反算右轴数值。
+    if (hasRight) {
+      ctx.strokeStyle = COLOR.axis
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.moveTo(PAD.left + plotW, PAD.top)
+      ctx.lineTo(PAD.left + plotW, PAD.top + plotH)
+      ctx.stroke()
+      ctx.fillStyle = COLOR.axisText
+      ctx.font = AXIS_FONT
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      for (const value of yTickList) {
+        const y = PAD.top + (1 - (value - yMin) / (yMax - yMin)) * plotH
+        const shown = y2Min + ((PAD.top + plotH - y) / plotH) * (y2Max - y2Min)
+        ctx.beginPath()
+        ctx.moveTo(PAD.left + plotW, y)
+        ctx.lineTo(PAD.left + plotW + 4, y)
+        ctx.stroke()
+        ctx.fillText(formatTick(shown), PAD.left + plotW + 7, y)
+      }
+      if (yLabel2) {
+        ctx.save()
+        ctx.translate(width - 12, PAD.top + plotH / 2)
+        ctx.rotate(Math.PI / 2)
+        ctx.fillStyle = COLOR.label
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'bottom'
+        ctx.fillText(yLabel2, 0, 0)
+        ctx.restore()
+      }
+      // 图例：右轴曲线名写在右上角，避免和左轴曲线混淆。
+      let legendY = PAD.top + 10
+      for (const s of series2 ?? []) {
+        ctx.strokeStyle = s.color
+        ctx.setLineDash(s.dashed ? [6, 5] : [])
+        ctx.beginPath()
+        ctx.moveTo(PAD.left + plotW - 78, legendY)
+        ctx.lineTo(PAD.left + plotW - 64, legendY)
+        ctx.stroke()
+        ctx.setLineDash([])
+        ctx.fillStyle = COLOR.label
+        ctx.font = AXIS_FONT
+        ctx.textAlign = 'right'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(s.name, PAD.left + plotW - 84, legendY)
+        legendY += 14
+      }
+    }
+
     // 参考线：第 12 章用它把 −1/N 标出来，证明「只有两个值」不是画得糙。
     if (guides) {
       ctx.lineWidth = 1
@@ -344,6 +426,27 @@ export function CourseChart({
         ctx.fillStyle = '#e0a45c'
         ctx.fillText(markerLabel, cx, PAD.top + 10)
       }
+    }
+
+    // 第二纵轴的曲线：单独映射到右轴，与左轴的多条曲线同场但不共量纲。
+    if (hasRight) {
+      ctx.lineWidth = 1.5
+      for (const s of series2 ?? []) {
+        ctx.strokeStyle = s.color
+        ctx.setLineDash(s.dashed ? [6, 5] : [])
+        ctx.beginPath()
+        let started = false
+        for (const [x, value] of s.points) {
+          if (!Number.isFinite(x) || !Number.isFinite(value)) continue
+          if (started) ctx.lineTo(px(x), py2(value))
+          else {
+            ctx.moveTo(px(x), py2(value))
+            started = true
+          }
+        }
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
     }
 
     // 柱：从 0 基线一根根拉出来，比折线更能看出「除了 τ=0 全压在同一条线上」。
@@ -470,7 +573,7 @@ export function CourseChart({
       ctx.setLineDash([])
     }
     ctx.globalAlpha = 1
-  }, [series, xLabel, yLabel, logX, logY, bars, stack, guides, guideLabelAlign, xTicks, yTicks, markerX, markerLabel, xRange, yRange, highlightX])
+  }, [series, series2, yLabel2, xLabel, yLabel, logX, logY, bars, stack, guides, guideLabelAlign, xTicks, yTicks, markerX, markerLabel, xRange, yRange, highlightX])
 
   // 画的时候用的是最新的 draw，所以尺寸回调里不必重建 observer。
   const drawRef = useRef(draw)

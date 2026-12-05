@@ -4843,6 +4843,15 @@
             "dashed": true
           }
         ],
+        "yLabel2": "带宽 / MHz",
+        "curves2": [
+          {
+            "label": "当前带宽",
+            "expr": "bw",
+            "color": "#e0a45c",
+            "dashed": true
+          }
+        ],
         "markerX": "nf",
         "markerLabel": "当前噪声系数"
       },
@@ -8070,6 +8079,20 @@
           {
             "label": "部分响应（噪声放大 √2）",
             "expr": "q(sqrt(pow(10, x/10)))"
+          }
+        ],
+        "yLabel2": "速率 / Mb/s",
+        "curves2": [
+          {
+            "label": "要发的速率",
+            "expr": "rb",
+            "color": "#e0a45c"
+          },
+          {
+            "label": "带宽能撑的速率",
+            "expr": "bw",
+            "color": "#5d8aa8",
+            "dashed": true
           }
         ]
       },

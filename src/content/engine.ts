@@ -207,6 +207,17 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     conclusion: point.conclusion,
     failed,
   };
+  if (point.figure.curves2 !== undefined && point.figure.curves2.length > 0) {
+    // 右轴曲线只借用 seriesOf 的采样与求值，不把 traces/scatter/sequences 再画一遍。
+    view.series2 = seriesOf(
+      {
+        ...point,
+        figure: { ...point.figure, curves: point.figure.curves2, traces: undefined, scatter: undefined, sequences: undefined, matrix: undefined },
+      },
+      params,
+    );
+    view.yLabel2 = point.figure.yLabel2 ?? "";
+  }
   if (point.figure.logX) view.logX = true;
   if (point.figure.logY) view.logY = true;
   if (point.figure.bars) view.bars = true;

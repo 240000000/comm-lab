@@ -94,6 +94,10 @@ export interface PackFigure {
    */
   x?: string[];
   curves: PackCurve[];
+  /** 第二纵轴（右轴）的标题；有 curves2 时必须写。 */
+  yLabel2?: string;
+  /** 画在第二纵轴上的曲线：带宽、速率这类与左轴不同量纲的参考量。 */
+  curves2?: PackCurve[];
   /** 散点组：每组画成一组点（星座图一类），可以只有它、没有曲线。 */
   scatter?: PackScatter[];
   /** 叠画的短波形（眼图一类），每条一个 series。 */
