@@ -14,6 +14,7 @@ import {
   planReason,
   nextReview,
   planOf,
+  previewMerge,
   readReviews,
   reviewLabel,
   summarizeMerge,
@@ -301,4 +302,35 @@ test("进度备份：导入方更弱时不动现有记录", () => {
   const mine = { ...nextReview(null, true, now, "a", "p", "A"), streak: 3 }
   const theirs = { ...nextReview(null, true, now, "a"), streak: 0 }
   assert.deepEqual(summarizeMerge([mine], [theirs]), { added: 0, updated: 0, kept: 1 })
+})
+
+test("导入预览：新增、更新、保留各是什么连对", () => {
+  const now = 1_700_000_000_000
+  const mine = [
+    { ...nextReview(null, true, now, "a", "p", "A"), streak: 1 },
+    { ...nextReview(null, true, now, "b", "p", "B"), streak: 4 },
+  ]
+  const theirs = [
+    { ...nextReview(null, true, now, "a", "p", "A"), streak: 3 },
+    { ...nextReview(null, true, now, "b", "p", "B"), streak: 2 },
+    nextReview(null, true, now, "c", "p", "C"),
+  ]
+  const rows = previewMerge(mine, theirs)
+  assert.deepEqual(
+    rows.map((row) => [row.id, row.action, row.before, row.after]),
+    [
+      ["a", "update", 1, 3],
+      ["b", "keep", 4, 4],
+      ["c", "add", null, 1],
+    ],
+  )
+})
+
+test("导入预览：标题与课程从任一方补齐", () => {
+  const now = 1_700_000_000_000
+  const mine = { ...nextReview(null, true, now, "a"), streak: 1 }
+  const theirs = { ...nextReview(null, true, now, "a", "p", "A"), streak: 2 }
+  const [row] = previewMerge([mine], [theirs])
+  assert.equal(row.label, "A")
+  assert.equal(row.pack, "p")
 })

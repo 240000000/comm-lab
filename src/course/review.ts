@@ -287,3 +287,44 @@ export function summarizeMerge(
   }
   return { added, updated, kept }
 }
+
+/** 导入前逐条预览：每条是新增、更新还是保留，连对从几变几。 */
+export type MergePreviewAction = 'add' | 'update' | 'keep'
+
+export type MergePreviewRow = {
+  id: string
+  label?: string
+  pack?: string
+  before: number | null
+  after: number | null
+  action: MergePreviewAction
+}
+
+export function previewMerge(current: ReviewRecord[], incoming: ReviewRecord[]): MergePreviewRow[] {
+  const byId = new Map(current.map((record) => [record.id, record]))
+  const rows: MergePreviewRow[] = []
+  for (const next of incoming) {
+    const old = byId.get(next.id)
+    if (!old) {
+      rows.push({
+        id: next.id,
+        label: next.label,
+        pack: next.pack,
+        before: null,
+        after: next.streak,
+        action: 'add',
+      })
+      continue
+    }
+    const better = next.streak > old.streak || (next.streak === old.streak && next.due < old.due) ? next : old
+    rows.push({
+      id: next.id,
+      label: next.label ?? old.label,
+      pack: next.pack ?? old.pack,
+      before: old.streak,
+      after: better.streak,
+      action: better === next ? 'update' : 'keep',
+    })
+  }
+  return rows
+}

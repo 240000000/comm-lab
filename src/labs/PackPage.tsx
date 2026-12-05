@@ -37,11 +37,13 @@ import {
   planReason,
   nextReview,
   planOf,
+  previewMerge,
   readReviews,
   reviewLabel,
   summarizeMerge,
   upsertReview,
   writeReviews,
+  type MergeSummary,
   type ReviewRecord,
   type ReviewSort,
 } from '../course/review'
@@ -83,6 +85,11 @@ export function PackPage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
+  // 导入前的预览：先算清会新增/更新/保留哪些，确认后才动手。
+  const [pendingImport, setPendingImport] = useState<{
+    incoming: ReviewRecord[]
+    summary: MergeSummary
+  } | null>(null)
   // 复习板只看某一门课，或全站；排序在「按到期」和「按连对少」之间切换。
   const [reviewCourse, setReviewCourse] = useState<string>('all')
   const [reviewSort, setReviewSort] = useState<ReviewSort>('due')
@@ -103,15 +110,16 @@ export function PackPage() {
     void file.text().then((text) => {
       const incoming = parseReviews(text)
       if (!incoming) return
-      const summary = summarizeMerge(reviews, incoming)
-      const sure = window.confirm(
-        `将新增 ${summary.added} 条、更新 ${summary.updated} 条；现有 ${summary.kept} 条保持不变。继续？`,
-      )
-      if (!sure) return
-      const merged = mergeReviews(reviews, incoming)
-      setReviews(merged)
-      writeReviews(window.localStorage, merged)
+      setPendingImport({ incoming, summary: summarizeMerge(reviews, incoming) })
     })
+  }
+
+  function confirmImport() {
+    if (!pendingImport) return
+    const merged = mergeReviews(reviews, pendingImport.incoming)
+    setReviews(merged)
+    writeReviews(window.localStorage, merged)
+    setPendingImport(null)
   }
 
   useEffect(() => {
@@ -224,6 +232,7 @@ export function PackPage() {
       : dueGroups.filter((group) => group.pack === reviewCourse)
   // 今天先做哪三屏：到点的优先，不够就补最不熟的。
   const plan = planOf(reviews, now())
+  const importPreview = pendingImport ? previewMerge(reviews, pendingImport.incoming) : []
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
   const changedParams = (target: PackPoint, values: Record<string, number>) => {
@@ -743,6 +752,39 @@ export function PackPage() {
             </a>
           </div>
         </section>
+      ) : null}
+      {pendingImport ? (
+        <div className="import-dialog" role="dialog" aria-label="导入复习记录">
+          <div className="import-dialog-head">
+            <b>导入复习记录</b>
+            <span>
+              新增 {pendingImport.summary.added} · 更新 {pendingImport.summary.updated} · 保留{' '}
+              {pendingImport.summary.kept}
+            </span>
+          </div>
+          <ul className="import-dialog-list">
+            {importPreview.slice(0, 12).map((row) => (
+              <li key={row.id}>
+                <span className="import-dialog-title">{row.label ?? row.id}</span>
+                <span className="import-dialog-delta">
+                  {row.before === null ? '新' : `连对 ${row.before} → ${row.after}`}
+                  {row.action === 'keep' ? '（保留现有）' : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {importPreview.length > 12 ? (
+            <p className="import-dialog-more">还有 {importPreview.length - 12} 条没展开。</p>
+          ) : null}
+          <div className="import-dialog-actions">
+            <button type="button" className="course-btn" onClick={confirmImport}>
+              确认导入
+            </button>
+            <button type="button" className="course-btn ghost" onClick={() => setPendingImport(null)}>
+              取消
+            </button>
+          </div>
+        </div>
       ) : null}
     </main>
   )
