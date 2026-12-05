@@ -345,6 +345,232 @@
         "when": "1 + A*B <= 0",
         "note": "B 取负，1+AB 变成 0 或负数，闭环增益分母过零，放大器变成振荡器。"
       }
+    },
+    {
+      "id": "mit-damped",
+      "no": 5,
+      "title": "极点离单位圆越近，振得越久",
+      "question": "阻尼比不变、把极点半径从 0.3 推到 0.9，衰减会慢多少？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径",
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "w0",
+          "label": "自然频率",
+          "min": 2,
+          "max": 12,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / s",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "4",
+        "count": 401,
+        "curves": [
+          {
+            "label": "阻尼振荡 e^(−rω₀t)·cos(ω₀t)",
+            "expr": "exp(-r*w0*x)*cos(w0*x)"
+          },
+          {
+            "label": "包络 e^(−rω₀t)",
+            "expr": "exp(-r*w0*x)",
+            "dashed": true
+          },
+          {
+            "label": "包络 −e^(−rω₀t)",
+            "expr": "-exp(-r*w0*x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "衰减时间常数",
+          "expr": "1/(r*w0+0.000001)",
+          "unit": "s",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "振荡周期",
+          "expr": "2*pi/w0",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "每周期衰减到",
+          "expr": "exp(-2*pi*r)",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "10 个周期后还剩",
+          "expr": "exp(-20*pi*r)",
+          "digits": 4
+        }
+      ],
+      "conclusion": "一对共轭极点的模 r 决定衰减快慢、辐角 ω₀ 决定振荡快慢：r 越接近 1，振得越久；每过一个周期幅度乘 e^(−2πr)。",
+      "fail": {
+        "params": {
+          "r": 0.95,
+          "w0": 10
+        },
+        "when": "r >= 0.9",
+        "note": "r=0.95 时每周期只掉 45%，10 个周期后还有 5%——看起来像「一直在振」，其实是衰减太慢。"
+      }
+    },
+    {
+      "id": "mit-impulse",
+      "no": 6,
+      "title": "冲激响应就是系统的指纹",
+      "question": "一阶离散系统 h[n]=aⁿ，a=0.9 时第 30 拍还剩多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点 a",
+          "min": 0.1,
+          "max": 1.2,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.9
+        }
+      ],
+      "figure": {
+        "xLabel": "序号 n",
+        "yLabel": "h[n]",
+        "from": "0",
+        "to": "40",
+        "count": 41,
+        "bars": true,
+        "curves": [
+          {
+            "label": "h[n] = aⁿ",
+            "expr": "pow(a,x)"
+          },
+          {
+            "label": "a = 1 的边界",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第 0 拍",
+          "expr": "1",
+          "answer": true
+        },
+        {
+          "label": "第 30 拍",
+          "expr": "pow(a,30)",
+          "digits": 3
+        },
+        {
+          "label": "掉到一半要几拍",
+          "expr": "ln(0.5)/(ln(a+0.000001))",
+          "unit": "拍",
+          "digits": 1
+        },
+        {
+          "label": "第 30 拍的百分比",
+          "expr": "100*pow(a,30)",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "冲激响应把系统「一次敲击后的回响」全写出来：一阶系统 h[n]=aⁿ，|a|<1 衰减、a=1 不衰减、|a|>1 发散；半衰拍数 ln0.5/ln a。",
+      "fail": {
+        "params": {
+          "a": 1.2
+        },
+        "when": "a >= 1.05",
+        "note": "a=1.2 时 h[30]≈237，画出来柱子冲出屏幕——这不是「响应大」，而是系统不稳定。"
+      }
+    },
+    {
+      "id": "mit-step",
+      "no": 7,
+      "title": "一阶阶跃：63% 的那个点",
+      "question": "τ=1 s 的一阶系统，接上阶跃后多久到 95%？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / s",
+        "yLabel": "输出",
+        "from": "0",
+        "to": "8",
+        "count": 401,
+        "curves": [
+          {
+            "label": "1 − e^(−t/τ)",
+            "expr": "1-exp(-x/tau)"
+          },
+          {
+            "label": "63% 线",
+            "expr": "0.63",
+            "dashed": true
+          },
+          {
+            "label": "95% 线",
+            "expr": "0.95",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "到 63% 的时刻",
+          "expr": "tau",
+          "unit": "s",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "到 95% 的时刻",
+          "expr": "3*tau",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "初始斜率",
+          "expr": "1/tau",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "t=τ 时的值",
+          "expr": "1-exp(-1)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一阶阶跃响应的形状固定，只有时间轴被 τ 缩放：t=τ 到 63%、t=3τ 到 95%；τ 越小，上升越陡。",
+      "fail": {
+        "params": {
+          "tau": 3
+        },
+        "when": "tau >= 2.5",
+        "note": "τ=3 s 时到 95% 要 9 s，可画布只给 8 s——看起来「永远到不了」，其实是时间轴不够长。"
+      }
     }
   ]
 }
