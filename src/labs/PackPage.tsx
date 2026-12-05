@@ -305,6 +305,7 @@ export function PackPage() {
                 logY={shown.figure.logY}
                 bars={shown.figure.bars}
                 xTicks={shown.figure.xTicks}
+                labels={view.labels}
                 series2={view.series2}
         yLabel2={view.yLabel2}
         markerX={view.markerX}

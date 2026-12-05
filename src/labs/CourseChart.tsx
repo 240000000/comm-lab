@@ -54,6 +54,7 @@ export function CourseChart({
   highlightX,
   label,
   series2,
+  labels,
   yLabel2,
 }: {
   series: CourseSeries[]
@@ -78,6 +79,7 @@ export function CourseChart({
   label: string
   /** 画在第二纵轴（右轴）上的曲线：量纲与左轴不同，比如带宽 / 速率。 */
   series2?: CourseSeries[]
+  labels?: { x: number; y: number; text: string }[]
   /** 第二纵轴的标题；只在有 series2 时画。 */
   yLabel2?: string
 }) {
@@ -573,7 +575,21 @@ export function CourseChart({
       ctx.setLineDash([])
     }
     ctx.globalAlpha = 1
-  }, [series, series2, yLabel2, xLabel, yLabel, logX, logY, bars, stack, guides, guideLabelAlign, xTicks, yTicks, markerX, markerLabel, xRange, yRange, highlightX])
+
+    // 点旁标注：星座图没有坐标轴语义，码字直接写在点旁边，改编码就换码。
+    if (labels && labels.length > 0) {
+      ctx.fillStyle = '#8a93a6'
+      ctx.font = '11px ui-sans-serif, system-ui, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      for (const label of labels) {
+        if (!Number.isFinite(label.x) || !Number.isFinite(label.y)) continue
+        ctx.fillText(label.text, px(label.x), py(label.y))
+      }
+      ctx.textAlign = 'start'
+      ctx.textBaseline = 'alphabetic'
+    }
+  }, [series, series2, labels, yLabel2, xLabel, yLabel, logX, logY, bars, stack, guides, guideLabelAlign, xTicks, yTicks, markerX, markerLabel, xRange, yRange, highlightX])
 
   // 画的时候用的是最新的 draw，所以尺寸回调里不必重建 observer。
   const drawRef = useRef(draw)

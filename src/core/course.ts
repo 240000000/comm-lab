@@ -73,6 +73,8 @@ export type CourseView = {
   yLabel: string;
   /** 第二纵轴的曲线与标题：只在内容包写了 curves2 时出现。 */
   series2?: CourseSeries[];
+  /** 点旁标注：{x,y,text}，已按 bits 格式化好。 */
+  labels?: { x: number; y: number; text: string }[];
   yLabel2?: string;
   readouts: CourseReadout[];
   conclusion: string;

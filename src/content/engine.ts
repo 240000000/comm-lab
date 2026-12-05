@@ -207,6 +207,22 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     conclusion: point.conclusion,
     failed,
   };
+  if (point.figure.labels !== undefined && point.figure.labels.length > 0) {
+    const bits = Math.max(0, Math.min(8, Math.round(point.figure.bits ?? 0)));
+    view.labels = point.figure.labels.map((label) => {
+      const x = evaluateExpr(String(label.x), params);
+      const y = evaluateExpr(String(label.y), params);
+      const dx = label.dx === undefined ? 0 : evaluateExpr(String(label.dx), params);
+      const dy = label.dy === undefined ? 0 : evaluateExpr(String(label.dy), params);
+      const value = evaluateExpr(String(label.value), params);
+      const text =
+        bits > 0
+          ? Math.round(value).toString(2).padStart(bits, "0")
+          : String(Math.round(value * 100) / 100);
+      return { x: x + dx, y: y + dy, text };
+    });
+  }
+
   if (point.figure.curves2 !== undefined && point.figure.curves2.length > 0) {
     // 右轴曲线只借用 seriesOf 的采样与求值，不把 traces/scatter/sequences 再画一遍。
     view.series2 = seriesOf(

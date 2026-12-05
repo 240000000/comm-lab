@@ -80,6 +80,16 @@ export interface PackMatrix {
   blocks?: { rows?: string[]; cols?: string[] };
 }
 
+/** 点旁标注：星座图这类点图在点旁边写三位码。 */
+export interface PackLabel {
+  x: string | number;
+  y: string | number;
+  /** 标注的数值；bits > 0 时按二进制补零打印。 */
+  value: string | number;
+  dx?: string | number;
+  dy?: string | number;
+}
+
 export interface PackFigure {
   xLabel: string;
   yLabel: string;
@@ -98,6 +108,10 @@ export interface PackFigure {
   yLabel2?: string;
   /** 画在第二纵轴上的曲线：带宽、速率这类与左轴不同量纲的参考量。 */
   curves2?: PackCurve[];
+  /** 点旁标注（与 scatter 配合）：位置是表达式，value 也按表达式求。 */
+  labels?: PackLabel[];
+  /** value 按几位二进制补零打印；0 或缺省时按普通数字打印。 */
+  bits?: number;
   /** 散点组：每组画成一组点（星座图一类），可以只有它、没有曲线。 */
   scatter?: PackScatter[];
   /** 叠画的短波形（眼图一类），每条一个 series。 */
