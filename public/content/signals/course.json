@@ -1342,6 +1342,191 @@
         "when": "fc>=8",
         "note": "fc=10 kHz 时噪声带宽到 15.708 kHz——把 3 dB 带宽当噪声带宽，噪声功率会少算 57%。"
       }
+    },
+    {
+      "id": "sig-rms",
+      "no": 19,
+      "title": "有效值和峰值不是一回事：直流、基波、谐波各算哪一份",
+      "question": "带直流偏置和三次谐波的正弦，有效值怎么加？峰值因子随谐波涨多快？",
+      "params": [
+        {
+          "key": "dc",
+          "label": "直流偏置",
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0
+        },
+        {
+          "key": "a1",
+          "label": "基波幅度",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "a3",
+          "label": "三次谐波幅度",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "V",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间（ms）",
+        "yLabel": "电压（V）",
+        "from": "0",
+        "to": "2",
+        "count": 400,
+        "curves": [
+          {
+            "label": "波形",
+            "expr": "dc+a1*sin(2*pi*x)+a3*sin(6*pi*x)"
+          },
+          {
+            "label": "峰值",
+            "expr": "dc+a1+a3",
+            "dashed": true
+          },
+          {
+            "label": "有效值",
+            "expr": "sqrt(dc*dc+a1*a1/2+a3*a3/2)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "有效值",
+          "expr": "sqrt(dc*dc+a1*a1/2+a3*a3/2)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "峰值",
+          "expr": "dc+a1+a3",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "峰值因子",
+          "expr": "(dc+a1+a3)/sqrt(dc*dc+a1*a1/2+a3*a3/2)",
+          "unit": "",
+          "digits": 2,
+          "answer": false
+        },
+        {
+          "label": "三次谐波占功率",
+          "expr": "100*a3*a3/(a1*a1+a3*a3)",
+          "unit": "%",
+          "digits": 1,
+          "answer": false,
+          "warnWhen": "a3>=0.8"
+        }
+      ],
+      "conclusion": "正弦的有效值是峰值/√2，直流和谐波各按平方相加：RMS=√(DC²+A1²/2+A3²/2)。1 V 基波 + 0.3 V 三次谐波、无直流时 RMS=0.739 V，峰值 1.30 V，峰值因子 1.76；三次谐波再大，峰值因子往 √2 以上走，但有效值涨得慢。",
+      "fail": {
+        "params": {
+          "a3": 1
+        },
+        "when": "a3>=0.8",
+        "note": "三次谐波拉到 1 V：波形峰变成 2.00 V，RMS 升到 1.00 V，峰值因子 2.00——单看有效值会低估峰值的压力。"
+      }
+    },
+    {
+      "id": "sig-corr",
+      "no": 20,
+      "title": "互相关测延迟：峰的位置、峰的高度和分辨率",
+      "question": "把回波和模板做互相关，峰位就是延迟；信噪比决定峰多高，带宽决定峰多窄——三者怎么一起算？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "真实延迟",
+          "min": 0,
+          "max": 5,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 2
+        },
+        {
+          "key": "snr",
+          "label": "信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "dB",
+          "default": 10
+        },
+        {
+          "key": "bw",
+          "label": "信号带宽",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "延迟（ms）",
+        "yLabel": "归一化相关",
+        "from": "-5",
+        "to": "5",
+        "count": 300,
+        "curves": [
+          {
+            "label": "互相关峰",
+            "expr": "max(0,1-abs(x-tau)*bw)*snr/(snr+1)"
+          }
+        ],
+        "markerX": "tau"
+      },
+      "readouts": [
+        {
+          "label": "峰位置",
+          "expr": "tau",
+          "unit": "ms",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "归一化峰高",
+          "expr": "snr/(snr+1)",
+          "unit": "",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "延迟分辨率",
+          "expr": "1/(2*bw)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": false
+        },
+        {
+          "label": "距离分辨率",
+          "expr": "1500/(2*bw*1000)",
+          "unit": "m",
+          "digits": 2,
+          "answer": false,
+          "warnWhen": "snr<=2"
+        }
+      ],
+      "conclusion": "互相关的峰位给出延迟估计，峰高≈SNR/(SNR+1)（10 dB 时 0.909），主瓣宽由带宽定：延迟分辨率 1/(2B)，声速 1500 m/s 时距离分辨率 1500/(2B)。信噪比低到 0 dB 峰高归零——峰还在，但已经不可信。",
+      "fail": {
+        "params": {
+          "snr": 0
+        },
+        "when": "snr<=2",
+        "note": "SNR=0 dB 时归一化峰高 0.00，相关峰淹没在噪声里；这时加长积分时间比换带宽更有效。"
+      }
     }
   ]
 }
