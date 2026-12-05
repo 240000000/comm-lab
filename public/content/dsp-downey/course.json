@@ -351,6 +351,247 @@
         "when": "w < 2",
         "note": "窗宽 1 点等于不平均：RMS 还是全幅，波形毛刺一个都没少。平均要在「降噪」和「保留细节」之间挑窗宽。"
       }
+    },
+    {
+      "id": "td-beat",
+      "no": 5,
+      "title": "两个频率靠近就会「拍」",
+      "question": "两路正弦差 10 Hz 时，包络多久起伏一次？",
+      "params": [
+        {
+          "key": "f1",
+          "label": "频率 1",
+          "min": 40,
+          "max": 80,
+          "step": 1,
+          "unit": "Hz",
+          "default": 50
+        },
+        {
+          "key": "f2",
+          "label": "频率 2",
+          "min": 40,
+          "max": 80,
+          "step": 1,
+          "unit": "Hz",
+          "default": 60
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "400",
+        "count": 401,
+        "curves": [
+          {
+            "label": "两路正弦相加",
+            "expr": "cos(2*pi*f1*x/1000)+cos(2*pi*f2*x/1000)"
+          },
+          {
+            "label": "包络 2cos(π(f1−f2)x/1000)",
+            "expr": "2*cos(pi*(f1-f2)*x/1000)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "拍频",
+          "expr": "abs(f1-f2)",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "包络周期",
+          "expr": "1000/(abs(f1-f2)+0.000001)",
+          "unit": "ms",
+          "digits": 1
+        },
+        {
+          "label": "快振荡频率",
+          "expr": "(f1+f2)/2",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "单路周期",
+          "expr": "1000/f1",
+          "unit": "ms",
+          "digits": 1
+        }
+      ],
+      "conclusion": "两个频率相近的正弦相加，幅度按差频起伏：拍频等于 |f1−f2|，包络周期是它的倒数；差得越少，拍得越慢。",
+      "fail": {
+        "params": {
+          "f1": 50,
+          "f2": 52
+        },
+        "when": "abs(f1-f2) <= 2.5",
+        "note": "只差 2 Hz：一拍要 500 ms，400 ms 的窗口里只能看到半个起伏，容易误以为是一条变幅度的线。"
+      }
+    },
+    {
+      "id": "td-echo",
+      "no": 6,
+      "title": "回声把频谱梳成齿",
+      "question": "延迟 50 ms、回声打八折，哪些频率会被抵消？",
+      "params": [
+        {
+          "key": "delay",
+          "label": "回声延迟",
+          "min": 10,
+          "max": 200,
+          "step": 5,
+          "unit": "ms",
+          "default": 50
+        },
+        {
+          "key": "gain",
+          "label": "回声电平",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "倍",
+          "default": 0.8
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "400",
+        "count": 401,
+        "curves": [
+          {
+            "label": "直达声 + 延迟回声",
+            "expr": "cos(2*pi*20*x/1000)+gain*cos(2*pi*20*(x-delay)/1000)"
+          },
+          {
+            "label": "直达声本身",
+            "expr": "cos(2*pi*20*x/1000)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "回声延迟",
+          "expr": "delay",
+          "unit": "ms",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "回声比直达低",
+          "expr": "-20*log10(gain)",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "梳状零点间隔",
+          "expr": "1000/delay",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "直达声频率",
+          "expr": "20",
+          "unit": "Hz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "回声是同一信号晚到的一份拷贝：时域上错开 delay，频域上按 1/delay 的间隔梳出零点；回声越响，梳得越深。",
+      "fail": {
+        "params": {
+          "delay": 120,
+          "gain": 0.9
+        },
+        "when": "delay >= 110",
+        "note": "120 ms 的强回声（只低 1 dB）已经能听成两个声源，梳状零点密到 8 Hz 一个。"
+      }
+    },
+    {
+      "id": "td-dft",
+      "no": 7,
+      "title": "频率分辨率由谁定",
+      "question": "采样率 48 kHz，想让两根谱线分开 1 Hz，要采多少个点？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 8,
+          "max": 48,
+          "step": 1,
+          "unit": "kHz",
+          "default": 48
+        },
+        {
+          "key": "N",
+          "label": "采样点数",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "unit": "点",
+          "default": 512
+        }
+      ],
+      "figure": {
+        "xLabel": "采样点数 N",
+        "yLabel": "频率分辨率 / Hz",
+        "from": "32",
+        "to": "2048",
+        "count": 201,
+        "logX": true,
+        "curves": [
+          {
+            "label": "Δf = fs / N",
+            "expr": "fs*1000/x"
+          },
+          {
+            "label": "当前 N 的分辨率",
+            "expr": "fs*1000/N",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前分辨率",
+          "expr": "fs*1000/N",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "要多长的一段",
+          "expr": "N/fs",
+          "unit": "ms",
+          "digits": 1
+        },
+        {
+          "label": "想分辨 1 Hz 需要",
+          "expr": "fs*1000",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "采样率翻倍后分辨率",
+          "expr": "2*fs*1000/N",
+          "unit": "Hz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "DFT 的频率格 Δf=fs/N：采样率越高、点数越少，格子越粗；想分辨 1 Hz 就要凑够 fs 个点（48 kHz 时四万八千点）。",
+      "fail": {
+        "params": {
+          "fs": 48,
+          "N": 64
+        },
+        "when": "fs*1000/N >= 700",
+        "note": "64 个点的 48 kHz 采样，频率格 750 Hz——两根相邻的谱线根本分不开，只剩一团。"
+      }
     }
   ]
 }
