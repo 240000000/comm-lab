@@ -8,6 +8,7 @@ import {
   dueReviews,
   masteryOf,
   missedLastTime,
+  planReason,
   nextReview,
   planOf,
   readReviews,
@@ -231,4 +232,19 @@ test("计划里的标记：押错是「上次押错」，押对不是", () => {
   const hit = nextReview(null, true, now, "circuit-rl", "circuit", "RL 一阶")
   assert.equal(missedLastTime(missed), true)
   assert.equal(missedLastTime(hit), false)
+})
+
+test("计划的理由：到点了、上次押错、补最不熟、保持手感", () => {
+  const now = Date.UTC(2026, 0, 10)
+  const due = { ...nextReview(null, true, now, "a", "p", "A"), due: now - 1 }
+  assert.equal(planReason(due, now), "到点了")
+
+  const missed = nextReview(null, false, now, "b", "p", "B")
+  assert.equal(planReason(missed, now), "上次押错，重来")
+
+  const learning = nextReview(null, true, now, "c", "p", "C")
+  assert.equal(planReason(learning, now), "补最不熟的")
+
+  const master = { ...learning, streak: REVIEW_INTERVALS.length - 1, due: now + 24 * 60 * MIN }
+  assert.equal(planReason(master, now), "保持手感")
 })

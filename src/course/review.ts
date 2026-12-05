@@ -174,6 +174,17 @@ function sameLocalDay(one: number, two: number): boolean {
 }
 
 /** 今天先做哪几屏：到点的按到期先后，不够时补「还没到点但连对最少」的；今天做过的先跳过。 */
+/**
+ * 为什么这屏被排进「今天先做这几屏」：到点了、上次押错、补最不熟、保持手感。
+ * 只是把排序的依据翻成人话，不改排序。
+ */
+export function planReason(record: ReviewRecord, now: number): string {
+  if (record.due <= now) return '到点了'
+  if (missedLastTime(record)) return '上次押错，重来'
+  if (record.streak < REVIEW_INTERVALS.length - 1) return '补最不熟的'
+  return '保持手感'
+}
+
 export function planOf(records: ReviewRecord[], now: number, limit = 3): ReviewRecord[] {
   const placed = records.filter((record) => record.pack && !sameLocalDay(record.lastAt ?? 0, now))
   const due = placed

@@ -31,6 +31,7 @@ import {
   dueReviews,
   masteryOf,
   missedLastTime,
+  planReason,
   nextReview,
   planOf,
   readReviews,
@@ -294,11 +295,15 @@ export function PackPage() {
                     }}
                   >
                     {record.label ?? record.id}
+                    {missedLastTime(record) ? (
+                      <span className="review-board-miss">· 上次押错</span>
+                    ) : null}
                   </a>
                   <span className="study-plan-pack">{entry?.title ?? record.pack}</span>
                   {missedLastTime(record) ? (
                     <span className="study-plan-miss">上次押错</span>
                   ) : null}
+                  <span className="study-plan-why">{planReason(record, now())}</span>
                   <span className="review-board-when">{reviewLabel(record.due, now())}</span>
                 </li>
               )
