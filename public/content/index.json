@@ -60,6 +60,16 @@
       "textbook": "MIT 6.003 讲义",
       "path": "mit6003/course.json",
       "points": 4
+    },
+    {
+      "id": "image",
+      "title": "数字图像处理 · 灰度、伽马与模糊",
+      "subtitle": "把灰度曲线和模糊核拖给你看",
+      "major": "电子信息",
+      "course": "数字图像处理",
+      "textbook": "冈萨雷斯《数字图像处理》",
+      "path": "image/course.json",
+      "points": 3
     }
   ]
 }

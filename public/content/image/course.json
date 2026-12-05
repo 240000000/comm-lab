@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "id": "image",
+  "major": "电子信息",
+  "course": "数字图像处理",
+  "textbook": "冈萨雷斯《数字图像处理》",
+  "title": "数字图像处理 · 灰度、伽马与模糊",
+  "subtitle": "把灰度曲线和模糊核拖给你看",
+  "points": [
+    {
+      "id": "img-level",
+      "no": 1,
+      "title": "亮度和对比度，拨的是同一根曲线吗",
+      "question": "把对比度倍数和亮度偏移一起拨，灰度会先从哪里开始丢？",
+      "params": [
+        {
+          "key": "a",
+          "label": "对比度倍数",
+          "min": 0.2,
+          "max": 2.5,
+          "step": 0.1,
+          "unit": "倍",
+          "default": 1.5
+        },
+        {
+          "key": "b",
+          "label": "亮度偏移",
+          "min": -120,
+          "max": 120,
+          "step": 10,
+          "default": -60
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "输出灰度",
+        "from": "0",
+        "to": "255",
+        "count": 128,
+        "curves": [
+          {
+            "label": "恒等（不处理）",
+            "expr": "x",
+            "dashed": true
+          },
+          {
+            "label": "当前曲线 a·x+b",
+            "expr": "min(255, max(0, a*x + b))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中间灰 128 变成",
+          "expr": "min(255, max(0, a*128 + b))",
+          "digits": 0
+        },
+        {
+          "label": "被压成 0 的灰度",
+          "expr": "min(100, max(0, -b/a/255*100))",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "被压成 255 的灰度",
+          "expr": "min(100, max(0, (a*255 + b - 255)/a/255*100))",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "对比度倍数",
+          "expr": "a",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "灰度线性变换是先把每个像素乘一个系数，再加一个偏移：a 拉开对比度，b 整体抬高或压低亮度。两端的灰度被夹到 0 或 255，落在外面的细节就再也找不回来。",
+      "fail": {
+        "params": {
+          "a": 2.5,
+          "b": -120
+        },
+        "when": "a >= 2.2 && b <= -100",
+        "note": "对比度过猛又往下压：暗部一整片 0、亮部一片 255，中间那点细节被两头夹死。"
+      }
+    },
+    {
+      "id": "img-gamma",
+      "no": 2,
+      "title": "伽马一拨，中间灰往哪跑",
+      "question": "γ=2.2 和 γ=0.45 各把 128 这个中间灰拨到多少？",
+      "params": [
+        {
+          "key": "gamma",
+          "label": "伽马 γ",
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "default": 2.2
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "输出灰度",
+        "from": "0",
+        "to": "255",
+        "count": 128,
+        "curves": [
+          {
+            "label": "恒等（不处理）",
+            "expr": "x",
+            "dashed": true
+          },
+          {
+            "label": "当前 γ 的幂曲线",
+            "expr": "255*pow(x/255, gamma)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中间灰 128 变成",
+          "expr": "255*pow(128/255, gamma)",
+          "digits": 0
+        },
+        {
+          "label": "暗部 64 变成",
+          "expr": "255*pow(64/255, gamma)",
+          "digits": 0
+        },
+        {
+          "label": "亮部 192 变成",
+          "expr": "255*pow(192/255, gamma)",
+          "digits": 0
+        },
+        {
+          "label": "γ 小于 1 时是提亮（1=是）",
+          "expr": "gamma < 1",
+          "digits": 0,
+          "answer": true
+        }
+      ],
+      "conclusion": "伽马校正是一条幂曲线：γ>1 压暗、γ<1 提亮，两端固定在 0 和 255，中间灰移动最多。显示器和相机的伽马不一致时，中间调会整体发灰或发黑。",
+      "fail": {
+        "params": {
+          "gamma": 3
+        },
+        "when": "gamma >= 2.8",
+        "note": "γ 太大，暗部几乎全黑：64 灰度只剩几级，暗处细节糊成一片。"
+      }
+    },
+    {
+      "id": "img-blur",
+      "no": 3,
+      "title": "高斯模糊到底抹掉多少细节",
+      "question": "σ=1.5 像素、半径 5 像素时，多少频率以上的细节被压到一半以下？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "高斯 σ",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.25,
+          "unit": "像素",
+          "default": 1.5
+        },
+        {
+          "key": "radius",
+          "label": "盒式核半径",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "像素",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 / 周期每像素",
+        "yLabel": "幅度响应",
+        "from": "0",
+        "to": "0.5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "高斯核 exp(-2π²σ²f²)",
+            "expr": "exp(-2*pi*pi*sigma*sigma*x*x)"
+          },
+          {
+            "label": "同半径的盒式核",
+            "expr": "(abs(sin(pi*x)) < 0.0001)*1 + (abs(sin(pi*x)) >= 0.0001)*abs(sin(pi*(2*radius+1)*x)/((2*radius+1)*sin(pi*x)))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "半幅频率 f₅₀",
+          "expr": "sqrt(2*ln(2))/(2*pi*sigma)",
+          "unit": "周期/像素",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "盒式核抽头数",
+          "expr": "2*radius+1",
+          "digits": 0
+        },
+        {
+          "label": "边缘过渡宽度",
+          "expr": "2*sigma",
+          "unit": "像素",
+          "digits": 2
+        }
+      ],
+      "conclusion": "高斯核在频域也是高斯：σ 越大，通带越窄，细节抹得越狠；盒式核在同样半径下旁瓣更高，会把强边缘拉出波纹。f₅₀ 与 σ 成反比，σ 翻倍，能保住的频率减半。",
+      "fail": {
+        "params": {
+          "sigma": 4,
+          "radius": 8
+        },
+        "when": "sigma >= 3.5",
+        "note": "σ 到 4 像素时，半幅频率只剩 0.07 周期/像素，画面上只剩大块轮廓。"
+      }
+    }
+  ]
+}
