@@ -3231,6 +3231,18 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--dim);
 }
 
+/* 复习：押完告诉用户「什么时候再来」，入口用 chip 混在预设行里，不另起一块。 */
+.review-note {
+  margin: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.review-chip {
+  border-style: dashed;
+  color: var(--text);
+}
+
 .course-preset-id {
   display: inline-grid;
   place-items: center;

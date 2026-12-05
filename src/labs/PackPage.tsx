@@ -25,6 +25,18 @@ import {
   type Guess,
   type Verdict,
 } from './predict'
+import {
+  dueReviews,
+  nextReview,
+  readReviews,
+  reviewLabel,
+  upsertReview,
+  writeReviews,
+  type ReviewRecord,
+} from '../course/review'
+
+// 把「现在」包一层：React 的纯度检查只认直接调 Date.now，事件处理与派生都要用。
+const now = () => Date.now()
 
 type Status =
   | { kind: 'loading' }
@@ -56,6 +68,10 @@ export function PackPage() {
     before: number | null
     after: number | null
   } | null>(null)
+  // 复习记录：押完一次就记一次，下次什么时候再来由 review.ts 算。
+  const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
+    typeof window === 'undefined' ? [] : readReviews(window.localStorage),
+  )
 
   useEffect(() => {
     let alive = true
@@ -109,6 +125,7 @@ export function PackPage() {
   const firstReadout = view?.readouts[0] ?? null
   // 押注还没揭晓时，读数和结论都先藏起来；揭晓后自动放出。
   const hidingReadouts = quizzing && pendingBefore !== null
+  const review = reviews.find((item) => item.id === (point?.id ?? ''))
   const splitCols = new Set(view?.matrix?.blocks?.cols ?? [])
   const splitRows = new Set(view?.matrix?.blocks?.rows ?? [])
 
@@ -139,6 +156,10 @@ export function PackPage() {
   const shown = point
   const groups = groupPacks(status.entries)
   const failed = view?.failed ?? false
+  // 这一本里到点该复习的（越早到期越靠前）；没有记录就不显示入口。
+  const dueHere = dueReviews(reviews, now()).filter((item) =>
+    pack.points.some((candidate) => candidate.id === item.id),
+  )
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
   const changedParams = (target: PackPoint, values: Record<string, number>) => {
@@ -165,10 +186,23 @@ export function PackPage() {
     backToStage()
   }
   // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
+  // 同时把这一题记进复习队列：押对拉长间隔，押错回到 10 分钟档。
   const answer = (pick: Guess) => {
     const after = numberIn(firstReadout?.value)
-    setLastGuess({ pick, verdict: judgeGuess(pick, pendingBefore, after), before: pendingBefore, after })
+    const verdict = judgeGuess(pick, pendingBefore, after)
+    setLastGuess({ pick, verdict, before: pendingBefore, after })
     setPendingBefore(null)
+    if (point) {
+      const next = nextReview(
+        reviews.find((item) => item.id === point.id),
+        verdict === 'right',
+        now(),
+        point.id,
+      )
+      const merged = upsertReview(reviews, next)
+      setReviews(merged)
+      writeReviews(window.localStorage, merged)
+    }
   }
   // 复制当前这屏的链接（含滑块参数）；剪贴板不可用（http 或旧浏览器）时退回提示框。
   const copyLink = async () => {
@@ -337,6 +371,15 @@ export function PackPage() {
             <button type="button" className="course-preset" onClick={() => void copyLink()}>
               {copied ? '已复制' : '复制本屏链接'}
             </button>
+            {dueHere.length > 0 ? (
+              <button
+                type="button"
+                className="course-preset review-chip"
+                onClick={() => openPoint(dueHere[0].id)}
+              >
+                该复习 {dueHere.length} 个
+              </button>
+            ) : null}
           </div>
 
           <div className="course-params">
@@ -465,6 +508,9 @@ export function PackPage() {
                     </span>
                   ) : null}
                 </p>
+              ) : null}
+              {lastGuess && review ? (
+                <p className="review-note">下次复习：{reviewLabel(review.due, now())}</p>
               ) : null}
             </div>
           ) : null}

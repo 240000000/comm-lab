@@ -1,0 +1,109 @@
+/**
+ * 间隔重复：记下每个知识点下一次该复习的时间。
+ *
+ * 这里只有纯函数与一个最小的存储接口：不碰 DOM，测试里喂假对象即可。
+ * 规则故意做得简单（不引入 SM-2 的一堆参数）：
+ *   - 押对一次，间隔往后走一档：10 分钟 → 1 天 → 3 天 → 7 天 → 30 天；
+ *   - 押错一次，回到 10 分钟，连对次数清零；
+ *   - 只为「动过手」的知识点建记录，没练过的不进队列。
+ */
+
+/** 浏览器 localStorage 的最小接口，测试里用假对象替。 */
+export type ReviewStore = {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+export type ReviewRecord = {
+  /** 知识点 id（全站唯一，如 `circ-rc`）。 */
+  id: string
+  /** 下一次该复习的时间戳（毫秒）。 */
+  due: number
+  /** 连对次数，决定下一次的间隔。 */
+  streak: number
+  /** 最近一次是否押对，用来在界面上说「上次押错了」。 */
+  lastHit: boolean
+}
+
+export const REVIEW_KEY = 'commlab.reviews.v1'
+
+const MIN = 60 * 1000
+const DAY = 24 * 60 * MIN
+
+/** 0 档是「刚押错，过 10 分钟再来」，之后每押对一次走一档。 */
+export const REVIEW_INTERVALS = [10 * MIN, DAY, 3 * DAY, 7 * DAY, 30 * DAY] as const
+
+function isReviewRecord(value: unknown): value is ReviewRecord {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return (
+    typeof record.id === 'string' &&
+    typeof record.due === 'number' &&
+    Number.isFinite(record.due) &&
+    typeof record.streak === 'number' &&
+    Number.isInteger(record.streak) &&
+    record.streak >= 0 &&
+    record.streak < REVIEW_INTERVALS.length &&
+    typeof record.lastHit === 'boolean'
+  )
+}
+
+/** 读记录；坏 JSON、坏字段一律当没记过，不让学习进度把页面炸掉。 */
+export function readReviews(store: ReviewStore | null): ReviewRecord[] {
+  if (!store) return []
+  let raw: string | null = null
+  try {
+    raw = store.getItem(REVIEW_KEY)
+  } catch {
+    return []
+  }
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(isReviewRecord)
+  } catch {
+    return []
+  }
+}
+
+export function writeReviews(store: ReviewStore | null, records: ReviewRecord[]): void {
+  if (!store) return
+  try {
+    store.setItem(REVIEW_KEY, JSON.stringify(records))
+  } catch {
+    // 隐私模式 / 配额满：记不住就算了，不挡学习。
+  }
+}
+
+/** 押完一次后，这个知识点下一次什么时候再来。 */
+export function nextReview(
+  record: ReviewRecord | undefined,
+  hit: boolean,
+  now: number,
+  id = record?.id ?? '',
+): ReviewRecord {
+  const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
+  return { id, due: now + REVIEW_INTERVALS[streak], streak, lastHit: hit }
+}
+
+/** 把一条记录并进队列：同一个 id 更新，不同 id 追加。 */
+export function upsertReview(records: ReviewRecord[], record: ReviewRecord): ReviewRecord[] {
+  const rest = records.filter((item) => item.id !== record.id)
+  return [...rest, record]
+}
+
+/** 到点该复习的记录，最早到期的在前。 */
+export function dueReviews(records: ReviewRecord[], now: number): ReviewRecord[] {
+  return records.filter((record) => record.due <= now).sort((a, b) => a.due - b.due)
+}
+
+/** 距离到点还有多久，给人看的一句话。 */
+export function reviewLabel(due: number, now: number): string {
+  const left = due - now
+  if (left <= 0) return '现在'
+  if (left < 60 * MIN) return `${Math.max(1, Math.round(left / MIN))} 分钟后`
+  if (left < DAY) return `${Math.max(1, Math.round(left / (60 * MIN)))} 小时后`
+  if (left < 2 * DAY) return '明天'
+  return `${Math.round(left / DAY)} 天后`
+}
