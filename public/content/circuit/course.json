@@ -599,6 +599,259 @@
         "when": "gbw/(1+k) <= 0.06",
         "note": "1 MHz 的运放配二十倍增益，闭环带宽只剩 48 kHz，稍快的信号就爬不上去。"
       }
+    },
+    {
+      "id": "circuit-shunt",
+      "no": 8,
+      "title": "并联分流：支路电流跟着电阻走",
+      "question": "总电流 2 A，两条支路 1 kΩ 与 3 kΩ，各分到多少？",
+      "params": [
+        {
+          "key": "Itot",
+          "label": "总电流",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "A",
+          "default": 2
+        },
+        {
+          "key": "R2",
+          "label": "固定支路",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "另一条支路电阻 / kΩ",
+        "yLabel": "该支路电流 / A",
+        "from": "0.2",
+        "to": "10",
+        "count": 401,
+        "curves": [
+          {
+            "label": "I1 = Itot·R2/(R1+R2)",
+            "expr": "Itot*R2/(x+R2)"
+          },
+          {
+            "label": "固定支路电流",
+            "expr": "Itot*x/(x+R2)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "两条一样大时各一半",
+          "expr": "Itot/2",
+          "unit": "A",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "固定支路分到的电流（R1=R2 时）",
+          "expr": "Itot*R2/(R2+R2)",
+          "unit": "A",
+          "digits": 3
+        },
+        {
+          "label": "R1=R2 时的等效电阻",
+          "expr": "R2/2",
+          "unit": "kΩ",
+          "digits": 2
+        },
+        {
+          "label": "R1=3R2 时的电流比",
+          "expr": "3",
+          "digits": 1
+        }
+      ],
+      "conclusion": "并联分流与电阻成反比：两条一样大就各一半；一条变大，它分到的电流变小、另一条变大，但总电流不变。",
+      "fail": {
+        "params": {
+          "R2": 2
+        },
+        "when": "R2 >= 1.8",
+        "note": "固定支路 2 kΩ、另一条 0.2 kΩ 时它只分到 0.18 A——不是电流消失了，是几乎全走低阻那条。"
+      }
+    },
+    {
+      "id": "circuit-thev",
+      "no": 9,
+      "title": "最大功率为什么只在一半效率上",
+      "question": "内阻 2 kΩ 的电源，接多大负载拿到的功率最大？",
+      "params": [
+        {
+          "key": "Vth",
+          "label": "开路电压",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 6
+        },
+        {
+          "key": "Rth",
+          "label": "内阻",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电阻 / kΩ",
+        "yLabel": "负载功率 / mW",
+        "from": "0",
+        "to": "20",
+        "count": 401,
+        "curves": [
+          {
+            "label": "P = Vth²·R/(Rth+R)²",
+            "expr": "Vth*Vth*x/pow(Rth+x,2)"
+          }
+        ],
+        "markerX": "Rth",
+        "markerLabel": "匹配点 R = Rth"
+      },
+      "readouts": [
+        {
+          "label": "匹配负载",
+          "expr": "Rth",
+          "unit": "kΩ",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "最大功率",
+          "expr": "Vth*Vth/(4*Rth)",
+          "unit": "mW",
+          "digits": 2
+        },
+        {
+          "label": "匹配时效率",
+          "expr": "50",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "负载 2Rth 时功率",
+          "expr": "2*Vth*Vth/(9*Rth)",
+          "unit": "mW",
+          "digits": 2
+        }
+      ],
+      "conclusion": "负载等于内阻时功率最大 P=Vth²/(4Rth)，此时电源内阻上同样消耗一半功率、效率只有 50%——最大功率与最高效率不是一回事。",
+      "fail": {
+        "params": {
+          "Rth": 10
+        },
+        "when": "Rth >= 8",
+        "note": "内阻 10 kΩ 时峰值只有 0.9 mW、还挤在 0–20 kΩ 的左边：高内阻电源带不动低阻负载。"
+      }
+    },
+    {
+      "id": "circuit-wheat",
+      "no": 10,
+      "title": "电桥什么时候归零",
+      "question": "R1=1、R3=1 kΩ 时，R4 调到多少输出为零？",
+      "params": [
+        {
+          "key": "R1",
+          "label": "R1",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "R3",
+          "label": "R3",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "R4",
+          "label": "R4",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "V",
+          "label": "供电",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "R2 / kΩ",
+        "yLabel": "电桥输出 / V",
+        "from": "0",
+        "to": "10",
+        "count": 401,
+        "curves": [
+          {
+            "label": "V·[R2/(R1+R2) − R4/(R3+R4)]",
+            "expr": "V*(x/(R1+x)-R4/(R3+R4))"
+          },
+          {
+            "label": "零输出",
+            "expr": "0",
+            "dashed": true
+          }
+        ],
+        "markerX": "R1*R4/R3",
+        "markerLabel": "平衡点"
+      },
+      "readouts": [
+        {
+          "label": "平衡电阻 R2",
+          "expr": "R1*R4/R3",
+          "unit": "kΩ",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "R2=R1 时的输出",
+          "expr": "V*(R1/(2*R1)-R4/(R3+R4))",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "R2=2R1 时的输出",
+          "expr": "V*(2*R1/(3*R1)-R4/(R3+R4))",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "平衡条件",
+          "expr": "R1*R4/R3",
+          "unit": "kΩ",
+          "digits": 2
+        }
+      ],
+      "conclusion": "电桥平衡看比值不看绝对值：R2/R1 = R4/R3 时输出为零；R4 变大一倍，平衡点就右移一倍，曲线整体绕零点转。",
+      "fail": {
+        "params": {
+          "R4": 2
+        },
+        "when": "R4 >= 1.8",
+        "note": "R4=2 kΩ 时平衡点在 2 kΩ，R2 还停在 1 kΩ 就有 0.42 V 输出——桥没平衡，读数不是零。"
+      }
     }
   ]
 }
