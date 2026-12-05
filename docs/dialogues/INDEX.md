@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R337 · CI 红了却看不见差在哪：先把差异行送进注解
+
+- 存档：`docs/dialogues/2026-12-05-session-193.md`
+- R336 上线后 CI 红在「数字覆盖表跟文档对得上」，本地、LF 副本与临时诊断分支三次全量都没复现：不猜根因，改 `.github/workflows/deploy.yml`，测试失败时重跑生成器，把差在哪一行直接发注解。
+- 闸门：761 单测 / 97 文件、lint 0/0（224 文件 116 rules）、入口 366.48 kB、check:docs 337 行 210/0。
+
 ### R336 · 把「运行时不调模型」改成「默认不调，答题上传一次例外」
 
 - 存档：`docs/dialogues/2026-12-05-session-192.md`

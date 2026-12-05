@@ -43,6 +43,13 @@ jobs:
             grep -E "^✖|^not ok" test-output.log | head -20 | while IFS= read -r line; do
               echo "::error::${line}"
             done
+            # 数字覆盖表红了的时候，把生成器自己算出来的差异也带进注解：
+            # 光有「哪个用例红了」看不出差在哪一行，而 job 日志匿名读不到。
+            if grep -q "数字覆盖表跟文档对得上" test-output.log; then
+              node scripts/gen-number-audit.ts --check 2>&1 | head -14 | while IFS= read -r line; do
+                echo "::error::${line}"
+              done
+            fi
             exit 1
           fi
 
