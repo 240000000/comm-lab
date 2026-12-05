@@ -360,6 +360,12 @@ export function PackPage() {
             >
               换回来
             </button>
+            {skipStack.length > 0 ? (
+              <span className="study-plan-skips">
+                已换过 {skipStack.length} 把
+                {skipStack.length >= 2 ? '，都换完了？从最早跳过的开始看' : ''}
+              </span>
+            ) : null}
           </p>
           <ol className="study-plan-list">
             {plan.map((record, index) => {

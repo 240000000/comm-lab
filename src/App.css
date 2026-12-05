@@ -3413,6 +3413,11 @@ video::-webkit-media-controls-overlay-play-button {
 .study-plan-list a:hover {
   text-decoration: underline;
 }
+.study-plan-skips {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
 .study-plan-why {
   flex: 0 0 auto;
   color: var(--ink-3);
