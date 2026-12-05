@@ -2209,3 +2209,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`masteryOf` 起初把「到点且没掌握」同时算进到期和在学（820 条测试当场抓住）；`npm run build` 换了 CSS 体积后 `tech-report` 的 60,373 与测试条数 818 要一起改，check-docs 的 210 条断言会逐行指出。
 - 存档：docs/dialogues/2026-12-06-session-265.md
 - 测试：820 单测 / 105 文件
+
+### R428 · 结论随参数变：一句话里的数跟滑块走
+
+- 内容：`src/content/engine.ts` 新增 `fillConclusion(text, readouts)`，`conclusion` 里写 `{{读数标签}}` 就换成当前值（带单位），认不出的标签原样留着让人看见；`viewOfPoint` 用它生成 `view.conclusion`，作者不用改 JSON 结构。
+- 踩坑：`view.conclusion` 不能写在对象字面量里——那一刻 `view.readouts` 还没算完；正则里的花括号要转义；标签先 `trim()` 再查。
+- 存档：`docs/dialogues/2026-12-06-session-284.md`
+- 测试：849 单测 / 105 文件

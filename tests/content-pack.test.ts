@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { defaultsOf, failPresetOf, viewOfPoint } from "../src/content/engine.ts";
+import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
 import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
@@ -249,4 +249,16 @@ test("内容包：左栏那个搜索框真的接上了，回车开第一个匹�
   assert.ok(page.includes("if (event.key !== 'Enter') return"));
   assert.ok(page.includes("${matched.length} / ${pack.points.length}"), "计数得现算，不写死");
   assert.ok(page.includes("{matched.map((item) => ("), "列表要渲染筛过的结果，不是全部");
+});
+
+test("内容包：结论里的 {{读数}} 换成当前值，认不出的标签原样留着", () => {
+  const text = "调制度现在是 {{调制度}}，镜像抑制比 {{镜像抑制比}}；没有的 {{没这个读数}} 留着。";
+  const readouts = [
+    { label: "调制度", value: "50%", warn: false },
+    { label: "镜像抑制比", value: "30.5 dB", warn: false },
+  ];
+  assert.equal(
+    fillConclusion(text, readouts),
+    "调制度现在是 50%，镜像抑制比 30.5 dB；没有的 {{没这个读数}} 留着。",
+  );
 });

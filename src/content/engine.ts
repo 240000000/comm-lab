@@ -38,6 +38,17 @@ function withUnit(value: string, unit?: string): string {
   return unit ? `${value} ${unit}` : value;
 }
 
+/**
+ * 结论里的 `{{读数标签}}` 用当前读数替换；标签对不上就原样留着，作者一眼能看见。
+ * 这样同一句话在不同参数下说的是当前这一屏的数，而不是写死的一段话。
+ */
+export function fillConclusion(text: string, readouts: CourseReadout[]): string {
+  return text.replace(/\{\{([^{}]+)\}\}/g, (whole, label: string) => {
+    const found = readouts.find((readout) => readout.label === label.trim());
+    return found ? found.value : whole;
+  });
+}
+
 function readoutOf(readout: PackReadout, scope: Record<string, number>, failed: boolean): CourseReadout {
   const digits = readout.digits ?? DEFAULT_DIGITS;
   let value: number;
@@ -207,6 +218,8 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     conclusion: point.conclusion,
     failed,
   };
+  // 结论里允许写 `{{读数标签}}`：同一句话在不同参数下说当前这屏的数。
+  view.conclusion = fillConclusion(point.conclusion, view.readouts);
   if (point.figure.labels !== undefined && point.figure.labels.length > 0) {
     const bits = Math.max(0, Math.min(8, Math.round(point.figure.bits ?? 0)));
     view.labels = point.figure.labels.map((label) => {
