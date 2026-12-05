@@ -2034,3 +2034,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：脚手架头两个自测草稿就被它自己拦住（`sig-demo` 反例没有红字、`sig-demo2` 参数只进读数）；`readme-commands` 要求 README 命令表出现精确串 `` `npm run content:new` ``；README 插一行让 `gen-number-audit` 的 `README.md:61` 变 62，`--check` 红，重生 R244 才一致。
 - 存档：`docs/dialogues/2026-12-05-session-258.md`
 - 测试：800 单测 / 103 文件
+
+### R403 · 框架补覆盖报告与教材导入
+
+- 内容：`src/content/coverage.ts` + `npm run content:coverage`（包 × 11 种画法的覆盖矩阵、全站未用画法、每包缺口）；`scripts/book-import.ts` + `npm run content:book`（目录 JSON → 可过五项体检的草稿骨架）；`src/content/checkpoint.ts` 把五项检查抽成共享模块，`framework-cli` 与批量通道共用。
+- 踩坑：`PackFigure` 没有 `stack`/`guides`、`PackPoint` 没有 `problem`/`steps`，首版覆盖表按文档想当然统计，`tsc` 连报 7 处；表头硬编码「步骤/做题」两列会让表头与行错位；`docs/books/` 目录不存在时写示例文件会直接抛 FileNotFoundError。
+- 存档：`docs/dialogues/2026-12-05-session-259.md`
+- 测试：800 单测 / 103 文件

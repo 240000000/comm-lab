@@ -1,0 +1,26 @@
+{
+  "pack": "circuit",
+  "book": "邱关源《电路》（示例）",
+  "chapters": [
+    {
+      "title": "第1章 电路模型和电路定律",
+      "points": [
+        {
+          "id": "circ-kcl-demo",
+          "title": "KCL 与节点"
+        },
+        {
+          "title": "KVL 与回路"
+        }
+      ]
+    },
+    {
+      "title": "第2章 电阻电路的等效变换",
+      "points": [
+        {
+          "title": "Y-Δ 等效"
+        }
+      ]
+    }
+  ]
+}

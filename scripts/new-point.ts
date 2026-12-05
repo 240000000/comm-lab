@@ -1,57 +1,27 @@
 /**
- * 出题脚手架：把一份「知识点草稿」校验、接线检查、插进内容包。
+ * 把一份知识点草稿拼进真包之前，先过五道检查。
  *
  * 用法：
- *   node scripts/new-point.ts <草稿.json>            # 只检查，不落盘（默认）
- *   node scripts/new-point.ts <草稿.json> --write    # 检查通过后写进包与清单，并重生体检
+ *   node scripts/new-point.ts docs/drafts/xxx.json           # 只体检（dry-run）
+ *   node scripts/new-point.ts docs/drafts/xxx.json --write   # 体检通过后写进真包
  *
- * 草稿格式：就是 PackPoint 的字段 + 顶层多一个 "pack"。
- *   {
- *     "pack": "signals",
- *     "id": "sig-demo",
- *     "title": "…",
- *     "question": "…？",
- *     "params": [{ "key": "k", "label": "…", "min": 1, "max": 10, "step": 1, "default": 5 }],
- *     "figure": { "xLabel": "…", "yLabel": "…", "from": "0", "to": "10", "count": 200,
- *                 "curves": [{ "label": "…", "expr": "k*x" }] },
- *     "readouts": [{ "label": "…", "expr": "k*2", "unit": "", "digits": 2, "answer": true }],
- *     "conclusion": "…",
- *     "fail": { "params": { "k": 1 }, "when": "k<=1", "note": "…" }
- *   }
- *
- * 检查项（任何一条不过都 exit 1，不落盘）：
- *   1. 草稿字段过 schema（会把草稿临时拼进真包再 validatePack）。
- *   2. id 全站唯一（扫描所有包，不只目标包）。
- *   3. 默认视图不能是「已失效」（failed 必须为 false）。
- *   4. 有 fail 时：反例视图必须 failed，且至少一条读数 warn（不然反例没有红字）。
- *   5. 每个参数拨到 min / max 时，画布（series + markerX）必须至少变一次——
- *      只进读数的参数会被 content-figure-moves 判死滑块，这里提前拦。
- *
- * 落盘后自动重生：R298 反例体检（gen-counter-audit）、R244 数字覆盖（gen-number-audit）。
- * R267 规范、rounds/INDEX/session 三件套、闸门与发布仍需人工按 docs/content-pipeline.md 走。
+ * 草稿 = content schema 里的知识点字段，外加顶层 `pack`（要进哪个包）。
+ * 五项检查在 `src/content/checkpoint.ts` 里，批量通道 `scripts/content-batch.ts` 共用同一份。
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultsOf, failPresetOf, viewOfPoint } from "../src/content/engine.ts";
-import { validatePack } from "../src/content/schema.ts";
+import { checkPassed, checkPoint } from "../src/content/checkpoint.ts";
+import type { CheckIssue } from "../src/content/checkpoint.ts";
+import { defaultsOf } from "../src/content/engine.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
 
 const contentRoot = fileURLToPath(new URL("../public/content/", import.meta.url));
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const rootPath = repoRoot;
 
 type Draft = PackPoint & { pack: string };
-type Problem = { kind: "error" | "warn"; text: string };
-
-const args = process.argv.slice(2);
-const file = args.find((arg) => !arg.startsWith("--"));
-const shouldWrite = args.includes("--write");
-
-if (!file) {
-  console.error("用法：node scripts/new-point.ts <草稿.json> [--write]");
-  process.exit(2);
-}
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
@@ -62,116 +32,84 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-const draft = readJson<Draft>(file);
-const { pack: packId, ...pointFields } = draft;
-if (!packId) fail("草稿缺少顶层 \"pack\"（目标包 id）");
-if (!pointFields.id) fail("草稿缺少 point.id");
-
-const manifest = readJson<PackManifest>(contentRoot + "index.json");
-const entry = manifest.packs.find((item) => item.id === packId);
-if (!entry) fail(`清单里没有包「${packId}」；现有：${manifest.packs.map((p) => p.id).join("、")}`);
-
-// 1) id 全站唯一
-for (const item of manifest.packs) {
-  const pack = readJson<CoursePack>(contentRoot + item.path);
-  if (pack.points.some((point) => point.id === pointFields.id)) {
-    fail(`id「${pointFields.id}」在包「${item.id}」里已经存在（${item.path}）`);
+function fmtIssues(issues: CheckIssue[]): void {
+  for (const issue of issues) {
+    console.log(`  ${issue.kind === "error" ? "✗" : "!"} [${issue.topic}] ${issue.text}`);
   }
 }
 
-const pack = readJson<CoursePack>(contentRoot + entry.path);
-const nextNo = Math.max(...pack.points.map((point) => point.no), 0) + 1;
-const candidate: PackPoint = { ...pointFields, no: pointFields.no ?? nextNo } as PackPoint;
-const trial: CoursePack = { ...pack, points: [...pack.points, candidate] };
-
-const problems: Problem[] = [];
-const warns: Problem[] = [];
-
-// 2) schema
-for (const text of validatePack(trial)) problems.push({ kind: "error", text });
-
-// 3) 默认视图与反例视图
-const baseValues = defaultsOf(candidate);
-const normal = viewOfPoint(candidate, baseValues);
-if (normal.failed) problems.push({ kind: "error", text: "默认视图就是「已失效」——闸门会红，请调参数或 fail.when" });
-
-const readoutText = (view: ReturnType<typeof viewOfPoint>): string =>
-  view.readouts
-    .map((readout) => `${readout.label}=${readout.value}${readout.unit ?? ""}${readout.warn ? "（红）" : ""}`)
-    .join("  |  ");
-
-if (!candidate.fail) {
-  warns.push({ kind: "warn", text: "没有 fail：反例体检会记一条「无判据」，建议补" });
-} else {
-  const failView = viewOfPoint(candidate, failPresetOf(candidate));
-  if (!failView.failed) {
-    problems.push({ kind: "error", text: "反例视图没有失效：fail.when 与 fail.params 对不上" });
+function main(): void {
+  const args = process.argv.slice(2);
+  const file = args.find((arg) => !arg.startsWith("--"));
+  const write = args.includes("--write");
+  if (file === undefined) {
+    fail("用法：node scripts/new-point.ts <草稿.json> [--write]");
   }
-  if (!failView.readouts.some((readout) => readout.warn === true)) {
-    problems.push({
-      kind: "error",
-      text: "反例里没有任何读数标红：需要给某条读数写 warnWhen（answer:true 的红字不算判据）",
-    });
+
+  const draftPath = file.startsWith("/") || /^[A-Za-z]:/.test(file) ? file : join(repoRoot, file);
+  const draft = readJson<Draft>(draftPath);
+  const { pack: packId, ...fields } = draft;
+  if (typeof packId !== "string" || packId.length === 0) {
+    fail("草稿里缺 `pack`：要写清进哪个内容包");
   }
-}
 
-// 5) 参数接线检查：拨到 min / max，画布签名得变
-const signature = (values: Record<string, number>): string => {
-  const view = viewOfPoint(candidate, values);
-  return JSON.stringify({ series: view.series, markerX: view.markerX ?? null });
-};
-const baseSignature = signature(baseValues);
-for (const param of candidate.params) {
-  const low = signature({ ...baseValues, [param.key]: param.min });
-  const high = signature({ ...baseValues, [param.key]: param.max });
-  if (low === baseSignature && high === baseSignature) {
-    problems.push({
-      kind: "error",
-      text:
-        `参数「${param.key}」拨到 ${param.min} / ${param.max} 画布都没变——` +
-        "它只进了读数，content-figure-moves 会判死滑块（把参数接进曲线或 markerX）",
-    });
+  const manifest = readJson<PackManifest>(join(contentRoot, "index.json"));
+  const entry = manifest.packs.find((pack) => pack.id === packId);
+  if (entry === undefined) {
+    fail(`清单里没有内容包「${packId}」`);
   }
-}
-
-console.log(`\n草稿：${pointFields.id}（包 ${packId}，no ${candidate.no}）`);
-console.log(`画布：${normal.series.length} 条曲线${normal.markerX === undefined ? "" : `，markerX=${normal.markerX}`}`);
-console.log(`默认：${readoutText(normal)}`);
-if (candidate.fail) {
-  const failView = viewOfPoint(candidate, failPresetOf(candidate));
-  console.log(`反例：${readoutText(failView)}`);
-}
-
-for (const item of problems) console.error(`✗ ${item.text}`);
-for (const item of warns) console.warn(`! ${item.text}`);
-
-if (problems.length > 0) {
-  console.error(`\n${problems.length} 个必需项没过，未落盘。`);
-  process.exit(1);
-}
-
-if (!shouldWrite) {
-  console.log("\n检查通过（dry-run）。加 --write 写进包与清单，并重生 R298 / R244。");
-  process.exit(0);
-}
-
-pack.points.push(candidate);
-writeFileSync(contentRoot + entry.path, JSON.stringify(pack, null, 2) + "\n", "utf8");
-entry.points = pack.points.length;
-writeFileSync(contentRoot + "index.json", JSON.stringify(manifest, null, 2) + "\n", "utf8");
-console.log(`\n已写入 ${entry.path}：${pack.points.length} 个点；清单已同步。`);
-
-for (const script of ["gen-counter-audit.ts", "gen-number-audit.ts", "gen-migration-ledger.ts"]) {
-  try {
-    execFileSync(process.execPath, [script], { cwd: rootPath, stdio: "inherit" });
-  } catch {
-    console.warn(`! ${script} 失败，手动跑一次`);
+  const packs = manifest.packs.map((item) => readJson<CoursePack>(join(repoRoot, "public/content", item.path)));
+  const target = packs.find((pack) => pack.id === packId);
+  if (target === undefined) {
+    fail(`读不到包文件 ${entry.path}`);
   }
+
+  const candidate: PackPoint = { ...fields, no: Math.max(0, ...target.points.map((point) => point.no)) + 1 };
+  const check = checkPoint(candidate, packId, packs);
+
+  console.log(`草稿：${candidate.id} → ${target.title}`);
+  console.log(`编号：no ${candidate.no}`);
+  const params = defaultsOf(candidate);
+  console.log(`默认：${Object.entries(params).map(([key, value]) => `${key}=${value}`).join("，")}`);
+  console.log(`画布：${check.params.map((motion) => motion.key).join("、") || "（没有参数）"}`);
+  console.log(`反例：${check.failChecked ? `红了=${check.failFailed}，红字读数 ${check.failRedReadouts} 条` : "没写 fail"}`);
+  fmtIssues(check.issues);
+
+  if (!checkPassed(check)) {
+    fail(`体检没过，先改草稿（${check.issues.filter((issue) => issue.kind === "error").length} 处要改）`);
+  }
+  const warns = check.issues.filter((issue) => issue.kind === "warn");
+  if (warns.length > 0) {
+    console.log(`! 有 ${warns.length} 条提醒，不拦，但值得看一眼`);
+  }
+
+  if (!write) {
+    console.log("dry-run：五项检查都过了。确认后加 --write 写进真包");
+    return;
+  }
+
+  target.points.push(candidate);
+  writeFileSync(join(repoRoot, "public/content", entry.path), `${JSON.stringify(target, null, 2)}\n`);
+  entry.points = target.points.length;
+  writeFileSync(join(repoRoot, "public/content/index.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`已写入 ${entry.path}（${target.points.length} 个点），清单登记 ${entry.points}`);
+
+  const reports = ["scripts/gen-counter-audit.ts", "scripts/gen-number-audit.ts", "scripts/gen-migration-ledger.ts"];
+  for (const script of reports) {
+    try {
+      execFileSync(process.execPath, [join(rootPath, script)], { cwd: rootPath, stdio: "inherit" });
+    } catch {
+      console.warn(`! ${script} 没跑通，手工补一次`);
+    }
+  }
+
+  console.log("");
+  console.log("还差人工几步：");
+  console.log(`1. docs/criteria/R267-内容包规范.md：汇总表里「${target.title}」那行点数 +1，文末补两行判据`);
+  console.log("2. docs/rounds.md 追加一行（宽 349）、docs/dialogues/INDEX.md 追加四行、新建 session 存档六个 h2");
+  console.log("3. npx tsc -b && npm run lint && npm test && npm run build");
+  console.log("4. git commit → git tag -a Rnnn -m ... → node scripts/check-docs.mjs → 先 push tags 再 push main");
+  console.log(`（提交前记得删临时草稿：${file}）`);
 }
 
-console.log(`
-下一步（人工，别漏）：
-  1. R267：汇总表把「${packId}」点数改为 ${pack.points.length}，文末加一行判据；
-  2. docs/rounds.md / INDEX.md / session-NNN.md 三件套；
-  3. npx tsc -b && npm run lint && npm test && npm run build；
-  4. commit → git tag -a RNNN → node scripts/check-docs.mjs → push --tags → push main。`);
+main();

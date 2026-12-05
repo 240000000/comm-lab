@@ -124,6 +124,47 @@ node scripts/check-docs.mjs            # 210 条文档断言（打 tag 之后跑
 脚手架检查五件事：schema、id 全站唯一、默认不红、反例红且有 warn、每个参数拨到
 min/max 画布必须变。任何一条不过就 exit 1，不落盘。
 
+### 批量通道：一章一起过
+
+一章通常不是「一个点」，是六到十个。`content:new` 一次只吃一份草稿，于是有第二条通道：
+
+```bash
+# 草稿放一个目录，文件名随意（*.json）
+npm run content:batch -- --dir docs/drafts            # 只体检，逐份打印五项检查
+npm run content:batch -- --dir docs/drafts --write    # 全过了才整批写进真包
+```
+
+- 判据和 `content:new` 是同一份（`src/content/checkpoint.ts`），批量只多两条：同一批里 id 不许撞；写盘时按包合并、每个包只写一次。
+- 只要有一份没过，整批不写（`--write` 会 exit 1），避免「半章进了包、半章还在草稿」。
+- 体检时草稿的 `no` 是临时排的；真正写盘时从包里现有的最大编号往后接。
+- 退出码：全过 0、有要改的 1。CI 或脚本里可以直接拿来当门。
+
+`docs/drafts/` 只是默认目录名，仓库不要求存在；用一个临时目录、验完删掉也可以。
+
+### 覆盖报告：先看短板，再选点
+
+```bash
+npm run content:coverage
+```
+
+打印「包 × 十一种画法」的矩阵，外加全站没用过的画法与每个包缺的画法。用它选下一批点：缺口最窄的包优先，别让七个包都长成同一种曲线。
+
+### 教材导入：目录 → 草稿骨架
+
+```bash
+npm run content:book -- --outline docs/books/example.json --out D:/tmp/drafts
+npm run content:batch -- --dir D:/tmp/drafts
+```
+
+`outline` 的结构见 `docs/books/example.json`：`pack` / `book` / `chapters[].points[]`（每个点可给 `id`、`title`、`question`）。导入器会：
+
+- 跳过包里已存在的 id（不会覆盖已有内容）；
+- 按 `pack-chapter-point` 生成缺省 id；
+- 生成**已经过五项体检**的骨架：一条随参数变的主曲线、两条读数（其中一条带 `warnWhen`）、一个反例；
+- 但骨架里的 `question`、`conclusion`、反例 note 全是 `TODO`，必须按书改写，读数与公式也要换成这本书的真式子。
+
+骨架只保证「结构合法、滑块会动」，不保证「这道题值得做」——后者只能靠人。
+
 ## 八、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |
