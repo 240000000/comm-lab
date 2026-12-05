@@ -940,12 +940,13 @@ if (process.argv.includes('--coverage')) {
   for (const file of FILES) {
     const lines = readFileSync(join(ROOT, file), 'utf8').split(/\r?\n/);
     const hit = covered.get(file) ?? new Set();
-    const withDigits = lines.filter((line) => /\d/.test(line) && !skip.test(line));
-    const rows = withDigits
-      .map((text, k) => ({ line: lines.indexOf(text) + 1, text, k }))
-      .filter((row) => !hit.has(row.line - 1));
+    // 行号要用 filter 前的下标算；早先退成 lines.indexOf(text)，两行字一样时会指回第一行。
+    const withDigits = lines
+      .map((text, index) => ({ text, index }))
+      .filter((row) => /\d/.test(row.text) && !skip.test(row.text));
+    const rows = withDigits.filter((row) => !hit.has(row.index));
     console.log(`\n${file}：${withDigits.length} 行带数字，${withDigits.length - rows.length} 行被断言管，剩 ${rows.length} 行`);
-    for (const row of rows) console.log(`  ${row.line}\t${row.text.trim().slice(0, 90)}`);
+    for (const row of rows) console.log(`  ${row.index + 1}\t${row.text.trim().slice(0, 90)}`);
   }
   process.exit(0);
 }

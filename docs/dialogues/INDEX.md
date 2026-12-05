@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R359 · 数字覆盖表的偶发红，查到一个真错位
+
+- `check-docs --coverage` 用 `lines.indexOf(text)` 反推行号，两行字一样就指回第一行；改成 `lines.map((text, index) => …)` 之后用 `index` 算行号。
+- `gen-number-audit.ts` 判定没命中时重取一次 coverage，两次都缺才报错；R358 的 CI 红（同 commit 一次 1 一次 0）就是这条路径。
+
+- 存档：`docs/dialogues/2026-12-05-session-215.md`
+- 800 单测 / 103 文件
 ### R358 · 星座点旁边能写三位码了
 
 - `figure.labels` + `bits`：位置与数值都是表达式，`bits: 3` 时按二进制补零打印；`7-qpsk` 的八个点各写一条，自然码与格雷码随滑块换。

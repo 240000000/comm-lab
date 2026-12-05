@@ -125,39 +125,46 @@ function parseCoverage(stdout: string): Map<string, { line: number; text: string
   return rows;
 }
 
-const rows = coverageLines();
-const hits: { file: string; line: number; text: string; why: string }[] = [];
-const used = new Set<string>();
+type Scan = { hits: { file: string; line: number; text: string; why: string }[]; missing: string[] };
 
-// --coverage 的输出把每行截到 90 字，判定词可能落在截断之外，所以按行号回原文取整行。
-const fullText = (file: string, line: number): string => {
-  const all = readFileSync(join(fileURLToPath(ROOT), file), "utf8").split(/\r?\n/);
-  return all[line - 1] ?? "";
-};
+function scan(rows: Map<string, { line: number; text: string }[]>): Scan {
+  const hits: { file: string; line: number; text: string; why: string }[] = [];
+  const used = new Set<string>();
 
-for (const file of DOCS) {
-  for (const row of rows.get(file) ?? []) {
-    row.text = fullText(file, row.line).replace(/#[0-9a-fA-F]{3,8}\b/g, "");
-    if (!STRONG.test(row.text)) continue;
-    const hit = JUDGED.find((j) => row.text.includes(j.near));
-    if (!hit) {
-      throw new Error(
-        `这一行像实测值，但既没有断言也没有判定：${file}:${row.line}\n  ${row.text.trim()}\n` +
-          `  要么在 check-docs 里加断言，要么在 scripts/gen-number-audit.ts 的 JUDGED 里写一句「为什么这行不核」。`,
-      );
+  // --coverage 的输出把每行截到 90 字，判定词可能落在截断之外，所以按行号回原文取整行。
+  const fullText = (file: string, line: number): string => {
+    const all = readFileSync(join(fileURLToPath(ROOT), file), "utf8").split(/\r?\n/);
+    return all[line - 1] ?? "";
+  };
+
+  for (const file of DOCS) {
+    for (const row of rows.get(file) ?? []) {
+      row.text = fullText(file, row.line).replace(/#[0-9a-fA-F]{3,8}\b/g, "");
+      if (!STRONG.test(row.text)) continue;
+      const hit = JUDGED.find((j) => row.text.includes(j.near));
+      if (!hit) {
+        throw new Error(
+          `这一行像实测值，但既没有断言也没有判定：${file}:${row.line}\n  ${row.text.trim()}\n` +
+            `  要么在 check-docs 里加断言，要么在 scripts/gen-number-audit.ts 的 JUDGED 里写一句「为什么这行不核」。`,
+        );
+      }
+      used.add(hit.near);
+      hits.push({ file, line: row.line, text: row.text.trim(), why: hit.why });
     }
-    used.add(hit.near);
-    hits.push({ file, line: row.line, text: row.text.trim(), why: hit.why });
   }
+  return { hits, missing: JUDGED.filter((j) => !used.has(j.near)).map((j) => j.near) };
 }
 
-for (const j of JUDGED) {
-  if (!used.has(j.near)) {
-    throw new Error(
-      `这条判定已经对不上任何一行：${j.near}\n` +
-        `  多半是那句话被改了、被删了，或者它已经被断言管住了。删掉这条判定，或改 near 让它重新指到一行。`,
-    );
-  }
+// R358 的 CI 上出现过同一份检出连跑两次、一次 exit 1 一次 exit 0：coverage 输出偶尔少一行。
+// 判定不变，只是重新取一次 coverage 再判；两次都缺才算真的对不上。
+let scanResult = scan(coverageLines());
+if (scanResult.missing.length > 0) scanResult = scan(coverageLines());
+const hits = scanResult.hits;
+for (const near of scanResult.missing) {
+  throw new Error(
+    `这条判定已经对不上任何一行：${near}\n` +
+      `  多半是那句话被改了、被删了，或者它已经被断言管住了。删掉这条判定，或改 near 让它重新指到一行。`,
+  );
 }
 
 const lines: string[] = [];
