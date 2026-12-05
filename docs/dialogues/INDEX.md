@@ -2248,6 +2248,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-06-session-289.md`
 - 测试：863 单测 / 107 文件
 
+### R435 · 动手试试：每屏列出两三条「先拖哪根、看哪条读数」
+
+- 内容：`PackPoint` 加 `handsOn?: string[]`（1–4 条、每条 ≤120 字），读数区下方多一块「动手试试」；`comm-am` 与 `sig-thd` 先各写两条。
+- 踩坑：`CourseView.handsOn` 先写成必填，120 处手写视图 `TS2741` 全红，改可选才通过。
+- 存档：`docs/dialogues/2026-12-06-session-291.md`
+- 测试：867 单测 / 107 文件
+
 ### R434 · 公式归章顺手长成骨架：一章一组，直接喂给导入通道
 
 - 内容：`formulas.ts` 新增 `sectionsToOutline(sections, maxPerChapter)`——每个非空章变成一章、一条公式一个「公式：…」候选点，未归章叫「未归章公式」；`content:formulas` 加 `--sections --pack <id> [--out <dir>]`，写出 `*.outline.json` 并打印下一步 `content:book`。

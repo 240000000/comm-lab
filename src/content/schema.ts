@@ -170,6 +170,8 @@ export interface PackPoint {
   readouts: PackReadout[];
   /** 一句话结论：拖对了应该看到什么。 */
   conclusion: string;
+  /** 动手提示：这一屏建议怎么拖、看哪条读数（可选，最多 4 条）。 */
+  handsOn?: string[];
   fail?: PackFail;
 }
 
@@ -286,6 +288,16 @@ export function validatePack(pack: CoursePack): string[] {
       problems.push(`${at} 没有 readouts：一个知识点至少要有一条读数`);
     }
     if (!nonEmpty(point.conclusion)) problems.push(`${at} 缺少 conclusion`);
+    if (point.handsOn !== undefined) {
+      if (!Array.isArray(point.handsOn) || point.handsOn.length === 0 || point.handsOn.length > 4) {
+        problems.push(`${at} 的 handsOn 要是 1–4 条`);
+      } else {
+        point.handsOn.forEach((line, index) => {
+          if (!nonEmpty(line)) problems.push(`${at} 的第 ${index + 1} 条动手提示是空的`);
+          else if (line.length > 120) problems.push(`${at} 的第 ${index + 1} 条动手提示超过 120 字`);
+        });
+      }
+    }
 
     const params = Array.isArray(point.params) ? point.params : [];
     if (params.length === 0) problems.push(`${at} 没有 params：没有滑块就不是「做那道题」`);

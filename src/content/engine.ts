@@ -217,6 +217,7 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     yLabel: point.figure.yLabel,
     readouts: point.readouts.map((readout) => readoutOf(readout, scope, failed)),
     conclusion: point.conclusion,
+    handsOn: point.handsOn ?? [],
     failed,
   };
   // 结论里允许写 `{{读数标签}}`：同一句话在不同参数下说当前这屏的数。

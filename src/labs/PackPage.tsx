@@ -902,6 +902,17 @@ export function PackPage() {
             ))}
           </div>
 
+          {(view.handsOn ?? []).length > 0 ? (
+            <section className="hands-on" aria-label="动手试试">
+              <h3>动手试试</h3>
+              <ul>
+                {(view.handsOn ?? []).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <section className={`course-conclusion${view.failed ? ' failed' : ''}`}>
             <p>{view.conclusion}</p>
             {view.failed && shown.fail ? <p className="course-evidence">{shown.fail.note}</p> : null}

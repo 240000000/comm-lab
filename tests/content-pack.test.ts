@@ -325,3 +325,30 @@ test("内容包：写歪的反例参数在草稿体检里会报出来", () => {
     `没查出半档反例：${JSON.stringify(check.issues)}`,
   );
 });
+
+test("内容包：动手提示只收 1–4 条短句，空数组与超长都要报", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const withHands = (handsOn: string[]) => {
+    const copy = JSON.parse(JSON.stringify(pack)) as CoursePack;
+    copy.points[0] = { ...copy.points[0]!, handsOn };
+    return validatePack(copy);
+  };
+  assert.ok(withHands([]).some((one) => one.includes("handsOn 要是 1–4 条")));
+  assert.ok(withHands(["一", "二", "三", "四", "五"]).some((one) => one.includes("handsOn 要是 1–4 条")));
+  assert.ok(
+    withHands(["这是一条明显超过一百二十个字的动手提示，".repeat(8)]).some((one) => one.includes("超过 120 字")),
+  );
+  assert.deepEqual(withHands(["把它拖到端点，看总功率停在多少。"]), []);
+});
+
+test("内容包：动手提示跟着这一屏走，没写的给空数组", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  assert.deepEqual(viewOfPoint({ ...point, handsOn: undefined }).handsOn, []);
+  assert.deepEqual(viewOfPoint({ ...point, handsOn: ["拖到端点", "看第二条读数"] }).handsOn, [
+    "拖到端点",
+    "看第二条读数",
+  ]);
+});

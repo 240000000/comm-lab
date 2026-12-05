@@ -80,6 +80,8 @@ export type CourseView = {
   yLabel2?: string;
   readouts: CourseReadout[];
   conclusion: string;
+  /** 这一屏的「动手试试」提示：怎么拖、看哪条读数。 */
+  handsOn?: string[];
   failed: boolean;
   /** 做题版把这一屏当一道题在问什么（「给定…求…」）。 */
   problem?: string;

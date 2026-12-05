@@ -3665,6 +3665,31 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--warn);
 }
 
+/* 「动手试试」：结论之前的小清单，告诉读者这一屏该拖哪根、看哪条读数。 */
+.hands-on {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: transparent;
+}
+
+.hands-on h3 {
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.hands-on ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 .course-actions {
   display: flex;
   gap: 10px;
