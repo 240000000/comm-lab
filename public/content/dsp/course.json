@@ -724,6 +724,155 @@
         "when": "w <= 0",
         "note": "矩形窗的旁瓣只比主瓣低 13 dB，强信号旁边的弱信号会被旁瓣盖住；换汉宁窗能压到 −31.5 dB。"
       }
+    },
+    {
+      "id": "dsp-fft",
+      "no": 11,
+      "title": "FFT 到底快在哪",
+      "question": "1024 点 FFT 比直接算 DFT 快多少倍？",
+      "params": [
+        {
+          "key": "N",
+          "label": "点数 N",
+          "min": 8,
+          "max": 1024,
+          "step": 8,
+          "unit": "点",
+          "default": 1024
+        }
+      ],
+      "figure": {
+        "xLabel": "点数 N",
+        "yLabel": "复数乘法次数",
+        "from": "8",
+        "to": "1024",
+        "count": 128,
+        "logY": true,
+        "curves": [
+          {
+            "label": "直接 DFT：N²",
+            "expr": "x*x"
+          },
+          {
+            "label": "基 2 FFT：(N/2)·log₂N",
+            "expr": "x*log2(x)/2"
+          }
+        ],
+        "markerX": "N",
+        "markerLabel": "当前 N"
+      },
+      "readouts": [
+        {
+          "label": "分解级数",
+          "expr": "log2(N)",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "FFT 乘法",
+          "expr": "N*log2(N)/2",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "DFT 乘法",
+          "expr": "N*N",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "加速比",
+          "expr": "2*N/(log2(N)+1e-9)",
+          "unit": "倍",
+          "digits": 1,
+          "answer": true
+        }
+      ],
+      "conclusion": "基 2 FFT 把 N² 次乘法降成 (N/2)log₂N：1024 点时是 5120 对 1048576，加速 204.8 倍，而分解只有 10 级——蝶形复用是它全部的秘密。",
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N <= 16",
+        "note": "8 点只快 2.7 倍、16 点只快 8 倍：点数太少时 FFT 的调度开销不值得。"
+      }
+    },
+    {
+      "id": "dsp-interp",
+      "no": 12,
+      "title": "插值之后那些镜像从哪来",
+      "question": "4 倍插值后，第一个频谱镜像落在哪、低通要切到多低？",
+      "params": [
+        {
+          "key": "M",
+          "label": "插值倍数 L",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / ×fs",
+        "yLabel": "幅度",
+        "from": "0.0005",
+        "to": "1",
+        "count": 250,
+        "curves": [
+          {
+            "label": "基带",
+            "expr": "(x < 1/(2*M))*(1-2*M*x)"
+          },
+          {
+            "label": "镜像 1",
+            "expr": "(abs(x-1/M) < 1/(2*M))*(1-2*M*abs(x-1/M))",
+            "dashed": true
+          },
+          {
+            "label": "镜像 2",
+            "expr": "(abs(x-2/M) < 1/(2*M))*(1-2*M*abs(x-2/M))",
+            "dashed": true
+          }
+        ],
+        "markerX": "1/M",
+        "markerLabel": "镜像中心"
+      },
+      "readouts": [
+        {
+          "label": "镜像中心",
+          "expr": "1/M",
+          "unit": "×fs",
+          "digits": 2
+        },
+        {
+          "label": "低通截止",
+          "expr": "1/(2*M)",
+          "unit": "×fs",
+          "digits": 3
+        },
+        {
+          "label": "每帧样本",
+          "expr": "M",
+          "unit": "倍",
+          "digits": 0
+        },
+        {
+          "label": "镜像间隔",
+          "expr": "1/M",
+          "unit": "×fs",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "零插值不是「变快」，是把频谱复制到 fs/M 的整数倍：M=4 时镜像中心在 0.25 fs，低通必须在 0.125 fs 之前切干净，否则镜像直接混进基带。",
+      "fail": {
+        "params": {
+          "M": 8
+        },
+        "when": "M >= 8",
+        "note": "8 倍插值时镜像中心只剩 0.125 fs，过渡带被压到 0.0625 fs，滤波器阶数要翻倍。"
+      }
     }
   ]
 }

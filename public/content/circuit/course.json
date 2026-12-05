@@ -852,6 +852,176 @@
         "when": "R4 >= 1.8",
         "note": "R4=2 kΩ 时平衡点在 2 kΩ，R2 还停在 1 kΩ 就有 0.42 V 输出——桥没平衡，读数不是零。"
       }
+    },
+    {
+      "id": "circuit-pf",
+      "no": 11,
+      "title": "功率因数补偿要补多少 kvar",
+      "question": "功率因数 0.7 提到 0.96，50 kW 的负载要补多少 kvar？",
+      "params": [
+        {
+          "key": "P",
+          "label": "有功功率 P",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "kW",
+          "default": 50
+        },
+        {
+          "key": "c1",
+          "label": "补偿前 cosφ₁",
+          "min": 0.5,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.7
+        },
+        {
+          "key": "c2",
+          "label": "补偿后 cosφ₂",
+          "min": 0.9,
+          "max": 1,
+          "step": 0.02,
+          "default": 0.96
+        }
+      ],
+      "figure": {
+        "xLabel": "功率因数 cosφ",
+        "yLabel": "功率 / kW·kvar·kVA",
+        "from": "0.4",
+        "to": "1",
+        "count": 121,
+        "curves": [
+          {
+            "label": "补偿前视在 S₁",
+            "expr": "P/c1",
+            "dashed": true
+          },
+          {
+            "label": "有功 P",
+            "expr": "P",
+            "dashed": true
+          },
+          {
+            "label": "无功 Q",
+            "expr": "P*sqrt(1-x*x)/x"
+          },
+          {
+            "label": "视在 S",
+            "expr": "P/x"
+          }
+        ],
+        "markerX": "c2",
+        "markerLabel": "补偿后"
+      },
+      "readouts": [
+        {
+          "label": "补偿前视在功率",
+          "expr": "P/c1",
+          "unit": "kVA",
+          "digits": 1
+        },
+        {
+          "label": "补偿前无功",
+          "expr": "P*sqrt(1-c1*c1)/c1",
+          "unit": "kvar",
+          "digits": 1
+        },
+        {
+          "label": "需补偿容量",
+          "expr": "P*(sqrt(1-c1*c1)/c1-sqrt(1-c2*c2)/c2)",
+          "unit": "kvar",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "补偿后视在功率",
+          "expr": "P/c2",
+          "unit": "kVA",
+          "digits": 1
+        }
+      ],
+      "conclusion": "有功功率不变，无功决定电流大小：cosφ 从 0.7 提到 0.96，无功从 35.7 kvar 降到 14.6 kvar，视在功率从 71.4 kVA 降到 52.1 kVA——同样的 50 kW，线路电流小了将近三成。",
+      "fail": {
+        "params": {
+          "c1": 0.9,
+          "c2": 0.9
+        },
+        "when": "c2 <= c1",
+        "note": "补偿后功率因数没有提高：无功一点没降，电容等于白接，还可能因为过补偿把电流相位翻过去。"
+      }
+    },
+    {
+      "id": "circuit-trans",
+      "no": 12,
+      "title": "理想变压器把负载变重还是变轻",
+      "question": "匝比 4 的变压器，把 50 Ω 负载折算到一次侧是多少欧？",
+      "params": [
+        {
+          "key": "n",
+          "label": "匝比 n = N₁/N₂",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "二次侧负载 RL / Ω",
+        "yLabel": "折算到一次侧 / Ω",
+        "from": "10",
+        "to": "200",
+        "count": 96,
+        "curves": [
+          {
+            "label": "二次侧负载 RL",
+            "expr": "x",
+            "dashed": true
+          },
+          {
+            "label": "折算后 RL/n²",
+            "expr": "x/(n*n)"
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前 n"
+      },
+      "readouts": [
+        {
+          "label": "电压比 U₂/U₁",
+          "expr": "n",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "电流比 I₂/I₁",
+          "expr": "1/n",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "50Ω 负载折算",
+          "expr": "50/(n*n)",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "一次侧电流倍数",
+          "expr": "n*n",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "conclusion": "理想变压器不耗能，只按 n² 折算阻抗：4:1 的匝比把 50 Ω 变成 3.1 Ω，一次侧电流大 16 倍——变电压、变电流、变阻抗，功率始终守恒。",
+      "fail": {
+        "params": {
+          "n": 10
+        },
+        "when": "n >= 8",
+        "note": "匝比 10 时折算只有 0.5 Ω，一次侧几乎短路，导线和磁芯损耗都顶不住。"
+      }
     }
   ]
 }
