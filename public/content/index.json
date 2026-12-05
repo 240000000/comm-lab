@@ -19,7 +19,7 @@
       "course": "数字信号处理",
       "textbook": "程佩青《数字信号处理》",
       "path": "dsp/course.json",
-      "points": 16
+      "points": 18
     },
     {
       "id": "dsp-downey",
