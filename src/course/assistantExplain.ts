@@ -35,7 +35,7 @@ export type AskExplain = (prompt: string, system: string) => Promise<
 export async function explainFor(
   point: KnowledgePoint,
   question: string,
-  ask: AskExplain = askText,
+  ask: AskExplain = (prompt, system) => askText(prompt, system, { format: 'text' }),
 ): Promise<ExplainReply> {
   let reply: Awaited<ReturnType<AskExplain>>
   try {

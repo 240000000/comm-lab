@@ -384,20 +384,56 @@ export const defaultProvider: AnswerProvider = async (request) => {
   }
 }
 
-/** 纯文字请求的回复：指令面板的「模型规划」用它，和答题共用同一个端点与错误语义。 */
+/** 纯文字请求的回复：指令面板的「模型规划」与助教的「补讲解」都用它，和答题共用同一个端点与错误语义。 */
 export type TextReply =
   | { status: 'ok'; content: string }
   | { status: 'offline' }
   | { status: 'error'; errorKind: AnswerErrorKind; message: string }
 
 /**
+ * 纯文字请求的输出格式。
+ *
+ * `json` 要模型回一个 JSON 对象（`response_format: json_object`），指令面板按字段解析；
+ * `text` 什么都不要求，中文原样用（助教讲解）——顺带避开端点的硬要求：
+ * 带 json_object 时提示词里必须出现「json」字样，讲解提示词没有，硬按 json 发会被 400 拒绝。
+ */
+export type TextFormat = 'json' | 'text'
+
+export interface TextRequestBodyArgs {
+  model: string
+  system: string
+  prompt: string
+  format?: TextFormat
+  thinking?: boolean
+}
+
+/** 把一次纯文字请求组装成端点要的 JSON；`text` 模式不带 response_format。 */
+export function textRequestBody(args: TextRequestBodyArgs): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: args.model,
+    temperature: 0,
+    messages: [
+      { role: 'system', content: args.system },
+      { role: 'user', content: args.prompt },
+    ],
+  }
+  if ((args.format ?? 'json') === 'json') body.response_format = { type: 'json_object' }
+  if (args.thinking) body.thinking = { type: 'disabled' }
+  return body
+}
+
+/**
  * 只发文字、不带图片的一次请求。
  *
  * 存在的理由：指令面板需要在本地规则认不出时问一句「这句话想干什么」，
- * 但答题通道要求 image Blob。这里把端点、超时、错误映射复用一遍，
- * 回执仍然是结构化 JSON（response_format），解析与执行由 planner 负责。
+ * 但答题通道要求 image Blob。这里把端点、超时、错误映射复用一遍；
+ * 要 JSON 回执还是中文原话由 `format` 决定，解析与执行由调用方负责。
  */
-export async function askText(prompt: string, system: string): Promise<TextReply> {
+export async function askText(
+  prompt: string,
+  system: string,
+  options: { format?: TextFormat } = {},
+): Promise<TextReply> {
   const resolved = await resolveEndpoint()
   if (!resolved) return { status: 'offline' }
 
@@ -409,16 +445,9 @@ export async function askText(prompt: string, system: string): Promise<TextReply
       signal: controller.signal,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: prompt },
-        ],
-        ...(thinking ? { thinking: { type: 'disabled' } } : {}),
-      }),
+      body: JSON.stringify(
+        textRequestBody({ model, system, prompt, format: options.format, thinking }),
+      ),
     })
 
   try {

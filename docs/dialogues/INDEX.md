@@ -1165,6 +1165,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R343 · 真端点逼出格式 bug：讲解请求不该带 response_format
+
+- 存档：`docs/dialogues/2026-12-05-session-199.md`
+- 复测生产端点拿到 400「Prompt must contain the word json」：`askText` 无条件发 `response_format: json_object`，而讲解提示词不含 json 字样，助教讲解上线后必定失败。
+- 文字请求拆成 `format: json | text`：指令面板仍要 JSON（提示词里有「JSON 对象」），讲解走 text；请求体构造抽成可单测的 `textRequestBody`，另补 3 条单测。
 ### R342 · 助教命中后请模型补讲解，三处口径对齐
 
 - 存档：`docs/dialogues/2026-12-05-session-198.md`

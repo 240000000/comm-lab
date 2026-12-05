@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { extractJson, parseModelAnswer } from '../src/answer/provider.ts'
+import { extractJson, parseModelAnswer, textRequestBody } from '../src/answer/provider.ts'
 
 const GOOD = {
   transcript: '某恒参信道带宽 3 kHz，S/N = 30 dB',
@@ -46,4 +46,26 @@ test('缺 headline 或 steps 时返 error，绝不回退', () => {
   assert.equal(parseModelAnswer({ answer: '29.9 kbit/s' }).status, 'error')
   assert.equal(parseModelAnswer({ headline: 'x', steps: [] }).status, 'error')
   assert.equal(parseModelAnswer('不是对象').status, 'error')
+})
+
+test('json 模式带上 response_format，text 模式不带', () => {
+  const json = textRequestBody({ model: 'm', system: 's', prompt: 'p', format: 'json' })
+  assert.deepEqual(json.response_format, { type: 'json_object' })
+  const text = textRequestBody({ model: 'm', system: 's', prompt: 'p', format: 'text' })
+  assert.equal('response_format' in text, false)
+  assert.equal('thinking' in text, false)
+})
+
+test('不写 format 时按 json 处理（指令面板的既有行为不变）', () => {
+  const body = textRequestBody({ model: 'm', system: 's', prompt: 'p' })
+  assert.deepEqual(body.response_format, { type: 'json_object' })
+})
+
+test('thinking 只在显式要求时出现，两条消息始终齐全', () => {
+  const body = textRequestBody({ model: 'm', system: '系统', prompt: '问题', format: 'text', thinking: true })
+  assert.deepEqual(body.thinking, { type: 'disabled' })
+  const messages = body.messages as { role: string; content: string }[]
+  assert.equal(messages.length, 2)
+  assert.equal(messages[0].role, 'system')
+  assert.equal(messages[1].content, '问题')
 })
