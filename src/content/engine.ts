@@ -205,7 +205,13 @@ function seriesOf(point: PackPoint, params: Record<string, number>): CourseSerie
  * 算一屏：`overrides` 是滑块拖到的值，缺省用内容包写的默认值。
  * 判据读 `point.fail.when`；没写 fail 的题由 `validatePack` 拦下，这里当不红。
  */
-export function viewOfPoint(point: PackPoint, overrides: Record<string, number> = {}): CourseView {
+export function viewOfPoint(
+  point: PackPoint,
+  overrides: Record<string, number> = {},
+  alternateIndex = 0,
+): CourseView {
+  const alternate = alternateIndex > 0 ? point.alternates?.[alternateIndex - 1] : undefined;
+  const readoutDefs = alternate ? alternate.readouts : point.readouts;
   const params = { ...defaultsOf(point), ...overrides };
   // 序列先算出来，读数与判据都能用 `名字.量` 读到它
   const scope = { ...params, ...sequenceStatsAll(point.figure.sequences ?? [], params) };
@@ -215,13 +221,13 @@ export function viewOfPoint(point: PackPoint, overrides: Record<string, number> 
     series: seriesOf(point, params),
     xLabel: point.figure.xLabel,
     yLabel: point.figure.yLabel,
-    readouts: point.readouts.map((readout) => readoutOf(readout, scope, failed)),
-    conclusion: point.conclusion,
+    readouts: readoutDefs.map((readout) => readoutOf(readout, scope, failed)),
+    conclusion: alternate ? alternate.conclusion : point.conclusion,
     handsOn: point.handsOn ?? [],
     failed,
   };
   // 结论里允许写 `{{读数标签}}`：同一句话在不同参数下说当前这屏的数。
-  view.conclusion = fillConclusion(point.conclusion, view.readouts);
+  view.conclusion = fillConclusion(view.conclusion, view.readouts);
   if (point.figure.labels !== undefined && point.figure.labels.length > 0) {
     const bits = Math.max(0, Math.min(8, Math.round(point.figure.bits ?? 0)));
     view.labels = point.figure.labels.map((label) => {

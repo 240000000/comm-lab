@@ -3707,6 +3707,32 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--text);
 }
 
+/* 同一张图的第二种讲法：一排小标签，选中的那种才亮。 */
+.course-alternates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+
+.course-alternate {
+  padding: 3px 9px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.course-alternate.is-active {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+
 .hands-on button:disabled {
   border-bottom-color: transparent;
   cursor: default;

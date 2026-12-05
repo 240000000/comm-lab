@@ -352,3 +352,49 @@ test("内容包：动手提示跟着这一屏走，没写的给空数组", () =>
     "看第二条读数",
   ]);
 });
+
+test("内容包：第二种讲法要写标题、结论与读数，最多四种", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  const broken = validatePack({
+    ...pack,
+    points: [{ ...point, alternates: [{ title: "", conclusion: "", readouts: [] }] }],
+  });
+  assert.ok(broken.some((one) => one.includes("没有 readouts")), broken.join("；"));
+  assert.ok(broken.some((one) => one.includes("缺少 title")), broken.join("；"));
+  const tooMany = validatePack({
+    ...pack,
+    points: [
+      {
+        ...point,
+        alternates: [1, 2, 3, 4, 5].map((index) => ({
+          title: `讲法${index}`,
+          conclusion: "另一种说法",
+          readouts: point.readouts,
+        })),
+      },
+    ],
+  });
+  assert.ok(tooMany.some((one) => one.includes("最多 4 种讲法")), tooMany.join("；"));
+});
+
+test("内容包：第二种讲法换读数与结论，图还是同一张", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  const first = point.readouts[0]!;
+  const alternate = {
+    title: "换个角度",
+    conclusion: `另一种说法：{{${first.label}}}`,
+    readouts: [{ ...first, label: `换过的${first.label}` }],
+  };
+  const withAlt = { ...point, alternates: [alternate] };
+  const plain = viewOfPoint(withAlt);
+  const other = viewOfPoint(withAlt, {}, 1);
+  assert.deepEqual(other.series, plain.series);
+  assert.equal(other.readouts[0]?.label, `换过的${first.label}`);
+  assert.ok(other.conclusion.startsWith("另一种说法："));
+  // 越界的讲法序号退回主读数，不抛错
+  assert.equal(viewOfPoint(withAlt, {}, 9).readouts.length, plain.readouts.length);
+});

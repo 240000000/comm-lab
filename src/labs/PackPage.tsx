@@ -84,6 +84,8 @@ export function PackPage() {
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
   const [pointId, setPointId] = useState(query.point)
   const [tuning, setTuning] = useState<Tuning | null>(null)
+  // 同一张图的第几种讲法：记在「哪一屏 + 序号」上，换屏自动回到主读数。
+  const [altPick, setAltPick] = useState<{ id: string; index: number } | null>(null)
   const stageRef = useRef<HTMLElement | null>(null)
   // 地址栏参数只并进默认值一次；之后再拖动不再覆盖用户当前这屏。
   const [copied, setCopied] = useState(false)
@@ -209,11 +211,12 @@ export function PackPage() {
 
   // 地址里带的参数（分享链接 / 刷新）只当首屏默认值：不必 setState 去「灌」，
   // 渲染期合并一次即可；用户一拖滑块，tuning 就接管，这几行不再起作用。
+  const altIndex = point && altPick && altPick.id === point.id ? altPick.index : 0
   const seeded = point ? { ...defaultsOf(point), ...query.params } : {}
   const params = point
     ? (tuning && tuning.point === point.id ? tuning.params : seeded)
     : {}
-  const view = point ? viewOfPoint(point, params) : null
+  const view = point ? viewOfPoint(point, params, altIndex) : null
   const firstReadout = view?.readouts[0] ?? null
   // 押注还没揭晓时，读数和结论都先藏起来；揭晓后自动放出。
   const hidingReadouts = quizzing && pendingBefore !== null
@@ -699,6 +702,32 @@ export function PackPage() {
       {shown && view ? (
         <section className="course-main pane-enter" ref={stageRef}>
           <p className="course-question">{shown.question}</p>
+
+          {shown.alternates && shown.alternates.length > 0 ? (
+            <div className="course-alternates" role="tablist" aria-label="这一屏的几种讲法">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={altIndex === 0}
+                className={`course-alternate${altIndex === 0 ? ' is-active' : ''}`}
+                onClick={() => setAltPick({ id: shown.id, index: 0 })}
+              >
+                主读数
+              </button>
+              {shown.alternates.map((alt, index) => (
+                <button
+                  key={alt.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={altIndex === index + 1}
+                  className={`course-alternate${altIndex === index + 1 ? ' is-active' : ''}`}
+                  onClick={() => setAltPick({ id: shown.id, index: index + 1 })}
+                >
+                  {alt.title}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           <div className="course-presets">
             <button

@@ -157,6 +157,15 @@ export interface PackFail {
   note: string;
 }
 
+export interface PackAlternate {
+  /** 这一种讲法的小标题，比如「换个角度：只看功率」。 */
+  title: string;
+  /** 这一种讲法自己的结论，支持 {{读数}} 模板。 */
+  conclusion: string;
+  /** 这一种讲法只换读数，图还是同一张；读数数量不限，但至少一条。 */
+  readouts: PackReadout[];
+}
+
 export interface PackPoint {
   /** 全站唯一，`课id-短名`，只用小写字母、数字、连字符。 */
   id: string;
@@ -172,6 +181,8 @@ export interface PackPoint {
   conclusion: string;
   /** 动手提示：这一屏建议怎么拖、看哪条读数（可选，最多 4 条）。 */
   handsOn?: string[];
+  /** 同一张图的第二种讲法：换一组读数与一句结论（可选，最多 4 种）。 */
+  alternates?: PackAlternate[];
   fail?: PackFail;
 }
 
@@ -238,6 +249,36 @@ export function onGrid(param: PackParam, value: number): boolean {
   if (value < param.min - 1e-9 || value > param.max + 1e-9) return false;
   const k = (value - param.min) / param.step;
   return Math.abs(k - Math.round(k)) < 1e-6;
+}
+
+/**
+ * 校验一组读数：label 要有、表达式要能算、digits/warnWhen/nonFinite 的边界。
+ * 主读数与「第二种讲法」的读数共用，保证两边尺度一致。
+ */
+function validateReadouts(
+  readouts: unknown,
+  at: string,
+  scopeKeys: Set<string>,
+  problems: string[],
+): void {
+  for (const readout of Array.isArray(readouts) ? (readouts as PackReadout[]) : []) {
+    const rAt = `${at} 的读数「${readout?.label}」`;
+    if (!nonEmpty(readout?.label)) problems.push(`${at} 有一条读数没有 label`);
+    const error = checkExpr(readout?.expr ?? "", scopeKeys);
+    if (error) problems.push(`${rAt} 算不了：${error}`);
+    if (readout?.digits !== undefined) {
+      if (!Number.isInteger(readout.digits) || readout.digits < DIGITS_MIN || readout.digits > DIGITS_MAX) {
+        problems.push(`${rAt} 的 digits 要在 ${DIGITS_MIN}..${DIGITS_MAX} 之间`);
+      }
+    }
+    if (readout?.warnWhen !== undefined) {
+      const warnError = checkExpr(readout.warnWhen, scopeKeys);
+      if (warnError) problems.push(`${rAt} 的 warnWhen 算不了：${warnError}`);
+    }
+    if (readout?.nonFinite !== undefined && !nonEmpty(readout.nonFinite)) {
+      problems.push(`${rAt} 的 nonFinite 要么不写，写了就得是给人看的一句话`);
+    }
+  }
 }
 
 /**
@@ -552,24 +593,27 @@ export function validatePack(pack: CoursePack): string[] {
       }
     }
 
-    for (const readout of Array.isArray(point.readouts) ? point.readouts : []) {
-      const rAt = `${at} 的读数「${readout?.label}」`;
-      if (!nonEmpty(readout?.label)) problems.push(`${at} 有一条读数没有 label`);
-      const error = checkExpr(readout?.expr ?? "", scopeKeys);
-      if (error) problems.push(`${rAt} 算不了：${error}`);
-      if (readout?.digits !== undefined) {
-        if (!Number.isInteger(readout.digits) || readout.digits < DIGITS_MIN || readout.digits > DIGITS_MAX) {
-          problems.push(`${rAt} 的 digits 要在 ${DIGITS_MIN}..${DIGITS_MAX} 之间`);
-        }
-      }
-      if (readout?.warnWhen !== undefined) {
-        const warnError = checkExpr(readout.warnWhen, scopeKeys);
-        if (warnError) problems.push(`${rAt} 的 warnWhen 算不了：${warnError}`);
-      }
-      if (readout?.nonFinite !== undefined && !nonEmpty(readout.nonFinite)) {
-        problems.push(`${rAt} 的 nonFinite 要么不写，写了就得是给人看的一句话`);
-      }
+    validateReadouts(point.readouts, at, scopeKeys, problems);
+
+    const alternates = Array.isArray(point.alternates) ? point.alternates : [];
+    if (point.alternates !== undefined && !Array.isArray(point.alternates)) {
+      problems.push(`${at} 的 alternates 要是数组`);
     }
+    if (alternates.length > 4) problems.push(`${at} 的 alternates 最多 4 种讲法`);
+    alternates.forEach((alt, index) => {
+      const aAt = `${at} 的第二种讲法[${index}]`;
+      if (!alt || typeof alt !== "object") {
+        problems.push(`${aAt} 不是对象`);
+        return;
+      }
+      if (!nonEmpty(alt.title)) problems.push(`${aAt} 缺少 title`);
+      if (!nonEmpty(alt.conclusion)) problems.push(`${aAt} 缺少 conclusion`);
+      if (!Array.isArray(alt.readouts) || alt.readouts.length === 0) {
+        problems.push(`${aAt} 没有 readouts：第二种讲法至少要有一条读数`);
+        return;
+      }
+      validateReadouts(alt.readouts, aAt, scopeKeys, problems);
+    });
 
     if (point.fail) {
       const failAt = `${at} 的反例`;

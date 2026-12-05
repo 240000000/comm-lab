@@ -2268,3 +2268,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：对 `formulas.ts` 的存在性断言写成了 `export interface`，实际是 `export type`，脚本在改文件前就退出；改代码前先用 grep 确认声明形态。
 - 存档：`docs/dialogues/2026-12-06-session-290.md`
 - 测试：865 单测 / 107 文件
+
+
+### R437 · 同一张图的第二种讲法：只换读数与结论，图不动
+
+- 内容：`schema.ts` 新增 `PackAlternate` 与 `PackPoint.alternates`（最多 4 种，只换读数与结论）；读数校验抽成 `validateReadouts` 共用；`viewOfPoint(point, params, alternateIndex)` 支持切换；`comm-am` 加了「只看功率」的第二种讲法。
+- 踩坑：先用 `useEffect` 在换屏时把 `altIndex` 置 0，触发 lint 的 `set-state-in-effect`；改成 `altPick: {id,index}` 派生后 0 warning。
+- 存档：`docs/dialogues/2026-12-06-session-293.md`
+- 测试：871 单测 / 107 文件
