@@ -1936,3 +1936,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：R267 信号与系统那行历史遗留缺前两列，本轮补成完整四列；反例读数仍靠 `warnWhen`/`answer` 才会标红。
 - 存档：`docs/dialogues/2026-12-05-session-244.md`
 - 测试：800 单测 / 103 文件
+
+### R389 · Think DSP 补短时傅里叶与抽取
+
+- 内容：`td-stft`（窗长 Nwin：频率分辨率 1000/Nwin、时间分辨率 Nwin ms、时频乘积恒 1；128 点 → 7.81 Hz / 128 ms）、`td-decimate`（按 M 抽取前先滤到 500/M Hz，新采样率 1000/M；M=4 → 125 Hz / 250 Hz）；dsp-downey 16→18，七包合计 251→253。
+- 踩坑：`td-decimate` 的 `markerX` 一开始写成 `m`，会落在 4 Hz 这种无意义位置，改成 `500/m` 才标在抗混叠截止上。
+- 存档：`docs/dialogues/2026-12-05-session-245.md`
+- 测试：800 单测 / 103 文件

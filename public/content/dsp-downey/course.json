@@ -1257,6 +1257,148 @@
         "when": "n <= 5",
         "note": "5 点截断，过渡带 800 Hz，几乎分不开通带和阻带。"
       }
+    },
+    {
+      "id": "td-stft",
+      "no": 17,
+      "title": "短时傅里叶：窗长换的是分辨率，不是精度",
+      "question": "窗长从 32 拉到 512，频率分辨率和时间分辨率各自变成多少？",
+      "params": [
+        {
+          "key": "nwin",
+          "label": "窗长 Nwin",
+          "min": 32,
+          "max": 512,
+          "step": 32,
+          "unit": "点",
+          "default": 128
+        }
+      ],
+      "figure": {
+        "xLabel": "窗长 Nwin（点，fs=1 kHz）",
+        "yLabel": "分辨率",
+        "from": "32",
+        "to": "512",
+        "count": 200,
+        "curves": [
+          {
+            "label": "频率分辨率（Hz）",
+            "expr": "1000/x"
+          },
+          {
+            "label": "时间分辨率（ms）",
+            "expr": "x",
+            "bold": true
+          }
+        ],
+        "markerX": "nwin"
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率",
+          "expr": "1000/nwin",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "时间分辨率",
+          "expr": "nwin",
+          "unit": "ms",
+          "digits": 0
+        },
+        {
+          "label": "时频乘积",
+          "expr": "(1000/nwin)*(nwin/1000)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "能分开的最小间隔",
+          "expr": "2*1000/nwin",
+          "unit": "Hz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "窗越长，频率分辨率越高（1000/Nwin），但时间分辨率越差（Nwin 毫秒）；两者乘积恒为 1——短时傅里叶没有免费的分辨率。",
+      "fail": {
+        "params": {
+          "nwin": 512
+        },
+        "when": "nwin >= 512",
+        "note": "512 点窗频率分辨率 1.95 Hz，但时间上要 512 ms 才刷新一次，跳频信号根本追不上。"
+      }
+    },
+    {
+      "id": "td-decimate",
+      "no": 18,
+      "title": "抽取之前先把高频滤掉",
+      "question": "按 M 抽取，抗混叠滤波器截至多少？抽完采样率还剩多少？",
+      "params": [
+        {
+          "key": "m",
+          "label": "抽取因子 M",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率（Hz，fs=1 kHz）",
+        "yLabel": "抗混叠响应",
+        "from": "0",
+        "to": "500",
+        "count": 300,
+        "curves": [
+          {
+            "label": "低通（截止 500/M）",
+            "expr": "1/sqrt(1+pow(x/(500/m),4))",
+            "bold": true
+          },
+          {
+            "label": "抽取后折叠位置",
+            "expr": "500/m"
+          }
+        ],
+        "markerX": "500/m"
+      },
+      "readouts": [
+        {
+          "label": "新采样率",
+          "expr": "1000/m",
+          "unit": "Hz",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "抗混叠截止",
+          "expr": "500/m",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "每点代表的原始点",
+          "expr": "m",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "抽取后奈奎斯特",
+          "expr": "500/m",
+          "unit": "Hz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "按 M 抽取前必须把 500/M Hz 以上全部滤掉，否则高频会折叠进新奈奎斯特带；M=4 时截止 125 Hz、新采样率 250 Hz。",
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "m >= 8",
+        "note": "M=8 时截止只剩 62.5 Hz，不先滤掉就抽，200 Hz 的分量会 fold 到 125 Hz 处。"
+      }
     }
   ]
 }
