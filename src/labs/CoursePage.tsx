@@ -365,6 +365,7 @@ const ChapterScreen = memo(function ChapterScreen({
   return (
     <>
       <p className="course-question">
+        {point?.definition ? `${point.definition} ` : null}
         {point ? point.question : chapter.question}
       </p>
 

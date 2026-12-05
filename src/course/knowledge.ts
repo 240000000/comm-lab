@@ -34,6 +34,8 @@ export type KnowledgePoint = {
   question: string;
   /** 这一节的结论句，取自课程点的 conclusion（脚本补的，别手改）。 */
   summary: string;
+  /** 教材口径的一句话定义：讲「是什么」，和上面那句「这一节得出什么」分工。 */
+  definition?: string;
   /** 打开就是这组参数：必须是「站得住」的那一档。 */
   params: Record<string, number>;
   /** 「让它失效」按钮跳到的反例档。 */
@@ -59,6 +61,7 @@ const CH2: KnowledgePoint[] = [
     title: "能量该按 |X|² 加还是按 |X| 加",
     question: "同一段脉冲，能量从时域算和从频域算为什么必须相等？",
     summary: "能量的定义是 |x(t)|² 的积分，频域就必须先平方再加；只加幅度等于把单位从 V²/Hz 换成 V/Hz，数量级全错。",
+    definition: "信号能量：E = ∫|x(t)|²dt，按帕塞瓦尔定理也等于 (1/2π)∫|X(ω)|²dω；频域必须先对幅度平方再加。",
     params: { tau: 1.5, shape: 0, ebasis: 0 },
     failParams: { ebasis: 1 },
     failNote:
@@ -86,6 +89,7 @@ const CH2: KnowledgePoint[] = [
     title: "能量谱与功率谱密度差一项",
     question: "同一个 |X|²，凭什么有时叫能量谱、有时叫功率谱密度？",
     summary: "能量谱是「一次脉冲的总能量怎么分布」，量纲带秒；功率谱密度是「功率怎么按频率分布」，得先把能量除成平均功率。",
+    definition: "能量谱密度 |X(f)|² 描述一次脉冲的能量分布（量纲 V²·s/Hz）；功率谱密度是它的平均功率版本，差一个 1/T。",
     params: { tau: 1.5, shape: 0, psdbasis: 0 },
     failParams: { psdbasis: 1 },
     failNote:
@@ -154,6 +158,7 @@ const CH2: KnowledgePoint[] = [
     title: "卷积把宽度怎么样",
     question: "两个一样宽的矩形卷起来，结果有多宽？",
     summary: "两个矩形卷积的宽度是两者相加；只有把它们看成独立的两段才需要相乘。",
+    definition: "卷积：y(t)=∫x(τ)h(t−τ)dτ；两个宽 T₁、T₂ 的矩形卷积后宽度为 T₁+T₂，形状是梯形。",
     params: { tau: 1.5, shape: 0, cbasis: 0 },
     failParams: { cbasis: 1 },
     failNote: "按宽度相乘算成 2.3 ms，实际卷积出来宽 3.0 ms——宽度是相加的。",
@@ -244,6 +249,7 @@ const CH1: KnowledgePoint[] = [
     title: "带宽至少是符号率一半",
     question: "每秒想传 8 千个码元，至少要留多宽的频带？",
     summary: "理想奈奎斯特带宽是码元速率的一半；2PSK 一个符号一个比特，所以 8 kBd 要 4 kHz。",
+    definition: "奈奎斯特带宽：理想低通信道每秒最多传 2B 个符号（B 为带宽），所以传 R_b 比特/秒至少要 R_b/2 的带宽。",
     params: { rate: 8, bw: 8 },
     failParams: { rate: 8, bw: 2 },
     failNote:
@@ -258,6 +264,7 @@ const CH1: KnowledgePoint[] = [
     title: "S/N 与 Eb/N0 差多少",
     question: "同一个链路，为什么两种信噪比读数能差出 6 dB？",
     summary: "E_b/N0 与 S/N 差的是 B/R_b：带宽越宽、比特率越低，这个换算差越大。",
+    definition: "S/N 与 E_b/N₀ 的换算：E_b/N₀ = (S/N)·(B/R_b)，用 dB 表示时两者相差 10·lg(B/R_b)。",
     params: { snr: 10, bw: 64, rate: 16, unit: 0 },
     failParams: { snr: 10, bw: 64, rate: 16, unit: 1 },
     failNote:
@@ -272,6 +279,7 @@ const CH1: KnowledgePoint[] = [
     title: "量化位数定死信噪比",
     question: "采样采得再准，量化位数少了会不会白搭？",
     summary: "每多 1 位，信噪比多 6.02 dB；位数不够，采样再准也补不回来。",
+    definition: "量化信噪比：均匀量化每多 1 位，量化台阶减半，SQNR 提高约 6.02 dB；位数不够，采样再准也补不回。",
     params: { bits: 12 },
     failParams: { bits: 6 },
     failNote:
@@ -286,6 +294,7 @@ const CH1: KnowledgePoint[] = [
     title: "速率不能超过容量",
     question: "带宽和信噪比都够，速率是不是就能随便提？",
     summary: "香农给的是上限：超过它的速率，再好的编码也做不到无差错。",
+    definition: "香农容量：C = B·log₂(1+S/N)，是带宽 B、信噪比 S/N 下无差错传输的速率上限，超过它任何编码都做不到。",
     params: { bw: 64, snr: 20, rate: 100 },
     failParams: { bw: 64, snr: 20, rate: 496 },
     failNote:
@@ -342,6 +351,7 @@ const CH6: KnowledgePoint[] = [
     title: "码间串扰",
     question: "采样时刻偏 0.1 个码元，相邻码元还分得开吗？",
     summary: "眼图的横轴是时间、纵轴是幅度，十二条波形叠在一起，中间那块空白就是「采样时刻」——偏得越多空白越窄，偏到半个码元就整个闭上，相邻码元分不开了。",
+    definition: "码间串扰（ISI）：抽样时刻的判决值里混进了相邻码元的拖尾；奈奎斯特第一准则要求抽样点上只有一个码元非零。",
     params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0.1 },
     failParams: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0.45 },
     failNote: "偏到 0.45 个码元，眼图整个闭上、峰值 ISI 冲到 0.82",
@@ -353,6 +363,7 @@ const CH6: KnowledgePoint[] = [
     title: "眼图",
     question: "信噪比掉到 4 dB，眼高还剩多少？",
     summary: "眼图张开的高度就是判决裕量；噪声一大，眼就闭上，误码随之而来。",
+    definition: "眼图：把多段码元波形按符号周期叠画，张开的高度就是判决裕量，闭合程度直接对应误码风险。",
     params: { alpha: 0.35, eyeSnrDb: 20, multipath: 0, timing: 0 },
     failParams: { alpha: 0.35, eyeSnrDb: 4, multipath: 0, timing: 0 },
     failNote: "噪声把眼图糊成一片，眼高从 1.70 跌到 0.30",
@@ -391,6 +402,7 @@ const CH6: KnowledgePoint[] = [
     title: "部分响应",
     question: "拿带宽换码率，噪声被放大几倍？",
     summary: "部分响应用相关编码把带宽压到 Rb/2，代价是噪声功率放大 3 dB——带宽不是白省的。",
+    definition: "部分响应：用相关编码把带宽压到 R_b/2，代价是噪声功率放大 3 dB（如双二进制编码）。",
     params: { alpha: 0.5, eyeSnrDb: 20, multipath: 0, timing: 0, response: 0 },
     failParams: {
       alpha: 0.5,
@@ -438,6 +450,7 @@ const CH6: KnowledgePoint[] = [
     title: "奈奎斯特上限",
     question: "给定带宽 B，符号率最多能顶到多少？",
     summary: "理想低通下符号率上限是 2B，滚降、滤波和定时都要占余量。",
+    definition: "奈奎斯特第一准则：带宽 B 的理想低通信道，符号率上限为 2B 波特；实际系统还要留滚降与定时余量。",
     params: { kpb: 4, kpbaud: 8 },
     failParams: { kpb: 2, kpbaud: 8 },
     failNote:
@@ -490,6 +503,7 @@ const CH7: KnowledgePoint[] = [
     title: "无 ISI 速率的上限",
     question: "升余弦 H(ω)，B = 10 kHz、滚降 α = 0.5，码元间隔 T = 100 μs，问最大无 ISI 速率与当前余量？",
     summary: "滚降买的不是省带宽，而是让冲激响应尾巴落得更快；同样的 B，α 越大能跑的速率越低。",
+    definition: "升余弦滚降：α∈[0,1] 把带宽从 R_s/2 扩到 (1+α)R_s/2，换来回零冲激响应与更短的拖尾；α=0 即理想低通。",
     params: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 100 },
     failParams: { kpbbh: 2, kpbbb: 10, kpbba: 0.5, kpbbt: 70 },
     failNote: "T 压到 70 μs，速率 14.29 kBd 超过升余弦的 13.33 kBd（2B/(1+α)）：滚降多花的带宽在这里变成速率上限。",
@@ -531,6 +545,7 @@ const CH7: KnowledgePoint[] = [
     title: "单极性的 3 dB",
     question: "同样的 Eb/N0，2ASK 为什么比 2PSK 差 3 dB？",
     summary: "2ASK 是单极性，一半发、一半不发，噪声方差减半的好处全被门限吃掉；2PSK 双极性，判决只看符号。",
+    definition: "2ASK 是单极性键控（有载波/无载波），2PSK 是双极性；相同 E_b/N₀ 下 2ASK 的误码性能差 3 dB。",
     params: { scheme: 0, ebn0Db: 8, phaseDeg: 0, thresholdShift: 0 },
     failParams: { scheme: 0, ebn0Db: 8, phaseDeg: 0, thresholdShift: 0.2 },
     failNote: "单极性判决门限吊在 A/2，噪声方差减半的便宜占不到，3 dB 白丢",
@@ -544,6 +559,7 @@ const CH7: KnowledgePoint[] = [
     title: "相对 2FSK 的增益",
     question: "2PSK 省下的 3.01 dB 是怎么算出来的？",
     summary: "2PSK 的两点间隔是 2A，2ASK/2FSK 只有 A；同样的 Eb/N0 下差 3.01 dB。",
+    definition: "2PSK 相对 2ASK/2FSK 的增益：两点间距从 A 变成 2A，相同 E_b/N₀ 下信噪比高 3.01 dB。",
     params: { scheme: 2, ebn0Db: 8, phaseDeg: 0 },
     failParams: { scheme: 1, ebn0Db: 8, phaseDeg: 0 },
     failNote: "切到 FSK 基准，增益归零：两条曲线落在同一条 Q(√γ) 上",
@@ -636,6 +652,7 @@ const CH7: KnowledgePoint[] = [
     title: "QPSK 的功率标价",
     question: "同带宽塞两倍比特，为什么不算白拿？",
     summary: "星座图不是“把点随便摆上去”：点的位置决定每符号能带几个比特，点与点之间的最小距离决定抗噪能力。8PSK 的八个点把 360° 均分，相邻只差 45°，最小距离 2A·sin(π/8) ≈ 0.765A——想把点再挤多，就得接受更小的距离。",
+    definition: "QPSK：四点星座，每符号 2 比特；相邻点最小距离 √2·A，比 BPSK 小 3 dB，但带宽效率翻倍。",
     params: { kpebn0: 10, kpqbasis: 0 },
     failParams: { kpebn0: 10, kpqbasis: 1 },
     failNote: "把 QPSK 每比特能量当成和 2PSK 一样，就漏掉了 3.01 dB 的功率代价",
@@ -701,6 +718,7 @@ const CH8: KnowledgePoint[] = [
     title: "阶数越高越脆",
     question: "同样的 12 dB，16QAM 还行，256QAM 为什么就崩了？",
     summary: "平均功率固定时，点数翻四倍，最小距离就缩一半：判决门限之间的空隙越来越窄，同样的噪声更容易把点推过界。这就是高阶调制「更脆」的原因。",
+    definition: "MQAM 的最小距离：平均功率固定时，M 每翻四倍最小距离减半，抗噪能力下降约 6 dB。",
     params: { mod: 1, ebn0Db: 12, alpha: 0.35 },
     failParams: { mod: 3, ebn0Db: 12, alpha: 0.35 },
     failNote: "同样的 C/N 摊到 256 个点上，每个点只分到 1/16 的判决距离",
@@ -778,6 +796,7 @@ const CH8: KnowledgePoint[] = [
     title: "每赫兹能塞几个比特",
     question: "二十兆赫的带宽，凭什么装下四十兆的比特？",
     summary: "带宽不是白扔的：升余弦滚降把带宽扩成 (1+α) 倍，换来的是一点码间干扰都没有。α 越小越省带宽，但时域拖尾越长、对定时越敏感。",
+    definition: "频带利用率：η = R_b/B（bit/s/Hz）；升余弦下 B=(1+α)R_s/2，α 越小越省带宽但拖尾越长。",
     params: { mod: 1, alpha: 0.35 },
     failParams: { mod: 0, alpha: 0.35 },
     model: "band-efficiency",
@@ -1688,6 +1707,7 @@ const CH4: KnowledgePoint[] = [
     title: "噪声系数为什么不能直接相加",
     question: "两级各 2 dB 和 4 dB，链路总噪声系数是 6 dB 吗？",
     summary: "Friis：后级的噪声要先除以第一级增益，再和自己相加；增益够大时总噪声系数就贴着第一级。",
+    definition: "噪声系数 F：输入信噪比与输出信噪比之比；F=1 表示不添噪声，级联用 Friis 公式逐级折算。",
     params: { nfbasis: 0 },
     failParams: { nfbasis: 1 },
     failNote:
@@ -1801,6 +1821,7 @@ const CH4: KnowledgePoint[] = [
     title: "视距能通多远",
     question: "地球是圆的，50 m 的基站加上 10 m 的手机，视距能覆盖 40 km 吗？",
     summary: "视距由两端高度开方后相加再乘系数决定；用真地球半径会低估，必须按 4/3 等效半径。",
+    definition: "视距距离：d ≈ 3.57(√h₁ + √h₂) km（h 以米计），是收发天线高度决定的直线传播极限。",
     params: { h1: 50, h2: 10, reqd: 40, vbasis: 0 },
     failParams: { h1: 50, h2: 10, reqd: 40, vbasis: 1 },
     failNote:
@@ -1929,6 +1950,7 @@ const CH5: KnowledgePoint[] = [
     title: "卡森带宽里那两个边带",
     question: "β = 2 的调频信号，只按两倍频偏给带宽够不够？",
     summary: "卡森公式把两倍频偏之外的两个第一边带也算进来了。只按两倍频偏给带宽，两个第一边带就被削掉——β 越大，少掉的相对份额越小，但绝对带宽 2f_m 始终存在。",
+    definition: "卡森带宽：调频信号约 98% 的功率落在 B ≈ 2(Δf + f_m) 之内，Δf 为最大频偏、f_m 为最高调制频率。",
     params: { beta: 2, cabasis: 0 },
     failParams: { cabasis: 1 },
     failNote: "只算 2Δf = 6.0 kHz，比卡森带宽少了两个第一边带",

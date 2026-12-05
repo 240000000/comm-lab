@@ -17,6 +17,7 @@ const POINT = {
   title: '香农公式',
   question: '一条带噪信道最多能塞多少比特？',
   summary: '带宽翻倍容量线性涨，信噪比翻倍只多一比特。',
+  definition: '香农容量：C = B·log₂(1+S/N)，带宽与信噪比一起决定上限。',
   params: {},
   failParams: {},
   failNote: '把带宽当成能无限换速率，信噪比掉下去时容量会跟着掉。',
@@ -31,6 +32,7 @@ test('讲解的提示词带上这一屏的知识点与失效说明', () => {
   assert.match(prompt, /把带宽当成能无限换速率/)
   assert.match(prompt, /为什么信噪比翻倍只多一比特/)
   assert.match(prompt, /本站这一节的结论：带宽翻倍容量线性涨/)
+  assert.match(prompt, /定义：香农容量：C = B·log₂\(1\+S\/N\)/)
   assert.match(EXPLAIN_SYSTEM_PROMPT, /两到四句/)
   assert.match(EXPLAIN_SYSTEM_PROMPT, /不要编造/)
 })

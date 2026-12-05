@@ -30,6 +30,7 @@ export function buildExplainPrompt(
   const lines = [
     `知识点（第 ${point.no} 章）：${point.title}`,
     `这一屏的疑问句：${point.question}`,
+    ...(point.definition ? [`定义：${trimTo(point.definition, 120)}`] : []),
   ]
   const summary = screen?.conclusion?.trim() || point.summary?.trim() || ''
   if (summary) lines.push(`本站这一节的结论：${trimTo(summary, 180)}`)

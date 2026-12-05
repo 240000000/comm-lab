@@ -87,7 +87,7 @@ export function ModulePanel({ book }: { book: ShelfBook | null }) {
                     key={item.id}
                     className="course-preset"
                     href={`#/course?no=${no}&kp=${item.id}`}
-                    title={item.question}
+                    title={item.definition ? `${item.definition}｜${item.question}` : item.question}
                   >
                     <span className="course-preset-id">知识点</span>
                     {item.title}
