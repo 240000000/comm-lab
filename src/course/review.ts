@@ -418,3 +418,20 @@ export function packProgress(records: ReviewRecord[], now: number): PackProgress
   }
   return [...map.values()].sort((a, b) => b.total - a.total)
 }
+
+/** 「换一把」的跳过分批：压栈、回退、展平去重。只活在内存里，不落 localStorage。 */
+export type SkipBatch = string[]
+
+export function pushSkip(stack: SkipBatch[], ids: string[]): SkipBatch[] {
+  const fresh = [...new Set(ids.filter((id) => id))]
+  return fresh.length === 0 ? stack : [...stack, fresh]
+}
+
+export function popSkip(stack: SkipBatch[]): SkipBatch[] {
+  return stack.length === 0 ? stack : stack.slice(0, -1)
+}
+
+export function skippedFrom(stack: SkipBatch[]): string[] {
+  return [...new Set(stack.flat())]
+}
+

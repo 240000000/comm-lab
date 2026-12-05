@@ -17,6 +17,9 @@ import {
   nextReview,
   packProgress,
   planOf,
+  popSkip,
+  pushSkip,
+  skippedFrom,
   previewMerge,
   readReviews,
   recentActivity,
@@ -440,4 +443,18 @@ test("换一把：跳过的三屏不再排进今天先做这三屏", () => {
     "跳过两屏，剩下两屏补上",
   )
   assert.deepEqual(planOf(records, now, 3, ["a", "b", "c", "d"]), [], "全跳过就是空计划")
+})
+
+test("换回来：跳过分批压栈，回退一批就还回原来的三屏", () => {
+  const first = pushSkip([], ["a", "b", "c"])
+  const second = pushSkip(first, ["d", "e"])
+  assert.deepEqual(skippedFrom(second), ["a", "b", "c", "d", "e"])
+  assert.deepEqual(skippedFrom(popSkip(second)), ["a", "b", "c"], "退一批只还回最后那批")
+  assert.deepEqual(popSkip([]), [], "空栈回退还是空")
+  assert.deepEqual(pushSkip([], []), [], "没有要跳的就别压空批")
+})
+
+test("换回来：同一屏被先后跳两次，只记一次", () => {
+  const stack = pushSkip(pushSkip([], ["a", "b"]), ["b", "c"])
+  assert.deepEqual(skippedFrom(stack), ["a", "b", "c"])
 })

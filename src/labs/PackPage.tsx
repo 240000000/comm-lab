@@ -38,7 +38,11 @@ import {
   nextReview,
   packProgress,
   planOf,
+  popSkip,
   pressedOn,
+  pushSkip,
+  skippedFrom,
+  type SkipBatch,
   recentActivity,
   startOfLocalDay,
   previewMerge,
@@ -90,7 +94,7 @@ export function PackPage() {
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
   // 「换一把」时记下跳过的那几屏；不在本轮再端上来，明天照旧。
-  const [skippedIds, setSkippedIds] = useState<string[]>([])
+  const [skipStack, setSkipStack] = useState<SkipBatch[]>([])
   // 点柱条看那一天押了哪些屏；null 表示收起。
   const [pickedDay, setPickedDay] = useState<number | null>(null)
   // 导入前的预览：先算清会新增/更新/保留哪些，确认后才动手。
@@ -249,6 +253,7 @@ export function PackPage() {
       ? dueGroups
       : dueGroups.filter((group) => group.pack === reviewCourse)
   // 今天先做哪三屏：到点的优先，不够就补最不熟的。
+  const skippedIds = skippedFrom(skipStack)
   const plan = planOf(reviews, now(), 3, skippedIds)
   const progresses = packProgress(reviews, now())
   const importPreview = pendingImport ? previewMerge(reviews, pendingImport.incoming) : []
@@ -342,10 +347,18 @@ export function PackPage() {
             <button
               type="button"
               className="review-board-sort"
-              onClick={() => setSkippedIds((prev) => [...prev, ...plan.map((record) => record.id)])}
+              onClick={() => setSkipStack((prev) => pushSkip(prev, plan.map((record) => record.id)))}
               disabled={plan.length === 0}
             >
               换一把
+            </button>
+            <button
+              type="button"
+              className="review-board-sort"
+              onClick={() => setSkipStack(popSkip)}
+              disabled={skipStack.length === 0}
+            >
+              换回来
             </button>
           </p>
           <ol className="study-plan-list">
