@@ -36,22 +36,23 @@ jobs:
 
       - name: Test
         run: |
-          if npm test > test-output.log 2>&1; then
-            cat test-output.log
-          else
-            cat test-output.log
+          set +e
+          npm test > test-output.log 2>&1
+          status=$?
+          cat test-output.log
+          if [ $status -ne 0 ]; then
             grep -E "^✖|^not ok" test-output.log | head -20 | while IFS= read -r line; do
               echo "::error::${line}"
             done
-            # 数字覆盖表红了的时候，把生成器自己算出来的差异也带进注解：
-            # 光有「哪个用例红了」看不出差在哪一行，而 job 日志匿名读不到。
-            if grep -q "数字覆盖表跟文档对得上" test-output.log; then
-              node scripts/gen-number-audit.ts --check 2>&1 | head -14 | while IFS= read -r line; do
-                echo "::error::${line}"
-              done
-            fi
-            exit 1
+            # job 日志匿名读不到，只有 ::error:: 注解能取证。
+            # 失败用例自己会把「第一次/第二次 stdout、stderr」拼进断言消息（R338），
+            # 所以直接取日志尾巴，就能看到生成脚本到底差在哪一行。
+            tail -60 test-output.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            echo "::error::HEAD=$(git rev-parse HEAD) tags=$(git tag -l | wc -l) dirty=$(git status --porcelain | wc -l)"
           fi
+          exit $status
 
       - name: Check documentation numbers
         run: npm run check:docs

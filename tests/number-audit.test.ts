@@ -7,13 +7,43 @@ const root = new URL("../", import.meta.url);
 const cwd = root.pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const read = (rel: string) => readFileSync(new URL(rel, root), "utf8");
 
+type CheckRun = { status: number; stdout: string; stderr: string };
+
+// 只跑一次的话，CI 上偶发的红只剩下「退出码 1」这一条信息，读不到差在哪一行。
+// 失败时再跑一次，把两次的 stdout/stderr 一起放进断言消息——CI 的注解只有这段。
+function runCheck(): CheckRun {
+  try {
+    const stdout = execFileSync(process.execPath, ["scripts/gen-number-audit.ts", "--check"], {
+      cwd,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    return { status: 0, stdout, stderr: "" };
+  } catch (err) {
+    const e = err as { status?: number | null; stdout?: string; stderr?: string };
+    return { status: e.status ?? 1, stdout: e.stdout ?? "", stderr: e.stderr ?? "" };
+  }
+}
+
 test("数字覆盖表跟文档对得上：生成脚本 --check 退出 0", () => {
-  const out = execFileSync(process.execPath, ["scripts/gen-number-audit.ts", "--check"], {
-    cwd,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
-  assert.match(out, /数字覆盖表已是最新/, `实际输出：${out}`);
+  const first = runCheck();
+  if (first.status !== 0) {
+    const second = runCheck();
+    assert.fail(
+      [
+        `生成脚本 --check 退出 ${first.status}（紧接着再跑一次退出 ${second.status}）`,
+        "--- 第一次 stdout ---",
+        first.stdout,
+        "--- 第一次 stderr ---",
+        first.stderr,
+        "--- 第二次 stdout ---",
+        second.stdout,
+        "--- 第二次 stderr ---",
+        second.stderr,
+      ].join("\n"),
+    );
+  }
+  assert.match(first.stdout, /数字覆盖表已是最新/, `实际输出：${first.stdout}`);
 });
 
 test("表里两块都在：已上断言的、明写不核的", () => {

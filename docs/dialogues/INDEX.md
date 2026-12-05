@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R338 · 让失败的生成脚本把差异行说出来
+
+- 存档：`docs/dialogues/2026-12-05-session-194.md`
+- 两轮红都红在同一条用例上，重跑生成器却是绿的：用例改成失败时再跑一次，把两次 stdout/stderr 拼进断言消息；Test 失败时把日志尾巴与 `HEAD/tag` 快照发进注解。
+- 闸门：761 单测 / 97 文件、lint 0/0（224 文件 116 rules）、入口 366.48 kB、check:docs 338 行 210/0。
+
 ### R337 · CI 红了却看不见差在哪：先把差异行送进注解
 
 - 存档：`docs/dialogues/2026-12-05-session-193.md`
