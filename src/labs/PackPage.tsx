@@ -36,6 +36,7 @@ import {
   parseReviews,
   planReason,
   nextReview,
+  packProgress,
   planOf,
   previewMerge,
   readReviews,
@@ -232,6 +233,7 @@ export function PackPage() {
       : dueGroups.filter((group) => group.pack === reviewCourse)
   // 今天先做哪三屏：到点的优先，不够就补最不熟的。
   const plan = planOf(reviews, now())
+  const progresses = packProgress(reviews, now())
   const importPreview = pendingImport ? previewMerge(reviews, pendingImport.incoming) : []
 
   // 地址栏只写跟默认值不一样的参数：分享出去的链接短，刷新也能复原。
@@ -355,6 +357,36 @@ export function PackPage() {
           今天都押过一遍了——明天再来，或者从下面的队列里随便挑一屏。
         </p>
       ) : null}
+
+        {progresses.length > 0 ? (
+          <section className="review-report" aria-label="学习报告">
+            <p className="review-report-head">
+              <b>学习报告</b>
+              <span className="review-board-when">
+                押过 {progresses.reduce((sum, row) => sum + row.total, 0)} 屏 · 稳{' '}
+                {progresses.reduce((sum, row) => sum + row.mastered, 0)} 屏
+              </span>
+            </p>
+            <ul className="review-report-list">
+              {progresses.map((row) => {
+                const entry = status.entries.find((item) => item.id === row.pack)
+                return (
+                  <li key={row.pack} className="review-report-row">
+                    <span className="review-report-pack">{entry?.title ?? row.pack}</span>
+                    <span className="review-report-bar" aria-hidden="true">
+                      <i className="review-report-seg mastered" style={{ width: `${(row.mastered / row.total) * 100}%` }} />
+                      <i className="review-report-seg learning" style={{ width: `${(row.learning / row.total) * 100}%` }} />
+                      <i className="review-report-seg due" style={{ width: `${(row.due / row.total) * 100}%` }} />
+                    </span>
+                    <span className="review-report-count">
+                      稳 {row.mastered} · 在学 {row.learning} · 到点 {row.due}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ) : null}
 
       {dueTotal > 0 ? (
         <section className="review-board" aria-label="全站复习队列">

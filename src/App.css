@@ -4578,3 +4578,59 @@ video::-webkit-media-controls-overlay-play-button {
 .import-dialog-more { margin: 0; color: var(--ink-3); font-size: 12px; }
 
 .import-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+.review-report {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 12px 14px;
+  margin: 12px 0 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.review-report-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.review-report-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.review-report-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1.2fr) minmax(120px, 2fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.review-report-pack {
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-report-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.review-report-seg { display: block; height: 100%; }
+.review-report-seg.mastered { background: var(--accent); }
+.review-report-seg.learning { background: var(--ink-3); opacity: 0.45; }
+.review-report-seg.due { background: var(--danger); }
+
+.review-report-count { color: var(--ink-3); white-space: nowrap; }

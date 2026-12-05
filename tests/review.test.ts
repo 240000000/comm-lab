@@ -13,6 +13,7 @@ import {
   missedLastTime,
   planReason,
   nextReview,
+  packProgress,
   planOf,
   previewMerge,
   readReviews,
@@ -333,4 +334,19 @@ test("导入预览：标题与课程从任一方补齐", () => {
   const [row] = previewMerge([mine], [theirs])
   assert.equal(row.label, "A")
   assert.equal(row.pack, "p")
+})
+
+test("学习报告：每个包分稳、在学、到点三档", () => {
+  const now = 1_700_000_000_000
+  const records = [
+    { id: "a", due: now, streak: 5, lastHit: true, pack: "p1" },
+    { id: "b", due: now - 1_000, streak: 1, lastHit: true, pack: "p1" },
+    { id: "c", due: now + 1_000_000, streak: 1, lastHit: true, pack: "p1" },
+    { id: "d", due: now - 1_000, streak: 1, lastHit: false, pack: "p2" },
+    { id: "e", due: now, streak: 5, lastHit: true },
+  ]
+  const rows = packProgress(records, now)
+  assert.deepEqual(rows.map((row) => row.pack), ["p1", "p2"])
+  assert.deepEqual(rows[0], { pack: "p1", mastered: 1, learning: 1, due: 1, total: 3 })
+  assert.deepEqual(rows[1], { pack: "p2", mastered: 0, learning: 0, due: 1, total: 1 })
 })

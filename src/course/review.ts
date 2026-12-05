@@ -328,3 +328,28 @@ export function previewMerge(current: ReviewRecord[], incoming: ReviewRecord[]):
   }
   return rows
 }
+
+/** 每个包练到什么程度：稳、在学、到点各几屏。 */
+export type PackProgress = {
+  pack: string
+  mastered: number
+  learning: number
+  due: number
+  total: number
+}
+
+export function packProgress(records: ReviewRecord[], now: number): PackProgress[] {
+  const goal = REVIEW_INTERVALS.length - 1
+  const map = new Map<string, PackProgress>()
+  for (const record of records) {
+    const pack = record.pack
+    if (!pack) continue
+    const row = map.get(pack) ?? { pack, mastered: 0, learning: 0, due: 0, total: 0 }
+    row.total += 1
+    if (record.streak >= goal) row.mastered += 1
+    else if (record.due <= now) row.due += 1
+    else row.learning += 1
+    map.set(pack, row)
+  }
+  return [...map.values()].sort((a, b) => b.total - a.total)
+}
