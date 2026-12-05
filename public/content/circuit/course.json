@@ -1022,6 +1022,184 @@
         "when": "n >= 8",
         "note": "匝比 10 时折算只有 0.5 Ω，一次侧几乎短路，导线和磁芯损耗都顶不住。"
       }
+    },
+    {
+      "id": "circuit-norton",
+      "no": 13,
+      "title": "诺顿等效：电流最大处不是功率最大处",
+      "question": "负载电阻调到多少，拿到的功率才最大？",
+      "params": [
+        {
+          "key": "Isc",
+          "label": "短路电流 Isc",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "A",
+          "default": 6
+        },
+        {
+          "key": "Rth",
+          "label": "诺顿电阻 Rth",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 4
+        },
+        {
+          "key": "RL",
+          "label": "负载 RL",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "Ω",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电阻 / Ω",
+        "yLabel": "电流 A / 功率 W",
+        "from": "1",
+        "to": "20",
+        "count": 120,
+        "curves": [
+          {
+            "label": "负载电流 Isc·Rth/(Rth+RL)",
+            "expr": "Isc*Rth/(Rth+x)"
+          },
+          {
+            "label": "负载功率 (A)",
+            "expr": "pow(Isc*Rth/(Rth+x),2)*x"
+          }
+        ],
+        "markerX": "RL",
+        "markerLabel": "当前 RL"
+      },
+      "readouts": [
+        {
+          "label": "负载电流",
+          "expr": "Isc*Rth/(Rth+RL)",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "负载功率",
+          "expr": "pow(Isc*Rth/(Rth+RL),2)*RL",
+          "unit": "W",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "最大功率",
+          "expr": "pow(Isc,2)*Rth/4",
+          "unit": "W",
+          "digits": 1
+        },
+        {
+          "label": "取最大时的 RL",
+          "expr": "Rth",
+          "unit": "Ω",
+          "digits": 0
+        }
+      ],
+      "conclusion": "诺顿等效把含源二端网络压成「电流源 ∥ 电阻」：负载电流 Isc·Rth/(Rth+RL)，功率在 RL=Rth 时最大 Isc²Rth/4——电流最大（RL→0）时功率反而为 0。",
+      "fail": {
+        "params": {
+          "RL": 1
+        },
+        "when": "RL <= 2",
+        "note": "RL=1 Ω 时电流 4.8 A 已是最大，功率却只有 23 W，离 36 W 的峰值还差一截。"
+      }
+    },
+    {
+      "id": "circuit-maxpower",
+      "no": 14,
+      "title": "最大功率点为什么只有一半效率",
+      "question": "负载电阻等于内阻时，为什么只拿到一半功率？",
+      "params": [
+        {
+          "key": "Vs",
+          "label": "电源电压",
+          "min": 5,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "RS",
+          "label": "内阻 RS",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 4
+        },
+        {
+          "key": "RL",
+          "label": "负载 RL",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "Ω",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电阻 / Ω",
+        "yLabel": "功率 W / 效率",
+        "from": "1",
+        "to": "20",
+        "count": 120,
+        "curves": [
+          {
+            "label": "负载功率 Vs²RL/(RS+RL)²",
+            "expr": "pow(Vs,2)*x/pow(RS+x,2)"
+          },
+          {
+            "label": "效率 RL/(RS+RL)",
+            "expr": "x/(RS+x)"
+          }
+        ],
+        "markerX": "RL",
+        "markerLabel": "当前 RL"
+      },
+      "readouts": [
+        {
+          "label": "负载电压",
+          "expr": "Vs*RL/(RS+RL)",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "负载功率",
+          "expr": "pow(Vs,2)*RL/pow(RS+RL,2)",
+          "unit": "W",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "匹配功率",
+          "expr": "pow(Vs,2)/(4*RS)",
+          "unit": "W",
+          "digits": 2
+        },
+        {
+          "label": "效率",
+          "expr": "RL/(RS+RL)*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "匹配时 P_L,max=Vs²/(4RS)，但电源发出的总功率一半耗在内阻上，效率只有 50%——「最大功率」和「最高效率」是两件事。",
+      "fail": {
+        "params": {
+          "RL": 20
+        },
+        "when": "RL >= 18",
+        "note": "RL=18 Ω 时效率 81.8%，功率只有峰值的 56%：追求效率就必然离开匹配点。"
+      }
     }
   ]
 }

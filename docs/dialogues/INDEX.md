@@ -1880,3 +1880,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`figure.from/to` 仍被写成数字，validatePack 报「横轴起点算不了」；脚本统一 `str()` 才过——这条坑连续两轮复发。
 - 存档：`docs/dialogues/2026-12-05-session-236.md`
 - 测试：800 单测 / 103 文件
+
+### R381 · 电路分析与数字信号处理各补两个点
+
+- 内容：`circuit` 加诺顿等效（Isc=6 A、Rth=4 Ω 时最大功率 36 W 在 RL=4 Ω，RL=1 Ω 电流最大但功率只有 23 W）与最大功率传输（12 V/4 Ω 匹配 9 W、效率 50%）；`dsp` 加窗函数法 FIR（N=31 时延 15 采样、过渡带 0.129×fs）与 NCO（24 位/48 kHz 分辨率 2.86 mHz）。
+- 踩坑：`figure.from/to` 第三次写成数字，validatePack 报「横轴起点算不了」；Dirichlet 核在截止点 0/0 靠 `+1e-9` 兜底。
+- 存档：`docs/dialogues/2026-12-05-session-237.md`
+- 测试：800 单测 / 103 文件

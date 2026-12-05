@@ -873,6 +873,146 @@
         "when": "M >= 8",
         "note": "8 倍插值时镜像中心只剩 0.125 fs，过渡带被压到 0.0625 fs，滤波器阶数要翻倍。"
       }
+    },
+    {
+      "id": "dsp-fir-taps",
+      "no": 13,
+      "title": "窗函数法 FIR：过渡带与时延一起变",
+      "question": "N=31 的窗函数法 FIR，输出比输入晚多少？过渡带有多宽？",
+      "params": [
+        {
+          "key": "N",
+          "label": "阶数 N",
+          "min": 15,
+          "max": 101,
+          "step": 2,
+          "unit": "点",
+          "default": 31
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "幅度",
+        "from": "0.001",
+        "to": "0.5",
+        "count": 240,
+        "curves": [
+          {
+            "label": "理想低通（截止 0.2）",
+            "expr": "0.5*(1-sign(x-0.2))",
+            "dashed": true
+          },
+          {
+            "label": "N 点截断",
+            "expr": "abs(sin(pi*(x-0.2)*N)/(N*sin(pi*(x-0.2))+1e-9))"
+          }
+        ],
+        "markerX": "0.2",
+        "markerLabel": "截止 0.2"
+      },
+      "readouts": [
+        {
+          "label": "群时延",
+          "expr": "(N-1)/2",
+          "unit": "采样",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "过渡带宽度",
+          "expr": "4/N",
+          "unit": "×fs",
+          "digits": 3
+        },
+        {
+          "label": "48 kHz 下的时延",
+          "expr": "(N-1)/2/48000*1000",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "48 kHz 下的过渡带",
+          "expr": "4/N*48000",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "窗函数法把理想低通截成 N 点：过渡带 ≈ 4/N（矩形窗），群时延 (N−1)/2 个采样——N 越大过渡带越窄，但时延也越大。",
+      "fail": {
+        "params": {
+          "N": 101
+        },
+        "when": "N >= 81",
+        "note": "N=101 时过渡带只有 0.04×fs，但时延 50 个采样（48 kHz 下 1 ms），实时环路里就很扎眼了。"
+      }
+    },
+    {
+      "id": "dsp-nco",
+      "no": 14,
+      "title": "NCO 的频率分辨率由位数决定",
+      "question": "24 位相位累加器，1 kHz 的频率分辨率是多少？",
+      "params": [
+        {
+          "key": "B",
+          "label": "累加器位数 B",
+          "min": 8,
+          "max": 32,
+          "step": 1,
+          "unit": "位",
+          "default": 24
+        }
+      ],
+      "figure": {
+        "xLabel": "累加器位数 B",
+        "yLabel": "分辨率 / Hz（对数）",
+        "from": "8",
+        "to": "32",
+        "count": 25,
+        "logY": true,
+        "curves": [
+          {
+            "label": "fs/2^B（fs=48 kHz）",
+            "expr": "48000/pow(2,x)"
+          }
+        ],
+        "markerX": "B",
+        "markerLabel": "当前 B"
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率",
+          "expr": "48000/pow(2,B)",
+          "unit": "Hz",
+          "digits": 6,
+          "answer": true
+        },
+        {
+          "label": "1 kHz 的相位步进",
+          "expr": "1000/48000*pow(2,B)",
+          "unit": "LSB",
+          "digits": 0
+        },
+        {
+          "label": "B=16 的分辨率",
+          "expr": "48000/pow(2,16)",
+          "unit": "Hz",
+          "digits": 3
+        },
+        {
+          "label": "B=32 的分辨率",
+          "expr": "48000/pow(2,32)",
+          "unit": "Hz",
+          "digits": 8
+        }
+      ],
+      "conclusion": "NCO 的频率分辨率 = fs/2^B：24 位、48 kHz 时约 2.86 mHz，32 位到 11 µHz——位数每加 1，分辨率翻一倍。",
+      "fail": {
+        "params": {
+          "B": 8
+        },
+        "when": "B <= 12",
+        "note": "8 位只有 187.5 Hz 分辨率，1 kHz 根本调不准。"
+      }
     }
   ]
 }
