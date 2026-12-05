@@ -1,3 +1,5 @@
+import { orderLabel } from "../core/qam.ts";
+
 /**
  * 「这一屏」的现场：课程页把当前章、知识点、滑块与读数登记进来，
  * 助教问模型时带上它们，讲解才落在用户眼前这张图上，而不是一段通用的定义。
@@ -34,4 +36,27 @@ export function setScreenContext(context: ScreenContext | null): void {
 
 export function getScreenContext(): ScreenContext | null {
   return current;
+}
+
+/** QAM 实验台登记：滑块是阶数、信噪比和样本量，读数是两条误码率。 */
+export function qamScreenContext(
+  order: number,
+  snrDb: number,
+  sampleBits: number,
+  ber: string,
+  ser: string,
+): ScreenContext {
+  return {
+    no: 0,
+    title: "QAM 星座实验台",
+    params: [
+      { label: "调制阶数", value: orderLabel(order) },
+      { label: "信噪比", value: `${snrDb} dB` },
+      { label: "比对的比特数", value: sampleBits.toLocaleString("en-US") },
+    ],
+    readouts: [
+      { label: "误码率", value: ber },
+      { label: "误符号率", value: ser },
+    ],
+  };
 }

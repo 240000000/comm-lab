@@ -5,7 +5,7 @@
  * 选阶数、拖滑块 → 重跑一次「发—加噪—判」→ 重画点云、重写读数、重扫整条曲线。
  * 没有一个数字是手写死的，也没有任何后端或第三方库参与。
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BerCurveChart } from './BerCurveChart'
 import { ConstellationChart } from './ConstellationChart'
 import { ParamSlider } from './ParamSlider'
@@ -13,6 +13,7 @@ import { sweepBer } from '../core/curve'
 import { simulateAwgn } from '../core/metrics'
 import { QAM_ORDERS, bitsPerSymbol, orderLabel } from '../core/qam'
 import { CommandPanel } from './CommandPanel'
+import { qamScreenContext, setScreenContext } from '../course/screen.ts'
 import { FromQuestionNote } from './FromQuestionNote'
 import { ShortFilm } from './ShortFilm'
 import { readQamParams } from '../core/labQuestions'
@@ -75,6 +76,11 @@ export function QamPage() {
   const zeroBitErrors = stats.bitErrors === 0
   const berReadout = rateReadout(stats.bitErrors, stats.bitCount, '比特', stats.ber)
   const serReadout = rateReadout(stats.symbolErrors, stats.symbolCount, '符号', stats.ser)
+
+  useEffect(() => {
+    setScreenContext(qamScreenContext(order, snrDb, sampleBits, berReadout.value, serReadout.value))
+    return () => setScreenContext(null)
+  }, [order, snrDb, sampleBits, berReadout.value, serReadout.value])
 
   return (
     <main className="lab lab-qam">

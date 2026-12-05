@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R347 · 实验台也能「这一屏」
+
+- 存档：`docs/dialogues/2026-12-05-session-203.md`
+- 新增 `qamScreenContext`：把调制阶数、信噪比、比对比特数与误码/误符号两条读数登记到全局屏幕上下文，QAM 实验台进出时登记/清空。
+- 新增 `tests/screen.test.ts` 两条（标签与取值、清空后拿不到上一屏）；789 单测 / 101 文件。
+
 ### R346 · 知识点补一句结论句
 
 - 存档：`docs/dialogues/2026-12-05-session-202.md`
