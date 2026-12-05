@@ -16,6 +16,7 @@ import {
   planOf,
   readReviews,
   reviewLabel,
+  summarizeMerge,
   upsertReview,
   writeReviews,
   type ReviewRecord,
@@ -280,4 +281,24 @@ test("进度备份：坏文件当没发生，不动现有进度", () => {
   assert.equal(parseReviews("not json"), null)
   assert.equal(parseReviews('{"records":[{"id":1}]}'), null)
   assert.deepEqual(mergeReviews([], []), [])
+})
+
+test("进度备份：合并前会算清新增、更新、保留各几条", () => {
+  const now = 1_700_000_000_000
+  const mine = [
+    { ...nextReview(null, true, now, "a", "p", "A"), streak: 1 },
+    { ...nextReview(null, true, now, "b", "p", "B"), streak: 2 },
+  ]
+  const theirs = [
+    { ...nextReview(null, true, now, "a", "p", "A"), streak: 3 },
+    nextReview(null, true, now, "c", "p", "C"),
+  ]
+  assert.deepEqual(summarizeMerge(mine, theirs), { added: 1, updated: 1, kept: 0 })
+})
+
+test("进度备份：导入方更弱时不动现有记录", () => {
+  const now = 1_700_000_000_000
+  const mine = { ...nextReview(null, true, now, "a", "p", "A"), streak: 3 }
+  const theirs = { ...nextReview(null, true, now, "a"), streak: 0 }
+  assert.deepEqual(summarizeMerge([mine], [theirs]), { added: 0, updated: 0, kept: 1 })
 })

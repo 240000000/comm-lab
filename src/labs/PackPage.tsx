@@ -39,6 +39,7 @@ import {
   planOf,
   readReviews,
   reviewLabel,
+  summarizeMerge,
   upsertReview,
   writeReviews,
   type ReviewRecord,
@@ -102,6 +103,11 @@ export function PackPage() {
     void file.text().then((text) => {
       const incoming = parseReviews(text)
       if (!incoming) return
+      const summary = summarizeMerge(reviews, incoming)
+      const sure = window.confirm(
+        `将新增 ${summary.added} 条、更新 ${summary.updated} 条；现有 ${summary.kept} 条保持不变。继续？`,
+      )
+      if (!sure) return
       const merged = mergeReviews(reviews, incoming)
       setReviews(merged)
       writeReviews(window.localStorage, merged)

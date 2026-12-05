@@ -263,3 +263,27 @@ export function mergeReviews(current: ReviewRecord[], incoming: ReviewRecord[]):
   }
   return [...byId.values()].sort((a, b) => a.due - b.due)
 }
+
+/** 合并之前先算一遍账：会新增几条、更新几条、原样保留几条。 */
+export type MergeSummary = { added: number; updated: number; kept: number }
+
+export function summarizeMerge(
+  current: ReviewRecord[],
+  incoming: ReviewRecord[],
+): MergeSummary {
+  const byId = new Map(current.map((record) => [record.id, record]))
+  let added = 0
+  let updated = 0
+  let kept = 0
+  for (const next of incoming) {
+    const old = byId.get(next.id)
+    if (!old) {
+      added += 1
+      continue
+    }
+    const better = next.streak > old.streak || (next.streak === old.streak && next.due < old.due) ? next : old
+    if (better === next) updated += 1
+    else kept += 1
+  }
+  return { added, updated, kept }
+}
