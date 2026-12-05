@@ -731,6 +731,150 @@
         "when": "t >= 200",
         "note": "阈值抬到 200，前景只剩 21.6%，暗处的细节全被并进背景；阈值的选择直接决定丢多少。"
       }
+    },
+    {
+      "id": "img-median",
+      "title": "中值滤波：坏点为什么被整个拿掉",
+      "question": "一个坏点经过 3×3 中值滤波，峰值还剩多少？",
+      "params": [
+        {
+          "key": "w",
+          "label": "窗口宽度",
+          "min": 3,
+          "max": 9,
+          "step": 2,
+          "unit": "像素",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "像素位置",
+        "yLabel": "灰度",
+        "from": "100",
+        "to": "156",
+        "count": 57,
+        "curves": [
+          {
+            "label": "原图（含一个坏点）",
+            "expr": "128+90*(1-abs(sign(x-128)))"
+          },
+          {
+            "label": "均值滤波",
+            "expr": "128+90/w*(sign(w/2-abs(x-128))+1)/2"
+          },
+          {
+            "label": "中值滤波",
+            "expr": "128",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "坏点峰值",
+          "expr": "218",
+          "unit": "灰度",
+          "digits": 0
+        },
+        {
+          "label": "均值后峰值",
+          "expr": "128+90/w",
+          "unit": "灰度",
+          "digits": 1
+        },
+        {
+          "label": "中值后峰值",
+          "expr": "128",
+          "unit": "灰度",
+          "digits": 0
+        },
+        {
+          "label": "残余误差",
+          "expr": "90/w",
+          "unit": "灰度",
+          "digits": 1,
+          "answer": true
+        }
+      ],
+      "conclusion": "均值滤波把坏点的能量摊到整个窗口里：窗口越宽，峰值越低，但坏点变成一片灰雾；中值滤波只取排序中间的那个像素，坏点直接被整颗拿掉，代价是细小的结构也会被抹平。",
+      "fail": {
+        "params": {
+          "w": 9
+        },
+        "when": "w >= 9",
+        "note": "窗口开到 9，均值把 90 的坏点摊成 10 的灰雾，却污染了 9 个像素；中值仍然干净，但一个像素宽的线也会被当成坏点删掉。"
+      },
+      "no": 11
+    },
+    {
+      "id": "img-sqnr",
+      "title": "每多一位，量化噪声降 6 dB",
+      "question": "8 位灰度图的量化信噪比是多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "位深",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "量化输出",
+        "from": "0",
+        "to": "255",
+        "count": 256,
+        "curves": [
+          {
+            "label": "量化输出",
+            "expr": "floor(x/pow(2,8-n))*pow(2,8-n)+pow(2,7-n)"
+          },
+          {
+            "label": "恒等线",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "灰度级数",
+          "expr": "pow(2,n)",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "量化台阶",
+          "expr": "pow(2,8-n)",
+          "unit": "灰度",
+          "digits": 0
+        },
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*n+1.76",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "比 8 位少",
+          "expr": "6.02*(8-n)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "均匀量化的噪声近似均匀分布在 ±半个台阶内，信噪比约 6.02n+1.76 dB：每少一位，噪声抬 6 dB，灰度级减半——8 位 256 级、信噪比约 50 dB，正是「够用」的那条线。",
+      "fail": {
+        "params": {
+          "n": 2
+        },
+        "when": "n <= 2",
+        "note": "2 位只剩 4 级灰度，信噪比 13.8 dB，平滑渐变全变成色带——这就是量化不足的「banding」。"
+      },
+      "no": 12
     }
   ]
 }

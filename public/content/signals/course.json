@@ -730,6 +730,145 @@
         "when": "fc <= 0.25",
         "note": "fc=0.2 kHz 时直流群时延 796 ms，5fc 处仍有 30 ms——不同频率到达时间差了二十多倍，阶跃边沿被拖成斜坡。"
       }
+    },
+    {
+      "id": "sig-sinusoid",
+      "title": "正弦过 RC：幅度掉多少、相位滞多少",
+      "question": "截止频率处的正弦，幅度和相位各被改了多少？",
+      "params": [
+        {
+          "key": "f",
+          "label": "输入频率 / fc",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / fc",
+        "yLabel": "幅度 / 功率",
+        "from": "0.05",
+        "to": "10",
+        "count": 200,
+        "curves": [
+          {
+            "label": "幅度比 |H|",
+            "expr": "1/sqrt(1+x*x)"
+          },
+          {
+            "label": "功率比 |H|²",
+            "expr": "1/(1+x*x)",
+            "dashed": true
+          }
+        ],
+        "markerX": "f",
+        "markerLabel": "当前频率"
+      },
+      "readouts": [
+        {
+          "label": "幅度比",
+          "expr": "1/sqrt(1+f*f)",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "相位滞后",
+          "expr": "180*atan(f)/pi",
+          "unit": "度",
+          "digits": 1
+        },
+        {
+          "label": "输出功率比",
+          "expr": "1/(1+f*f)",
+          "digits": 3
+        },
+        {
+          "label": "时间滞后",
+          "expr": "atan(f)/(2*pi*f)*1000",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶 RC 对正弦是「幅度按 1/√(1+(f/fc)²) 缩、相位按 −arctan(f/fc) 滞」：截止处幅度掉到 0.707、相位滞后 45°，功率正好一半；频率再高，幅度按 1/f、相位逼近 −90°。",
+      "fail": {
+        "params": {
+          "f": 0.2
+        },
+        "when": "f <= 0.2",
+        "note": "频率只有 0.2fc 时幅度 0.98、相位才 11°——看起来「几乎没影响」，也正是低通在通带内近似直通的理由。"
+      },
+      "no": 11
+    },
+    {
+      "id": "sig-fm",
+      "title": "调频：卡森公式给的带宽有多宽",
+      "question": "调制指数为 2 时，带宽是基带的几倍（基带 1 kHz）？",
+      "params": [
+        {
+          "key": "mf",
+          "label": "调制指数 Δf/fm",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "调制指数 mf",
+        "yLabel": "B / fm",
+        "from": "0",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "卡森带宽 2(mf+1)",
+            "expr": "2*(x+1)"
+          },
+          {
+            "label": "AM 带宽 2",
+            "expr": "2",
+            "dashed": true
+          }
+        ],
+        "markerX": "mf",
+        "markerLabel": "当前 mf"
+      },
+      "readouts": [
+        {
+          "label": "最大频偏",
+          "expr": "mf",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "卡森带宽",
+          "expr": "2*(mf+1)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "是 AM 的几倍",
+          "expr": "mf+1",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "调制指数",
+          "expr": "mf",
+          "digits": 1
+        }
+      ],
+      "conclusion": "调频把信息藏进频率偏移里，卡森公式 B≈2(Δf+fm)=2(mf+1)fm：mf=2 时带宽是基带的 6 倍、是 AM 的 3 倍——用带宽换信噪比，这就是调频抗噪的代价。",
+      "fail": {
+        "params": {
+          "mf": 0.5
+        },
+        "when": "mf <= 0.5",
+        "note": "mf 只有 0.5 时，调频退化成窄带，带宽 3 kHz、只比 AM 宽 1.5 倍，抗噪增益也基本消失。"
+      },
+      "no": 12
     }
   ]
 }
