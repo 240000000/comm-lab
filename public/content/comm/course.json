@@ -215,6 +215,14 @@
       "figure": {
         "xLabel": "归一化时间 t/T_m",
         "yLabel": "幅度 / V",
+        "yLabel2": "实际载波频率 / kHz",
+        "curves2": [
+          {
+            "label": "归一化后藏起来的载波频率 10·fm",
+            "expr": "10*fm",
+            "dashed": true
+          }
+        ],
         "from": "0",
         "to": "2",
         "count": 241,
@@ -4965,6 +4973,14 @@
       "figure": {
         "xLabel": "波形（0 矩形 / 1 三角 / 2 半正弦）",
         "yLabel": "峰值信噪比损失 / dB",
+        "yLabel2": "扣掉损失后的 Eb/N0 / dB",
+        "curves2": [
+          {
+            "label": "扣掉损失后的 Eb/N0",
+            "expr": "ebn0Db - 3*min(x,1)",
+            "dashed": true
+          }
+        ],
         "from": "0",
         "to": "2",
         "count": 121,
@@ -5919,6 +5935,14 @@
       "figure": {
         "xLabel": "N（对数轴）",
         "yLabel": "均值起伏 / σ",
+        "yLabel2": "均值起伏 / V",
+        "curves2": [
+          {
+            "label": "绝对起伏 σ/√N",
+            "expr": "sigma/sqrt(max(x,1))",
+            "dashed": true
+          }
+        ],
         "from": "10",
         "to": "100000",
         "count": 241,
@@ -7983,6 +8007,14 @@
       "figure": {
         "xLabel": "相关系数",
         "yLabel": "预测增益 / dB",
+        "yLabel2": "PCM 信噪比 / dB",
+        "curves2": [
+          {
+            "label": "PCM 量化信噪比 6.02·bits+1.76",
+            "expr": "6.02*bits + 1.76",
+            "dashed": true
+          }
+        ],
         "from": "0",
         "to": "0.99",
         "count": 100,
