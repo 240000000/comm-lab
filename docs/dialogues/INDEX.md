@@ -2041,3 +2041,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`PackFigure` 没有 `stack`/`guides`、`PackPoint` 没有 `problem`/`steps`，首版覆盖表按文档想当然统计，`tsc` 连报 7 处；表头硬编码「步骤/做题」两列会让表头与行错位；`docs/books/` 目录不存在时写示例文件会直接抛 FileNotFoundError。
 - 存档：`docs/dialogues/2026-12-05-session-259.md`
 - 测试：800 单测 / 103 文件
+
+### R404 · 导入一层吃下 PDF、课件、视频与讲义
+
+- 内容：新增「多模态导入」——`src/content/ingest.ts` 把 PDF（按章切、句末标点切句）、PPTX（一张幻灯片一个候选点）、视频同名字幕（SRT/VTT，一条字幕一点）、Markdown 讲义（标题切章、项目符号切点）统一变成章骨架；`npm run content:ingest` 一条命令产出目录 JSON 与草稿，再交给 `content:batch`。新增 `content:ingest` 命令与 playbook「十二、多模态导入」一节。
+- 踩坑：PDF 抽出来的行是硬折的，不拼回去切出来的全是半句；python 控制台是 GBK，pypdf 结果要写 UTF-8 文件再读；`tar -xf` 解 pptx 失败时要带出真实原因而不是只报 Command failed。
+- 存档：docs/dialogues/2026-12-05-session-260.md
+- 测试：800 单测 / 103 文件

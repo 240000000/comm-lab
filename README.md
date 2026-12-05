@@ -47,6 +47,7 @@
 | `npm ci` | 按 `package-lock.json` 装 28 个包，2.6 秒；只需要 Node ≥ 24，没有别的依赖 |
 | `npm test`（800 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
+| `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（视频读同目录同名 .srt/.vtt） |
 | `npm run content:batch` | 一章的草稿放一个目录，一次全过五项体检；`--dir docs/drafts` 默认 dry-run，加 `-- --dir <目录> --write` 才整批写进真包（同一批 id 不许撞） |
 | `npm run content:book` | 教材目录 → 草稿骨架（骨架已过五项体检，TODO 待填） |
 | `npm run content:coverage` | 覆盖报告：七个包用了哪些画法、缺哪些 |

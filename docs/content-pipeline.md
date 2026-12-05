@@ -165,6 +165,20 @@ npm run content:batch -- --dir D:/tmp/drafts
 
 骨架只保证「结构合法、滑块会动」，不保证「这道题值得做」——后者只能靠人。
 
+### 多模态导入：书、课件、视频都行
+
+```bash
+npm run content:ingest -- --source docs/books/example-lesson.md --pack dsp   # 讲义
+npm run content:ingest -- --source D:/课件/第3章.pptx --pack circuit --preview # 课件，只看骨架
+npm run content:ingest -- --source D:/视频/第4讲.mp4 --pack signals            # 视频：读同名 .srt/.vtt
+npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp           # PDF：本机 pypdf 抽文字
+```
+
+- 解析层在 `src/content/ingest.ts`（纯函数）：Markdown 按标题切章、项目符号切点；PPTX 一张幻灯片一个点；PDF 按「第X章/节」切章、章内挑问句与带数字的句子；SRT/VTT 一条字幕一个点（标题带时间戳，方便回看原片）。
+- 视频本身不产文字：先准备同目录同名的 `.srt`/`.vtt`（转写工具或 `ffmpeg` 抽字幕），没有字幕时 CLI 会明确报错而不是瞎猜。
+- 导入只生成「骨架草稿」（`k 1–10` 的抛物线、两句默认读数、一条反例），所有 `question` 都是 `TODO：…？`；真正要人补的是公式、参数、图、读数与反例。
+- 生成的草稿用 `npm run content:batch -- --dir <目录>` 再体检一遍，全过才 `--write`。
+
 ## 八、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |

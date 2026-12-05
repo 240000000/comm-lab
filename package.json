@@ -17,7 +17,8 @@
     "smoke:dock": "node scripts/smoke-dock.mjs",
     "spot:mobile": "node scripts/spot-mobile.mjs",
     "content:coverage": "node scripts/content-coverage.ts",
-    "content:book": "node scripts/book-import.ts"
+    "content:book": "node scripts/book-import.ts",
+    "content:ingest": "node scripts/content-ingest.ts"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",

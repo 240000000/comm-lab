@@ -38,6 +38,8 @@ function main(): void {
   try {
     files = readdirSync(absDir)
       .filter((name) => name.endsWith(".json"))
+      // content:ingest 会把目录写成 `<来源>.outline.json`；它是清单，不是草稿。
+      .filter((name) => !name.endsWith(".outline.json"))
       .sort();
   } catch {
     console.error(`✗ 读不到草稿目录：${absDir}`);
