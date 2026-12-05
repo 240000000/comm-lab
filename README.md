@@ -47,6 +47,7 @@
 | `npm ci` | 按 `package-lock.json` 装 28 个包，2.6 秒；只需要 Node ≥ 24，没有别的依赖 |
 | `npm test`（800 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
+| `npm run content:new` | 把一份知识点草稿拼进真包做五项体检（schema、id 全站唯一、默认不红、反例有红字、参数真的动图）；默认 dry-run，加 `-- <草稿.json> --write` 才落盘并重生 R298/R244/R275 |
 | `npm run build` | 产出 `dist/`，构建时 `base` 自动切成 `/comm-lab/`；先跑 `tsc` 再打包，两套检查都要过 |
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
 | `npm run smoke:pages` | 起无头浏览器逐页点「让它失效」，把十九个题型的真页走一遍；要先 `npm run preview` 才有页面可点 |

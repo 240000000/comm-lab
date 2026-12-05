@@ -2027,3 +2027,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：反例要有红字只能靠读数 `warnWhen`；`answer:true` 的读数在反例里也会显示红字，不能用来判断异常；`sig-corr` 的 `bw` 起初只进读数被判死滑块，把相关峰写成 `max(0,1-abs(x-tau)*bw)` 后才接线。
 - 存档：`docs/dialogues/2026-12-05-session-257.md`
 - 测试：800 单测 / 103 文件
+
+### R402 · 把「加一个点」做成脚手架
+
+- 内容：新增 `scripts/new-point.ts` 与 `npm run content:new`：草稿 JSON 拼进真包做五项体检（schema、id 全站唯一、默认不红、反例至少一条读数 `warnWhen` 红字、每个参数拨到 min/max 画布必须变），`--write` 才落盘并重生 R298 / R244 / R275；新增 `docs/content-pipeline.md`：选点五筛 → 四段结构（问题/参数/图/读数）→ 接线规则 → 体检命令 → 常见坑 → 发布清单。
+- 踩坑：脚手架头两个自测草稿就被它自己拦住（`sig-demo` 反例没有红字、`sig-demo2` 参数只进读数）；`readme-commands` 要求 README 命令表出现精确串 `` `npm run content:new` ``；README 插一行让 `gen-number-audit` 的 `README.md:61` 变 62，`--check` 红，重生 R244 才一致。
+- 存档：`docs/dialogues/2026-12-05-session-258.md`
+- 测试：800 单测 / 103 文件

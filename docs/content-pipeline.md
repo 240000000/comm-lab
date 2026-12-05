@@ -1,0 +1,163 @@
+# 把一本书变成可交互知识点
+
+这是 comm-lab 的「出题流水线」手册：一本书 → 一屏可拖、可看、可判的知识点。
+规范契约在 `docs/criteria/R267-内容包规范.md`；本文讲**怎么做**，按顺序照做即可。
+
+## 一、框架的边界
+
+内容包是数据，引擎是固定的四件事：
+
+| 引擎只做四件事 | 对应字段 |
+| --- | --- |
+| 用参数算表达式 | `params[].expr`、`readouts[].expr`、`curves[].expr` |
+| 把表达式画成图 | `figure`（曲线、散点、序列、表格、标注） |
+| 把表达式算成读数 | `readouts[]`（单位、小数位、标红条件） |
+| 判断这一屏何时「失效」 | `fail`（反例参数 + 判据表达式 + 一句话说明） |
+
+所以新增一本教材**不改引擎**：只加一个 `public/content/<pack>/course.json`，在
+`public/content/index.json` 登记一行，再把规范、体检与三件套补齐。
+
+## 二、选点：五个筛子
+
+一个知识点要能做成「可交互」，必须同时满足：
+
+1. **有可调的量**——参数是物理量（带宽、电容、信噪比、窗长），不是「模式 A/B/C」。
+2. **调了能看见**——参数拨动后，图上至少一条曲线或一个标记真的动；只改读数的点会被
+   `tests/content-figure-moves.test.ts` 判成死滑块。
+3. **有可写的规律**——存在一行公式（或一个极限式）能解释「为什么动」。
+4. **有会坏的边界**——参数越界时有一个明确的物理失效（混叠、自激、饱和、分辨率不够）。
+5. **能一句话问出来**——题干是学生看到的第一句，必须以「？」结尾。
+
+过不了第 2 条的，先别写；过不了第 4 条的，先去书上找边界。
+
+## 三、一个点的四段结构
+
+```jsonc
+{
+  "id": "sig-corr",            // 全站唯一，课id-短名，小写字母/数字/连字符
+  "no": 20,                    // 章内序号，只用于显示
+  "title": "互相关能测多准",
+  "question": "两段信号差 2 ms、信噪比 10 dB，互相关峰在哪？", // 必须「？」
+  "params": [
+    { "key": "tau", "label": "延迟", "min": 0, "max": 5, "step": 0.1, "default": 2, "unit": "ms" }
+  ],
+  "figure": {
+    "xLabel": "时间", "yLabel": "归一化相关", "from": "-5", "to": "5", "count": 300,
+    "curves": [{ "label": "相关峰", "expr": "max(0,1-abs(x-tau)*bw)*snr/(snr+1)" }],
+    "markerX": "tau"
+  },
+  "readouts": [
+    { "label": "峰位", "expr": "tau", "unit": "ms", "digits": 2, "answer": true },
+    { "label": "延迟分辨率", "expr": "1/(2*bw)", "unit": "ms", "digits": 2, "warnWhen": "snr<=2" }
+  ],
+  "conclusion": "峰位就是延迟；带宽决定能分辨多近的两个峰。",
+  "fail": { "params": { "snr": 0 }, "when": "snr<=2", "note": "噪声盖过峰，互相关失效" }
+}
+```
+
+四段的写作要点：
+
+- **题干**：一句话说清「调什么、看什么、回答什么」；不要写「本知识点介绍……」。
+- **参数**：2–3 个，物理意义明确；默认值要让默认视图**不红**。
+- **图**：横轴是「你能拖的那个量」或「随参数变化的物理量」；`from`/`to` 是**表达式字符串**
+  （`"1"`、`"0.5"`），不是数字；`count` 有 8..2001 下限（点太少画不出规律）。
+- **读数**：2–4 条，至少一条是「题目问的量」（`answer: true`）；每条都写单位和精度。
+- **结论**：拖对了应该看到什么，一句话；不要把读数复述一遍。
+- **反例**：`fail.params` 只改一两个参数，`when` 写「坏了」的条件，`note` 说清坏在哪；
+  反例视图里**必须至少一条读数 `warn === true`**（见下一节）。
+
+## 四、接线：参数必须进图
+
+参数拨动 → 画布必须变。三种接线方式，按题目挑一种：
+
+| 想表达 | 接线 | 例子 |
+| --- | --- | --- |
+| 曲线形状随参数变 | 把参数写进 `curves[].expr` | `k*x`、`1/sqrt(1+pow(x/fc,2))` |
+| 参数是「位置」 | `"markerX": "tau"`（竖线标在参数处） | 延迟、截止频率、窗长 |
+| 参数是「另一个量」 | `yLabel2` + `curves2`（第二纵轴） | 带宽（MHz）随 FFT 点数变 |
+| 参数是「点位/标签」 | `labels[]`、`bits` | QPSK 星座的格雷码 |
+| 参数是「离散序列」 | `sequences`（bits/lfsr/walsh/barker/linecode/codewords/gold/conv） | 扩频码、卷积码 |
+
+**死滑块的判定**：`content-figure-moves` 对每个参数取 5 档，比较画布签名（曲线 + markerX），
+签名不变就是死。只做 `readouts` 的参数一定会被抓——把参数接进曲线或 markerX。
+
+**markerX 要落在有意义的位置**：`markerX: "m"` 只对「m 就是横轴量」成立；
+如果横轴是频率，应写 `markerX: "fs/(2*m)"` 之类（R389 的教训：`td-decimate` 曾标在 4 Hz）。
+
+## 五、读数：数字与红字
+
+- `digits` 是**有效数字**，不是小数位；`12345` 写 `digits: 3` 会渲染成 `1.23e+4`。
+  大数先缩单位再取 2–3 位：`expr: "n*n/1e6", unit: "M 次"`。
+- 单位**不带前导空格**（引擎会补一格）；`unit: " ms"` 会渲染成两格。
+- `warnWhen`：表达式非零时这条读数标红；反例视图靠它给出「红字」。
+- `answer: true`：这条是「回答题目问的量」，页面上会加粗/高亮；它**不替代** `warnWhen`。
+- `nonFinite`：表达式算出 ∞/NaN 时显示的替代文本（如「∞（自激）」）。
+- 反例参数必须落在滑块档位上（`min + k*step`），否则页面拨不到那个值。
+
+## 六、反例：让它坏得有道理
+
+- `fail.when` **只能是一个表达式**：没有 `and`/`or`/三元，写 `k<=1`、`snr<=2`、
+  `a*b<=1`；多个条件用比较与算术组合。
+- `validatePack` 会用「所有参数 = 1」试算一遍：表达式在参数 = 1 时不能除零；
+  分母加 `+1e-9` 或换线性式（R392 的 `1-a+1e-9`）。
+- `log2(n)` 在 n=1 时是 0，任何除以它的式子都会得到 Infinity；同样加余量。
+- 反例视图必须 `failed === true` **且**至少一条读数 `warn === true`；
+  只在 `fail.note` 里写「坏了」不算。
+
+## 七、体检与命令
+
+```bash
+# 1) 草稿先过脚手架（默认 dry-run，不落盘）
+node scripts/new-point.ts D:/harness/work/tmp/draft.json
+
+# 2) 通过后落盘：写进包与清单，并重生 R298 / R244 / R275
+node scripts/new-point.ts D:/harness/work/tmp/draft.json --write
+
+# 3) 全套体检
+node scripts/gen-counter-audit.ts      # R298 反例体检（每条都要有红字）
+node scripts/gen-number-audit.ts       # R244 数字覆盖（文档里的数字都要判据）
+node scripts/gen-migration-ledger.ts   # R275 迁移进度账本
+npx tsc -b && npm run lint && npm test && npm run build
+node scripts/check-docs.mjs            # 210 条文档断言（打 tag 之后跑）
+```
+
+脚手架检查五件事：schema、id 全站唯一、默认不红、反例红且有 warn、每个参数拨到
+min/max 画布必须变。任何一条不过就 exit 1，不落盘。
+
+## 八、常见坑（都是真实踩过的）
+
+| 坑 | 现象 | 修法 |
+| --- | --- | --- |
+| 参数只进读数 | `content-figure-moves` 报死滑块 | 把参数接进曲线 / markerX / curves2 |
+| 除零 | `validatePack` 报「算不了：不是有限数」 | 分母加 `1e-9`，或把反例参数挪开奇点 |
+| `log2(1)=0` | 读数 −Infinity | 同样加余量，或改用 `log(x+2)` |
+| 读数写死大数 | 渲染成 `3.5e+5` | `/1e6` 缩单位，`unit` 写「M 次」 |
+| 单位带空格 | 页面出现双空格 | 单位不加前导空格 |
+| `curves2` 没配 `yLabel2` | 校验报「第二纵轴缺标签」 | 两条一起写 |
+| `from`/`to` 写成数字 | 报「横轴起点算不了」 | 写成字符串 `"0"`、`"10"` |
+| `count` 太小 | 报「count 要在 8..2001」 | 至少 8 点，通常 200–400 |
+| 反例参数不在档位 | 页面拨不到反例值 | 用 `min + k*step` 算一个合法值 |
+| R267 名称串对不上 | python replace 抛 AssertionError | 回读 R267 原行，按实际串替换 |
+| Windows 路径 | `ERR_MODULE_NOT_FOUND` / 找不到文件 | 用 `D:/…`、`file:///D:/…`，不要 `/d/…` |
+| 中文输出 | `UnicodeEncodeError` / GBK 乱码 | 写 UTF-8 文件再读，或 `PYTHONIOENCODING=utf-8` |
+
+## 九、一轮的发布流程
+
+1. **内容**：读一本书的一节 → 选点 → 写草稿 → `new-point.ts` dry-run → `--write`。
+2. **规范**：`docs/criteria/R267-内容包规范.md` 汇总表改点数、文末加一行判据表（点名每个 id）。
+3. **三件套**：`docs/rounds.md` 追加一行（整行显示宽 **349**，CJK 记 2）；
+   `docs/dialogues/INDEX.md` 末尾四行；`docs/dialogues/YYYY-MM-DD-session-NNN.md` 六个 h2。
+4. **闸门**：`npx tsc -b` → `npm run lint` → `npm test` → `npm run build`。
+5. **提交**：一个 commit；`git tag -a RNNN -m "..."`。
+6. **文档闸门**：`node scripts/check-docs.mjs`（轮次行数 = tag 数）。
+7. **推送**：`git push origin --tags`，再 `git push origin main`；线上轮询
+   `content/index.json` 的 `points` 是否等于新总数。
+
+## 十、这本书的「框架程度」怎么量
+
+- 加一本书要改几个文件：`course.json` + `index.json` + R267 + 三件套 = **5 类文件，0 行引擎代码**。
+- 加一个点要跑几条命令：写草稿 → `new-point.ts --write` → 体检三件套 → 四道闸门 = **7 条命令**。
+- 一条内容如果过不了脚手架的五项检查，就不该进包。
+
+下一步（还没做的）：教材导入器（给定一节文本 → 生成候选点草稿，人工筛），以及
+`new-point.ts --from-section` 把「书名/章节/页码」一起写进 `source` 字段。

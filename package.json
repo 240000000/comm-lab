@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && node scripts/build.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "content:new": "node scripts/new-point.ts",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "node --test",
