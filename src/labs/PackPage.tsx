@@ -42,7 +42,9 @@ import {
   popSkip,
   pressedOn,
   pushSkip,
+  readSkips,
   skippedFrom,
+  writeSkips,
   type SkipBatch,
   recentActivity,
   startOfLocalDay,
@@ -94,8 +96,15 @@ export function PackPage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>(() =>
     typeof window === 'undefined' ? [] : readReviews(window.localStorage),
   )
-  // 「换一把」时记下跳过的那几屏；不在本轮再端上来，明天照旧。
-  const [skipStack, setSkipStack] = useState<SkipBatch[]>([])
+  // 「换一把」时记下跳过的那几屏：按天落盘，刷新后接着用，跨天由 readSkips 清空。
+  const [skipStack, setSkipStack] = useState<SkipBatch[]>(() =>
+    typeof window === 'undefined' ? [] : readSkips(window.localStorage, now()),
+  )
+
+  // 换一把的批次按天落盘：刷新后还记得今天换过几把，跨天自动清空。
+  useEffect(() => {
+    if (typeof window !== 'undefined') writeSkips(window.localStorage, now(), skipStack)
+  }, [skipStack])
   // 点柱条看那一天押了哪些屏；null 表示收起。
   const [pickedDay, setPickedDay] = useState<number | null>(null)
   // 导入前的预览：先算清会新增/更新/保留哪些，确认后才动手。

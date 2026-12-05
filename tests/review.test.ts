@@ -20,6 +20,7 @@ import {
   planOf,
   popSkip,
   pushSkip,
+  readSkips,
   skippedFrom,
   previewMerge,
   readReviews,
@@ -28,6 +29,7 @@ import {
   summarizeMerge,
   upsertReview,
   writeReviews,
+  writeSkips,
   type ReviewRecord,
   type ReviewStore,
 } from "../src/course/review.ts";
@@ -466,3 +468,16 @@ test("回到最早那批：只留第一次跳过的那三屏", () => {
   assert.deepEqual(firstSkipOnly([["a"]]), [["a"]], "一层不动")
   assert.deepEqual(firstSkipOnly([]), [], "空栈还是空")
 })
+
+test("换一把的批次按天落盘：今天读回来，跨天清空", () => {
+  const store = memoryStore();
+  const noon = new Date(2026, 11, 6, 12, 0, 0).getTime();
+  writeSkips(store, noon, [["a", "b"], ["c"]]);
+  assert.deepEqual(readSkips(store, noon + 60 * MIN), [["a", "b"], ["c"]], "同一天读回来");
+  assert.deepEqual(readSkips(store, noon + DAY), [], "跨天清空");
+});
+
+test("换一把的批次按天落盘：坏数据当空，不锁死按钮", () => {
+  const store = memoryStore({ "commlab.skips.v1": "{坏了" });
+  assert.deepEqual(readSkips(store, Date.UTC(2026, 11, 6, 4, 0, 0)), []);
+});

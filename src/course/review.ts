@@ -436,6 +436,44 @@ export function skippedFrom(stack: SkipBatch[]): string[] {
 }
 
 /** 只留最早批：换得太多时回到第一次跳过的那三屏。 */
+export const SKIPS_KEY = 'commlab.skips.v1'
+
+function dayKey(now: number): string {
+  const date = new Date(now)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * 读「今天换过的批次」；只有一天有效，跨天返回空。
+ *
+ * 这里特意不合并历史：这是「今天的计划」的临时状态，昨天换过几把与今天无关。
+ * 坏数据一律当空，不让一条写坏的记录锁死按钮。
+ */
+export function readSkips(storage: ReviewStore | null, now: number): SkipBatch[] {
+  const raw = storage?.getItem(SKIPS_KEY) ?? null
+  if (raw === null) return []
+  try {
+    const parsed = JSON.parse(raw) as { day?: unknown; batches?: unknown }
+    if (parsed.day !== dayKey(now) || !Array.isArray(parsed.batches)) return []
+    return parsed.batches.filter((batch): batch is SkipBatch =>
+      Array.isArray(batch) && batch.every((id) => typeof id === 'string'),
+    )
+  } catch {
+    return []
+  }
+}
+
+/** 写回仓库；配额满或隐私模式禁用就静默放弃（按钮照样能用，只是刷新后忘掉）。 */
+export function writeSkips(storage: ReviewStore | null, now: number, stack: SkipBatch[]): void {
+  try {
+    storage?.setItem(SKIPS_KEY, JSON.stringify({ day: dayKey(now), batches: stack }))
+  } catch {
+    // 存不下就算了。
+  }
+}
+
 export function firstSkipOnly(stack: SkipBatch[]): SkipBatch[] {
   return stack.length <= 1 ? stack : [stack[0]]
 }

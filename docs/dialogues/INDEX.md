@@ -2077,6 +2077,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-05-session-262.md
 - 测试：808 单测 / 103 文件
 
+### R425 · 换一把按天记：刷新后还记得今天换过几把，跨天清空
+
+- 内容：`readSkips`/`writeSkips` 把跳过批次按本地日期存进 `commlab.skips.v1`；PackPage 初始值从存储读，`skipStack` 变化时写回。
+- 踩坑：`readSkips` 只认当天，跨天返回空；坏 JSON 当空，不让一条写坏的记录锁死按钮。
+- 存档：`docs/dialogues/2026-12-06-session-281.md`
+- 测试：844 单测 / 105 文件
+
 ### R424 · 回到最早那批：换得太多时一键退回第一次跳过的三屏
 
 - 内容：`firstSkipOnly(stack)` 只留最早一批；「换回来」旁加「回到最早那批」，两层以上才可点，点了把跳过栈直接压回 `[stack[0]]`。
