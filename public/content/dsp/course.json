@@ -14,8 +14,24 @@
       "title": "量化位数掉到 4 位，台阶和信噪比是多少",
       "question": "幅度 1 V 的正弦用 4 位量化，台阶多大、量化信噪比多少？",
       "params": [
-        { "key": "b", "label": "量化位数 b", "min": 4, "max": 12, "step": 1, "unit": "bit", "default": 8 },
-        { "key": "A", "label": "正弦幅度", "min": 0.5, "max": 2, "step": 0.5, "unit": "V", "default": 1 }
+        {
+          "key": "b",
+          "label": "量化位数 b",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "bit",
+          "default": 8
+        },
+        {
+          "key": "A",
+          "label": "正弦幅度",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
       ],
       "figure": {
         "xLabel": "ωt / rad",
@@ -24,7 +40,11 @@
         "to": "4*pi",
         "count": 401,
         "curves": [
-          { "label": "原正弦", "expr": "A*sin(x)", "color": "#2563eb" },
+          {
+            "label": "原正弦",
+            "expr": "A*sin(x)",
+            "color": "#2563eb"
+          },
           {
             "label": "量化后的台阶",
             "expr": "round(A*sin(x)/(A/pow(2,b-1)))*(A/pow(2,b-1))",
@@ -34,8 +54,18 @@
         ]
       },
       "readouts": [
-        { "label": "量化台阶 q", "expr": "A/pow(2,b-1)", "unit": "V", "digits": 4 },
-        { "label": "最大量化误差", "expr": "A/pow(2,b)", "unit": "V", "digits": 4 },
+        {
+          "label": "量化台阶 q",
+          "expr": "A/pow(2,b-1)",
+          "unit": "V",
+          "digits": 4
+        },
+        {
+          "label": "最大量化误差",
+          "expr": "A/pow(2,b)",
+          "unit": "V",
+          "digits": 4
+        },
         {
           "label": "量化信噪比",
           "expr": "6.02*b + 1.76",
@@ -47,7 +77,9 @@
       ],
       "conclusion": "位数往上拨，红色台阶越来越贴合蓝色正弦；每多 1 位台阶减半，信噪比涨 6 dB——所以 4 位能看出来，8 位就几乎贴合了。",
       "fail": {
-        "params": { "b": 4 },
+        "params": {
+          "b": 4
+        },
         "when": "b < 6",
         "note": "4 位只有 16 级台阶：正弦被切成楼梯，量化信噪比只有 25.8 dB，误差肉眼可见。"
       }
@@ -58,7 +90,15 @@
       "title": "偶数长度的线性相位 FIR 为什么做不了高通",
       "question": "7 点矩形窗低通在奈奎斯特频率处的增益是多少？窗长换成 8 点呢？",
       "params": [
-        { "key": "N", "label": "窗长 N", "min": 3, "max": 15, "step": 1, "unit": "点", "default": 7 }
+        {
+          "key": "N",
+          "label": "窗长 N",
+          "min": 3,
+          "max": 15,
+          "step": 1,
+          "unit": "点",
+          "default": 7
+        }
       ],
       "figure": {
         "xLabel": "n",
@@ -67,10 +107,21 @@
         "to": "N-1",
         "count": "N",
         "bars": true,
-        "curves": [{ "label": "h[n] = 1/N", "expr": "1/N", "color": "#2563eb" }]
+        "curves": [
+          {
+            "label": "h[n] = 1/N",
+            "expr": "1/N",
+            "color": "#2563eb"
+          }
+        ]
       },
       "readouts": [
-        { "label": "群时延", "expr": "(N-1)/2", "unit": "样本", "digits": 1 },
+        {
+          "label": "群时延",
+          "expr": "(N-1)/2",
+          "unit": "样本",
+          "digits": 1
+        },
         {
           "label": "奈奎斯特处增益",
           "expr": "abs(sin(pi*N/2))/N",
@@ -78,13 +129,161 @@
           "answer": true,
           "hint": "偶数长度时这个值严格为 0"
         },
-        { "label": "直流增益", "expr": "1", "digits": 1 }
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "digits": 1
+        }
       ],
       "conclusion": "窗长是奇数时，奈奎斯特处还剩 1/N 的增益；拨到偶数，它严格变成 0——II 型线性相位 FIR 在 π 处有固定零点，所以做不了高通。",
       "fail": {
-        "params": { "N": 8 },
+        "params": {
+          "N": 8
+        },
         "when": "abs(N/2 - round(N/2)) < 1e-9",
         "note": "窗长 8 是偶数：H(π) = 0，这类 II 型线性相位 FIR 在天生零点上没法做高通，只能改窗长或换类型。"
+      }
+    },
+    {
+      "id": "dsp-iir",
+      "no": 3,
+      "title": "一个反馈系数换来的滤波速度",
+      "question": "a=0.8 的一阶 IIR，阶跃响应爬到 95% 要几拍？a 拖到 0.95 呢？",
+      "params": [
+        {
+          "key": "a",
+          "label": "反馈系数 a",
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.8
+        }
+      ],
+      "figure": {
+        "xLabel": "采样序号 n",
+        "yLabel": "阶跃响应",
+        "from": "0",
+        "to": "60",
+        "count": 61,
+        "curves": [
+          {
+            "label": "y[n]=1−a^(n+1)",
+            "expr": "1 - pow(a, x + 1)"
+          },
+          {
+            "label": "0.95 参考线",
+            "expr": "0.95",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 n₆₃",
+          "expr": "ln(0.37)/ln(min(max(a, 0.02), 0.99))",
+          "unit": "拍",
+          "digits": 2
+        },
+        {
+          "label": "到 95% 的拍数",
+          "expr": "ln(0.05)/ln(min(max(a, 0.02), 0.99))",
+          "unit": "拍",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "稳态值",
+          "expr": "1",
+          "digits": 0
+        },
+        {
+          "label": "极点位置",
+          "expr": "max(a, 0.01)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶 IIR 用一个反馈系数 a 换计算量：极点越靠近单位圆（a 越大），冲激响应拖得越长，达到 95% 要 ln0.05/ln a 拍。",
+      "fail": {
+        "params": {
+          "a": 0.95
+        },
+        "when": "a >= 0.9",
+        "note": "a=0.95 时时间常数约 20 拍，200 个采样还没稳——滤波器的尾巴长得来不及看见稳态。"
+      }
+    },
+    {
+      "id": "dsp-dft",
+      "no": 4,
+      "title": "点数不变，采样率越高分辨率越粗",
+      "question": "N=256 时把采样率从 8 kHz 拉到 48 kHz，频率分辨率会变粗还是变细？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 8,
+          "max": 48,
+          "step": 4,
+          "unit": "kHz",
+          "default": 16
+        },
+        {
+          "key": "N",
+          "label": "点数 N",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "default": 256
+        }
+      ],
+      "figure": {
+        "xLabel": "点数 N",
+        "yLabel": "频率分辨率 Δf / kHz",
+        "from": "64",
+        "to": "1024",
+        "count": 49,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "Δf=fs/N",
+            "expr": "fs/x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率 fs/N",
+          "expr": "fs/N*1000",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "窗长 T=N/fs",
+          "expr": "N/fs",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "想分辨 100 Hz 至少要 N",
+          "expr": "ceil(10*fs)",
+          "digits": 0
+        },
+        {
+          "label": "采样 1 s 的分辨率",
+          "expr": "1",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "频率分辨率由窗长 T=N/fs 决定：Δf=1/T=fs/N。点数不变时采样率越高，分辨率反而越粗；要分辨 100 Hz，窗长至少 10 ms。",
+      "fail": {
+        "params": {
+          "fs": 48,
+          "N": 64
+        },
+        "when": "fs/N >= 0.5",
+        "note": "Δf=750 Hz，两根相邻谱线糊成一根：分辨率不够，换什么窗都救不回来。"
       }
     }
   ]

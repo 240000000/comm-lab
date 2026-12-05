@@ -14,8 +14,24 @@
       "title": "采样率掉到 2f₀ 以下会怎样",
       "question": "5 kHz 的正弦，采样率拖到 8 kHz 时还原出来的是多少赫兹？拖到多少才不混叠？",
       "params": [
-        { "key": "f0", "label": "信号频率 f₀", "min": 1, "max": 10, "step": 1, "unit": "kHz", "default": 5 },
-        { "key": "fs", "label": "采样率 f_s", "min": 4, "max": 40, "step": 1, "unit": "kHz", "default": 20 }
+        {
+          "key": "f0",
+          "label": "信号频率 f₀",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kHz",
+          "default": 5
+        },
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 4,
+          "max": 40,
+          "step": 1,
+          "unit": "kHz",
+          "default": 20
+        }
       ],
       "figure": {
         "xLabel": "t / ms",
@@ -24,7 +40,11 @@
         "to": "3/f0",
         "count": 301,
         "curves": [
-          { "label": "原信号 sin(2πf₀t)", "expr": "sin(2*pi*f0*x)", "color": "#2563eb" },
+          {
+            "label": "原信号 sin(2πf₀t)",
+            "expr": "sin(2*pi*f0*x)",
+            "color": "#2563eb"
+          },
           {
             "label": "按采样点还原出的正弦",
             "expr": "sin(2*pi*abs(f0 - round(f0/fs)*fs)*x)",
@@ -34,8 +54,18 @@
         ]
       },
       "readouts": [
-        { "label": "奈奎斯特率", "expr": "2*f0", "unit": "kHz", "digits": 0 },
-        { "label": "采样间隔", "expr": "1000/fs", "unit": "μs", "digits": 1 },
+        {
+          "label": "奈奎斯特率",
+          "expr": "2*f0",
+          "unit": "kHz",
+          "digits": 0
+        },
+        {
+          "label": "采样间隔",
+          "expr": "1000/fs",
+          "unit": "μs",
+          "digits": 1
+        },
         {
           "label": "混叠后的频率",
           "expr": "abs(f0 - round(f0/fs)*fs)",
@@ -47,7 +77,9 @@
       ],
       "conclusion": "采样率拖到 10 kHz 以上，红线和蓝线重合；掉到 10 kHz 以下，红线开始往低频走——它才是你能还原出来的频率。",
       "fail": {
-        "params": { "fs": 6 },
+        "params": {
+          "fs": 6
+        },
         "when": "fs < 2*f0",
         "note": "采样率 6 kHz 低于 2f₀ = 10 kHz：5 kHz 的信号被采成了 1 kHz，混叠成立，红蓝两条线当场分叉。"
       }
@@ -58,9 +90,33 @@
       "title": "两条矩形脉冲卷积：三角还是平顶",
       "question": "两条等宽矩形脉冲卷积出三角波，那宽度不等时中间那段平顶有多宽？",
       "params": [
-        { "key": "A", "label": "脉冲幅度", "min": 1, "max": 5, "step": 0.5, "unit": "V", "default": 1 },
-        { "key": "T1", "label": "宽度 τ₁", "min": 0.5, "max": 3, "step": 0.5, "unit": "ms", "default": 1 },
-        { "key": "T2", "label": "宽度 τ₂", "min": 0.5, "max": 3, "step": 0.5, "unit": "ms", "default": 1 }
+        {
+          "key": "A",
+          "label": "脉冲幅度",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "T1",
+          "label": "宽度 τ₁",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 1
+        },
+        {
+          "key": "T2",
+          "label": "宽度 τ₂",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 1
+        }
       ],
       "figure": {
         "xLabel": "t / ms",
@@ -78,13 +134,31 @@
         ]
       },
       "readouts": [
-        { "label": "峰值", "expr": "A*A*min(T1,T2)", "unit": "V²·ms", "digits": 2 },
-        { "label": "平顶宽度", "expr": "abs(T1-T2)", "unit": "ms", "digits": 2, "answer": true },
-        { "label": "底宽", "expr": "T1+T2", "unit": "ms", "digits": 2 }
+        {
+          "label": "峰值",
+          "expr": "A*A*min(T1,T2)",
+          "unit": "V²·ms",
+          "digits": 2
+        },
+        {
+          "label": "平顶宽度",
+          "expr": "abs(T1-T2)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "底宽",
+          "expr": "T1+T2",
+          "unit": "ms",
+          "digits": 2
+        }
       ],
       "conclusion": "两条脉冲等宽时，三角波的尖顶就是峰值点；一旦不等宽，中间会多出一段平的——平顶宽度正好是两宽度之差。",
       "fail": {
-        "params": { "T2": 2 },
+        "params": {
+          "T2": 2
+        },
         "when": "abs(T1 - T2) > 1e-9",
         "note": "τ₁ = 1 ms、τ₂ = 2 ms 时卷积顶部是平的：平顶宽 1 ms、高 1 V²·ms。还按三角波算，峰的位置和高度都会错。"
       }
@@ -95,7 +169,15 @@
       "title": "一阶 RC 低通的 −20 dB/十倍频从哪儿开始成立",
       "question": "截止频率 1 kHz 的一阶 RC 在 10 kHz 处衰减 20 dB，那把截止频率拖到 10 kHz 还差 20 dB 吗？",
       "params": [
-        { "key": "fc", "label": "截止频率 f_c", "min": 0.1, "max": 10, "step": 0.1, "unit": "kHz", "default": 1 }
+        {
+          "key": "fc",
+          "label": "截止频率 f_c",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
       ],
       "figure": {
         "xLabel": "f / kHz（对数）",
@@ -105,12 +187,27 @@
         "count": 301,
         "logX": true,
         "curves": [
-          { "label": "一阶低通幅频", "expr": "1/sqrt(1+(x/fc)^2)", "color": "#2563eb", "bold": true },
-          { "label": "−20 dB/十倍频 的斜线", "expr": "min(1, fc/x)", "color": "#dc2626", "dashed": true }
+          {
+            "label": "一阶低通幅频",
+            "expr": "1/sqrt(1+(x/fc)^2)",
+            "color": "#2563eb",
+            "bold": true
+          },
+          {
+            "label": "−20 dB/十倍频 的斜线",
+            "expr": "min(1, fc/x)",
+            "color": "#dc2626",
+            "dashed": true
+          }
         ]
       },
       "readouts": [
-        { "label": "3 dB 带宽", "expr": "fc", "unit": "kHz", "digits": 2 },
+        {
+          "label": "3 dB 带宽",
+          "expr": "fc",
+          "unit": "kHz",
+          "digits": 2
+        },
         {
           "label": "10 kHz 处增益",
           "expr": "20*log10(1/sqrt(1+(10/fc)^2))",
@@ -118,13 +215,100 @@
           "digits": 2,
           "answer": true
         },
-        { "label": "斜线在那儿的估计", "expr": "20*log10(min(1, fc/10))", "unit": "dB", "digits": 2 }
+        {
+          "label": "斜线在那儿的估计",
+          "expr": "20*log10(min(1, fc/10))",
+          "unit": "dB",
+          "digits": 2
+        }
       ],
       "conclusion": "f ≫ f_c 时红蓝两线贴在一起，所以 −20 dB/十倍频 好用；f_c 一靠近信号频率，两条线就分开——近似失效的地方，就是这道题真正要你看的地方。",
       "fail": {
-        "params": { "fc": 10 },
+        "params": {
+          "fc": 10
+        },
         "when": "10 < 3*fc",
         "note": "截止频率拖到 10 kHz，10 kHz 正好落在拐点上：斜线说 0 dB，实际是 −3 dB，差 3 dB。−20 dB/十倍频 只在 f ≫ f_c 时成立。"
+      }
+    },
+    {
+      "id": "sig-sinc",
+      "no": 4,
+      "title": "矩形脉冲压窄，频谱为什么会变宽",
+      "question": "把矩形脉冲的时间宽度 τ 从 2 ms 压到 0.2 ms，第一零点 1/τ 跑到哪儿去了？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉冲宽度 τ",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "ms",
+          "default": 1
+        },
+        {
+          "key": "A",
+          "label": "脉冲幅度 A",
+          "min": 1,
+          "max": 3,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "|X(f)|",
+        "from": "0",
+        "to": "8",
+        "count": 161,
+        "markerX": "1/tau",
+        "markerLabel": "第一零点 1/τ",
+        "curves": [
+          {
+            "label": "矩形脉冲的幅度谱",
+            "expr": "(abs(pi*x*tau) < 0.001)*A*tau + (abs(pi*x*tau) >= 0.001)*A*tau*abs(sin(pi*x*tau)/(pi*x*tau))"
+          },
+          {
+            "label": "第一零点",
+            "expr": "1/tau",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点 1/τ",
+          "expr": "1/tau",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "主瓣宽度 2/τ",
+          "expr": "2/tau",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "峰值 A·τ",
+          "expr": "A*tau",
+          "digits": 2
+        },
+        {
+          "label": "第一旁瓣相对高度",
+          "expr": "0.2172",
+          "digits": 3
+        }
+      ],
+      "conclusion": "矩形脉冲越窄，第一零点 1/τ 越远、主瓣越宽：时宽带宽积是常数，想压窄脉冲就得占更宽的频带。旁瓣固定在大约 −13.2 dB，压不下去。",
+      "fail": {
+        "params": {
+          "tau": 0.2,
+          "A": 3
+        },
+        "when": "tau <= 0.25",
+        "note": "脉冲太窄，第一零点被推到 4 kHz 以外，主瓣宽得把旁瓣全挤到右边，图上只剩一条缓慢衰减的尾巴。"
       }
     }
   ]
