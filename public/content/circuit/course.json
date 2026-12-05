@@ -363,6 +363,242 @@
         "when": "R/(20*sqrt(L)) <= 0.15",
         "note": "ζ 只剩 0.09：超调接近 75%，晃好几拍才收敛——示波器上像打了一下响指还在颤。"
       }
+    },
+    {
+      "id": "circuit-div",
+      "no": 5,
+      "title": "分压出来的电压还剩多少",
+      "question": "拿两个电阻分 12 V，为什么一接上负载电压就塌了？",
+      "params": [
+        {
+          "key": "vin",
+          "label": "输入电压",
+          "min": 5,
+          "max": 20,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "r1",
+          "label": "上臂电阻",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "下臂电阻 / kΩ",
+        "yLabel": "输出电压 / V",
+        "from": "0.2",
+        "to": "10",
+        "count": 161,
+        "curves": [
+          {
+            "label": "按下臂电阻分到的电压",
+            "expr": "vin*x/(r1+x)"
+          },
+          {
+            "label": "输入电压本身",
+            "expr": "vin",
+            "dashed": true
+          }
+        ],
+        "markerX": "r1",
+        "markerLabel": "上下臂相等，分到一半"
+      },
+      "readouts": [
+        {
+          "label": "两臂相等时的输出电压",
+          "expr": "vin/2",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "上臂电流",
+          "expr": "vin/(r1+r1)",
+          "unit": "mA",
+          "digits": 3
+        },
+        {
+          "label": "分压比",
+          "expr": "0.5",
+          "digits": 2
+        },
+        {
+          "label": "下臂短路时的输出",
+          "expr": "0",
+          "unit": "V",
+          "digits": 1
+        }
+      ],
+      "conclusion": "分压器输出 Vout=Vin·R下/(R上+R下)，两臂相等正好一半；接上负载等于把下臂变小，电压立刻塌下去。",
+      "fail": {
+        "params": {
+          "vin": 12,
+          "r1": 1
+        },
+        "when": "r1 <= 1.2",
+        "note": "上臂只剩 1 kΩ：电流翻了几倍，分压点几乎被拉低，电阻开始发烫。"
+      }
+    },
+    {
+      "id": "circuit-diode",
+      "no": 6,
+      "title": "二极管把波形削掉多少",
+      "question": "输入正弦峰值升到 10 V，削波后的输出峰值还剩多少？",
+      "params": [
+        {
+          "key": "vf",
+          "label": "导通压降",
+          "min": 0.3,
+          "max": 1.2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0.7
+        }
+      ],
+      "figure": {
+        "xLabel": "输入瞬时电压 / V",
+        "yLabel": "输出瞬时电压 / V",
+        "from": "-10",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "削波后的输出",
+            "expr": "min(x, vf)"
+          },
+          {
+            "label": "没削的理想输出",
+            "expr": "x",
+            "dashed": true
+          }
+        ],
+        "markerX": "vf",
+        "markerLabel": "导通点"
+      },
+      "readouts": [
+        {
+          "label": "输出峰值",
+          "expr": "vf",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "被削掉的比例",
+          "expr": "(10-vf)/10*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "输入峰值 10 V 时的损失",
+          "expr": "10-vf",
+          "unit": "V",
+          "digits": 1
+        },
+        {
+          "label": "导通角",
+          "expr": "asin(vf/10)*90/pi",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "conclusion": "二极管削波把输入超过导通压降的部分全部压掉：输出峰值就是 Vf，输入越大削掉的比例越高，波形顶部变平。",
+      "fail": {
+        "params": {
+          "vf": 1.2
+        },
+        "when": "vf >= 1.1",
+        "note": "导通压降 1.2 V 的器件（比如两只串联），峰值只剩 1.2 V，正弦顶部几乎整段被削平。"
+      }
+    },
+    {
+      "id": "circuit-opamp",
+      "no": 7,
+      "title": "同相放大能放大到多少",
+      "question": "把反馈比从 0 调到 20，增益和带宽各会怎么变？",
+      "params": [
+        {
+          "key": "gbw",
+          "label": "增益带宽积",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "MHz",
+          "default": 5
+        },
+        {
+          "key": "k",
+          "label": "反馈比 Rf/Rin",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "倍",
+          "default": 9
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "增益 / dB",
+        "from": "1",
+        "to": "1000",
+        "count": 201,
+        "logX": true,
+        "curves": [
+          {
+            "label": "开环增益按 20 dB/十倍频滚降",
+            "expr": "20*log10(gbw*1000/x)"
+          },
+          {
+            "label": "闭环增益 1+Rf/Rin",
+            "expr": "20*log10(1+k)",
+            "dashed": true
+          }
+        ],
+        "markerX": "gbw*1000/(1+k)",
+        "markerLabel": "闭环带宽"
+      },
+      "readouts": [
+        {
+          "label": "闭环增益",
+          "expr": "1+k",
+          "unit": "倍",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "增益 / dB",
+          "expr": "20*log10(1+k)",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "闭环带宽",
+          "expr": "gbw*1000/(1+k)",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "增益带宽积",
+          "expr": "gbw",
+          "unit": "MHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "同相放大器闭环增益 1+Rf/Rin，闭环带宽是增益带宽积除以这个增益：增益调高，带宽按同一倍数变窄，乘积不变。",
+      "fail": {
+        "params": {
+          "gbw": 1,
+          "k": 20
+        },
+        "when": "gbw/(1+k) <= 0.06",
+        "note": "1 MHz 的运放配二十倍增益，闭环带宽只剩 48 kHz，稍快的信号就爬不上去。"
+      }
     }
   ]
 }
