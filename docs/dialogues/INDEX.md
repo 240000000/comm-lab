@@ -1165,6 +1165,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R349 · 实验台没有知识点条目也能讲
+
+- 存档：`docs/dialogues/2026-12-05-session-205.md`
+- 新增 `buildScreenPrompt` / `explainScreen` / `screenExplainLine`：本地答案为空且登记了这一屏时，把标题、滑块与读数交给模型补一段，前缀「讲解（这一屏）」；没登记、超时、空回话或异常都只当没有第二层，本地答案照旧。
+- 新增 `tests/screen-explain.test.ts` 4 条；794 单测 / 102 文件。
+
 ### R348 · 三个实验台都登记「这一屏」
 
 - 存档：`docs/dialogues/2026-12-05-session-204.md`

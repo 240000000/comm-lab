@@ -74,3 +74,44 @@ export async function explainFor(
 export function explainLine(point: KnowledgePoint, text: string): string {
   return `讲解（依据：《${point.title}》）：${text}`
 }
+/**
+ * 实验台没有知识点条目时的第二层：这一屏就是上下文，问什么讲什么。
+ * 页面没登记（比如首页）就当作没有这一层，不调用模型。
+ */
+export function buildScreenPrompt(screen: ScreenContext, question: string): string {
+  const lines = [`用户在「${screen.title}」这一页提问。`]
+  const params = screen.params.filter((param) => param.value).slice(0, 4)
+  if (params.length > 0) {
+    lines.push(`眼前的滑块：${params.map((param) => `${param.label}=${param.value}`).join('；')}`)
+  }
+  const readouts = screen.readouts.filter((row) => row.value).slice(0, 3)
+  if (readouts.length > 0) {
+    lines.push(`眼前的读数：${readouts.map((row) => `${row.label} = ${row.value}`).join('；')}`)
+  }
+  lines.push(`用户问：${question}`)
+  lines.push('请按上面的要求讲这一屏。')
+  return lines.join('\n')
+}
+
+export async function explainScreen(
+  question: string,
+  ask: AskExplain = (prompt, system) => askText(prompt, system, { format: 'text' }),
+  screen: ScreenContext | null = null,
+): Promise<ExplainReply> {
+  if (screen === null) return { status: 'offline' }
+  let reply: Awaited<ReturnType<AskExplain>>
+  try {
+    reply = await ask(buildScreenPrompt(screen, question), EXPLAIN_SYSTEM_PROMPT)
+  } catch {
+    return { status: 'error' }
+  }
+  if (reply.status !== 'ok') return { status: reply.status === 'offline' ? 'offline' : 'error' }
+  const text = reply.content.trim()
+  if (!text) return { status: 'error' }
+  return { status: 'ok', text }
+}
+
+export function screenExplainLine(text: string): string {
+  return `讲解（这一屏）：${text}`
+}
+

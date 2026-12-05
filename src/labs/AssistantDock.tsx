@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 import { answerFor, type TalkTurn } from '../course/assistantTalk.ts'
-import { explainFor, explainLine } from '../course/assistantExplain.ts'
+import { explainFor, explainLine, explainScreen, screenExplainLine } from '../course/assistantExplain.ts'
 import { getScreenContext } from '../course/screen.ts'
 import { KNOWLEDGE_TOTAL, knowledgeById } from '../course/knowledge.ts'
 import { speakText, speechSupported } from '../course/assistantSpeech.ts'
@@ -192,6 +192,14 @@ export function AssistantDock() {
           void explainFor(point, q, undefined, getScreenContext()).then((reply) => {
             if (reply.status !== 'ok' || seq !== talkSeq.current) return
             setLines((prev) => [...prev, { who: 'ai', text: explainLine(point, reply.text), pointId }])
+          })
+        }
+      } else {
+        const here = getScreenContext()
+        if (here) {
+          void explainScreen(q, undefined, here).then((reply) => {
+            if (reply.status !== 'ok' || seq !== talkSeq.current) return
+            setLines((prev) => [...prev, { who: 'ai', text: screenExplainLine(reply.text) }])
           })
         }
       }
