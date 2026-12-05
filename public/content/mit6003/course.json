@@ -1346,6 +1346,165 @@
         "when": "a>=4",
         "note": "a=4 时时宽 0.250、带宽 4.000，乘积仍是 1；误以为「压缩时间能同时省带宽」就错了。"
       }
+    },
+    {
+      "id": "mit-ctft",
+      "no": 19,
+      "title": "矩形脉冲：时宽越窄、带宽越宽",
+      "question": "宽度 τ 的矩形脉冲，频谱第一零点、主瓣宽度和 3 dB 带宽各是多少？为什么时宽带宽积恒为 1？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉冲宽度（µs）",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "µs",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率（MHz）",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "3",
+        "count": 300,
+        "curves": [
+          {
+            "label": "矩形脉冲频谱",
+            "expr": "abs(sin(pi*x*tau)/(pi*x*tau+1e-12))"
+          },
+          {
+            "label": "1/(πfτ) 包络",
+            "expr": "1/(pi*x*tau+1e-12)",
+            "dashed": true
+          }
+        ],
+        "markerX": "tau"
+      },
+      "readouts": [
+        {
+          "label": "第一零点",
+          "expr": "1000/tau",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "主瓣宽度",
+          "expr": "2000/tau",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "3 dB 带宽",
+          "expr": "0.443*1000/tau",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true,
+          "warnWhen": "tau>=8"
+        },
+        {
+          "label": "时宽带宽积",
+          "expr": "tau*0.443/tau",
+          "unit": "",
+          "digits": 2,
+          "answer": false
+        }
+      ],
+      "conclusion": "宽度 τ 的矩形脉冲，频谱是 sinc：第一零点在 1/τ、主瓣宽 2/τ、3 dB 带宽 0.443/τ。时宽带宽积恒为 1（按第一零点算）——τ 缩到一半，带宽就翻一倍；要把脉冲做窄，频谱就得让出一半。",
+      "fail": {
+        "params": {
+          "tau": 10
+        },
+        "when": "tau>=8",
+        "note": "τ=10 µs 时第一零点只有 100 kHz，主瓣 200 kHz——窄带系统也能收下；脉宽和带宽是同一枚硬币的两面。"
+      }
+    },
+    {
+      "id": "mit-loop",
+      "no": 20,
+      "title": "负反馈：闭环增益只认 1/β",
+      "question": "开环增益 A 从 10 拉到 1000、反馈系数 β=0.05，闭环增益怎么变？为什么最后它只认 1/β？",
+      "params": [
+        {
+          "key": "a",
+          "label": "开环增益 A",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "b",
+          "label": "反馈系数 β",
+          "min": 0.01,
+          "max": 0.1,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "开环增益 A",
+        "yLabel": "闭环增益",
+        "from": "10",
+        "to": "1000",
+        "count": 400,
+        "curves": [
+          {
+            "label": "闭环增益 A/(1+Aβ)",
+            "expr": "x/(1+x*b)"
+          },
+          {
+            "label": "理想值 1/β",
+            "expr": "1/b",
+            "dashed": true
+          }
+        ],
+        "markerX": "a"
+      },
+      "readouts": [
+        {
+          "label": "环路增益 Aβ",
+          "expr": "a*b",
+          "unit": "",
+          "digits": 2,
+          "answer": false
+        },
+        {
+          "label": "闭环增益",
+          "expr": "a/(1+a*b)",
+          "unit": "",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "理想值 1/β",
+          "expr": "1/b",
+          "unit": "",
+          "digits": 3,
+          "answer": false
+        },
+        {
+          "label": "相对误差",
+          "expr": "100/(1+a*b)",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "a*b<=1"
+        }
+      ],
+      "conclusion": "闭环增益 = A/(1+Aβ)。Aβ=5 时 A 从 10 到 1000，闭环增益从 6.67 逼近 20，相对误差从 66.7% 掉到 1.0%——只要 Aβ 足够大，增益就只由 β 决定，和 A 的漂移几乎无关。",
+      "fail": {
+        "params": {
+          "a": 10
+        },
+        "when": "a*b<=1",
+        "note": "A=10、Aβ=0.5 时闭环增益只有 6.67，和 1/β=20 差了三倍——反馈还没「压住」开环增益，此时谈 1/β 是错的。"
+      }
     }
   ]
 }
