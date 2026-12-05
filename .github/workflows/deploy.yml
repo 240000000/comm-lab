@@ -54,6 +54,15 @@ jobs:
           fi
           exit $status
 
+      # 注解只有尾部十行，断言明细会丢；失败时把完整日志存成产物，取证用。
+      - name: Keep the test log when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.log
+          if-no-files-found: ignore
+
       - name: Check documentation numbers
         run: npm run check:docs
 

@@ -91,14 +91,25 @@ function cleanEnv(): NodeJS.ProcessEnv {
 }
 
 function coverageLines(): Map<string, { line: number; text: string }[]> {
-  const run = spawnSync(process.execPath, ["scripts/check-docs.mjs", "--coverage"], {
-    cwd: fileURLToPath(ROOT),
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-    env: cleanEnv(),
-  });
-  if (run.status !== 0) throw new Error(`check-docs --coverage 失败：${run.stderr ?? run.stdout}`);
-  const out = run.stdout.split(/\r?\n/);
+  // 并行跑测试时这一层子进程偶尔起不来（R351 的 CI 上见过一次，本地与次日都复现不了），
+  // 隔一拍重试；两次都失败才算真失败，并把两次的输出都带进错误里。
+  let reason = "";
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const run = spawnSync(process.execPath, ["scripts/check-docs.mjs", "--coverage"], {
+      cwd: fileURLToPath(ROOT),
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+      env: cleanEnv(),
+    });
+    if (run.status === 0) return parseCoverage(run.stdout);
+    reason += `\n第 ${attempt + 1} 次：status=${run.status}\n${run.stderr ?? ""}${run.stdout ?? ""}`;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+  throw new Error(`check-docs --coverage 两次都失败：${reason}`);
+}
+
+function parseCoverage(stdout: string): Map<string, { line: number; text: string }[]> {
+  const out = stdout.split(/\r?\n/);
   const rows = new Map<string, { line: number; text: string }[]>();
   let file = "";
   for (const line of out) {

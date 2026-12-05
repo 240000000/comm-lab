@@ -17,11 +17,14 @@ function runCheck(): CheckRun {
       cwd,
       encoding: "utf8",
       stdio: "pipe",
+      // 默认 1 MB：万一生成脚本把整张表打出来，子进程会以 ENOBUFS 被杀，看起来像「退出 1」。
+      maxBuffer: 16 * 1024 * 1024,
     });
     return { status: 0, stdout, stderr: "" };
   } catch (err) {
-    const e = err as { status?: number | null; stdout?: string; stderr?: string };
-    return { status: e.status ?? 1, stdout: e.stdout ?? "", stderr: e.stderr ?? "" };
+    const e = err as { status?: number | null; signal?: string | null; stdout?: string; stderr?: string };
+    const signal = e.signal ? `（被信号 ${e.signal} 终止）` : "";
+    return { status: e.status ?? 1, stdout: e.stdout ?? signal, stderr: e.stderr ?? "" };
   }
 }
 

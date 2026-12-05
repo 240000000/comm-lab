@@ -1165,6 +1165,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 账本：知识点 136 → 136 + 内容包 13；测试 652 → 662；测试文件 85 → 87；主包 366.06 → 366.48 kB（gzip 133.70 → 133.84 kB）。
 - 门禁：tsc 0 错、lint 0/0、662 单测、build 366.48 kB、check:docs 210/0；真页 4/4 个包通过（`node scripts/smoke-pack.mjs`）。
 
+### R355 · 数字覆盖表的偶发红，先把现场留下来
+
+- R351 那次 CI 红只剩「退出 1」，注解只有尾部十行；这轮给生成脚本的 coverage 子进程加一次重试，测试把信号终止与缓冲溢出写进断言消息，CI 失败时把完整测试日志存成产物。
+- 只碰 scripts/gen-number-audit.ts、tests/number-audit.test.ts 与 deploy.yml，页面与内容包不动。
+- 存档：`docs/dialogues/2026-12-05-session-211.md`
+
+800 单测 / 103 文件
 ### R354 · 卷积码实验台也认得自己的图
 
 - 横轴 Eb/N0、纵轴误码率、三条线（不编码/硬判决/软判决）登记进「这一屏」，助教在第四个实验台也能指着曲线讲。
