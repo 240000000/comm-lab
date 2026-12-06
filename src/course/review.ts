@@ -98,6 +98,59 @@ export function readReviews(store: ReviewStore | null): ReviewRecord[] {
   }
 }
 
+/** 上次看到哪一屏：只记一屏，打开包时给个「接着看」的入口。 */
+export interface ProgressRecord {
+  pack: string
+  id: string
+  title: string
+  at: number
+}
+
+export const PROGRESS_KEY = 'commlab.progress.v1'
+
+function isProgressRecord(value: unknown): value is ProgressRecord {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Partial<ProgressRecord>
+  return (
+    typeof record.pack === 'string' &&
+    record.pack.length > 0 &&
+    typeof record.id === 'string' &&
+    record.id.length > 0 &&
+    typeof record.title === 'string' &&
+    record.title.length > 0 &&
+    typeof record.at === 'number' &&
+    Number.isFinite(record.at) &&
+    record.at >= 0
+  )
+}
+
+/** 读「上次看到哪一屏」；坏 JSON、坏字段一律当没记过。 */
+export function readProgress(store: ReviewStore | null): ProgressRecord | null {
+  if (!store) return null
+  let raw: string | null = null
+  try {
+    raw = store.getItem(PROGRESS_KEY)
+  } catch {
+    return null
+  }
+  if (!raw) return null
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return isProgressRecord(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function writeProgress(store: ReviewStore | null, record: ProgressRecord): void {
+  if (!store) return
+  try {
+    store.setItem(PROGRESS_KEY, JSON.stringify(record))
+  } catch {
+    // 隐私模式 / 配额满：记不住就算了，不挡学习。
+  }
+}
+
 export function writeReviews(store: ReviewStore | null, records: ReviewRecord[]): void {
   if (!store) return
   try {

@@ -21,6 +21,9 @@ import {
   nextReview,
   nextAlt,
   planAltCount,
+  PROGRESS_KEY,
+  readProgress,
+  writeProgress,
   packProgress,
   firstSkipOnly,
   settleOf,
@@ -698,4 +701,29 @@ test("很久没换讲法：有别的讲法却一直看主视图，排队时先�
     "到点里，没换过讲法的先推；只有一种的不抢",
   );
   assert.equal(planReason(records[0], now), "到点了，换个讲法看", "理由说清楚为什么先推它");
+});
+
+test("上次看到哪一屏：写进去能读回来，坏数据当没记过", () => {
+  const store = memoryStore();
+  assert.equal(readProgress(store), null);
+  assert.equal(readProgress(null), null);
+
+  writeProgress(store, { pack: "comm", id: "1-baud", title: "码元速率", at: 1_000 });
+  assert.deepEqual(readProgress(store), {
+    pack: "comm",
+    id: "1-baud",
+    title: "码元速率",
+    at: 1_000,
+  });
+
+  store.setItem(PROGRESS_KEY, "{坏 JSON");
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: -1 }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "", id: "x", title: "y", at: 1 }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y" }));
+  assert.equal(readProgress(store), null);
+
+  writeProgress(null, { pack: "comm", id: "x", title: "y", at: 1 });
 });

@@ -4822,3 +4822,21 @@ video::-webkit-media-controls-overlay-play-button {
 
 .review-report-count { color: var(--ink-3); white-space: nowrap; }
 .review-report-altcount { color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+
+.resume-line {
+  margin: 6px 0 0;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.resume-link {
+  margin: 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

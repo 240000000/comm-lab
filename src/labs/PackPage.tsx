@@ -39,6 +39,9 @@ import {
   missedLastTime,
   parseReviews,
   planReason,
+  readProgress,
+  writeProgress,
+  type ProgressRecord,
   nextReview,
   nextAlt,
   planAltCount,
@@ -216,6 +219,19 @@ export function PackPage() {
     return found ?? status.pack.points[0] ?? null
   }, [status, pointId])
 
+  // 上次看到哪一屏：点一开就写，读只用于「接着看」那一行；每次渲染读一次 localStorage。
+  const resume: ProgressRecord | null =
+    status.kind === 'ready' && pointId ? readProgress(window.localStorage) : null
+  useEffect(() => {
+    if (status.kind !== 'ready' || !point) return
+    writeProgress(window.localStorage, {
+      pack: status.pack.id,
+      id: point.id,
+      title: point.title,
+      at: Date.now(),
+    })
+  }, [status, point])
+
   // 地址里带的参数（分享链接 / 刷新）只当首屏默认值：不必 setState 去「灌」，
   // 渲染期合并一次即可；用户一拖滑块，tuning 就接管，这几行不再起作用。
   const altIndex = point && altPick && altPick.id === point.id ? altPick.index : 0
@@ -387,6 +403,19 @@ export function PackPage() {
           {pack.textbook ? ` · ${pack.textbook}` : ''}
         </p>
         <h1>{pack.title}</h1>
+        {resume && (resume.pack !== pack.id || resume.id !== (point?.id ?? '')) ? (
+          <p className="resume-line">
+            上次看到
+            <button
+              type="button"
+              className="resume-link"
+              onClick={() => goTo(resume.pack, resume.id)}
+            >
+              {resume.title}
+            </button>
+            ，可以接着看。
+          </p>
+        ) : null}
         <p className="lede">
           {pack.points.length} 个知识点，全部写在 JSON 里
           {pack.subtitle ? ` · ${pack.subtitle}` : ''}

@@ -2447,3 +2447,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 结果：`npm test` 891 条 / 107 文件全过；`tsc`/`lint`/`build` 通过（入口仍 `index-BNcmpiec.js` 416.99 kB、gzip 153.65 kB、CSS 66,823 B）；`content:alts` 报 42/277。
 - 踩坑：结论里「多一位」若只在标签写「多一位后的码率」，读起来像「多出来多少」，改成「变成」；`10-tdm` 的 512 kHz 是换算假设，标签要写清。
 - 存档：`docs/dialogues/2026-12-06-session-322.md`；tag `R466`。
+### R467 · 上次看到哪一屏：打开包就有「接着看」
+
+- 内容：每打开一屏就把「包/屏/标题/时间」写进 `commlab.progress.v1`；包页标题下多一行「上次看到 …，可以接着看」，点了就回那一屏。读取只看 `status.kind === 'ready'`，坏 JSON、负时间戳、空包名一律当没记过。
+- 结果：`npm test` 892 条 / 107 文件全过；`tsc`/`lint`/`build` 通过（入口 `index-DXK57VHZ.js` 416.99 kB、gzip 153.65 kB、CSS 67,042 B）。
+- 踩坑：`memoryStore()` 没有 `.map`，测试要直接用 `store.setItem`；批量替换漏右括号让测试文件语法错、条数掉到 841；`useMemo` 空依赖被 `react-hooks/exhaustive-deps` 报 unnecessary dependency，改成每次渲染读一次。
+- 存档：`docs/dialogues/2026-12-06-session-323.md`；tag `R467`。
