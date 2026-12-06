@@ -65,6 +65,8 @@
 | `npm run dev` | 起 Vite 开发服务器，200 ms 内 ready；改页面时用这个，热更新 |
 | `npm run preview` | 预览 `dist/` 里的构建产物，`base` 是 `/comm-lab/`，所以地址要带这一层 |
 
+导入一条流水线：教材目录先 `npm run content:book` 出骨架，人工改完用 `npm run content:batch -- --pick a,b` 先演练、再加 `--write` 写进包，最后 `content:coverage` 看缺口、`content:export` 备份；完整示例与每步退出码见 `docs/content-pipeline.md` 的「一条流水线：从目录到包」。
+
 四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，903 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。

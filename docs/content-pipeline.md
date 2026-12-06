@@ -216,6 +216,42 @@ npm run content:batch -- --dir D:/tmp/drafts
 
 骨架只保证「结构合法、滑块会动」，不保证「这道题值得做」——后者只能靠人。
 
+### 一条流水线：从目录到包
+
+前面几节是零件，这里把它们串成一条能照着跑的线。以「第 8 本教材」为例，目录 JSON：
+
+```json
+{
+  "pack": "signals",
+  "book": "某教材",
+  "title": "第 8 本",
+  "chapters": [
+    { "title": "第一章 采样", "points": [{ "id": "sig-nyq-1", "title": "奈奎斯特", "question": "至少采多快才不混叠？" }] }
+  ]
+}
+```
+
+```bash
+# 1) 目录 → 草稿骨架（每点一份，已过五项体检，题干/结论是 TODO）
+npm run content:book -- --outline docs/books/example.json --out D:/tmp/drafts
+
+# 2) 人工改草稿：填题干、读数、反例；id 撞车不用手改，体检会点名
+
+# 3) 先演练：挑几份，只看体检结果，不写盘
+npm run content:batch -- --dir D:/tmp/drafts --pick sig-nyq-1,sig-nyq-2
+
+# 4) 体检都过了才写进真包；整批有一份不过就整批不写
+npm run content:batch -- --dir D:/tmp/drafts --pick sig-nyq-1,sig-nyq-2 --write
+
+# 5) 看包的点数与画法缺口，再决定补哪几屏
+npm run content:coverage
+
+# 6) 需要单独备份/搬走时
+npm run content:export -- signals
+```
+
+每一步的退出码都可当闸门：`content:book` 有章节点缺 `title` 直接失败；`content:batch` 演练不过退出 1、`--write` 不过整批不写；`content:export` 体检不过不导出。
+
 ### 多模态导入：书、课件、视频都行
 
 ```bash
@@ -272,8 +308,7 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 - 加一个点要跑几条命令：写草稿 → `new-point.ts --write` → 体检三件套 → 四道闸门 = **7 条命令**。
 - 一条内容如果过不了脚手架的五项检查，就不该进包。
 
-下一步（还没做的）：另讲的选题清单（哪个包还值得补第二种讲法），以及把教材导入器
-`content:book` / `content:ingest` 产出的候选点串成「人工筛 → 体检 → 写盘」一条命令。
+下一步（还没做的）：`--pick` 支持编号与宽通配（`3-*`），以及让 `content:ingest` 的骨架直接进 `content:batch --pick` 的同一目录，不必手工搬文件。
 
 ## 十二、交换格式：把包原样搬走
 

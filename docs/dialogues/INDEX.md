@@ -2508,3 +2508,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`--pick` 以前只认草稿 `id`，而 `content:book`/`ingest` 生成的骨架 id 很长，人记不住；标题子串更顺手，但必须处理「命中多份」，否则会替人挑错。
 - 存档：`docs/dialogues/2026-12-06-session-331.md`
 - 测试：903 条 / 109 文件（新增 `tests/content-batch.test.ts` 4 条）。
+
+### R476 · 导入一条流水线：目录、草稿、体检、写盘、导出照着跑
+
+- 内容：`docs/content-pipeline.md` 新增「一条流水线：从目录到包」——目录 JSON、`content:book` 出骨架、`content:batch --pick` 演练、`--write` 写盘、`content:coverage` 看缺口、`content:export` 备份六步，每步退出码可当闸门；README 命令表后加三行指路。
+- 踩坑：README 插段会让数字审计的 `README.md:行号` 整体漂移，必须重跑 `gen-number-audit.ts`；命令行示例不能写成「先写盘再体检」，整批有一份不过就整批不写。
+- 存档：`docs/dialogues/2026-12-06-session-332.md`
+- 测试：903 条 / 109 文件（纯文档轮，不增用例）。
