@@ -4,7 +4,7 @@
  * 约定：包文件是交换的最小单元（课程、教材、标题都跟着走），点只是包里的一节。
  * 导出不裁剪字段、导入不改写字段——保真是这个格式的第一要求；体检是另一道关。
  */
-import type { CoursePack } from "./schema.ts";
+import type { CoursePack, PackPoint } from "./schema.ts";
 
 export const EXCHANGE_FORMAT = "commlab-pack";
 export const EXCHANGE_VERSION = 1;
@@ -91,4 +91,124 @@ export function parseExchange(text: string): ExchangeResult {
   }
 
   throw new Error("认不出这个文件：既不是 commlab-pack，也不像一个内容包。");
+}
+
+export const POINT_FORMAT = "commlab-point";
+
+export interface ExchangePoint {
+  format: string;
+  version: number;
+  exportedAt: string;
+  /** 这个点属于哪个包；合并时必须对得上。 */
+  packId: string;
+  packTitle?: string;
+  point: PackPoint;
+}
+
+export interface PointExchangeResult {
+  packId: string;
+  packTitle?: string;
+  point: PackPoint;
+  warnings: string[];
+}
+
+export interface MergeResult {
+  pack: CoursePack;
+  action: "added" | "replaced";
+  index: number;
+}
+
+export function toPointExchange(
+  pack: CoursePack,
+  pointId: string,
+  at: Date | number | string = new Date(),
+): ExchangePoint {
+  const point = pack.points.find((one) => one.id === pointId);
+  if (!point) throw new Error(`包 ${pack.id} 里没有这个点：${pointId}`);
+  const exportedAt =
+    at instanceof Date
+      ? at.toISOString()
+      : typeof at === "number"
+        ? new Date(at).toISOString()
+        : at;
+  return {
+    format: POINT_FORMAT,
+    version: EXCHANGE_VERSION,
+    exportedAt,
+    packId: pack.id,
+    packTitle: pack.title,
+    point,
+  };
+}
+
+export function pointExchangeJson(
+  pack: CoursePack,
+  pointId: string,
+  at: Date | number | string = new Date(),
+): string {
+  return `${JSON.stringify(toPointExchange(pack, pointId, at), null, 2)}\n`;
+}
+
+function looksLikePoint(value: unknown): value is PackPoint {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === "string" &&
+    typeof record.title === "string" &&
+    typeof record.no === "number" &&
+    Array.isArray(record.params) &&
+    Array.isArray(record.readouts)
+  );
+}
+
+/** 读单点交换文件；和整包一样，只解格式，不做内容体检。 */
+export function parsePointExchange(text: string): PointExchangeResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    throw new Error("这不是 JSON：文件可能被截断，或者复制时混进了别的字符。");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("最外层应当是一个对象。");
+  }
+  const record = value as Record<string, unknown>;
+  if (!Number.isInteger(record.version)) throw new Error("缺少格式版本号 version。");
+  const version = record.version as number;
+  if (version > EXCHANGE_VERSION) {
+    throw new Error(
+      `这个文件是 v${version} 写的，当前只认到 v${EXCHANGE_VERSION}；先升级工具，别硬读。`,
+    );
+  }
+  const warnings = version < EXCHANGE_VERSION ? [`文件是 v${version}，已按当前 v${EXCHANGE_VERSION} 读入。`] : [];
+  if (typeof record.packId !== "string" || record.packId === "") {
+    throw new Error("缺少所属包的 packId。");
+  }
+  if (!looksLikePoint(record.point)) {
+    throw new Error("point 不是一个知识点（缺 id / title / no / params / readouts）。");
+  }
+  return {
+    packId: record.packId,
+    packTitle: typeof record.packTitle === "string" ? record.packTitle : undefined,
+    point: record.point,
+    warnings,
+  };
+}
+
+/** 把单点并进包：同一个 id 就替换，否则追加到末尾；不动其他点。 */
+export function mergePoint(
+  pack: CoursePack,
+  incoming: { packId: string; point: PackPoint },
+): MergeResult {
+  if (incoming.packId !== pack.id) {
+    throw new Error(`这个点是包 ${incoming.packId} 的，接不进包 ${pack.id}。`);
+  }
+  const index = pack.points.findIndex((one) => one.id === incoming.point.id);
+  if (index >= 0) {
+    const points = [...pack.points];
+    points[index] = incoming.point;
+    return { pack: { ...pack, points }, action: "replaced", index };
+  }
+  const points = [...pack.points, incoming.point];
+  return { pack: { ...pack, points }, action: "added", index: points.length - 1 };
 }

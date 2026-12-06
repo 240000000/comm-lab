@@ -299,6 +299,17 @@ npm run content:import  -- out.json --write    # 落盘到 public/content/<id>/c
 
 `content:export` 先跑 `validatePack`，体检不过不导出——交换的前提是两边认同一份体检。`content:import` 默认只演练；`--write` 时目标已存在会拒绝，`--force` 才覆盖，并更新 `public/content/index.json` 的条目（点数、标题、路径）。
 
+**单点也能单独搬**
+
+包是交换的最小单元，但改一屏不必搬整包：
+
+```text
+npm run content:export  -- comm --point comm-iq out.commlab-point.json
+npm run content:import  -- out.commlab-point.json --write
+```
+
+单点文件是 `format: "commlab-point"`，除了信封多一个 `packId`，其余就是那一屏本身。导入时并进包里已有的 `course.json`：同一个 `id` 就替换（要 `--force`），新 `id` 就追加到末尾；并完仍然跑一遍 `validatePack`，包名对不上直接拒绝。这样「一屏一屏地改、一屏一屏地收」不用来回整包，适合教材里只挑了几节的场景。
+
 **版本怎么走**
 
 `version` 是整数且只增不改。读到比当前新的版本直接拒绝，并提示先升级工具；读到旧版本则照读，返回 `warnings`，导入脚本会把提醒原样打印。没有信封的老文件（裸包）也能读，同样给一条提醒。

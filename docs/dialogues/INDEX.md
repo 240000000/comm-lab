@@ -2474,3 +2474,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 结果：新增 3 条测试（895 条 / 108 文件）；`content:export comm` 导出 383,039 字节、157 点、26 条另讲，`content:import` 演练摘要一致。
 - 存档：`docs/dialogues/2026-12-06-session-326.md`
 - 测试：`npm test` 895 条 / 108 文件全过；lint 258 文件 0/0。
+### R471 · 单点交换：一屏也能单独搬走，并回包里先过体检
+
+- 内容：`commlab-point` 单点格式（`POINT_FORMAT`/`toPointExchange`/`pointExchangeJson`/`parsePointExchange`/`mergePoint`）；`content:export --point`、`content:import` 识别单点并合并（同 id 替换要 `--force`、否则追加），并完仍跑 `validatePack`。
+- 踩坑：版本 0 的断言写成 `throws`，实际是「照读 + warnings」；`parsePointExchange` 的坏 point 判定要 `no/params/readouts` 都在。
+- 存档：`docs/dialogues/2026-12-06-session-327.md`
+- 测试：`npm test` 897 条 / 108 文件。
