@@ -2494,3 +2494,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：本想改 `content-batch`，读完发现它只打印体检结果，改 `checkPoint` 一处即可；`CheckIssue.topic` 联合类型加成员会让 tsc 把所有分支点出来。
 - 存档：`docs/dialogues/2026-12-06-session-329.md`
 - 测试：899 条 / 108 文件。
+
+### R474 · 导入一条命令走完：--pick 人工筛，体检过了再写盘
+
+- 内容：`content:batch --pick a,b` 只取挑中的草稿走体检与写盘，找不到的 id 直接报错；体检行加标题与滑块/读数数，人工筛不必开 JSON。
+- 踩坑：`--pick` 按草稿 `id` 筛不能按文件名；过滤必须在计数/写盘之前，否则没挑中的也会被写进去。
+- 存档：`docs/dialogues/2026-12-06-session-330.md`
+- 测试：899 条 / 108 文件（脚本改动，不增用例）。

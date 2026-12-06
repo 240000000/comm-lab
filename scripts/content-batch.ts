@@ -32,6 +32,15 @@ function main(): void {
   const dirArg = args.indexOf("--dir");
   const dir = dirArg >= 0 && args[dirArg + 1] !== undefined ? args[dirArg + 1] : "docs/drafts";
   const write = args.includes("--write");
+  // 人工筛：只挑这几份草稿（按 id）。筛过的批再体检、再写盘，等于一条命令走完全程。
+  const pickArg = args.indexOf("--pick");
+  const picks =
+    pickArg >= 0 && args[pickArg + 1] !== undefined && !args[pickArg + 1].startsWith("--")
+      ? args[pickArg + 1]
+          .split(",")
+          .map((value) => value.trim())
+          .filter((value) => value.length > 0)
+      : null;
   const absDir = dir.startsWith("/") || /^[A-Za-z]:/.test(dir) ? dir : join(repoRoot, dir);
 
   let files: string[];
@@ -90,12 +99,25 @@ function main(): void {
     loaded.push({ file, draft, check });
   }
 
+  let selected = loaded;
+  if (picks !== null) {
+    const wanted = new Set(picks);
+    const missing = picks.filter((id) => !loaded.some((item) => item.draft.id === id));
+    if (missing.length > 0) {
+      console.error(`✗ --pick 里这些 id 在草稿里找不到：${missing.join("、")}`);
+      process.exit(1);
+    }
+    selected = loaded.filter((item) => wanted.has(item.draft.id));
+    console.log(`按 --pick 只取 ${selected.length} 份草稿。`);
+  }
+
   console.log(`批量体检：${absDir}`);
-  for (const item of loaded) {
+  for (const item of selected) {
     const failed = !checkPassed(item.check);
     const errors = item.check.issues.filter((issue) => issue.kind === "error").length;
     console.log(
       `${failed ? "✗" : "✓"} ${item.file} → ${item.check.packId}/${item.check.id}` +
+        ` · ${item.draft.title} · 滑块 ${item.draft.params.length} / 读数 ${item.draft.readouts.length}` +
         (failed ? `（${errors} 处要改）` : "（五项检查都过）"),
     );
     for (const issue of item.check.issues) {
@@ -103,10 +125,10 @@ function main(): void {
     }
   }
 
-  const good = loaded.filter((item) => checkPassed(item.check));
-  const bad = loaded.length - good.length;
+  const good = selected.filter((item) => checkPassed(item.check));
+  const bad = selected.length - good.length;
   console.log("");
-  console.log(`合计：${loaded.length} 份草稿，${good.length} 份可写，${bad} 份要改`);
+  console.log(`合计：${selected.length} 份草稿，${good.length} 份可写，${bad} 份要改`);
 
   if (!write) {
     if (good.length > 0) {
