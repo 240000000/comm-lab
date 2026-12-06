@@ -94,7 +94,52 @@
 - `nonFinite`：表达式算出 ∞/NaN 时显示的替代文本（如「∞（自激）」）。
 - 反例参数必须落在滑块档位上（`min + k*step`），否则页面拨不到那个值。
 
-## 六、反例：让它坏得有道理
+## 六、另讲：同一张图的第二种讲法
+
+「另讲」是给同一屏写的第二种读法：**图不动**（series、坐标轴、标记全用主视图），只换一组读数与结论。
+数据结构上就是 `alternates`：每个点最多 4 条，每条 `{ title, readouts[], conclusion }`；
+引擎 `viewOfPoint(point, overrides, alternateIndex)` 在 `alternateIndex > 0` 时只替换读数与结论，其余照旧。
+
+**什么时候值得写**
+
+- 同一张图上能读出与主视图**不同的二阶量**：失配拆成幅度/相位两路、频带效率、台阶层数、滚降白占的比例。
+- 反例：把主读数换个说法再说一遍、只把数字改小一点——那是重复，不是另讲。
+
+**三条硬规则**
+
+1. 读数只引用**本屏已有的参数**。另讲没有自己的滑块，引入新参数会让读数恒为默认值。
+2. 结论用 `{{读数标签}}` 模板，不写死数字；数字由引擎按参数算，写死就与滑块脱节。
+3. 读数与主读数同量纲、同单位前缀（dB / % / kBd / 级），别混着换单位。
+
+示例（`public/content/comm/course.json` 的 `comm-iq`）：
+
+```json
+"alternates": [
+  {
+    "title": "换个角度：两路失配谁在拖后腿",
+    "readouts": [
+      { "label": "幅度单独压掉", "expr": "20*log10((2+g/100)/(g/100+1e-9))", "unit": "dB", "digits": 4 },
+      { "label": "相位单独压掉", "expr": "20*log10(1/(tan(th*pi/360)+1e-9))", "unit": "dB", "digits": 4 },
+      { "label": "两路一起压掉", "expr": "…主 IRR 的表达式…", "unit": "dB", "digits": 4 }
+    ],
+    "conclusion": "幅度失配 g={{幅度}} 单独就压到 {{幅度单独压掉}}，相位失配单独 {{相位单独压掉}}；两路一起才是 {{两路一起压掉}}。"
+  }
+]
+```
+
+（示例里 `{{幅度}}` 这类占位是写给人看的；实际 JSON 里结论只写 `{{读数标签}}`，参数值不在结论里插值。）
+
+**怎么验**
+
+- `tests/content-pack.test.ts` 有一条：带另讲的屏，`viewOfPoint(point)` 与 `viewOfPoint(point, {}, 1)` 的 `series` 必须完全相等——图换了就是失败。
+- 另讲读数要在默认参数下有确定值、在参数加大时按预期转向；`readoutOf` 与主读数共用，`warnWhen` / `answer` / `nonFinite` 一样适用。
+
+**与复习队列的关系**
+
+界面换讲法会写进 `ReviewRecord.alt`（0 主视图，n 第 n 种），并记 `altCount` 供跨包排队；
+`altStale` 把「有别的讲法却一直只看主视图」的屏在到点时先推出来。
+
+## 七、反例：让它坏得有道理
 
 - `fail.when` **只能是一个表达式**：没有 `and`/`or`/三元，写 `k<=1`、`snr<=2`、
   `a*b<=1`；多个条件用比较与算术组合。
@@ -104,7 +149,7 @@
 - 反例视图必须 `failed === true` **且**至少一条读数 `warn === true`；
   只在 `fail.note` 里写「坏了」不算。
 
-## 七、体检与命令
+## 八、体检与命令
 
 ```bash
 # 1) 草稿先过脚手架（默认 dry-run，不落盘）
@@ -186,7 +231,7 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 - 没配对的 `\(` 直接停（不猜后半截）；`$...$` 与 `\[...\]` 不认，要先转成行内写法——宁可漏，不许猜错。
 - 结论里要引用读数时用 `{{读数标签}}` 模板（R428 起 `fillConclusion` 负责替换），别把数写死。
 
-## 八、常见坑（都是真实踩过的）
+## 九、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |
 | --- | --- | --- |
@@ -203,7 +248,7 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 | Windows 路径 | `ERR_MODULE_NOT_FOUND` / 找不到文件 | 用 `D:/…`、`file:///D:/…`，不要 `/d/…` |
 | 中文输出 | `UnicodeEncodeError` / GBK 乱码 | 写 UTF-8 文件再读，或 `PYTHONIOENCODING=utf-8` |
 
-## 九、一轮的发布流程
+## 十、一轮的发布流程
 
 1. **内容**：读一本书的一节 → 选点 → 写草稿 → `new-point.ts` dry-run → `--write`。
 2. **规范**：`docs/criteria/R267-内容包规范.md` 汇总表改点数、文末加一行判据表（点名每个 id）。
@@ -215,11 +260,11 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 7. **推送**：`git push origin --tags`，再 `git push origin main`；线上轮询
    `content/index.json` 的 `points` 是否等于新总数。
 
-## 十、这本书的「框架程度」怎么量
+## 十一、这本书的「框架程度」怎么量
 
 - 加一本书要改几个文件：`course.json` + `index.json` + R267 + 三件套 = **5 类文件，0 行引擎代码**。
 - 加一个点要跑几条命令：写草稿 → `new-point.ts --write` → 体检三件套 → 四道闸门 = **7 条命令**。
 - 一条内容如果过不了脚手架的五项检查，就不该进包。
 
-下一步（还没做的）：教材导入器（给定一节文本 → 生成候选点草稿，人工筛），以及
-`new-point.ts --from-section` 把「书名/章节/页码」一起写进 `source` 字段。
+下一步（还没做的）：另讲的选题清单（哪个包还值得补第二种讲法），以及把教材导入器
+`content:book` / `content:ingest` 产出的候选点串成「人工筛 → 体检 → 写盘」一条命令。
