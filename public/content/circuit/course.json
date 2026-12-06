@@ -315,7 +315,51 @@
         },
         "when": "L/R <= 0.05",
         "note": "τ 只有 0.02 ms，示波器上一个像素就过去了：过程快得看不见，只剩一条竖线。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：多等一会儿值不值",
+          "readouts": [
+            {
+              "label": "时间常数 τ",
+              "expr": "L/R",
+              "unit": "ms",
+              "digits": 2
+            },
+            {
+              "label": "5τ 到稳态",
+              "expr": "5*L/R",
+              "unit": "ms",
+              "digits": 2
+            },
+            {
+              "label": "6τ 比 5τ 多等",
+              "expr": "(exp(-5)-exp(-6))*100",
+              "unit": "%",
+              "digits": 3
+            },
+            {
+              "label": "τ 在 50 Hz 里占",
+              "expr": "(L/R)/20*360",
+              "unit": "°",
+              "digits": 1
+            },
+            {
+              "label": "90% 要等几个 τ",
+              "expr": "ln(10)",
+              "unit": "τ",
+              "digits": 3
+            },
+            {
+              "label": "99% 要等几个 τ",
+              "expr": "ln(100)",
+              "unit": "τ",
+              "digits": 3
+            }
+          ],
+          "conclusion": "时间常数 {{时间常数 τ}}，5τ 到 {{5τ 到稳态}}；多等 1τ 只多 {{6τ 比 5τ 多等}}，而 90% 要 {{90% 要等几个 τ}} 个 τ、99% 要 {{99% 要等几个 τ}} 个 τ。"
+        }
+      ]
     },
     {
       "id": "circuit-ring",
@@ -1013,7 +1057,39 @@
         },
         "when": "c2 <= c1",
         "note": "补偿后功率因数没有提高：无功一点没降，电容等于白接，还可能因为过补偿把电流相位翻过去。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：线损跟着电流平方掉",
+          "readouts": [
+            {
+              "label": "视在降几成",
+              "expr": "(1-c1/c2)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "线损降几成",
+              "expr": "(1-pow(c1/c2,2))*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "每 kvar 省线损",
+              "expr": "(1-pow(c1/c2,2))*100/max(0.000001, P*(sqrt(1-c1*c1)/c1-sqrt(1-c2*c2)/c2))",
+              "unit": "%/kvar",
+              "digits": 3
+            },
+            {
+              "label": "补过头了吗",
+              "expr": "c2 < c1",
+              "digits": 0,
+              "warnWhen": "c2 < c1"
+            }
+          ],
+          "conclusion": "视在降 {{视在降几成}}，线损按平方压 {{线损降几成}}——补到 1 只是省线损，不是省有功。"
+        }
+      ]
     },
     {
       "id": "circuit-trans",
@@ -1174,7 +1250,44 @@
         },
         "when": "RL <= 2",
         "note": "RL=1 Ω 时电流 4.8 A 已是最大，功率却只有 23 W，离 36 W 的峰值还差一截。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：电流最大时功率为什么是 0",
+          "readouts": [
+            {
+              "label": "负载电压",
+              "expr": "Isc*Rth/(Rth+RL)*RL",
+              "unit": "V",
+              "digits": 2
+            },
+            {
+              "label": "内阻耗散",
+              "expr": "pow(Isc*Rth/(Rth+RL),2)*Rth",
+              "unit": "W",
+              "digits": 2
+            },
+            {
+              "label": "负载占峰值",
+              "expr": "pow(Isc*Rth/(Rth+RL),2)*RL/(pow(Isc,2)*Rth/4)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "内阻占峰值",
+              "expr": "pow(Isc*Rth/(Rth+RL),2)*Rth/(pow(Isc,2)*Rth/4)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "到匹配了吗",
+              "expr": "abs(RL-Rth) < 0.001",
+              "digits": 0
+            }
+          ],
+          "conclusion": "负载电流 {{负载电流}} 时功率只有峰值的 {{负载占峰值}}；短路时电流最大而电压、功率都是 0——内阻吃掉了 {{内阻占峰值}}。"
+        }
+      ]
     },
     {
       "id": "circuit-maxpower",
@@ -1263,7 +1376,44 @@
         },
         "when": "RL >= 18",
         "note": "RL=18 Ω 时效率 81.8%，功率只有峰值的 56%：追求效率就必然离开匹配点。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：另一半功率去哪了",
+          "readouts": [
+            {
+              "label": "总功率",
+              "expr": "pow(Vs,2)/(RS+RL)",
+              "unit": "W",
+              "digits": 3
+            },
+            {
+              "label": "内阻烧掉",
+              "expr": "pow(Vs,2)*RS/pow(RS+RL,2)",
+              "unit": "W",
+              "digits": 3
+            },
+            {
+              "label": "内阻占几成",
+              "expr": "RS/(RS+RL)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "负载占几成",
+              "expr": "RL/(RS+RL)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "到匹配了吗",
+              "expr": "abs(RS-RL) < 0.001",
+              "digits": 0
+            }
+          ],
+          "conclusion": "总功率 {{总功率}} 里，内阻烧掉 {{内阻烧掉}}（{{内阻占几成}}），负载只拿到 {{负载占几成}}；匹配时两边各一半，所以效率永远到不了 100%。"
+        }
+      ]
     },
     {
       "id": "circuit-3phase",
@@ -1473,7 +1623,44 @@
         },
         "when": "k >= 0.9",
         "note": "接近全耦合，反串只剩不到 2 mH 的漏感，两线圈几乎叠成一个。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：耦合越紧，反串越像短路",
+          "readouts": [
+            {
+              "label": "互感 M",
+              "expr": "k*sqrt(L1*L2)",
+              "unit": "mH",
+              "digits": 2
+            },
+            {
+              "label": "顺串减反串",
+              "expr": "4*k*sqrt(L1*L2)",
+              "unit": "mH",
+              "digits": 2
+            },
+            {
+              "label": "互感占串联和",
+              "expr": "2*k*sqrt(L1*L2)/(L1+L2)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "反串比顺串",
+              "expr": "(L1+L2-2*k*sqrt(L1*L2))/(L1+L2+2*k*sqrt(L1*L2))",
+              "digits": 3
+            },
+            {
+              "label": "紧耦合了吗",
+              "expr": "k >= 0.999",
+              "digits": 0,
+              "warnWhen": "k < 0.999"
+            }
+          ],
+          "conclusion": "反串比顺串 = {{反串比顺串}}；耦合越紧反串越小，k=1 且 L1=L2 时归零——紧耦合变压器靠反串把漏感抵消掉。"
+        }
+      ]
     },
     {
       "id": "circ-bode",
