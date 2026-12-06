@@ -393,6 +393,16 @@ export function altByPack(
   )
 }
 
+/**
+ * 下次该换第几种讲法：0 是主视图，n 是第 n 种；一圈走完回主视图。
+ * 屏只有一种讲法时永远是 0；老记录没写讲法按主视图算。
+ */
+export function nextAlt(alt: number | undefined, alternateCount: number): number {
+  if (!(alternateCount > 0)) return 0
+  const current = Math.max(0, Math.min(alternateCount, Math.floor(alt ?? 0)))
+  return current >= alternateCount ? 0 : current + 1
+}
+
 /** 某一天押过哪些屏：按次数降序，同次数按 id。 */
 export type DayPress = { id: string; pack?: string; label?: string; count: number; alt?: number }
 

@@ -40,6 +40,7 @@ import {
   parseReviews,
   planReason,
   nextReview,
+  nextAlt,
   packProgress,
   planOf,
   popSkip,
@@ -438,14 +439,19 @@ export function PackPage() {
           <ol className="study-plan-list">
             {plan.map((record, index) => {
               const entry = status.entries.find((one) => one.id === record.pack)
+              const altCount =
+                record.pack === pack.id
+                  ? (pack.points.find((one) => one.id === record.id)?.alternates?.length ?? 0)
+                  : 0
+              const tryAlt = nextAlt(record.alt, altCount)
               return (
                 <li key={record.id}>
                   <span className="study-plan-index">{index + 1}</span>
                   <a
-                    href={packHash(record.pack ?? '', record.id, {}, record.alt ?? 0)}
+                    href={packHash(record.pack ?? '', record.id, {}, tryAlt)}
                     onClick={(event) => {
                       event.preventDefault()
-                      goTo(record.pack ?? '', record.id, record.alt ?? 0)
+                      goTo(record.pack ?? '', record.id, tryAlt)
                     }}
                   >
                     {record.label ?? record.id}
@@ -455,6 +461,9 @@ export function PackPage() {
                   </a>
                   {record.alt ? (
                     <span className="review-board-alt">· 上次看第 {record.alt} 种讲法</span>
+                  ) : null}
+                  {tryAlt > 0 ? (
+                    <span className="review-board-alt">· 这次换第 {tryAlt} 种试试</span>
                   ) : null}
                   <span className="study-plan-pack">{entry?.title ?? record.pack}</span>
                   {missedLastTime(record) ? (

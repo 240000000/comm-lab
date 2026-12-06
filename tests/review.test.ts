@@ -18,6 +18,7 @@ import {
   missedLastTime,
   planReason,
   nextReview,
+  nextAlt,
   packProgress,
   firstSkipOnly,
   settleOf,
@@ -632,4 +633,13 @@ test("按包分：空记录是空表，没写包的归空串", () => {
     [{ pack: "", total: 1, alternate: 0 }],
     "老记录没有包名也不丢",
   );
+});
+
+test("下次换哪种讲法：主视图→第一种，末种回主视图，没讲法不变", () => {
+  assert.equal(nextAlt(undefined, 2), 1, "老记录没写讲法，下次先换第一种");
+  assert.equal(nextAlt(0, 2), 1, "主视图之后换第一种");
+  assert.equal(nextAlt(1, 2), 2, "第一种之后换第二种");
+  assert.equal(nextAlt(2, 2), 0, "末种之后回主视图");
+  assert.equal(nextAlt(9, 2), 0, "记录里的讲法过期也不越界");
+  assert.equal(nextAlt(1, 0), 0, "只有一种讲法就留在主视图");
 });
