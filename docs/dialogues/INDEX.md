@@ -2337,3 +2337,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`altCount` 与 `alt` 一样要有校验——负数、小数、字符串都算坏记录，整条丢掉；老记录没有这栏就当「不知道」，不硬编成 0 之外的数。
 - 存档：`docs/dialogues/2026-12-06-session-302.md`
 - 测试：886 单测 / 107 文件
+### R447 · 跨包算讲法抽成纯函数
+
+- 内容：三屏列表算「下次换第几种」原先在 JSX 里内联判断（记录里有 `altCount` 就用，否则只有本包能现查）。抽成 `planAltCount(record, currentPack, alternatesOf)`：存过就用记录、跨包不现查、同包才现查，纯函数带跨包用例。
+- 踩坑：替换多行块时按原文精确匹配，空格/换行差一点就静默不改；改完立刻 `grep planAltCount` 确认三处都在。
+- 存档：`docs/dialogues/2026-12-06-session-303.md`
+- 测试：887 单测 / 107 文件

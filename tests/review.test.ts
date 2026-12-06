@@ -19,6 +19,7 @@ import {
   planReason,
   nextReview,
   nextAlt,
+  planAltCount,
   packProgress,
   firstSkipOnly,
   settleOf,
@@ -650,4 +651,31 @@ test("下次换哪种讲法：主视图→第一种，末种回主视图，没�
   assert.equal(nextAlt(2, 2), 0, "末种之后回主视图");
   assert.equal(nextAlt(9, 2), 0, "记录里的讲法过期也不越界");
   assert.equal(nextAlt(1, 0), 0, "只有一种讲法就留在主视图");
+});
+
+test("算下次换几种：记录里有就用记录，跨包也算得出", () => {
+  const asked: string[] = [];
+  const alternatesOf = (id: string): number => {
+    asked.push(id);
+    return 2;
+  };
+  assert.equal(
+    planAltCount({ id: "iq", pack: "comm", altCount: 3 }, "signals", alternatesOf),
+    3,
+    "记录里存过「共几种」，换到别的包也直接用",
+  );
+  assert.equal(asked.length, 0, "存过就不必现查");
+  assert.equal(
+    planAltCount({ id: "iq", pack: "signals" }, "comm", alternatesOf),
+    0,
+    "老记录又不在当前包：不知道，不乱猜",
+  );
+  assert.deepEqual(asked, [], "跨包连现查都不做");
+  assert.equal(
+    planAltCount({ id: "iq", pack: "comm" }, "comm", alternatesOf),
+    2,
+    "老记录在本包：现查得到",
+  );
+  assert.deepEqual(asked, ["iq"], "只在同包时现查一次");
+  assert.equal(planAltCount({ id: "iq", altCount: -3 }, "comm", alternatesOf), 0, "坏值夹到 0");
 });

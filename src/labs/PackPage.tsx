@@ -41,6 +41,7 @@ import {
   planReason,
   nextReview,
   nextAlt,
+  planAltCount,
   packProgress,
   planOf,
   popSkip,
@@ -440,12 +441,11 @@ export function PackPage() {
           <ol className="study-plan-list">
             {plan.map((record, index) => {
               const entry = status.entries.find((one) => one.id === record.pack)
-              // 记录里存了「这屏共几种讲法」就直接用；老记录只有本包的屏能现查。
-              const altCount =
-                record.altCount ??
-                (record.pack === pack.id
-                  ? (pack.points.find((one) => one.id === record.id)?.alternates?.length ?? 0)
-                  : 0)
+              const altCount = planAltCount(
+                record,
+                pack.id,
+                (id) => pack.points.find((one) => one.id === id)?.alternates?.length ?? 0,
+              )
               const tryAlt = nextAlt(record.alt, altCount)
               return (
                 <li key={record.id}>

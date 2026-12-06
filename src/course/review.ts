@@ -135,6 +135,21 @@ export function nextReview(
   return next
 }
 
+/**
+ * 三屏列表要算「下次换第几种」时，先知道这一屏共几种讲法。
+ * 记录里存过就用记录（跨包也行）；老记录只有当前包的屏现查得到，
+ * 别的包就当「不知道」，不为一枚角标去加载整包。
+ */
+export function planAltCount(
+  record: Pick<ReviewRecord, 'id' | 'pack' | 'altCount'>,
+  currentPack: string,
+  alternatesOf: (id: string) => number,
+): number {
+  if (record.altCount !== undefined) return Math.max(0, record.altCount)
+  if (record.pack !== currentPack) return 0
+  return Math.max(0, alternatesOf(record.id))
+}
+
 /** 老记录没有 pack：打开某个包时，把属于这个包的点补上归属。 */
 export function assignPack(
   records: ReviewRecord[],
