@@ -1195,7 +1195,39 @@
         },
         "when": "tau/T > 1",
         "note": "脉宽 2.0 ms 比周期 1.5 ms 还长，占空比 1.33 > 1：这串脉冲画不出来，包络公式也就不成立。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：占空比把能量挪到哪",
+          "readouts": [
+            {
+              "label": "峰值功率",
+              "expr": "A*A",
+              "unit": "W",
+              "digits": 2
+            },
+            {
+              "label": "平均功率",
+              "expr": "A*A*tau/T",
+              "unit": "W",
+              "digits": 3
+            },
+            {
+              "label": "占空比",
+              "expr": "tau/T*100",
+              "unit": "%",
+              "digits": 2
+            },
+            {
+              "label": "谱线间隔（只由 T 定）",
+              "expr": "1/T",
+              "unit": "kHz",
+              "digits": 3
+            }
+          ],
+          "conclusion": "峰值功率 {{峰值功率}} 只由 A 定；平均功率 A²τ/T = {{平均功率}}，占空比 {{占空比}}。周期定线距、脉宽定包络零点——改 τ 换的是包络，改 T 才换谱线。"
+        }
+      ]
     },
     {
       "id": "1-entropy",
@@ -5846,7 +5878,41 @@
         "when": "ebasis > 0.5",
         "note": "按「幅度直接加」算，A=2、τ=1 ms 时总能量从 2.00 掉到 0.159，少了 92%——量纲都不对了。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：能量都压在哪儿",
+          "readouts": [
+            {
+              "label": "能量谱峰值",
+              "expr": "A*A*tau",
+              "digits": 3
+            },
+            {
+              "label": "总能量",
+              "expr": "A*A*tau/2",
+              "digits": 3
+            },
+            {
+              "label": "峰是总能量的几倍",
+              "expr": "(A*A*tau)/(A*A*tau/2)",
+              "digits": 2
+            },
+            {
+              "label": "脉宽减半还剩",
+              "expr": "(A*A*(0.5*tau)/2)/(A*A*tau/2)*100",
+              "unit": "%",
+              "digits": 4
+            },
+            {
+              "label": "幅度翻倍变几倍",
+              "expr": "((2*A)*(2*A)*tau/2)/(A*A*tau/2)",
+              "digits": 2
+            }
+          ],
+          "conclusion": "总能量 {{总能量}}，谱峰就占 {{能量谱峰值}}（正好两倍）；能量按 A²τ/2 走：脉宽减半只剩 {{脉宽减半还剩}}，幅度翻倍变 {{幅度翻倍变几倍}} 倍——先问清楚改的是哪一个，再谈能量。"
+        }
+      ]
     },
     {
       "id": "7-phase",
@@ -10225,7 +10291,40 @@
         },
         "when": "theta0 > 1.5708",
         "note": "起始偏差超过 90°，环路会锁到 180° 那个零点"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：锁得住不等于锁得对",
+          "readouts": [
+            {
+              "label": "稳态相差",
+              "expr": "theta0*180/pi",
+              "unit": "°",
+              "digits": 2
+            },
+            {
+              "label": "噪声抖动",
+              "expr": "sigma*180/pi",
+              "unit": "°",
+              "digits": 2
+            },
+            {
+              "label": "离 90° 还差多少",
+              "expr": "theta0/(pi/2)*100",
+              "unit": "%",
+              "digits": 2
+            },
+            {
+              "label": "会跳到别的锁定点吗",
+              "expr": "theta0 <= pi/2",
+              "unit": "不会=1",
+              "digits": 0,
+              "warnWhen": "theta0 > pi/2"
+            }
+          ],
+          "conclusion": "稳态相差 {{稳态相差}}、抖动 {{噪声抖动}}；相差已经占掉 90° 门限的 {{离 90° 还差多少}}，再大一点就滑到别的锁定点。环锁定「不下滑」和锁定「在正确相位」是两件事。"
+        }
+      ]
     },
     {
       "id": "13-carrier",
