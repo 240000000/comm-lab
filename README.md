@@ -45,13 +45,14 @@
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，2.6 秒；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（888 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
+| `npm test`（889 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（视频读同目录同名 .srt/.vtt） |
 | `npm run content:formulas` | 从讲义/教材文本里抽出 `\( ... \)` 行内公式，人工确认后填进内容包；`--source <文件>` |
 | `npm run content:batch` | 一章的草稿放一个目录，一次全过五项体检；`--dir docs/drafts` 默认 dry-run，加 `-- --dir <目录> --write` 才整批写进真包（同一批 id 不许撞） |
 | `npm run content:book` | 教材目录 → 草稿骨架（骨架已过五项体检，TODO 待填） |
 | `npm run content:coverage` | 覆盖报告：七个包用了哪些画法、缺哪些 |
+| `npm run content:alts` | 另讲选题清单：还没第二种讲法的屏按「滑块多、读数多」排先后；`-- 12` 控制条数 |
 | `npm run content:new` | 把一份知识点草稿拼进真包做五项体检（schema、id 全站唯一、默认不红、反例有红字、参数真的动图）；默认 dry-run，加 `-- <草稿.json> --write` 才落盘并重生 R298/R244/R275 |
 | `npm run build` | 产出 `dist/`，构建时 `base` 自动切成 `/comm-lab/`；先跑 `tsc` 再打包，两套检查都要过 |
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
@@ -62,7 +63,7 @@
 | `npm run dev` | 起 Vite 开发服务器，200 ms 内 ready；改页面时用这个，热更新 |
 | `npm run preview` | 预览 `dist/` 里的构建产物，`base` 是 `/comm-lab/`，所以地址要带这一层 |
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，888 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，889 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
 
@@ -84,7 +85,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 888 条用例
+├── tests/               Node test runner，当前 889 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -132,4 +133,4 @@ comm-lab/
 
 ---
 
-当前 888 条用例，`npm run check:docs` 210 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 889 条用例，`npm run check:docs` 210 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。

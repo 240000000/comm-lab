@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkPoint } from "../src/content/checkpoint.ts";
 import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
+import { alternateCandidates } from "../src/content/alternate-candidates.ts";
 import { coverageOf, coverageTable } from "../src/content/coverage.ts";
 import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
@@ -451,4 +452,25 @@ test("comm 的两屏第二种讲法：换读数不换图，默认参数下数值
   assert.equal(num(eyeAlt.readouts[2]!.value), 26);
   assert.equal(num(eyeAlt.readouts[3]!.value), 0);
   assert.equal(num(viewOfPoint(eye, { alpha: 0.9 }, 1).readouts[3]!.value), 1);
+});
+
+test("另讲候选：跳过已有另讲的屏，按滑块数与读数排序，条数受限", () => {
+  const packs = manifest.packs.map((entry) => readJson<CoursePack>(entry.path));
+  const all = alternateCandidates(packs, 1000);
+  assert.ok(all.length > 0);
+  for (const row of all) {
+    const pack = packs.find((one) => one.id === row.pack)!;
+    const point = pack.points.find((one) => one.id === row.id)!;
+    assert.equal(point.alternates?.length ?? 0, 0, `${row.id} 已有另讲，不该进清单`);
+  }
+  for (let i = 1; i < all.length; i += 1) {
+    const prev = all[i - 1]!;
+    const row = all[i]!;
+    assert.ok(
+      prev.params > row.params || (prev.params === row.params && prev.readouts >= row.readouts),
+      `${prev.id} 与 ${row.id} 排序不对`,
+    );
+  }
+  assert.equal(alternateCandidates(packs, 5).length, Math.min(5, all.length));
+  assert.deepEqual(alternateCandidates([]), []);
 });

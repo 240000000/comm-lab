@@ -2355,3 +2355,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：标题含「」时精确字符串替换容易假失败（控制台 GBK 看不出差异），改用 `^## 六、` 行首正则更稳；文件尾的「下一步」还留着导入器旧话，顺手改成「另讲选题清单 + 候选点串成一条命令」。
 - 存档：`docs/dialogues/2026-12-06-session-305.md`
 - 测试：888 单测 / 107 文件
+
+### R450 · 另讲选题清单：没有第二种讲法的屏，按滑块与读数排队
+- 内容：新增 `src/content/alternate-candidates.ts`（`alternateCandidates(packs, limit)`：跳过已有另讲的屏、读数少于两条的不要，按滑块多→读数多→包→id 排序）与 `scripts/content-alts.ts`（`npm run content:alts`，可带条数）；README 命令表补一行。
+- 踩坑：新命令一进 `package.json`，`tests/readme-commands.test.ts` 立刻要求 README 命令表补行；README 插行又把 `docs/criteria/R244-数字覆盖.md` 的行号全推移了，得重跑 `gen-number-audit` 而不是手改。
+- 存档：`docs/dialogues/2026-12-06-session-306.md`
+- 测试：889 单测 / 107 文件

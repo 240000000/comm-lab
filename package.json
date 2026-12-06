@@ -17,6 +17,7 @@
     "smoke:dock": "node scripts/smoke-dock.mjs",
     "spot:mobile": "node scripts/spot-mobile.mjs",
     "content:coverage": "node scripts/content-coverage.ts",
+    "content:alts": "node scripts/content-alts.ts",
     "content:book": "node scripts/book-import.ts",
     "content:ingest": "node scripts/content-ingest.ts",
     "content:formulas": "node scripts/content-formulas.ts"
