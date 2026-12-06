@@ -91,7 +91,33 @@
         },
         "when": "rate > B*log2(1 + pow(10, snr/10))",
         "note": "此时想要的速率已经越过香农容量，图上那条曲线就是上限——再好的编码也压不进这条线以上。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：dB 换带宽",
+          "conclusion": "同一张图：信噪比涨 3 dB，容量多 {{涨 3 dB 多出的容量}}；带宽砍半就少 {{带宽减半少多少}}；容量比目标还多 {{容量比目标多}}。",
+          "readouts": [
+            {
+              "label": "涨 3 dB 多出的容量",
+              "expr": "B*log2(1 + pow(10, (snr+3)/10)) - B*log2(1 + pow(10, snr/10))",
+              "unit": "kb/s",
+              "digits": 1
+            },
+            {
+              "label": "带宽减半少多少",
+              "expr": "0.5*B*log2(1 + pow(10, snr/10))",
+              "unit": "kb/s",
+              "digits": 1
+            },
+            {
+              "label": "容量比目标多",
+              "expr": "B*log2(1 + pow(10, snr/10)) - rate",
+              "unit": "kb/s",
+              "digits": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "comm-fspl",
@@ -382,7 +408,33 @@
         },
         "when": "2*(df + fm) > 180",
         "note": "频偏开到 120 kHz 时卡森带宽已经 250 kHz，越过 180 kHz 的信道——抗噪换来的带宽，账要算在信道里。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：两种带宽口径",
+          "conclusion": "卡森口径只比 2Δf 多 {{卡森比下限宽}}（正好两倍 f_m）；β 想翻倍，Δf 要到 {{β 翻倍所需 Δf}}。",
+          "readouts": [
+            {
+              "label": "2Δf 下限",
+              "expr": "2*df",
+              "unit": "kHz",
+              "digits": 0
+            },
+            {
+              "label": "卡森比下限宽",
+              "expr": "2*fm",
+              "unit": "kHz",
+              "digits": 0
+            },
+            {
+              "label": "β 翻倍所需 Δf",
+              "expr": "2*df",
+              "unit": "kHz",
+              "digits": 0
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "comm-pcm",
@@ -468,7 +520,33 @@
         },
         "when": "b*fs > channel",
         "note": "12 位 × 16 kHz = 192 kb/s，超过 64 kb/s 的信道——量化精度和信道速率，只能二选一。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：每赫兹几比特",
+          "conclusion": "换个算法：每赫兹能塞 {{每赫兹比特}}；量化再添一位，比特率就多 {{多一位多花}}。",
+          "readouts": [
+            {
+              "label": "量化级数",
+              "expr": "pow(2, b)",
+              "unit": "级",
+              "digits": 0
+            },
+            {
+              "label": "每赫兹比特",
+              "expr": "b*fs/channel",
+              "unit": "bit/Hz",
+              "digits": 2
+            },
+            {
+              "label": "多一位多花",
+              "expr": "fs",
+              "unit": "kb/s",
+              "digits": 0
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "comm-ook",
