@@ -366,6 +366,32 @@ test("内容包：写歪的反例参数在草稿体检里会报出来", () => {
   );
 });
 
+test("内容包：另讲里重复读数标签，草稿体检会报 warn", () => {
+  const pack = readJson<CoursePack>(manifest.packs[0].path);
+  const draft = JSON.parse(JSON.stringify(pack.points[0])) as PackPoint;
+  draft.id = `alt-dup-${draft.id}`;
+  draft.no = pack.points.length + 1;
+  draft.title = `${draft.title}（另讲重标签测试）`;
+  draft.question = `${draft.question}（另讲重标签测试）？`;
+  draft.alternates = [
+    {
+      title: "换一种讲法",
+      readouts: [
+        { label: "同一个", expr: "1" },
+        { label: "同一个", expr: "2" },
+      ],
+      conclusion: "看 {{同一个}}。",
+    },
+  ];
+  const check = checkPoint(draft, pack.id, [pack]);
+  assert.ok(
+    check.issues.some(
+      (issue) => issue.kind === "warn" && issue.topic === "alternate" && issue.text.includes("重了"),
+    ),
+    `没查出另讲重标签：${JSON.stringify(check.issues)}`,
+  );
+});
+
 test("内容包：动手提示只收 1–4 条短句，空数组与超长都要报", () => {
   const entry = manifest.packs.find((one) => one.id === "comm")!;
   const pack = readJson<CoursePack>(entry.path);

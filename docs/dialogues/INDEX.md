@@ -2487,3 +2487,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`npx oxlint src tests` 只扫 221 文件，`npm run lint` 扫 258 文件；`npm test | grep` 返回 1 不是测试红。
 - 存档：`docs/dialogues/2026-12-06-session-328.md`
 - 测试：898 条 / 108 文件。
+
+### R473 · 另讲重标签进草稿体检：写之前就提醒
+
+- 内容：`checkPoint` 把「同一条另讲里读数标签重复」报成 warn（topic 新增 `alternate`），单点/批量/ingest 三条草稿通道同时得到提醒；`findAlternateIssues` 继续管已进包的内容。
+- 踩坑：本想改 `content-batch`，读完发现它只打印体检结果，改 `checkPoint` 一处即可；`CheckIssue.topic` 联合类型加成员会让 tsc 把所有分支点出来。
+- 存档：`docs/dialogues/2026-12-06-session-329.md`
+- 测试：899 条 / 108 文件。

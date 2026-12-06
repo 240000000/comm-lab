@@ -19,7 +19,7 @@ import type { CoursePack, PackPoint } from "./schema.ts";
 export type CheckIssue = {
   kind: "error" | "warn";
   /** 哪一项检查：结构 / 唯一 / 默认 / 反例 / 接线 */
-  topic: "schema" | "id" | "normal" | "fail" | "slider";
+  topic: "schema" | "id" | "normal" | "fail" | "slider" | "alternate";
   text: string;
 };
 
@@ -51,6 +51,10 @@ function signatureOf(point: PackPoint, overrides: Record<string, number>): strin
 
 function error(topic: CheckIssue["topic"], text: string): CheckIssue {
   return { kind: "error", topic, text };
+}
+
+function warn(topic: CheckIssue["topic"], text: string): CheckIssue {
+  return { kind: "warn", topic, text };
 }
 
 /**
@@ -102,6 +106,23 @@ export function checkPoint(draft: PackPoint, packId: string, packs: CoursePack[]
       failRedReadouts: 0,
     };
   }
+
+  // 2.5 另讲里别重读数标签：结论里的 {{标签}} 只对得上第一条
+  draft.alternates?.forEach((alternate, index) => {
+    const seen = new Set<string>();
+    const repeated = new Set<string>();
+    for (const readout of alternate.readouts) {
+      if (seen.has(readout.label)) {
+        repeated.add(readout.label);
+      }
+      seen.add(readout.label);
+    }
+    for (const label of repeated) {
+      issues.push(
+        warn("alternate", `第 ${index + 1} 种讲法里读数标签「${label}」重了：结论占位符只会对到第一条`),
+      );
+    }
+  });
 
   // 3. 默认不标红
   const normal = viewOfPoint(draft);
