@@ -4277,7 +4277,39 @@
         },
         "when": "(3.57 - 0.48*vbasis)*(sqrt(h1) + sqrt(h2)) < reqd",
         "note": "按真地球半径只有 31.6 km，够不到 40 km——折射要按 4/3 等效半径算"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：加高天线还划不划算",
+          "readouts": [
+            {
+              "label": "基站出的视距",
+              "expr": "(3.57-0.48*vbasis)*sqrt(h1)",
+              "unit": "km",
+              "digits": 3
+            },
+            {
+              "label": "手机出的视距",
+              "expr": "(3.57-0.48*vbasis)*sqrt(h2)",
+              "unit": "km",
+              "digits": 3
+            },
+            {
+              "label": "基站高度翻倍多传",
+              "expr": "(3.57-0.48*vbasis)*(sqrt(2*h1)-sqrt(h1))",
+              "unit": "km",
+              "digits": 3
+            },
+            {
+              "label": "基站占视距",
+              "expr": "sqrt(h1)/(sqrt(h1)+sqrt(h2))*100",
+              "unit": "%",
+              "digits": 4
+            }
+          ],
+          "conclusion": "视距 {{最大视距}} 里基站出 {{基站出的视距}}、手机出 {{手机出的视距}}；基站高度翻倍只多 {{基站高度翻倍多传}}——平方根让「加高」越来越不划算。"
+        }
+      ]
     },
     {
       "id": "6-shape",
@@ -7125,7 +7157,39 @@
         "when": "abs(th - (A/2 + sigma*sigma/A*ln(p0/max(1-p0,1e-6)))) > 0.15",
         "note": "门限拉到 1.0 V（峰值高度），误码率从 1e−2 量级掉到 0.3——等于把有光判成没光。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：门限挪一点，误码涨多少",
+          "readouts": [
+            {
+              "label": "最佳门限",
+              "expr": "A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6))",
+              "unit": "V",
+              "digits": 3
+            },
+            {
+              "label": "最佳门限的误码率",
+              "expr": "p0*q((A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6)))/sigma)+(1-p0)*q((A-(A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6))))/sigma)",
+              "unit": "",
+              "digits": 4
+            },
+            {
+              "label": "门限挪 0.1 V 的误码率",
+              "expr": "p0*q((A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6))+0.1)/sigma)+(1-p0)*q((A-(A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6))+0.1))/sigma)",
+              "unit": "",
+              "digits": 4
+            },
+            {
+              "label": "当前门限偏了多少",
+              "expr": "abs(th - (A/2+sigma*sigma/A*ln(p0/max(1-p0,1e-6))))",
+              "unit": "V",
+              "digits": 3
+            }
+          ],
+          "conclusion": "最佳门限 {{最佳门限}}；门限只要挪 0.1 V，误码就从 {{最佳门限的误码率}} 涨到 {{门限挪 0.1 V 的误码率}}——对着门限调，别凭感觉取正中。"
+        }
+      ]
     },
     {
       "id": "8-mc",
@@ -8557,7 +8621,40 @@
         },
         "when": "fs*bits*mux > chan",
         "note": "16 路 × 64 kb/s = 1024 kb/s，超过 512 kb/s 的信道一倍。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：每路还能多分多少",
+          "readouts": [
+            {
+              "label": "每路可用",
+              "expr": "chan/mux",
+              "unit": "kb/s",
+              "digits": 2
+            },
+            {
+              "label": "每路现在用",
+              "expr": "fs*bits",
+              "unit": "kb/s",
+              "digits": 2
+            },
+            {
+              "label": "每路最多提到几位",
+              "expr": "chan/(mux*fs)",
+              "unit": "bit",
+              "digits": 3
+            },
+            {
+              "label": "还装得下吗",
+              "expr": "fs*bits*mux <= chan",
+              "unit": "对=1",
+              "digits": 0,
+              "warnWhen": "fs*bits*mux > chan"
+            }
+          ],
+          "conclusion": "信道按 {{mux}} 路分，每路有 {{每路可用}}；现在每路只用 {{每路现在用}}，还能提到 {{每路最多提到几位}} 位——先看位数够不够，再谈多路。"
+        }
+      ]
     },
     {
       "id": "1-baud",
