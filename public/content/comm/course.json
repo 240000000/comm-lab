@@ -4127,7 +4127,46 @@
         },
         "when": "cbasis > 0.5",
         "note": "按乘法算成 2.25 ms，实际是 3.0 ms——卷积把宽度相加"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：卷出来多高、面积多大",
+          "readouts": [
+            {
+              "label": "卷出来的峰高",
+              "expr": "min(tau1,tau2)/max(tau1,tau2)",
+              "digits": 2,
+              "unit": "倍"
+            },
+            {
+              "label": "卷积面积",
+              "expr": "tau1*tau2",
+              "digits": 2,
+              "unit": "ms²"
+            },
+            {
+              "label": "宽的一头占卷宽",
+              "expr": "max(tau1,tau2)/(tau1+tau2)*100",
+              "digits": 1,
+              "unit": "%"
+            },
+            {
+              "label": "按乘法会短算",
+              "expr": "(tau1+tau2) - tau1*tau2",
+              "digits": 2,
+              "unit": "ms",
+              "warnWhen": "tau1*tau2 > tau1+tau2"
+            },
+            {
+              "label": "三角还是梯形",
+              "expr": "abs(tau1-tau2) < 0.001",
+              "digits": 0,
+              "unit": "三角/梯形"
+            }
+          ],
+          "conclusion": "卷宽是两条宽度相加；峰高 {{卷出来的峰高}}、面积 {{卷积面积}}，宽的一头占 {{宽的一头占卷宽}}。两条宽度相等是三角，不等是梯形。"
+        }
+      ]
     },
     {
       "id": "3-filter",
@@ -6878,7 +6917,46 @@
         "when": "pbasis < 0.5",
         "note": "不除窗长，功率跟着窗长线性涨：100 点时 0.5 W，1000 点时 500 W，同一路信号算出两个功率。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：窗长与幅度的账",
+          "readouts": [
+            {
+              "label": "十倍窗长时的能量",
+              "expr": "A*A/2*N*10",
+              "digits": 1,
+              "unit": "J"
+            },
+            {
+              "label": "幅度减半后的功率",
+              "expr": "(A/2)*(A/2)/2",
+              "digits": 4,
+              "unit": "W"
+            },
+            {
+              "label": "幅度减半后的能量",
+              "expr": "(A/2)*(A/2)/2*N",
+              "digits": 2,
+              "unit": "J"
+            },
+            {
+              "label": "幅度减半功率降到",
+              "expr": "((A/2)*(A/2)/2)/(A*A/2)*100",
+              "digits": 1,
+              "unit": "%"
+            },
+            {
+              "label": "现在算的是能量还是功率",
+              "expr": "pbasis >= 0.5",
+              "digits": 0,
+              "unit": "1=功率",
+              "warnWhen": "pbasis < 0.5"
+            }
+          ],
+          "conclusion": "窗长拉十倍，能量涨到 {{十倍窗长时的能量}}；幅度减半，功率降到原来的 {{幅度减半功率降到}}、能量剩 {{幅度减半后的能量}}。"
+        }
+      ]
     },
     {
       "id": "1-sample",
