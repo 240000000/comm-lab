@@ -419,6 +419,21 @@ test("按下哪一天：同一天押两次算两次，跨天不串", () => {
   assert.equal(rows[0].count, 2)
 })
 
+test("按下哪一天：钻取链接记得住讲法编号", () => {
+  const base = startOfLocalDay(new Date(2026, 11, 6, 10, 0, 0).getTime())
+  const day = 24 * 60 * 60 * 1000
+  const rows = pressedOn(
+    [
+      { id: "p1", due: base + day, streak: 1, lastHit: true, history: [base], alt: 2 },
+      { id: "p2", due: base + day, streak: 0, lastHit: true, history: [base] },
+    ],
+    base,
+    base + day,
+  )
+  assert.equal(rows.find((row) => row.id === "p1")?.alt, 2)
+  assert.equal(rows.find((row) => row.id === "p2")?.alt, undefined)
+})
+
 test("按下哪一天：次数多的排前面，同次数按 id", () => {
   const base = startOfLocalDay(new Date(2026, 11, 6, 9, 0, 0).getTime())
   const day = 24 * 60 * 60 * 1000

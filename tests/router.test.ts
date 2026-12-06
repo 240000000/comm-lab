@@ -78,3 +78,21 @@ test('packHash 与 parsePackQuery 往返一致', () => {
 test('packHash 不带知识点时不写空 kp', () => {
   assert.equal(packHash('signals'), '#/pack?id=signals')
 })
+
+test('地址里的 alt 是第几种讲法，不混进滑块参数', () => {
+  const query = parsePackQuery('#/pack?id=comm&kp=comm-iq&alt=2&g=6')
+  assert.equal(query.alt, 2)
+  assert.deepEqual(query.params, { g: 6 })
+})
+
+test('alt 只收正整数：0、小数、手敲错字都回主视图', () => {
+  assert.equal(parsePackQuery('#/pack?id=comm&kp=comm-iq&alt=0').alt, 0)
+  assert.equal(parsePackQuery('#/pack?id=comm&kp=comm-iq&alt=1.5').alt, 0)
+  assert.equal(parsePackQuery('#/pack?id=comm&kp=comm-iq&alt=abc').alt, 0)
+})
+
+test('packHash 带 alt 往返，0 不写进地址', () => {
+  const hash = packHash('comm', 'comm-iq', {}, 2)
+  assert.equal(parsePackQuery(hash).alt, 2)
+  assert.equal(packHash('comm', 'comm-iq', {}, 0), '#/pack?id=comm&kp=comm-iq')
+})

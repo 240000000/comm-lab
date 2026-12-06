@@ -2305,3 +2305,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`altIndex` 是渲染态、`answer` 是闭包，记的必须是押题那一刻的索引；新增记录字段必须可选，否则老记录会被 `isReviewRecord` 整条丢掉；导出/导入走同一校验，坏编号被清掉而不是崩。
 - 存档：`docs/dialogues/2026-12-06-session-297.md`
 - 测试：877 单测 / 107 文件
+
+### R442 · 复习板点得进去：链接记住第几种讲法
+
+- 内容：地址新增 `alt`（只收正整数，不混进滑块参数）；`packHash` 第四参、`parsePackQuery` 解析；复习板/七天柱条/学习报告三处链接与 `goTo` 都带 `record.alt`；换讲法同步地址，换屏回主视图；`DayPress` 透传 `alt`。
+- 踩坑：`DayPress` 窄类型漏 `alt` 直接 tsc 报错；本包内「换点再换讲法」会拿旧屏 params 写地址，改用一次性 `openWithAlt`；新地址参数使 build 入口哈希从 `index-BAZnGZ4C.js` 变 `index-DXRJAZTM.js`，文档体积要跟着改。
+- 存档：`docs/dialogues/2026-12-06-session-298.md`
+- 测试：881 单测 / 107 文件

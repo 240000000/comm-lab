@@ -85,7 +85,10 @@ export function PackPage() {
   const [pointId, setPointId] = useState(query.point)
   const [tuning, setTuning] = useState<Tuning | null>(null)
   // 同一张图的第几种讲法：记在「哪一屏 + 序号」上，换屏自动回到主读数。
-  const [altPick, setAltPick] = useState<{ id: string; index: number } | null>(null)
+  // 地址里带 alt 时按它打开——复习队列能把人送回上次看的那种讲法。
+  const [altPick, setAltPick] = useState<{ id: string; index: number } | null>(() =>
+    query.alt > 0 && query.point ? { id: query.point, index: query.alt } : null,
+  )
   const stageRef = useRef<HTMLElement | null>(null)
   // 地址栏参数只并进默认值一次；之后再拖动不再覆盖用户当前这屏。
   const [copied, setCopied] = useState(false)
@@ -294,25 +297,32 @@ export function PackPage() {
     }
     return out
   }
-  const syncAddress = (nextPoint: string, values: Record<string, number>) => {
+  const syncAddress = (nextPoint: string, values: Record<string, number>, alt = 0) => {
     const target = pack.points.find((one) => one.id === nextPoint)
-    window.history.replaceState(null, '', packHash(pack.id, nextPoint, target ? changedParams(target, values) : {}))
+    window.history.replaceState(null, '', packHash(pack.id, nextPoint, target ? changedParams(target, values) : {}, alt))
+  }
+  // 换讲法：记住这一屏用第几种，并把它写进地址，复制链接/刷新能回到同一种讲法。
+  const pickAlternate = (id: string, index: number) => {
+    setAltPick({ id, index })
+    syncAddress(id, params, index)
   }
   // 换点走同一条路：改地址、换选中、把视线带回题目。搜索框回车与点链接共用。
   const resetPrediction = () => {
     setPendingBefore(null)
     setLastGuess(null)
   }
-  const openPoint = (id: string) => {
+  const openWithAlt = (id: string, alt: number) => {
     setPointId(id)
-    syncAddress(id, {})
+    setAltPick(alt > 0 ? { id, index: alt } : null)
+    syncAddress(id, {}, alt)
     resetPrediction()
     backToStage()
   }
+  const openPoint = (id: string) => openWithAlt(id, 0)
   // 复习队列里可能是别的包：本包就直接换点，别的包就改地址让路由重新加载。
-  const goTo = (packId: string, id: string) => {
-    if (packId === pack.id) openPoint(id)
-    else window.location.replace(packHash(packId, id))
+  const goTo = (packId: string, id: string, alt = 0) => {
+    if (packId === pack.id) openWithAlt(id, alt)
+    else window.location.replace(packHash(packId, id, {}, alt))
   }
   // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
   // 同时把这一题记进复习队列：押对拉长间隔，押错回到 10 分钟档。
@@ -419,10 +429,10 @@ export function PackPage() {
                 <li key={record.id}>
                   <span className="study-plan-index">{index + 1}</span>
                   <a
-                    href={packHash(record.pack ?? '', record.id)}
+                    href={packHash(record.pack ?? '', record.id, {}, record.alt ?? 0)}
                     onClick={(event) => {
                       event.preventDefault()
-                      goTo(record.pack ?? '', record.id)
+                      goTo(record.pack ?? '', record.id, record.alt ?? 0)
                     }}
                   >
                     {record.label ?? record.id}
@@ -491,8 +501,8 @@ export function PackPage() {
                     {pickedPresses.map((row) => (
                       <li key={row.id}>
                         <a
-                          href={packHash(row.pack ?? '', row.id)}
-                          onClick={() => goTo(row.pack ?? '', row.id)}
+                          href={packHash(row.pack ?? '', row.id, {}, row.alt ?? 0)}
+                          onClick={() => goTo(row.pack ?? '', row.id, row.alt ?? 0)}
                         >
                           <span className="review-day-title">{row.label ?? row.id}</span>
                           <span className="review-day-pack">
@@ -589,10 +599,10 @@ export function PackPage() {
                   {group.records.slice(0, 3).map((record) => (
                     <a
                       key={record.id}
-                      href={packHash(group.pack, record.id)}
+                      href={packHash(group.pack, record.id, {}, record.alt ?? 0)}
                       onClick={(event) => {
                         event.preventDefault()
-                        goTo(group.pack, record.id)
+                        goTo(group.pack, record.id, record.alt ?? 0)
                       }}
                     >
                       {record.label ?? record.id}
@@ -714,7 +724,7 @@ export function PackPage() {
                 role="tab"
                 aria-selected={altIndex === 0}
                 className={`course-alternate${altIndex === 0 ? ' is-active' : ''}`}
-                onClick={() => setAltPick({ id: shown.id, index: 0 })}
+                onClick={() => pickAlternate(shown.id, 0)}
               >
                 主读数
               </button>
@@ -725,7 +735,7 @@ export function PackPage() {
                   role="tab"
                   aria-selected={altIndex === index + 1}
                   className={`course-alternate${altIndex === index + 1 ? ' is-active' : ''}`}
-                  onClick={() => setAltPick({ id: shown.id, index: index + 1 })}
+                  onClick={() => pickAlternate(shown.id, index + 1)}
                 >
                   {alt.title}
                 </button>
@@ -740,7 +750,7 @@ export function PackPage() {
               onClick={() => {
                 const next = defaultsOf(shown)
                 setTuning({ point: shown.id, params: next })
-                syncAddress(shown.id, next)
+                syncAddress(shown.id, next, altIndex)
                 resetPrediction()
               }}
             >
@@ -752,7 +762,7 @@ export function PackPage() {
               onClick={() => {
                 const next = failPresetOf(shown)
                 setTuning({ point: shown.id, params: next })
-                syncAddress(shown.id, next)
+                syncAddress(shown.id, next, altIndex)
                 resetPrediction()
               }}
             >
@@ -805,7 +815,7 @@ export function PackPage() {
                       [param.key]: value,
                     }
                     setTuning({ point: shown.id, params: next })
-                    syncAddress(shown.id, next)
+                    syncAddress(shown.id, next, altIndex)
                     if (quizzing) {
                       setPendingBefore(numberIn(firstReadout?.value))
                       setLastGuess(null)
@@ -954,7 +964,7 @@ export function PackPage() {
                             [jump.key]: jump.value,
                           }
                           setTuning({ point: shown.id, params: next })
-                          syncAddress(shown.id, next)
+                          syncAddress(shown.id, next, altIndex)
                         }}
                       >
                         {handsOnText(line, shown.params)}

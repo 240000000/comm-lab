@@ -351,7 +351,7 @@ export function recentActivity(records: ReviewRecord[], now: number, days = 7): 
 }
 
 /** 某一天押过哪些屏：按次数降序，同次数按 id。 */
-export type DayPress = { id: string; pack?: string; label?: string; count: number }
+export type DayPress = { id: string; pack?: string; label?: string; count: number; alt?: number }
 
 export function pressedOn(records: ReviewRecord[], start: number, end: number): DayPress[] {
   const rows: DayPress[] = []
@@ -361,7 +361,7 @@ export function pressedOn(records: ReviewRecord[], start: number, end: number): 
       if (Number.isFinite(at) && at >= start && at < end) count += 1
     }
     if (count === 0) continue
-    rows.push({ id: record.id, pack: record.pack, label: record.label, count })
+    rows.push({ id: record.id, pack: record.pack, label: record.label, count, alt: record.alt })
   }
   return rows.sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
 }

@@ -43,24 +43,27 @@ export function currentRoute(): Route {
  * 内容包页面要显示的包 id：`#/pack?id=signals` → `signals`，没写就返回空串
  * （页面据此显示第一份包，地址栏保持干净）。
  */
-export type PackQuery = { id: string; point: string; params: Record<string, number> }
+export type PackQuery = { id: string; point: string; params: Record<string, number>; alt: number }
 
 export function parsePackQuery(hash: string): PackQuery {
   const at = hash.indexOf('?')
   const query = at === -1 ? '' : hash.slice(at + 1)
   const params = new URLSearchParams(query)
   const values: Record<string, number> = {}
-  // 除了 id / kp，其余键都当成滑块参数：数值才收，非数值忽略（手敲错地址不炸）。
+  // 除了 id / kp / alt，其余键都当成滑块参数：数值才收，非数值忽略（手敲错地址不炸）。
   for (const [key, raw] of params) {
-    if (key === 'id' || key === 'kp') continue
+    if (key === 'id' || key === 'kp' || key === 'alt') continue
     if (raw.trim() === '') continue
     const number = Number(raw)
     if (Number.isFinite(number)) values[key] = number
   }
+  // 第几种讲法：正整数才算，0 与坏值都回到主视图。
+  const altNumber = Number(params.get('alt') ?? 0)
   return {
     id: (params.get('id') ?? '').trim(),
     point: (params.get('kp') ?? '').trim(),
     params: values,
+    alt: Number.isInteger(altNumber) && altNumber > 0 ? altNumber : 0,
   }
 }
 
@@ -68,10 +71,11 @@ export function parsePackQuery(hash: string): PackQuery {
  * 把「包 + 知识点 + 非默认参数」拼回 hash，地址栏与「复制本屏链接」共用。
  * 参数按原样写，排序交给 URLSearchParams（插入顺序），刷新后复原同一屏。
  */
-export function packHash(id: string, point = '', params: Record<string, number> = {}): string {
+export function packHash(id: string, point = '', params: Record<string, number> = {}, alt = 0): string {
   const search = new URLSearchParams()
   search.set('id', id)
   if (point) search.set('kp', point)
+  if (alt > 0) search.set('alt', String(alt))
   for (const [key, value] of Object.entries(params)) search.set(key, String(value))
   return `#/pack?${search.toString()}`
 }
