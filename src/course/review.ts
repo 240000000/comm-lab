@@ -371,6 +371,28 @@ export function altPresses(
   return { total, alternate }
 }
 
+/** 按包把一段时间里的按压与换讲法分开数出来，换讲法多的排前面。 */
+export function altByPack(
+  records: ReviewRecord[],
+  start: number,
+  end: number,
+): Array<{ pack: string; total: number; alternate: number }> {
+  const rows = new Map<string, { pack: string; total: number; alternate: number }>()
+  for (const record of records) {
+    const pack = record.pack ?? ''
+    for (const at of record.history ?? []) {
+      if (!Number.isFinite(at) || at < start || at >= end) continue
+      const row = rows.get(pack) ?? { pack, total: 0, alternate: 0 }
+      row.total += 1
+      if ((record.alt ?? 0) > 0) row.alternate += 1
+      rows.set(pack, row)
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.alternate - a.alternate || b.total - a.total || a.pack.localeCompare(b.pack),
+  )
+}
+
 /** 某一天押过哪些屏：按次数降序，同次数按 id。 */
 export type DayPress = { id: string; pack?: string; label?: string; count: number; alt?: number }
 

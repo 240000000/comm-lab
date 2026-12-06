@@ -4821,3 +4821,4 @@ video::-webkit-media-controls-overlay-play-button {
 .review-report-seg.due { background: var(--danger); }
 
 .review-report-count { color: var(--ink-3); white-space: nowrap; }
+.review-report-altcount { color: var(--ink-3); font-size: 11px; white-space: nowrap; }

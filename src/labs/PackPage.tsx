@@ -27,6 +27,7 @@ import {
   type Verdict,
 } from './predict'
 import {
+  altByPack,
   assignPack,
   dueByPack,
   dueReviews,
@@ -262,11 +263,17 @@ export function PackPage() {
   // 全站到点的记录按课程分组：列表视图的复习队列用它，跨包也能直接跳。
   const mastery = masteryOf(reviews, now())
   const activity = recentActivity(reviews, now())
-  const weekAlt = altPresses(
-    reviews,
-    startOfLocalDay(now()) - 6 * 24 * 60 * 60 * 1000,
-    startOfLocalDay(now()) + 24 * 60 * 60 * 1000,
-  )
+  const weekStart = startOfLocalDay(now()) - 6 * 24 * 60 * 60 * 1000
+  const weekEnd = startOfLocalDay(now()) + 24 * 60 * 60 * 1000
+  const weekAlt = altPresses(reviews, weekStart, weekEnd)
+  const weekAltByPack = altByPack(reviews, weekStart, weekEnd)
+  const topAlt = weekAltByPack.find((row) => row.alternate > 0)
+  const topAltName = topAlt
+    ? status.entries.find((item) => item.id === topAlt.pack)?.title ?? topAlt.pack
+    : ''
+  let altSummaryTail = '。'
+  if (weekAlt.alternate === 0) altSummaryTail = '——同一屏也可以试试别的讲法。'
+  else if (topAltName) altSummaryTail = `，最多的是「${topAltName}」。`
   const activityTotal = activity.reduce((sum, count) => sum + count, 0)
   const activityPeak = Math.max(1, ...activity)
   const dayMs = 24 * 60 * 60 * 1000
@@ -497,7 +504,7 @@ export function PackPage() {
             {weekAlt.total > 0 ? (
               <p className="review-report-alt">
                 近 7 天押了 {weekAlt.total} 次，其中 {weekAlt.alternate} 次换着讲法看
-                {weekAlt.alternate === 0 ? '——同一屏也可以试试别的讲法。' : '。'}
+                {altSummaryTail}
               </p>
             ) : null}
             {pickedDay !== null ? (
@@ -534,6 +541,7 @@ export function PackPage() {
             <ul className="review-report-list">
               {progresses.map((row) => {
                 const entry = status.entries.find((item) => item.id === row.pack)
+                const altRow = weekAltByPack.find((item) => item.pack === row.pack)
                 return (
                   <li key={row.pack} className="review-report-row">
                     <span className="review-report-pack">{entry?.title ?? row.pack}</span>
@@ -545,6 +553,9 @@ export function PackPage() {
                     <span className="review-report-count">
                       稳 {row.mastered} · 在学 {row.learning} · 到点 {row.due}
                     </span>
+                    {altRow && altRow.alternate > 0 ? (
+                      <span className="review-report-altcount">换讲法 {altRow.alternate} 次</span>
+                    ) : null}
                   </li>
                 )
               })}

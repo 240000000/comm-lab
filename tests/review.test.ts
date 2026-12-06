@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   REVIEW_INTERVALS,
   REVIEW_KEY,
+  altByPack,
   altPresses,
   assignPack,
   dueByPack,
@@ -605,4 +606,30 @@ test("近 7 天换讲法的次数：坏时间戳跳过，右端不含", () => {
   ];
   assert.deepEqual(altPresses(records, now, now + day), { total: 0, alternate: 0 }, "右端那一刻归下一天");
   assert.deepEqual(altPresses([], now, now + day), { total: 0, alternate: 0 }, "没有记录时是零");
+});
+
+test("按包分：换讲法的次数分开数，多的排前面", () => {
+  const now = new Date(2026, 11, 6, 9, 0).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const records = [
+    { id: "a", due: now, streak: 1, lastHit: true, pack: "comm" as const, alt: 2, history: [now - day, now - 8 * day] },
+    { id: "b", due: now, streak: 1, lastHit: true, pack: "comm" as const, alt: 1, history: [now - day] },
+    { id: "c", due: now, streak: 1, lastHit: true, pack: "signals" as const, history: [now - day] },
+  ];
+  const rows = altByPack(records, now - 7 * day, now + day);
+  assert.deepEqual(rows, [
+    { pack: "comm", total: 2, alternate: 2 },
+    { pack: "signals", total: 1, alternate: 0 },
+  ], "8 天前那次不算，按换讲法次数降序");
+});
+
+test("按包分：空记录是空表，没写包的归空串", () => {
+  const now = new Date(2026, 11, 6, 9, 0).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  assert.deepEqual(altByPack([], now, now + day), [], "没有记录就是空表");
+  assert.deepEqual(
+    altByPack([{ id: "a", due: now, streak: 1, lastHit: true, history: [now] }], now, now + day),
+    [{ pack: "", total: 1, alternate: 0 }],
+    "老记录没有包名也不丢",
+  );
 });

@@ -2319,3 +2319,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：窗口按本地日算，右端 `startOfLocalDay(now()) + 一天` 不含，跨日那一刻归第二天；老记录没有 `alt` 按 0 算，不能把主视图误算成换讲法。
 - 存档：`docs/dialogues/2026-12-06-session-299.md`
 - 测试：883 单测 / 107 文件
+### R444 · 学习报告按包分：哪个包换讲法最多
+
+- 内容：`altByPack(records, start, end)` 把窗口内的按压按包分组，只数换讲法的次数，按次数降序；学习报告「近 7 天押了 N 次」一句补「，最多的是「包名」。」；每包行在「稳 X · 在学 Y · 到点 Z」后加一列「换讲法 M 次」。
+- 踩坑：`altByPack` 的包名可能是空串（老记录），不能直接 `.map(status.entries[...])` 取标题；聚合要复用 `altPresses` 的窗口语义，否则两处数字打架。
+- 存档：`docs/dialogues/2026-12-06-session-300.md`
+- 测试：885 单测 / 107 文件
