@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkPoint } from "../src/content/checkpoint.ts";
+import { checkPoint, findAlternateIssues } from "../src/content/checkpoint.ts";
 import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
 import { alternateCandidates, readoutsMove, staticReadoutScreens } from "../src/content/alternate-candidates.ts";
 import { coverageOf, coverageTable } from "../src/content/coverage.ts";
@@ -579,4 +579,33 @@ test("读数不接滑块：能识别出来，单独列，不进另讲候选", ()
     candidates.map((row) => row.id),
     ["x-dynamic", "x-edge", "x-symmetric"],
   );
+});
+
+test("另讲体检：同一条讲法里重了读数标签，要点名", () => {
+  const point = (id: string, labels: string[]): PackPoint => ({
+    id,
+    no: 1,
+    title: "测试",
+    question: "拖一拖？",
+    params: [{ key: "a", label: "a", min: 1, max: 3, step: 1, default: 1 }],
+    figure: { xLabel: "x", yLabel: "y", from: "0", to: "1", curves: [{ label: "y", expr: "a*x+1" }] },
+    readouts: labels.map((label) => ({ label, expr: "a" })),
+    conclusion: "看读数。",
+    alternates: [
+      {
+        title: "换一种讲法",
+        readouts: labels.map((label) => ({ label, expr: "a" })),
+        conclusion: "也是看读数。",
+      },
+    ],
+  });
+  const ok = point("x-ok", ["第一条", "第二条"]);
+  const bad = point("x-bad", ["第一条", "第一条"]);
+  const pack: CoursePack = { schema: 1, id: "p-alt", title: "测试包", points: [ok, bad] };
+  const issues = findAlternateIssues(pack);
+  assert.deepEqual(
+    issues.map((issue) => [issue.at, issue.label, issue.count]),
+    [["p-alt x-bad 第 1 种讲法", "第一条", 2]],
+  );
+  assert.deepEqual(findAlternateIssues({ ...pack, points: [ok] }), []);
 });

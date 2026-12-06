@@ -185,3 +185,35 @@ export function checkPoint(draft: PackPoint, packId: string, packs: CoursePack[]
 export function checkPassed(check: PointCheck): boolean {
   return !check.issues.some((issue) => issue.kind === "error");
 }
+
+/** 另讲里同一条里重了标签：结论占位符只对得上第一条，后一条读不到。 */
+export type AlternateIssue = {
+  kind: "duplicate";
+  /** 出问题的那条讲法，形如「comm 11-conv 第 1 种讲法」。 */
+  at: string;
+  label: string;
+  count: number;
+};
+
+/**
+ * 把包里所有另讲的读数标签查一遍，报出同一条讲法里重复的标签。
+ *
+ * 只查重、不改内容：标签该叫什么，写的人自己决定。
+ */
+export function findAlternateIssues(pack: CoursePack): AlternateIssue[] {
+  const issues: AlternateIssue[] = [];
+  for (const point of pack.points) {
+    (point.alternates ?? []).forEach((alternate, index) => {
+      const counts = new Map<string, number>();
+      for (const readout of alternate.readouts) {
+        counts.set(readout.label, (counts.get(readout.label) ?? 0) + 1);
+      }
+      for (const [label, count] of counts) {
+        if (count > 1) {
+          issues.push({ kind: "duplicate", at: `${pack.id} ${point.id} 第 ${index + 1} 种讲法`, label, count });
+        }
+      }
+    });
+  }
+  return issues;
+}

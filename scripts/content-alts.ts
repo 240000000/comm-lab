@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { alternateCandidates, staticReadoutScreens } from "../src/content/alternate-candidates.ts";
+import { findAlternateIssues } from "../src/content/checkpoint.ts";
 import type { CoursePack, PackManifest } from "../src/content/schema.ts";
 
 const root = fileURLToPath(new URL("../public/content/", import.meta.url));
@@ -32,6 +33,16 @@ console.log("| 包 | 屏 | 标题 | 滑块 | 读数 |");
 console.log("| --- | --- | --- | ---: | ---: |");
 for (const row of rows) {
   console.log(`| ${row.pack} | \`${row.id}\` | ${row.title} | ${row.params} | ${row.readouts} |`);
+}
+
+const issues = packs.flatMap((pack) => findAlternateIssues(pack));
+if (issues.length > 0) {
+  console.log(`\n另有 ${issues.length} 处另讲读数标签重了，结论里的 {{标签}} 只能对上第一条：\n`);
+  console.log("| 位置 | 标签 | 重复 |");
+  console.log("| --- | --- | ---: |");
+  for (const issue of issues) {
+    console.log(`| ${issue.at} | ${issue.label} | ${issue.count} |`);
+  }
 }
 
 const stuck = staticReadoutScreens(packs);

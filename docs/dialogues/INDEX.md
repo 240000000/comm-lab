@@ -2480,3 +2480,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：版本 0 的断言写成 `throws`，实际是「照读 + warnings」；`parsePointExchange` 的坏 point 判定要 `no/params/readouts` 都在。
 - 存档：`docs/dialogues/2026-12-06-session-327.md`
 - 测试：`npm test` 897 条 / 108 文件。
+
+### R472 · 另讲体检：同一条讲法里重了读数标签会被点名
+
+- 内容：`findAlternateIssues` 扫出同一讲法里的重复标签，`content:alts` 单独打表。
+- 踩坑：`npx oxlint src tests` 只扫 221 文件，`npm run lint` 扫 258 文件；`npm test | grep` 返回 1 不是测试红。
+- 存档：`docs/dialogues/2026-12-06-session-328.md`
+- 测试：898 条 / 108 文件。

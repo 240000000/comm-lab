@@ -137,6 +137,8 @@
 - `tests/content-pack.test.ts` 有一条：带另讲的屏，`viewOfPoint(point)` 与 `viewOfPoint(point, {}, 1)` 的 `series` 必须完全相等——图换了就是失败。
 - 另讲读数要在默认参数下有确定值、在参数加大时按预期转向；`readoutOf` 与主读数共用，`warnWhen` / `answer` / `nonFinite` 一样适用。
 
+**同一条另讲里别重标签**：结论里的 `{{标签}}` 只替换到第一个同名读数，同一条讲法里出现两个同名标签，后一个就读不到。`content:alts` 会把这类重复单独列出来，`findAlternateIssues` 只报不改。
+
 **与复习队列的关系**
 
 界面换讲法会写进 `ReviewRecord.alt`（0 主视图，n 第 n 种），并记 `altCount` 供跨包排队；
