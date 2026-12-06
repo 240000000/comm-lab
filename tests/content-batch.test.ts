@@ -36,7 +36,14 @@ test("--pick 的匹配：id 优先，其次标题子串；说不清或找不到�
   const ambiguous = selectDrafts(drafts, ["FIR 的第一课"]);
   assert.deepEqual(ambiguous.selected, []);
   assert.deepEqual(ambiguous.ambiguous, [
-    { token: "FIR 的第一课", ids: ["td-fir-01", "td-fir-02"] },
+    {
+      token: "FIR 的第一课",
+      ids: ["td-fir-01", "td-fir-02"],
+      candidates: [
+        { id: "td-fir-01", title: "FIR 的第一课", no: undefined },
+        { id: "td-fir-02", title: "FIR 的第一课（下）", no: undefined },
+      ],
+    },
   ]);
 
   // 找不到：进 missing，不静默。
@@ -66,7 +73,16 @@ test("--pick 的编号与宽通配：3 认编号，3-* 认前缀，说不清照�
     ["sig-4-1"],
   );
   const noConflict = selectDrafts(drafts, ["3"]);
-  assert.deepEqual(noConflict.ambiguous, [{ token: "3", ids: ["sig-3-1", "sig-3-2"] }]);
+  assert.deepEqual(noConflict.ambiguous, [
+    {
+      token: "3",
+      ids: ["sig-3-1", "sig-3-2"],
+      candidates: [
+        { id: "sig-3-1", title: "采样定理", no: 3 },
+        { id: "sig-3-2", title: "混叠", no: 3 },
+      ],
+    },
+  ]);
   assert.deepEqual(selectDrafts(drafts, ["9"]).missing, ["9"]);
 
   // 宽通配：只命中一份才收，两份报候选。
@@ -75,7 +91,14 @@ test("--pick 的编号与宽通配：3 认编号，3-* 认前缀，说不清照�
     ["sig-4-1"],
   );
   assert.deepEqual(selectDrafts(drafts, ["sig-3-*"]).ambiguous, [
-    { token: "sig-3-*", ids: ["sig-3-1", "sig-3-2"] },
+    {
+      token: "sig-3-*",
+      ids: ["sig-3-1", "sig-3-2"],
+      candidates: [
+        { id: "sig-3-1", title: "采样定理", no: 3 },
+        { id: "sig-3-2", title: "混叠", no: 3 },
+      ],
+    },
   ]);
   // `*` 也能匹配标题，通配没命中就是找不到，不再退回标题子串。
   assert.deepEqual(

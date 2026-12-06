@@ -110,7 +110,11 @@ function main(): void {
         console.error(`✗ --pick 里这些 token 对不上任何草稿 id 或标题：${hit.missing.join("、")}`);
       }
       for (const item of ambiguous) {
-        console.error(`✗ --pick「${item.token}」标题命中多份，请改用 id：${item.ids.join("、")}`);
+        console.error(`✗ --pick「${item.token}」命中 ${item.candidates.length} 份，请改用 id：`);
+        for (const candidate of item.candidates) {
+          const number = candidate.no === undefined ? "" : ` · 编号 ${candidate.no}`;
+          console.error(`    - ${candidate.id}${number} · ${candidate.title}`);
+        }
       }
       process.exit(1);
     }

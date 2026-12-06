@@ -23,8 +23,12 @@ export interface PickResult<T extends DraftLike> {
   selected: T[];
   /** 一个都没命中的 token。 */
   missing: string[];
-  /** 命中多份、无法判断的 token 与候选 id。 */
-  ambiguous: Array<{ token: string; ids: string[] }>;
+  /** 命中多份、无法判断的 token 与候选（id、标题、编号）。 */
+  ambiguous: Array<{
+    token: string;
+    ids: string[];
+    candidates: Array<{ id: string; title: string; no?: number }>;
+  }>;
 }
 
 /** `--pick a,b , c` → ["a","b","c"]；空串、重复 token 丢掉。 */
@@ -47,11 +51,16 @@ function globber(token: string): RegExp {
   return new RegExp(`^${body}$`, "i");
 }
 
+/** 给「说不清」的候选留一份可打印的预览。 */
+function preview<T extends DraftLike>(drafts: T[]) {
+  return drafts.map((draft) => ({ id: draft.id, title: draft.title, no: draft.no }));
+}
+
 /** 按 id、编号、宽通配或标题子串挑草稿；匹配不上或说不清都交给调用方报错。 */
 export function selectDrafts<T extends DraftLike>(drafts: T[], picks: string[]): PickResult<T> {
   const wanted = new Set<T>();
   const missing: string[] = [];
-  const ambiguous: Array<{ token: string; ids: string[] }> = [];
+  const ambiguous: PickResult<T>["ambiguous"] = [];
 
   for (const token of picks) {
     const byId = drafts.filter((draft) => draft.id === token);
@@ -68,7 +77,7 @@ export function selectDrafts<T extends DraftLike>(drafts: T[], picks: string[]):
         continue;
       }
       if (byNumber.length > 1) {
-        ambiguous.push({ token, ids: byNumber.map((draft) => draft.id) });
+        ambiguous.push({ token, ids: byNumber.map((draft) => draft.id), candidates: preview(byNumber) });
         continue;
       }
     }
@@ -83,7 +92,7 @@ export function selectDrafts<T extends DraftLike>(drafts: T[], picks: string[]):
         continue;
       }
       if (byGlob.length > 1) {
-        ambiguous.push({ token, ids: byGlob.map((draft) => draft.id) });
+        ambiguous.push({ token, ids: byGlob.map((draft) => draft.id), candidates: preview(byGlob) });
         continue;
       }
       missing.push(token);
@@ -97,7 +106,7 @@ export function selectDrafts<T extends DraftLike>(drafts: T[], picks: string[]):
       continue;
     }
     if (byTitle.length > 1) {
-      ambiguous.push({ token, ids: byTitle.map((draft) => draft.id) });
+      ambiguous.push({ token, ids: byTitle.map((draft) => draft.id), candidates: preview(byTitle) });
       continue;
     }
     missing.push(token);

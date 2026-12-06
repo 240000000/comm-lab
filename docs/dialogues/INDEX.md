@@ -2521,4 +2521,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：通配零命中不能退回标题子串，否则 `3-*` 会被误当成普通子串；纯数字与 id 撞车时 id 优先。
 - 存档：`docs/dialogues/2026-12-06-session-333.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 904 条、109 个文件；lint 260 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
+### R478 · 候选预览：说不清时 id、编号、标题逐份列出
 
+- 内容：`content:batch --pick` 命中多份时不再只报 id，而是逐份列出「id · 编号 · 标题」，提示改用 id 或更窄的通配；`src/content/batch.ts` 的 `PickResult.ambiguous` 带上 `candidates`（id/title/no），脚本负责排版。
+- 踩坑：候选预览要带编号，否则同号多屏看不出来；`no` 缺省时不能打印「编号 undefined」，要整段省略；文案排序保持草稿原顺序，方便人对照。
+- 存档：`docs/dialogues/2026-12-06-session-334.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 904 条、109 个文件；lint 260 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
