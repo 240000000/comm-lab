@@ -2527,3 +2527,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：候选预览要带编号，否则同号多屏看不出来；`no` 缺省时不能打印「编号 undefined」，要整段省略；文案排序保持草稿原顺序，方便人对照。
 - 存档：`docs/dialogues/2026-12-06-session-334.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 904 条、109 个文件；lint 260 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
+### R479 · 导入草稿目录：默认 docs/drafts，不许写进 public
+
+- 内容：`content:ingest` 的 `--out` 默认仍落 `docs/drafts`，但若指进 `public/` 直接拒绝——草稿不能跟着站点发布；`src/content/ingest.ts` 加 `isUnderDir`（纯字符串、不解析 `..`），CLI 用它检查并给出可照做的提示；README 与 `docs/content-pipeline.md` 同步。
+- 踩坑：路径检查不能依赖 `node:path`（`src/content` 要能单独被浏览器侧读）；`..` 不在这里折，调用方先 `resolve`；`public` 与 `publicity` 这种前缀不能被误判为同一目录。
+- 存档：`docs/dialogues/2026-12-06-session-335.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 905 条、110 个文件；lint 261 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。

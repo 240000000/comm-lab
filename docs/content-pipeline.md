@@ -254,6 +254,10 @@ npm run content:export -- signals
 
 ### 多模态导入：书、课件、视频都行
 
+草稿默认落在 `docs/drafts/`，那个目录可以直接交给 `content:batch --dir`；`--out` 若指进 `public/` 会被直接拒绝（草稿不能跟着站点一起发布）。
+
+草稿默认落在 `docs/drafts/`，那个目录可以直接交给 `content:batch --dir`；`--out` 若指进 `public/` 会被直接拒绝（草稿不能跟着站点一起发布）。
+
 ```bash
 npm run content:ingest -- --source docs/books/example-lesson.md --pack dsp   # 讲义
 npm run content:ingest -- --source D:/课件/第3章.pptx --pack circuit --preview # 课件，只看骨架
@@ -308,7 +312,7 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 - 加一个点要跑几条命令：写草稿 → `new-point.ts --write` → 体检三件套 → 四道闸门 = **7 条命令**。
 - 一条内容如果过不了脚手架的五项检查，就不该进包。
 
-下一步（还没做的）：让 `content:ingest` 的骨架直接落进 `content:batch --pick` 的同一目录，不必手工搬文件。
+下一步（还没做的）：无障碍与键盘走查、窄屏竖屏；第 8 本教材仍缺可合法引用的中文书。
 
 ## 十二、交换格式：把包原样搬走
 

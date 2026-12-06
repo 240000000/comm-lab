@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import {
   decodeXmlEntities,
   detectKind,
+  isUnderDir,
   outlineFromMarkdown,
   outlineFromPdfPages,
   outlineFromPptxSlides,
@@ -201,6 +202,13 @@ function main(): number {
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
     console.error("用法：npm run content:ingest -- --source <文件> [--pack <id>] [--out <目录>] [--preview]");
+    return 1;
+  }
+
+  const publicRoot = join(repoRoot, "public");
+  if (isUnderDir(publicRoot, args.out)) {
+    console.error(`✗ --out 不能落在发布目录里：${args.out}`);
+    console.error("草稿会被一起发布出去；请换一个目录（例如 docs/drafts 或 D:/tmp/drafts）。");
     return 1;
   }
 

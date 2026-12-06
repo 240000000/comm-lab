@@ -84,6 +84,19 @@ export function stemOf(filePath: string): string {
   return dot > 0 ? base.slice(0, dot) : base;
 }
 
+/**
+ * 目标路径是否落在某个目录里（含目录本身）。
+ * 只做字符串规整（斜杠、尾斜杠、Windows 大小写），不解析 `..`——调用方先把路径 resolve 好，
+ * 这样草稿目录检查不依赖任何 node:path。
+ */
+export function isUnderDir(dir: string, target: string): boolean {
+  const norm = (value: string) => value.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+  const base = norm(dir);
+  const path = norm(target);
+  if (!base) return true;
+  return path === base || path.startsWith(`${base}/`);
+}
+
 function tidy(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
