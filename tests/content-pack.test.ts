@@ -454,6 +454,28 @@ test("comm 的两屏第二种讲法：换读数不换图，默认参数下数值
   assert.equal(num(viewOfPoint(eye, { alpha: 0.9 }, 1).readouts[3]!.value), 1);
 });
 
+test("每一屏的每一种另讲都满足：图不动、结论不同、读数非空", () => {
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(`${entry.id}/course.json`)
+    for (const point of pack.points) {
+      const alternates = point.alternates ?? []
+      for (let index = 0; index < alternates.length; index += 1) {
+        const plain = viewOfPoint(point)
+        const other = viewOfPoint(point, {}, index + 1)
+        assert.deepEqual(other.series, plain.series, `${entry.id}/${point.id} 第 ${index + 1} 种讲法改动了图`)
+        assert.notEqual(other.conclusion, plain.conclusion, `${entry.id}/${point.id} 第 ${index + 1} 种讲法的结论没换`)
+        assert.ok(other.readouts.length >= 1, `${entry.id}/${point.id} 第 ${index + 1} 种讲法没有读数`)
+        for (const readout of other.readouts) {
+          assert.ok(
+            !/NaN|Infinity/.test(String(readout.value)),
+            `${entry.id}/${point.id} ${readout.label} 不是有限值`,
+          )
+        }
+      }
+    }
+  }
+});
+
 test("另讲候选：跳过已有另讲的屏，按滑块数与读数排序，条数受限", () => {
   const packs = manifest.packs.map((entry) => readJson<CoursePack>(entry.path));
   const all = alternateCandidates(packs, 1000);
