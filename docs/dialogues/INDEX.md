@@ -2501,3 +2501,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`--pick` 按草稿 `id` 筛不能按文件名；过滤必须在计数/写盘之前，否则没挑中的也会被写进去。
 - 存档：`docs/dialogues/2026-12-06-session-330.md`
 - 测试：899 条 / 108 文件（脚本改动，不增用例）。
+
+### R475 · 导入口子再补一刀：--pick 认 id 也认标题，说不清就报候选
+
+- 内容：筛选逻辑抽到 `src/content/batch.ts`（`parsePick`/`selectDrafts`），脚本只打印；`--pick` 先按 id 精确匹配，没命中再按标题子串（不区分大小写）；标题命中多份列出候选、一个都没命中直接报错退出 1。
+- 踩坑：`--pick` 以前只认草稿 `id`，而 `content:book`/`ingest` 生成的骨架 id 很长，人记不住；标题子串更顺手，但必须处理「命中多份」，否则会替人挑错。
+- 存档：`docs/dialogues/2026-12-06-session-331.md`
+- 测试：903 条 / 109 文件（新增 `tests/content-batch.test.ts` 4 条）。

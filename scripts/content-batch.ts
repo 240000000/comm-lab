@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parsePick, selectDrafts } from "../src/content/batch.ts";
 import { checkPassed, checkPoint } from "../src/content/checkpoint.ts";
 import type { PointCheck } from "../src/content/checkpoint.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
@@ -32,15 +33,13 @@ function main(): void {
   const dirArg = args.indexOf("--dir");
   const dir = dirArg >= 0 && args[dirArg + 1] !== undefined ? args[dirArg + 1] : "docs/drafts";
   const write = args.includes("--write");
-  // 人工筛：只挑这几份草稿（按 id）。筛过的批再体检、再写盘，等于一条命令走完全程。
+  // 人工筛：只挑这几份草稿（id 或标题子串）。筛过的批再体检、再写盘，等于一条命令走完全程。
   const pickArg = args.indexOf("--pick");
-  const picks =
+  const picks = parsePick(
     pickArg >= 0 && args[pickArg + 1] !== undefined && !args[pickArg + 1].startsWith("--")
       ? args[pickArg + 1]
-          .split(",")
-          .map((value) => value.trim())
-          .filter((value) => value.length > 0)
-      : null;
+      : undefined,
+  );
   const absDir = dir.startsWith("/") || /^[A-Za-z]:/.test(dir) ? dir : join(repoRoot, dir);
 
   let files: string[];
@@ -100,14 +99,22 @@ function main(): void {
   }
 
   let selected = loaded;
-  if (picks !== null) {
-    const wanted = new Set(picks);
-    const missing = picks.filter((id) => !loaded.some((item) => item.draft.id === id));
-    if (missing.length > 0) {
-      console.error(`✗ --pick 里这些 id 在草稿里找不到：${missing.join("、")}`);
+  if (picks.length > 0) {
+    const hit = selectDrafts(
+      loaded.map((item) => item.draft),
+      picks,
+    );
+    const ambiguous = hit.ambiguous;
+    if (hit.missing.length > 0 || ambiguous.length > 0) {
+      if (hit.missing.length > 0) {
+        console.error(`✗ --pick 里这些 token 对不上任何草稿 id 或标题：${hit.missing.join("、")}`);
+      }
+      for (const item of ambiguous) {
+        console.error(`✗ --pick「${item.token}」标题命中多份，请改用 id：${item.ids.join("、")}`);
+      }
       process.exit(1);
     }
-    selected = loaded.filter((item) => wanted.has(item.draft.id));
+    selected = loaded.filter((item) => hit.selected.includes(item.draft));
     console.log(`按 --pick 只取 ${selected.length} 份草稿。`);
   }
 
