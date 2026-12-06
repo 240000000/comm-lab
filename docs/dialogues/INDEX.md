@@ -2466,3 +2466,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：「信道」这类词会从结论里命中，旧测试断言「每条命中标题都必须含该词」过严，改成对整屏 JSON 判包含。
 - 存档：`docs/dialogues/2026-12-06-session-325.md`
 - 测试：`npm test` 892 条 / 107 文件全过（扩的是既有搜索用例，条数不变）。
+
+### R470 · 交换格式：把包原样搬走
+
+- 内容：新增 `src/content/exchange.ts`（`commlab-pack` v1：信封 `format`/`version`/`exportedAt` + 原包，`parseExchange` 区分裸包/旧版本/坏文件）；`scripts/content-export.ts` 导出前先体检，`scripts/content-import.ts` 默认演练、`--write` 落盘并登记 index。
+- 判据：七个包导出再导入深等（含未知字段保留）；版本太新拒绝、旧版本与裸包给 warnings；体检不过不导出、不落盘。
+- 结果：新增 3 条测试（895 条 / 108 文件）；`content:export comm` 导出 383,039 字节、157 点、26 条另讲，`content:import` 演练摘要一致。
+- 存档：`docs/dialogues/2026-12-06-session-326.md`
+- 测试：`npm test` 895 条 / 108 文件全过；lint 258 文件 0/0。

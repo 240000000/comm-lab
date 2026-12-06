@@ -271,3 +271,38 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 
 下一步（还没做的）：另讲的选题清单（哪个包还值得补第二种讲法），以及把教材导入器
 `content:book` / `content:ingest` 产出的候选点串成「人工筛 → 体检 → 写盘」一条命令。
+
+## 十二、交换格式：把包原样搬走
+
+一个包可以单独导出成一个文件，搬到另一台机器、另一个仓库，或者发给别人改。
+
+**文件长什么样**
+
+```json
+{
+  "format": "commlab-pack",
+  "version": 1,
+  "exportedAt": "2026-12-06T00:00:00.000Z",
+  "pack": { "schema": 1, "id": "comm", "title": "…", "points": [ … ] }
+}
+```
+
+外层三样是信封，`pack` 里就是原来的包，一个字段都不裁。**保真是第一要求**：导出再导入，`JSON.stringify(pack)` 必须逐字一样；未知字段也原样留着，旧工具不能偷偷丢新版本写的东西。
+
+**两条命令**
+
+```text
+npm run content:export  -- comm out.json
+npm run content:import  -- out.json            # 演练：体检 + 摘要，不落盘
+npm run content:import  -- out.json --write    # 落盘到 public/content/<id>/course.json 并登记
+```
+
+`content:export` 先跑 `validatePack`，体检不过不导出——交换的前提是两边认同一份体检。`content:import` 默认只演练；`--write` 时目标已存在会拒绝，`--force` 才覆盖，并更新 `public/content/index.json` 的条目（点数、标题、路径）。
+
+**版本怎么走**
+
+`version` 是整数且只增不改。读到比当前新的版本直接拒绝，并提示先升级工具；读到旧版本则照读，返回 `warnings`，导入脚本会把提醒原样打印。没有信封的老文件（裸包）也能读，同样给一条提醒。
+
+**导入之后**
+
+交换格式只管「搬」，不管「审」：导入后照常跑 `npm test`/`check-docs`，扫一遍新屏的默认档与反例；图与读数的关系、结论占位符这些，体检脚本会拦。
