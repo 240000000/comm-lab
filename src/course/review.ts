@@ -104,6 +104,10 @@ export interface ProgressRecord {
   id: string
   title: string
   at: number
+  /** 当时拨过的滑块（只记与默认值不同的），接着看时一并复原。 */
+  params?: Record<string, number>
+  /** 当时看的是第几种讲法：0/缺省=主视图，n=alternates[n-1]。 */
+  alt?: number
 }
 
 export const PROGRESS_KEY = 'commlab.progress.v1'
@@ -120,7 +124,17 @@ function isProgressRecord(value: unknown): value is ProgressRecord {
     record.title.length > 0 &&
     typeof record.at === 'number' &&
     Number.isFinite(record.at) &&
-    record.at >= 0
+    record.at >= 0 &&
+    (record.params === undefined || isParams(record.params)) &&
+    (record.alt === undefined ||
+      (typeof record.alt === 'number' && Number.isInteger(record.alt) && record.alt >= 0))
+  )
+}
+
+function isParams(value: unknown): value is Record<string, number> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  return Object.values(value as Record<string, unknown>).every(
+    (item) => typeof item === 'number' && Number.isFinite(item),
   )
 }
 

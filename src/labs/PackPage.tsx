@@ -330,7 +330,19 @@ export function PackPage() {
   }
   const syncAddress = (nextPoint: string, values: Record<string, number>, alt = 0) => {
     const target = pack.points.find((one) => one.id === nextPoint)
-    window.history.replaceState(null, '', packHash(pack.id, nextPoint, target ? changedParams(target, values) : {}, alt))
+    const changed = target ? changedParams(target, values) : {}
+    window.history.replaceState(null, '', packHash(pack.id, nextPoint, changed, alt))
+    // 地址变了就顺手记一笔「上次看到哪」，接着看时连滑块与讲法一起复原。
+    if (target) {
+      writeProgress(window.localStorage, {
+        pack: pack.id,
+        id: nextPoint,
+        title: target.title,
+        at: Date.now(),
+        params: changed,
+        ...(alt > 0 ? { alt } : {}),
+      })
+    }
   }
   // 换讲法：记住这一屏用第几种，并把它写进地址，复制链接/刷新能回到同一种讲法。
   const pickAlternate = (id: string, index: number) => {
@@ -342,18 +354,18 @@ export function PackPage() {
     setPendingBefore(null)
     setLastGuess(null)
   }
-  const openWithAlt = (id: string, alt: number) => {
+  const openWithAlt = (id: string, alt: number, values: Record<string, number> = {}) => {
     setPointId(id)
     setAltPick(alt > 0 ? { id, index: alt } : null)
-    syncAddress(id, {}, alt)
+    syncAddress(id, values, alt)
     resetPrediction()
     backToStage()
   }
   const openPoint = (id: string) => openWithAlt(id, 0)
   // 复习队列里可能是别的包：本包就直接换点，别的包就改地址让路由重新加载。
-  const goTo = (packId: string, id: string, alt = 0) => {
-    if (packId === pack.id) openWithAlt(id, alt)
-    else window.location.replace(packHash(packId, id, {}, alt))
+  const goTo = (packId: string, id: string, alt = 0, values: Record<string, number> = {}) => {
+    if (packId === pack.id) openWithAlt(id, alt, values)
+    else window.location.replace(packHash(packId, id, values, alt))
   }
   // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
   // 同时把这一题记进复习队列：押对拉长间隔，押错回到 10 分钟档。
@@ -409,7 +421,7 @@ export function PackPage() {
             <button
               type="button"
               className="resume-link"
-              onClick={() => goTo(resume.pack, resume.id)}
+              onClick={() => goTo(resume.pack, resume.id, resume.alt ?? 0, resume.params ?? {})}
             >
               {resume.title}
             </button>

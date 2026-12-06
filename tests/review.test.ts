@@ -725,5 +725,34 @@ test("上次看到哪一屏：写进去能读回来，坏数据当没记过", ()
   store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y" }));
   assert.equal(readProgress(store), null);
 
+  // 滑块与讲法一起记：接着看要能回到当时的参数。
+  writeProgress(store, {
+    pack: "comm",
+    id: "11-conv",
+    title: "卷积码",
+    at: 2_000,
+    params: { g1: 3, depth: 4 },
+    alt: 2,
+  });
+  assert.deepEqual(readProgress(store), {
+    pack: "comm",
+    id: "11-conv",
+    title: "卷积码",
+    at: 2_000,
+    params: { g1: 3, depth: 4 },
+    alt: 2,
+  });
+
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: 1, params: { a: "x" } }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: 1, params: [1] }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: 1, alt: -1 }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: 1, alt: 1.5 }));
+  assert.equal(readProgress(store), null);
+  store.setItem(PROGRESS_KEY, JSON.stringify({ pack: "comm", id: "x", title: "y", at: 1, params: {}, alt: 0 }));
+  assert.deepEqual(readProgress(store), { pack: "comm", id: "x", title: "y", at: 1, params: {}, alt: 0 });
+
   writeProgress(null, { pack: "comm", id: "x", title: "y", at: 1 });
 });

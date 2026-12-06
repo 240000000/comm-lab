@@ -2453,3 +2453,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 结果：`npm test` 892 条 / 107 文件全过；`tsc`/`lint`/`build` 通过（入口 `index-DXK57VHZ.js` 416.99 kB、gzip 153.65 kB、CSS 67,042 B）。
 - 踩坑：`memoryStore()` 没有 `.map`，测试要直接用 `store.setItem`；批量替换漏右括号让测试文件语法错、条数掉到 841；`useMemo` 空依赖被 `react-hooks/exhaustive-deps` 报 unnecessary dependency，改成每次渲染读一次。
 - 存档：`docs/dialogues/2026-12-06-session-323.md`；tag `R467`。
+### R468 · 接着看带回当时的滑块与讲法
+
+- 内容：进度记录从「哪一屏」扩成「哪一屏＋当时的滑块值与第几种讲法」，页头「接着看」点回去原样复原。
+- 踩坑：`writeProgress` 里加可选字段后，老测试的深比较要一起补；`params` 校验要拒数组与非有限值。
+- 存档：`docs/dialogues/2026-12-06-session-324.md`
+- 测试：892 条 / 107 文件
