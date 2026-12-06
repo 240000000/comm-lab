@@ -7192,7 +7192,42 @@
         "when": "2*pi*fm*RC/1000 > 1",
         "note": "RC=200 μs 是上界 31.8 μs 的 6 倍：二极管还没放到下一个峰就来了，输出是斜切的对角线，不是包络。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：下界和上界之间还剩多少",
+          "readouts": [
+            {
+              "label": "下界 1/(2πfc)",
+              "expr": "1000/(2*pi*fc)",
+              "unit": "μs",
+              "digits": 3
+            },
+            {
+              "label": "上下界之比",
+              "expr": "fc/fm",
+              "digits": 1
+            },
+            {
+              "label": "现在离下界几倍",
+              "expr": "RC*2*pi*fc/1000",
+              "digits": 1
+            },
+            {
+              "label": "几何中点落在",
+              "expr": "1000/(2*pi*sqrt(fm*fc))",
+              "unit": "μs",
+              "digits": 2
+            },
+            {
+              "label": "上下界隔几个数量级",
+              "expr": "log10(fc/fm)",
+              "digits": 2
+            }
+          ],
+          "conclusion": "下界由载波定、上界由调制定：现在 RC 在下界的 {{现在离下界几倍}} 倍处，上下界相差 {{上下界隔几个数量级}} 个数量级，挡在中间的是 {{几何中点落在}}。"
+        }
+      ]
     },
     {
       "id": "5-amfm",
@@ -7859,7 +7894,49 @@
         },
         "when": "2*(df + fm) > bch",
         "note": "15 kHz 频偏配 5 kHz 调制要 40 kHz 带宽，20 kHz 信道装不下。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：带宽换增益，划不划算",
+          "readouts": [
+            {
+              "label": "β 翻倍后的卡森带宽",
+              "expr": "2*(2*df+fm)",
+              "unit": "kHz",
+              "digits": 2
+            },
+            {
+              "label": "多占的带宽",
+              "expr": "2*(2*df+fm)-2*(df+fm)",
+              "unit": "kHz",
+              "digits": 1
+            },
+            {
+              "label": "增益变成几倍",
+              "expr": "8*(2*df/fm+1)/(df/fm+1)",
+              "digits": 2
+            },
+            {
+              "label": "频偏占带宽",
+              "expr": "df/(df+fm)*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "每 kHz 带宽换来的增益",
+              "expr": "3*pow(df/fm,2)*(df/fm+1)/(2*(df+fm))",
+              "digits": 1
+            },
+            {
+              "label": "信道还能容多少频偏",
+              "expr": "bch/2-fm-df",
+              "unit": "kHz",
+              "digits": 1
+            }
+          ],
+          "conclusion": "β 翻倍时带宽到 {{β 翻倍后的卡森带宽}}（多占 {{多占的带宽}}），增益却到 {{增益变成几倍}}——这就是拿带宽换信噪比；频偏占 {{频偏占带宽}}，每 kHz 带宽换 {{每 kHz 带宽换来的增益}}。"
+        }
+      ]
     },
     {
       "id": "3-psd",
@@ -12523,7 +12600,45 @@
         },
         "when": "f >= 30",
         "note": "30 GHz + 4 万公里：接收功率掉到 -122 dBW，链路预算见底。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：205 dB 里距离和频率各占多少",
+          "readouts": [
+            {
+              "label": "距离项 20lg d",
+              "expr": "20*log10(d)",
+              "unit": "dB",
+              "digits": 2
+            },
+            {
+              "label": "频率项 20lg f",
+              "expr": "20*log10(f)",
+              "unit": "dB",
+              "digits": 2
+            },
+            {
+              "label": "距离项占比",
+              "expr": "20*log10(d)/(92.45+20*log10(f)+20*log10(d))*100",
+              "unit": "%",
+              "digits": 1
+            },
+            {
+              "label": "常数项",
+              "expr": "92.45",
+              "unit": "dB",
+              "digits": 2
+            },
+            {
+              "label": "再远十倍多",
+              "expr": "20",
+              "unit": "dB",
+              "digits": 0
+            }
+          ],
+          "conclusion": "205 dB 里距离占 {{距离项 20lg d}}、频率占 {{频率项 20lg f}}，距离一项就占 {{距离项占比}}；常数 {{常数项}} 是固定开销，再远十倍还要多 {{再远十倍多}}。"
+        }
+      ]
     },
     {
       "no": 155,
