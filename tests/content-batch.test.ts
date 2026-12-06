@@ -52,6 +52,39 @@ test("--pick 的匹配：id 优先，其次标题子串；说不清或找不到�
   );
 });
 
+test("--pick 的编号与宽通配：3 认编号，3-* 认前缀，说不清照样报", () => {
+  const drafts = [
+    { id: "sig-3-1", title: "采样定理", no: 3 },
+    { id: "sig-3-2", title: "混叠", no: 3 },
+    { id: "sig-4-1", title: "量化", no: 4 },
+  ];
+
+  // 纯数字按编号；同一编号有多屏就算说不清，不替人挑。
+  const byNo = selectDrafts(drafts, ["4"]);
+  assert.deepEqual(
+    byNo.selected.map((draft) => draft.id),
+    ["sig-4-1"],
+  );
+  const noConflict = selectDrafts(drafts, ["3"]);
+  assert.deepEqual(noConflict.ambiguous, [{ token: "3", ids: ["sig-3-1", "sig-3-2"] }]);
+  assert.deepEqual(selectDrafts(drafts, ["9"]).missing, ["9"]);
+
+  // 宽通配：只命中一份才收，两份报候选。
+  assert.deepEqual(
+    selectDrafts(drafts, ["sig-4-*"]).selected.map((draft) => draft.id),
+    ["sig-4-1"],
+  );
+  assert.deepEqual(selectDrafts(drafts, ["sig-3-*"]).ambiguous, [
+    { token: "sig-3-*", ids: ["sig-3-1", "sig-3-2"] },
+  ]);
+  // `*` 也能匹配标题，通配没命中就是找不到，不再退回标题子串。
+  assert.deepEqual(
+    selectDrafts(drafts, ["*量化*"]).selected.map((draft) => draft.id),
+    ["sig-4-1"],
+  );
+  assert.deepEqual(selectDrafts(drafts, ["*不存在*"]).missing, ["*不存在*"]);
+});
+
 test("--pick 的解析真的能啃 JSON 数组吗：草稿里的 id 是字符串", () => {
   // 防止以后有人把 --pick 改成吃 JSON 数组：它是逗号分隔的。
   const drafts = [
