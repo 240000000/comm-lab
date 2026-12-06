@@ -2312,3 +2312,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`DayPress` 窄类型漏 `alt` 直接 tsc 报错；本包内「换点再换讲法」会拿旧屏 params 写地址，改用一次性 `openWithAlt`；新地址参数使 build 入口哈希从 `index-BAZnGZ4C.js` 变 `index-DXRJAZTM.js`，文档体积要跟着改。
 - 存档：`docs/dialogues/2026-12-06-session-298.md`
 - 测试：881 单测 / 107 文件
+
+### R443 · 学习报告多一行：这周的按压里有多少次是换着讲法的
+
+- 内容：`altPresses(records, start, end)` 数一段时间里的按压与其中换讲法的次数（主视图不算）；学习报告在「押过 X 屏 · 稳 Y 屏」下多一行「近 7 天押了 N 次，其中 M 次换着讲法看」，一次都没换时提示同一屏可以试试别的讲法；七天柱条点开的那天，每行多一个「第 N 种讲法」标记。
+- 踩坑：窗口按本地日算，右端 `startOfLocalDay(now()) + 一天` 不含，跨日那一刻归第二天；老记录没有 `alt` 按 0 算，不能把主视图误算成换讲法。
+- 存档：`docs/dialogues/2026-12-06-session-299.md`
+- 测试：883 单测 / 107 文件

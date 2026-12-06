@@ -49,6 +49,7 @@ import {
   skippedFrom,
   writeSkips,
   type SkipBatch,
+  altPresses,
   recentActivity,
   startOfLocalDay,
   previewMerge,
@@ -261,6 +262,11 @@ export function PackPage() {
   // 全站到点的记录按课程分组：列表视图的复习队列用它，跨包也能直接跳。
   const mastery = masteryOf(reviews, now())
   const activity = recentActivity(reviews, now())
+  const weekAlt = altPresses(
+    reviews,
+    startOfLocalDay(now()) - 6 * 24 * 60 * 60 * 1000,
+    startOfLocalDay(now()) + 24 * 60 * 60 * 1000,
+  )
   const activityTotal = activity.reduce((sum, count) => sum + count, 0)
   const activityPeak = Math.max(1, ...activity)
   const dayMs = 24 * 60 * 60 * 1000
@@ -488,6 +494,12 @@ export function PackPage() {
                 })}
               </span>
             </p>
+            {weekAlt.total > 0 ? (
+              <p className="review-report-alt">
+                近 7 天押了 {weekAlt.total} 次，其中 {weekAlt.alternate} 次换着讲法看
+                {weekAlt.alternate === 0 ? '——同一屏也可以试试别的讲法。' : '。'}
+              </p>
+            ) : null}
             {pickedDay !== null ? (
               <div className="review-day">
                 <p className="review-day-head">
@@ -509,6 +521,9 @@ export function PackPage() {
                             {status.entries.find((one) => one.id === row.pack)?.title ?? row.pack}
                           </span>
                           <span className="review-day-count">×{row.count}</span>
+                          {row.alt ? (
+                            <span className="review-day-alt">第 {row.alt} 种讲法</span>
+                          ) : null}
                         </a>
                       </li>
                     ))}

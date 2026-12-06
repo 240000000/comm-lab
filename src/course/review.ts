@@ -350,6 +350,27 @@ export function recentActivity(records: ReviewRecord[], now: number, days = 7): 
   return counts
 }
 
+/**
+ * 一段时间里押过多少次，其中多少次是换着讲法看的。
+ * 只数落在 [start, end) 里的按压记录；主视图不算「换讲法」。
+ */
+export function altPresses(
+  records: ReviewRecord[],
+  start: number,
+  end: number,
+): { total: number; alternate: number } {
+  let total = 0
+  let alternate = 0
+  for (const record of records) {
+    for (const at of record.history ?? []) {
+      if (!Number.isFinite(at) || at < start || at >= end) continue
+      total += 1
+      if ((record.alt ?? 0) > 0) alternate += 1
+    }
+  }
+  return { total, alternate }
+}
+
 /** 某一天押过哪些屏：按次数降序，同次数按 id。 */
 export type DayPress = { id: string; pack?: string; label?: string; count: number; alt?: number }
 

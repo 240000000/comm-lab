@@ -4773,6 +4773,17 @@ video::-webkit-media-controls-overlay-play-button {
   font-variant-numeric: tabular-nums;
 }
 
+.review-day-alt {
+  color: var(--ink-3, #6d7486);
+  font-size: 11px;
+}
+
+.review-report-alt {
+  margin: 0;
+  color: var(--ink-3, #6d7486);
+  font-size: 12px;
+}
+
 .review-report-list {
   margin: 0;
   padding: 0;

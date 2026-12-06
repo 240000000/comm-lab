@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   REVIEW_INTERVALS,
   REVIEW_KEY,
+  altPresses,
   assignPack,
   dueByPack,
   dueReviews,
@@ -582,4 +583,26 @@ test("导出再导入：讲法编号跟着记录走", () => {
   const records = [{ id: "a", due: now, streak: 1, lastHit: false, pack: "comm" as const, alt: 3 }];
   const back = parseReviews(exportReviews(records, now));
   assert.deepEqual(back, records, "导出导入不丢讲法编号");
+});
+
+test("近 7 天换讲法的次数只数落在窗口里的记录", () => {
+  const now = new Date(2026, 11, 6, 9, 0).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const records = [
+    { id: "a", due: now, streak: 1, lastHit: true, alt: 2, history: [now - day, now - 8 * day] },
+    { id: "b", due: now, streak: 1, lastHit: true, history: [now - 2 * day] },
+    { id: "c", due: now, streak: 1, lastHit: true, alt: 1, history: [now - day] },
+  ];
+  const week = altPresses(records, now - 7 * day, now + day);
+  assert.deepEqual(week, { total: 3, alternate: 2 }, "8 天前那次不算，主视图不算换讲法");
+});
+
+test("近 7 天换讲法的次数：坏时间戳跳过，右端不含", () => {
+  const now = new Date(2026, 11, 6, 9, 0).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const records = [
+    { id: "a", due: now, streak: 1, lastHit: true, alt: 1, history: [now + day, Number.NaN] },
+  ];
+  assert.deepEqual(altPresses(records, now, now + day), { total: 0, alternate: 0 }, "右端那一刻归下一天");
+  assert.deepEqual(altPresses([], now, now + day), { total: 0, alternate: 0 }, "没有记录时是零");
 });
