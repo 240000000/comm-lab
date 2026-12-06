@@ -36,6 +36,11 @@ export type ReviewRecord = {
    * n = `alternates[n-1]`。让复习板能说「上回你看的是第二种讲法」。
    */
   alt?: number
+  /**
+   * 这一屏上一共有几种讲法（0 或没有这栏 = 不知道或没有别的讲法）。
+   * 记下来是为了换包复习时也能算「下次换第几种」，不用为了一个建议去加载别的包。
+   */
+  altCount?: number
 }
 
 export const REVIEW_KEY = 'commlab.reviews.v1'
@@ -66,7 +71,11 @@ function isReviewRecord(value: unknown): value is ReviewRecord {
       (Array.isArray(record.history) &&
         record.history.every((value) => typeof value === 'number' && Number.isFinite(value)))) &&
     (record.alt === undefined ||
-      (typeof record.alt === 'number' && Number.isInteger(record.alt) && record.alt >= 0))
+      (typeof record.alt === 'number' && Number.isInteger(record.alt) && record.alt >= 0)) &&
+    (record.altCount === undefined ||
+      (typeof record.altCount === 'number' &&
+        Number.isInteger(record.altCount) &&
+        record.altCount >= 0))
   )
 }
 
@@ -107,6 +116,7 @@ export function nextReview(
   pack = record?.pack,
   label = record?.label,
   alt = record?.alt,
+  altCount = record?.altCount,
 ): ReviewRecord {
   const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
   const history = [...(record?.history ?? []), now].slice(-60)
@@ -121,6 +131,7 @@ export function nextReview(
   if (pack) next.pack = pack
   if (label) next.label = label
   if (alt !== undefined) next.alt = alt
+  if (altCount !== undefined) next.altCount = altCount
   return next
 }
 

@@ -550,14 +550,17 @@ test("坏文件或空批次：返回 null，不动现有队列", () => {
 });
 
 test("复习记录记得住上次看的是第几种讲法", () => {
-  const first = nextReview(undefined, true, 1000, "a", "comm", "IQ 两路合成", 2);
+  const first = nextReview(undefined, true, 1000, "a", "comm", "IQ 两路合成", 2, 3);
   assert.equal(first.alt, 2, "押完记下当时用的第二种讲法");
+  assert.equal(first.altCount, 3, "也记下这一屏一共几种讲法");
   const again = nextReview(first, false, 2000);
   assert.equal(again.alt, 2, "再押一次仍记得用的是哪种讲法");
+  assert.equal(again.altCount, 3, "再押一次仍记得共几种讲法");
   const main = nextReview(again, true, 3000, "a", "comm", "IQ 两路合成", 0);
   assert.equal(main.alt, 0, "回到主视图后记 0");
   const legacy = nextReview({ id: "b", due: 0, streak: 1, lastHit: true }, true, 4000);
   assert.equal(legacy.alt, undefined, "老记录没有讲法就留空，不硬编");
+  assert.equal(legacy.altCount, undefined, "老记录没写共几种讲法，也不硬编");
 });
 
 test("复习板只认正经的讲法编号", () => {
@@ -569,22 +572,27 @@ test("复习板只认正经的讲法编号", () => {
       { ...good, id: "c", alt: 1.5 },
       { ...good, id: "d", alt: "2" },
       { ...good, id: "e", alt: undefined },
+      { ...good, id: "f", altCount: -1 },
+      { ...good, id: "g", altCount: 1.5 },
+      { ...good, id: "h", altCount: "3" },
     ]),
   });
   const records = readReviews(store);
   assert.deepEqual(
     records.map((record) => record.id),
     ["a", "e"],
-    "负号、小数、字符串的讲法编号整条丢掉",
+    "负号、小数、字符串的讲法编号整条丢掉（共几种讲法同样只认非负整数）",
   );
   assert.equal(records[0].alt, 2);
 });
 
 test("导出再导入：讲法编号跟着记录走", () => {
   const now = new Date(2026, 11, 6, 9, 0).getTime();
-  const records = [{ id: "a", due: now, streak: 1, lastHit: false, pack: "comm" as const, alt: 3 }];
+  const records = [
+    { id: "a", due: now, streak: 1, lastHit: false, pack: "comm" as const, alt: 3, altCount: 4 },
+  ];
   const back = parseReviews(exportReviews(records, now));
-  assert.deepEqual(back, records, "导出导入不丢讲法编号");
+  assert.deepEqual(back, records, "导出导入不丢讲法编号和共几种讲法");
 });
 
 test("近 7 天换讲法的次数只数落在窗口里的记录", () => {

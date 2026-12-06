@@ -354,6 +354,7 @@ export function PackPage() {
         pack.id,
         point.title,
         altIndex,
+        point.alternates?.length ?? 0,
       )
       const merged = upsertReview(reviews, next)
       setReviews(merged)
@@ -439,10 +440,12 @@ export function PackPage() {
           <ol className="study-plan-list">
             {plan.map((record, index) => {
               const entry = status.entries.find((one) => one.id === record.pack)
+              // 记录里存了「这屏共几种讲法」就直接用；老记录只有本包的屏能现查。
               const altCount =
-                record.pack === pack.id
+                record.altCount ??
+                (record.pack === pack.id
                   ? (pack.points.find((one) => one.id === record.id)?.alternates?.length ?? 0)
-                  : 0
+                  : 0)
               const tryAlt = nextAlt(record.alt, altCount)
               return (
                 <li key={record.id}>
