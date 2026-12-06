@@ -3440,6 +3440,11 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 11px;
 }
 
+.review-board-alt {
+  color: var(--dim);
+  font-size: 11px;
+}
+
 .study-plan-miss {
   flex: 0 0 auto;
   border-radius: 999px;

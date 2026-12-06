@@ -31,6 +31,11 @@ export type ReviewRecord = {
   lastAt?: number
   /** 押过的历史时间戳（最近 60 次），给学习报告画近 7 天的条。老记录没有这栏。 */
   history?: number[]
+  /**
+   * 最近一次看的是第几种讲法：0 或没有这栏 = 主视图，
+   * n = `alternates[n-1]`。让复习板能说「上回你看的是第二种讲法」。
+   */
+  alt?: number
 }
 
 export const REVIEW_KEY = 'commlab.reviews.v1'
@@ -59,7 +64,9 @@ function isReviewRecord(value: unknown): value is ReviewRecord {
       (typeof record.lastAt === 'number' && Number.isFinite(record.lastAt))) &&
     (record.history === undefined ||
       (Array.isArray(record.history) &&
-        record.history.every((value) => typeof value === 'number' && Number.isFinite(value))))
+        record.history.every((value) => typeof value === 'number' && Number.isFinite(value)))) &&
+    (record.alt === undefined ||
+      (typeof record.alt === 'number' && Number.isInteger(record.alt) && record.alt >= 0))
   )
 }
 
@@ -99,6 +106,7 @@ export function nextReview(
   id = record?.id ?? '',
   pack = record?.pack,
   label = record?.label,
+  alt = record?.alt,
 ): ReviewRecord {
   const streak = hit ? Math.min((record?.streak ?? 0) + 1, REVIEW_INTERVALS.length - 1) : 0
   const history = [...(record?.history ?? []), now].slice(-60)
@@ -112,6 +120,7 @@ export function nextReview(
   }
   if (pack) next.pack = pack
   if (label) next.label = label
+  if (alt !== undefined) next.alt = alt
   return next
 }
 

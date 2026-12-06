@@ -530,3 +530,41 @@ test("坏文件或空批次：返回 null，不动现有队列", () => {
   assert.equal(importSkips(JSON.stringify({ version: 1, exported: now, records: [] }), now), null);
   assert.equal(importSkips(JSON.stringify({ version: 1, exported: now, skips: [["a"], []] }), now), null);
 });
+
+test("复习记录记得住上次看的是第几种讲法", () => {
+  const first = nextReview(undefined, true, 1000, "a", "comm", "IQ 两路合成", 2);
+  assert.equal(first.alt, 2, "押完记下当时用的第二种讲法");
+  const again = nextReview(first, false, 2000);
+  assert.equal(again.alt, 2, "再押一次仍记得用的是哪种讲法");
+  const main = nextReview(again, true, 3000, "a", "comm", "IQ 两路合成", 0);
+  assert.equal(main.alt, 0, "回到主视图后记 0");
+  const legacy = nextReview({ id: "b", due: 0, streak: 1, lastHit: true }, true, 4000);
+  assert.equal(legacy.alt, undefined, "老记录没有讲法就留空，不硬编");
+});
+
+test("复习板只认正经的讲法编号", () => {
+  const good = { id: "a", due: 100, streak: 1, lastHit: true, alt: 2 };
+  const store = memoryStore({
+    [REVIEW_KEY]: JSON.stringify([
+      good,
+      { ...good, id: "b", alt: -1 },
+      { ...good, id: "c", alt: 1.5 },
+      { ...good, id: "d", alt: "2" },
+      { ...good, id: "e", alt: undefined },
+    ]),
+  });
+  const records = readReviews(store);
+  assert.deepEqual(
+    records.map((record) => record.id),
+    ["a", "e"],
+    "负号、小数、字符串的讲法编号整条丢掉",
+  );
+  assert.equal(records[0].alt, 2);
+});
+
+test("导出再导入：讲法编号跟着记录走", () => {
+  const now = new Date(2026, 11, 6, 9, 0).getTime();
+  const records = [{ id: "a", due: now, streak: 1, lastHit: false, pack: "comm" as const, alt: 3 }];
+  const back = parseReviews(exportReviews(records, now));
+  assert.deepEqual(back, records, "导出导入不丢讲法编号");
+});

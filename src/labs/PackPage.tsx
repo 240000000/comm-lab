@@ -329,6 +329,7 @@ export function PackPage() {
         point.id,
         pack.id,
         point.title,
+        altIndex,
       )
       const merged = upsertReview(reviews, next)
       setReviews(merged)
@@ -429,6 +430,9 @@ export function PackPage() {
                       <span className="review-board-miss">· 上次押错</span>
                     ) : null}
                   </a>
+                  {record.alt ? (
+                    <span className="review-board-alt">· 上次看第 {record.alt} 种讲法</span>
+                  ) : null}
                   <span className="study-plan-pack">{entry?.title ?? record.pack}</span>
                   {missedLastTime(record) ? (
                     <span className="study-plan-miss">上次押错</span>

@@ -2298,3 +2298,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：参数默认值键是 `default` 不是 `value`；`image` 的 `a` 与 `mit6003` 的 `A` 有 unit，「默认值 × 倍数」不能用通用累乘，逐屏手写；`viewOfPoint` 的第三参是「第几种讲法」（1 起），0 是主视图。
 - 存档：`docs/dialogues/2026-12-06-session-296.md`
 - 测试：874 单测 / 107 文件
+
+### R441 · 复习记录带上讲法：复习板说得出上次看的第几种
+
+- 内容：`ReviewRecord` 加可选 `alt`（0/缺省=主视图，n=alternates[n-1]）；`isReviewRecord` 只收非负整数，坏编号整条丢；`nextReview` 加 `alt` 参数，省略时沿用旧记录；押题时写入当前 `altIndex`；复习板每条记录多显示「· 上次看第 N 种讲法」（N>0）。
+- 踩坑：`altIndex` 是渲染态、`answer` 是闭包，记的必须是押题那一刻的索引；新增记录字段必须可选，否则老记录会被 `isReviewRecord` 整条丢掉；导出/导入走同一校验，坏编号被清掉而不是崩。
+- 存档：`docs/dialogues/2026-12-06-session-297.md`
+- 测试：877 单测 / 107 文件
