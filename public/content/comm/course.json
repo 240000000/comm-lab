@@ -8276,7 +8276,54 @@
         },
         "when": "fs*bits > chan",
         "note": "8 kHz × 10 位 = 80 kb/s，超过 64 kb/s 的信道，装不下。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：位数是拿码率换的",
+          "readouts": [
+            {
+              "label": "多一位的价钱",
+              "expr": "fs",
+              "digits": 1,
+              "unit": "kb/s"
+            },
+            {
+              "label": "多一位买到多少信噪比",
+              "expr": "6.02",
+              "digits": 2,
+              "unit": "dB"
+            },
+            {
+              "label": "这条信道最多给几位",
+              "expr": "floor(chan/fs)",
+              "digits": 0,
+              "unit": "位",
+              "hint": "抽样率固定时，信道能容下的位数上限"
+            },
+            {
+              "label": "到顶时的量化信噪比",
+              "expr": "6.02*floor(chan/fs)+1.76",
+              "digits": 2,
+              "unit": "dB"
+            },
+            {
+              "label": "还剩多少余量",
+              "expr": "chan - fs*bits",
+              "digits": 1,
+              "unit": "kb/s",
+              "warnWhen": "chan - fs*bits < 0"
+            },
+            {
+              "label": "装不装得下",
+              "expr": "fs*bits <= chan",
+              "digits": 0,
+              "unit": "是/否",
+              "warnWhen": "fs*bits > chan"
+            }
+          ],
+          "conclusion": "多给一位就多花 {{多一位的价钱}} 码率，换 {{多一位买到多少信噪比}} dB；这条信道最多给 {{这条信道最多给几位}} 位，到顶时量化信噪比 {{到顶时的量化信噪比}}。"
+        }
+      ]
     },
     {
       "id": "10-dpcm",
