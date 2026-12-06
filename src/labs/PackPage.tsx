@@ -756,8 +756,8 @@ export function PackPage() {
             className="course-filter-input"
             type="search"
             value={filter}
-            aria-label="在这一本的知识点里搜"
-            placeholder={`在 ${pack.points.length} 个知识点里搜`}
+            aria-label="在这一本的知识点里搜标题、题目、结论、读数或参数"
+            placeholder={`在 ${pack.points.length} 个知识点里搜标题、题目、结论`}
             onChange={(event) => setFilter(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return
@@ -772,7 +772,7 @@ export function PackPage() {
           </p>
         </div>
         {matched.length === 0 ? (
-          <p className="course-note">标题里没有「{filter.trim()}」。换个词，或者清空搜索看全部 {pack.points.length} 个。</p>
+          <p className="course-note">标题、题目、结论、读数和参数里都没有「{filter.trim()}」。换个词，或者清空搜索看全部 {pack.points.length} 个。</p>
         ) : null}
         <p className="course-title">{pack.course} · 这一本里的知识点</p>
         {matched.map((item) => (

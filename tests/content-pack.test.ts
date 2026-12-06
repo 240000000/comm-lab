@@ -247,12 +247,35 @@ test("内容包：左栏搜索按标题 / 编号筛，搜不到就是真的没�
   assert.ok(hit.length > 0, "「信道」在这册书里应当搜得到");
   assert.ok(hit.length < pack.points.length, "搜索必须真的筛掉东西");
   for (const point of hit) {
-    assert.ok(point.title.includes("信道"), `「${point.title}」不该被「信道」搜出来`);
+    assert.ok(JSON.stringify(point).includes("信道"), `「${point.title}」里没有任何地方写「信道」，不该被搜出来`);
   }
   const last = pack.points[pack.points.length - 1]!;
   const byNo = matchPoints(pack.points, String(last.no));
   assert.ok(byNo.some((point) => point.id === last.id), "按编号也得搜得到");
   assert.deepEqual(matchPoints(pack.points, "这个词哪里都没有"), []);
+
+  // 只搜标题会漏：「明明记得这句话」多半在题目、结论、读数标签或另讲里。
+  const made = [
+    {
+      id: "x-demo",
+      no: 9,
+      title: "甲题",
+      question: "问的是乙？",
+      params: [{ key: "a", label: "参数丙", min: 0, max: 1, step: 0.1, default: 0.5 }],
+      figure: { x: { label: "x", min: 0, max: 1, count: 11 }, series: [] },
+      readouts: [{ label: "读数丁", expr: "a" }],
+      conclusion: "结论戊",
+      handsOn: ["先拖到己档"],
+      alternates: [
+        { title: "另讲庚", conclusion: "另一句辛", readouts: [{ label: "读数壬", expr: "a" }] },
+      ],
+    },
+  ] as unknown as Parameters<typeof matchPoints>[0];
+  for (const word of ["参数丙", "读数丁", "结论戊", "先拖到己档", "另讲庚", "另一句辛", "读数壬", "乙"]) {
+    assert.equal(matchPoints(made, word).length, 1, `「${word}」应当搜得到这一屏`);
+  }
+  assert.equal(matchPoints(made, "x-demo").length, 1, "id 也要能搜");
+  assert.equal(matchPoints(made, "9").length, 1, "编号也要能搜");
   assert.deepEqual(
     matchPoints(pack.points, "   ").map((point) => point.id),
     pack.points.map((point) => point.id),

@@ -67,8 +67,21 @@ export function groupPacks(packs: PackManifestEntry[]): PackGroup[] {
   }));
 }
 
+/** 一屏里所有能被人搜到的字：标题、题干、结论、动手提示、读数标签、另讲的文案与读数、参数名。 */
+function searchText(point: PackPoint): string {
+  const parts = [point.title, point.question, point.conclusion, ...(point.handsOn ?? [])];
+  for (const readout of point.readouts) parts.push(readout.label, readout.hint ?? "");
+  for (const alternate of point.alternates ?? []) {
+    parts.push(alternate.title, alternate.conclusion);
+    for (const readout of alternate.readouts) parts.push(readout.label, readout.hint ?? "");
+  }
+  for (const param of point.params) parts.push(param.label);
+  return parts.join("\n").toLowerCase();
+}
+
 /**
- * 在一册知识点里按标题 / 编号筛。一本书上百个点时，左栏那串链接靠肉眼翻太费劲。
+ * 在一册知识点里搜：编号、id、标题、题干、结论、动手提示、读数标签、另讲、参数名都算。
+ * 一本书上百个点时，左栏那串链接靠肉眼翻太费劲；光搜标题又会「明明记得这句话」搜不到。
  *
  * 空串返回全部原序；只做「包含」匹配，不做模糊打分——搜不到就是真的没有。
  */
@@ -77,8 +90,8 @@ export function matchPoints(points: PackPoint[], query: string): PackPoint[] {
   if (!needle) return points;
   return points.filter(
     (point) =>
-      point.title.toLowerCase().includes(needle) ||
       String(point.no) === needle ||
-      point.id.toLowerCase().includes(needle),
+      point.id.toLowerCase().includes(needle) ||
+      searchText(point).includes(needle),
   );
 }
