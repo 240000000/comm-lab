@@ -2430,3 +2430,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-06-session-319.md`
 - 测试：891 单测 / 107 文件
 
+### R464 · 另讲补三屏：谱线糊不糊、调频的距离账、相关的三个数
+- 内容：`dsp-downey td-spec` 补「离糊成一片还差几格」、`td-chirp` 补「带宽换来的距离分辨率」、`signals sig-corr` 补「峰位、峰高、主瓣各归谁」；另讲 36 → 39 / 277。
+- 踩坑：距离分辨率先用米写，读数成了 `1.5e+5 m`，改千米再算；引擎核对先按 `line.every` 逐点比，`series` 的行不是普通数组，改成整段 `JSON.stringify` 比。
+- 存档：`docs/dialogues/2026-12-06-session-320.md`。
+- 测试：891 条 / 107 文件，fail 0；lint 255 文件 116 rules 0/0。
