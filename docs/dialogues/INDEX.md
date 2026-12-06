@@ -2441,3 +2441,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 结果：`npm test` 891 条仍全过；`tsc`/`lint`/`build` 通过（入口 `index-BNcmpiec.js` 416.99 kB、gzip 153.65 kB、CSS 66,823 B）；`content:alts` 仍 39/277。
 - 踩坑：参数名（`g1`、`mux`）不能当占位符；`circuit-norton` 引用的「负载电流」根本没有这条读数。
 - 存档：`docs/dialogues/2026-12-06-session-321.md`；tag `R465`。
+### R466 · 另讲补三屏：码元、香农上限、复用
+
+- 内容：`1-baud`「每赫兹能塞多少比特」、`1-capacity`「香农上限怎么抬」、`10-tdm`「复用的账」，三条另讲各 4 条读数，图与主视图逐点相同；另讲覆盖 39→42/277。
+- 结果：`npm test` 891 条 / 107 文件全过；`tsc`/`lint`/`build` 通过（入口仍 `index-BNcmpiec.js` 416.99 kB、gzip 153.65 kB、CSS 66,823 B）；`content:alts` 报 42/277。
+- 踩坑：结论里「多一位」若只在标签写「多一位后的码率」，读起来像「多出来多少」，改成「变成」；`10-tdm` 的 512 kHz 是换算假设，标签要写清。
+- 存档：`docs/dialogues/2026-12-06-session-322.md`；tag `R466`。

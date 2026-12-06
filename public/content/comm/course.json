@@ -2538,7 +2538,39 @@
         },
         "when": "fs*bits*mux >= 1024",
         "note": "三十二路把码率顶到 1024 kb/s：链路只剩一半余量，再想扩路就得换高一个量级的信道"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：复用的账",
+          "readouts": [
+            {
+              "label": "每路码率",
+              "expr": "fs*bits",
+              "unit": "kb/s",
+              "digits": 4
+            },
+            {
+              "label": "每路最小带宽",
+              "expr": "fs*bits/2",
+              "unit": "kHz",
+              "digits": 4
+            },
+            {
+              "label": "路数翻倍后总码率",
+              "expr": "2*fs*bits*mux",
+              "unit": "kb/s",
+              "digits": 4
+            },
+            {
+              "label": "凑到 512 kHz 要的路数",
+              "expr": "floor(1024/(fs*bits))",
+              "unit": "路",
+              "digits": 4
+            }
+          ],
+          "conclusion": "复用不是白拿：每多一路就多 {{每路码率}} 码率和 {{每路最小带宽}} 带宽；总码率翻倍到 {{路数翻倍后总码率}}，带宽也得翻倍。"
+        }
+      ]
     },
     {
       "id": "10-hold",
@@ -5527,7 +5559,39 @@
         },
         "when": "rate > bw*log2(1 + pow(10,snr/10))",
         "note": "速率提到 496 kb/s，超出容量 426 kb/s 共 70 kb/s，香农说这速率不可能无差错。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：香农上限怎么抬",
+          "readouts": [
+            {
+              "label": "每 kHz 容量",
+              "expr": "log2(1+pow(10,snr/10))",
+              "unit": "kb/s/kHz",
+              "digits": 3
+            },
+            {
+              "label": "再加 3 dB 的倍数",
+              "expr": "log2(1+2*pow(10,snr/10))/max(0.001,log2(1+pow(10,snr/10)))",
+              "unit": "倍",
+              "digits": 3
+            },
+            {
+              "label": "跑到上限要的带宽",
+              "expr": "rate/max(0.001,log2(1+pow(10,snr/10)))",
+              "unit": "kHz",
+              "digits": 4
+            },
+            {
+              "label": "上限还剩几成",
+              "expr": "100-rate/(bw*log2(1+pow(10,snr/10)))*100",
+              "unit": "%",
+              "digits": 3
+            }
+          ],
+          "conclusion": "上限不是凭空来的：每 kHz 带宽给 {{每 kHz 容量}}，再抬 3 dB 也只到 {{再加 3 dB 的倍数}}；按现在的速率跑，至少需要 {{跑到上限要的带宽}}。"
+        }
+      ]
     },
     {
       "id": "1-rate",
@@ -9139,7 +9203,39 @@
         },
         "when": "baud*bits > chan",
         "note": "4 kBd × 6 bit = 24 kb/s，超过 16 kb/s 的信道。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：每赫兹能塞多少比特",
+          "readouts": [
+            {
+              "label": "每符号比特",
+              "expr": "bits",
+              "unit": "bit/符号",
+              "digits": 3
+            },
+            {
+              "label": "奈奎斯特最低带宽",
+              "expr": "baud/2",
+              "unit": "kHz",
+              "digits": 3
+            },
+            {
+              "label": "每赫兹比特",
+              "expr": "2*bits",
+              "unit": "bit/s/Hz",
+              "digits": 3
+            },
+            {
+              "label": "多一位后的码率",
+              "expr": "baud*(bits+1)",
+              "unit": "kb/s",
+              "digits": 4
+            }
+          ],
+          "conclusion": "码元速率和比特速率差的就是 {{每符号比特}}；按奈奎斯特最低带宽 {{奈奎斯特最低带宽}} 算，每赫兹能带 {{每赫兹比特}}；每符号再多一位，码率变成 {{多一位后的码率}}。"
+        }
+      ]
     },
     {
       "id": "11-rate",
