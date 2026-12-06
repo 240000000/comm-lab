@@ -9288,16 +9288,29 @@
       },
       "readouts": [
         {
-          "label": "周期上限 2³−1",
+          "label": "满周期上限（非零状态数）",
           "expr": "pow(2,3)-1",
           "digits": 0,
           "unit": "位",
           "answer": true
         },
         {
+          "label": "抽头个数",
+          "expr": "(taps - 2*floor(taps/2)) + (floor(taps/2) - 2*floor(taps/4)) + floor(taps/4)",
+          "digits": 0,
+          "unit": "个"
+        },
+        {
           "label": "一周期里 1 的个数",
           "expr": "pow(2,2)",
           "digits": 0,
+          "unit": "个",
+          "hint": "m 序列一个满周期里 1 比 0 多一个。"
+        },
+        {
+          "label": "画了几个满周期",
+          "expr": "len/(pow(2,3)-1)",
+          "digits": 1,
           "unit": "个"
         },
         {
@@ -9307,12 +9320,7 @@
           "unit": "位"
         },
         {
-          "label": "用的抽头掩码",
-          "expr": "taps",
-          "digits": 0
-        },
-        {
-          "label": "用的初态",
+          "label": "初态",
           "expr": "seed",
           "digits": 0
         }
@@ -9324,7 +9332,38 @@
         },
         "when": "taps > 5",
         "note": "抽头 s0⊕s1⊕s2 不是本原多项式，序列跑不满一个周期"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：抽头换的是花样，不是长度",
+          "readouts": [
+            {
+              "label": "抽头个数",
+              "expr": "(taps - 2*floor(taps/2)) + (floor(taps/2) - 2*floor(taps/4)) + floor(taps/4)",
+              "digits": 0,
+              "unit": "个"
+            },
+            {
+              "label": "满周期上限",
+              "expr": "pow(2,3)-1",
+              "digits": 0,
+              "unit": "位"
+            },
+            {
+              "label": "画了满周期几轮",
+              "expr": "len/(pow(2,3)-1)",
+              "digits": 1,
+              "unit": "轮"
+            },
+            {
+              "label": "初态",
+              "expr": "seed",
+              "digits": 0
+            }
+          ],
+          "conclusion": "抽头 {{抽头个数}} 起，满周期上限 {{满周期上限}}；图里 {{画了满周期几轮}} 之内就能看出抽头选得对不对——初态 {{初态}} 只决定从哪一段开始，不改周期上限。"
+        }
+      ]
     },
     {
       "id": "12-walsh",

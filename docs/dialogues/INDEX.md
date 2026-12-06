@@ -2381,3 +2381,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`13-costas` 的「相差是抖动的几倍」在 σ=0 时读成 1e+6，换成「离 90° 还差多少」（`theta0/(pi/2)*100`）才讲得清；`12-mseq` 的读数硬编码 `pow(2,3)-1`、taps/seed 不影响任何数，语义没弄清前不碰，改挑 `2-pulse`。
 - 存档：`docs/dialogues/2026-12-06-session-310.md`
 - 测试：890 单测 / 107 文件
+### R455 · 另讲候选分两堆：读数不接滑块的先修读数
+- 内容：`comm 12-mseq` 的五条读数改成接参数（满周期上限 `pow(2,3)-1`、抽头个数按位求和、`len/(2^3-1)`、`len`、`seed`，另补一周期里 1 的个数），并加「换个角度：抽头换的是花样，不是长度」；`alternate-candidates.ts` 拆出 `readoutsMove` 与 `staticReadoutScreens`，`content:alts` 末尾另列「读数不跟滑块动」的 15 屏，`alternateCandidates` 直接跳过它们。
+- 踩坑：另讲的结论里别再写单位（读数本身带「个」「位」会读成「2 个 个」）；`12-mseq` 的周期不是抽头掩码的纯函数（同一掩码不同初态周期不同），没法 lookup，只能把「上限/抽了几个/画几轮」写成表达式，把周期故事留给图。
+- 存档：`docs/dialogues/2026-12-06-session-311.md`
+- 测试：891 单测 / 107 文件

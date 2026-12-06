@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { checkPoint } from "../src/content/checkpoint.ts";
 import { defaultsOf, failPresetOf, fillConclusion, viewOfPoint } from "../src/content/engine.ts";
-import { alternateCandidates } from "../src/content/alternate-candidates.ts";
+import { alternateCandidates, readoutsMove, staticReadoutScreens } from "../src/content/alternate-candidates.ts";
 import { coverageOf, coverageTable } from "../src/content/coverage.ts";
 import { groupPacks, matchPoints, totalPoints } from "../src/content/packs.ts";
 import { validateManifest, validatePack } from "../src/content/schema.ts";
@@ -495,4 +495,38 @@ test("另讲候选：跳过已有另讲的屏，按滑块数与读数排序，�
   }
   assert.equal(alternateCandidates(packs, 5).length, Math.min(5, all.length));
   assert.deepEqual(alternateCandidates([]), []);
+});
+test("读数不接滑块：能识别出来，单独列，不进另讲候选", () => {
+  const point = (id: string, expr: string): PackPoint => ({
+    id,
+    no: 1,
+    title: "测试",
+    question: "拖一拖？",
+    params: [{ key: "a", label: "a", min: 1, max: 3, step: 1, default: 1 }],
+    figure: { xLabel: "x", yLabel: "y", from: "0", to: "1", curves: [{ label: "y", expr: "a*x+1" }] },
+    readouts: [
+      { label: "第一条", expr },
+      { label: "第二条", expr: "1" },
+    ],
+    conclusion: "看读数。",
+  });
+  const dynamic = point("x-dynamic", "a");
+  const stuck = point("x-stuck", "7");
+  assert.equal(readoutsMove(dynamic), true);
+  assert.equal(readoutsMove(stuck), false);
+  assert.equal(readoutsMove({ ...stuck, params: [] }), false);
+
+  const pack: CoursePack = {
+    schema: 1,
+    id: "p-test",
+    title: "测试包",
+    points: [dynamic, stuck],
+  };
+  const stuckRows = staticReadoutScreens([pack]);
+  assert.deepEqual(stuckRows.map((row) => row.id), ["x-stuck"]);
+  const candidates = alternateCandidates([pack]);
+  assert.deepEqual(
+    candidates.map((row) => row.id),
+    ["x-dynamic"],
+  );
 });

@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { alternateCandidates } from "../src/content/alternate-candidates.ts";
+import { alternateCandidates, staticReadoutScreens } from "../src/content/alternate-candidates.ts";
 import type { CoursePack, PackManifest } from "../src/content/schema.ts";
 
 const root = fileURLToPath(new URL("../public/content/", import.meta.url));
@@ -32,4 +32,14 @@ console.log("| 包 | 屏 | 标题 | 滑块 | 读数 |");
 console.log("| --- | --- | --- | ---: | ---: |");
 for (const row of rows) {
   console.log(`| ${row.pack} | \`${row.id}\` | ${row.title} | ${row.params} | ${row.readouts} |`);
+}
+
+const stuck = staticReadoutScreens(packs);
+if (stuck.length > 0) {
+  console.log(`\n另外 ${stuck.length} 屏的读数不跟滑块动，写另讲只会换个说法重念：先把读数接上参数。\n`);
+  console.log("| 包 | 屏 | 标题 | 滑块 | 读数 |");
+  console.log("| --- | --- | --- | ---: | ---: |");
+  for (const row of stuck.slice(0, limit)) {
+    console.log(`| ${row.pack} | \`${row.id}\` | ${row.title} | ${row.params} | ${row.readouts} |`);
+  }
 }
