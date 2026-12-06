@@ -1096,7 +1096,39 @@
         },
         "when": "abs(f0*T - round(f0*T)) > 1e-9",
         "note": "f0 = 2.5 kHz 而 T = 0.5 ms，f0·T = 1.25 不是整数：这根正弦接不回周期 T，谱线也就落不到 1/T 的整数倍上。"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：两根线合起来才是一条正弦",
+          "readouts": [
+            {
+              "label": "两根线合起来的高度",
+              "expr": "A",
+              "digits": 1,
+              "unit": "V"
+            },
+            {
+              "label": "负频率那半占",
+              "expr": "50",
+              "digits": 0,
+              "unit": "%"
+            },
+            {
+              "label": "一根线离分辨率",
+              "expr": "f0*T",
+              "digits": 2,
+              "unit": "格"
+            },
+            {
+              "label": "两根线之间隔",
+              "expr": "2*f0*T",
+              "digits": 2,
+              "unit": "格"
+            }
+          ],
+          "conclusion": "两条线各占一半，合起来才是 {{两根线合起来的高度}}；一根线落在分辨率第 {{一根线离分辨率}}，两根线之间隔 {{两根线之间隔}}。"
+        }
+      ]
     },
     {
       "id": "2-pulse",
@@ -1992,7 +2024,45 @@
         },
         "when": "basis > 0.5",
         "note": "只算 2Δf，比卡森带宽少了两个第一边带：β = 2、f_m = 3 kHz 时少掉 6 kHz，占卡森带宽的三分之一"
-      }
+      },
+      "alternates": [
+        {
+          "title": "换个角度：卡森带宽里谁占大头",
+          "readouts": [
+            {
+              "label": "频偏",
+              "expr": "beta*fm",
+              "digits": 1,
+              "unit": "kHz"
+            },
+            {
+              "label": "频偏占卡森带宽",
+              "expr": "beta/(2*(beta+1))*100",
+              "digits": 1,
+              "unit": "%"
+            },
+            {
+              "label": "每个第一边带占",
+              "expr": "1/(beta+1)*100",
+              "digits": 1,
+              "unit": "%"
+            },
+            {
+              "label": "β 翻倍带宽涨到",
+              "expr": "(2*beta+1)/(beta+1)",
+              "digits": 2,
+              "unit": "倍"
+            },
+            {
+              "label": "β 每加 1 带宽多",
+              "expr": "2*fm",
+              "digits": 1,
+              "unit": "kHz"
+            }
+          ],
+          "conclusion": "卡森带宽里频偏占 {{频偏占卡森带宽}}、每个第一边带占 {{每个第一边带占}}；β 翻倍，带宽只涨到 {{β 翻倍带宽涨到}}。"
+        }
+      ]
     },
     {
       "id": "8-penalty",
