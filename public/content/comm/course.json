@@ -7137,7 +7137,39 @@
         "when": "10*log10(3*beta*beta*(beta+1)) < 6",
         "note": "β=0.5 的窄带调频增益只有 4.8 dB，带宽还要 2(β+1)=3 倍——不比调制度拉满的 AM 划算。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：窄带里 FM 靠什么赢",
+          "readouts": [
+            {
+              "label": "AM 拉满 m=1 也只有",
+              "expr": "10*log10(1/3)",
+              "unit": "dB",
+              "digits": 3
+            },
+            {
+              "label": "当前 AM 离上限还差",
+              "expr": "10*log10(1/3) - 10*log10(m*m/(2 + m*m))",
+              "unit": "dB",
+              "digits": 3
+            },
+            {
+              "label": "FM 相对多占带宽",
+              "expr": "beta + 1",
+              "unit": "倍",
+              "digits": 2
+            },
+            {
+              "label": "每多占一倍带宽换",
+              "expr": "10*log10(3*beta*beta*(beta + 1))/(beta + 1)",
+              "unit": "dB",
+              "digits": 3
+            }
+          ],
+          "conclusion": "AM 的上限只有 {{AM 拉满 m=1 也只有}}，m 再大也补不回来；FM 现在多占 {{FM 相对多占带宽}} 带宽，每多占一倍换 {{每多占一倍带宽换}}。窄带里 FM 赢的不是「信号更强」，是「用带宽换信噪比」这笔账。"
+        }
+      ]
     },
     {
       "id": "7-threshold",
@@ -7356,7 +7388,39 @@
         "when": "basis < 0.5",
         "note": "拿单载波理论线去对 OFDM 实测点，差 1.5 倍（约 1.8 dB）就判「实现有问题」——其实差的是模型。"
       },
-      "status": "ready"
+      "status": "ready",
+      "alternates": [
+        {
+          "title": "换个角度：多载波把误差摊薄多少",
+          "readouts": [
+            {
+              "label": "实测比理论多出",
+              "expr": "10*log10(1.5)",
+              "unit": "dB",
+              "digits": 3
+            },
+            {
+              "label": "当前载波的 1σ 抖动",
+              "expr": "1/sqrt(carriers)*100",
+              "unit": "%",
+              "digits": 3
+            },
+            {
+              "label": "误差减半要多用几倍载波",
+              "expr": "pow(2,2)",
+              "unit": "倍",
+              "digits": 0
+            },
+            {
+              "label": "比 1σ 再小 3 倍要多大载波",
+              "expr": "pow(3,2)",
+              "unit": "倍",
+              "digits": 0
+            }
+          ],
+          "conclusion": "实测比理论多 {{实测比理论多出}}，这是 1.5 倍的系统差，不会靠运气消失；{{当前载波的 1σ 抖动}} 的抖动才靠载波数摊薄——误差想减半，载波要到 {{误差减半要多用几倍载波}}。"
+        }
+      ]
     },
     {
       "id": "6-eq",
