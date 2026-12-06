@@ -226,8 +226,16 @@ function sameLocalDay(one: number, two: number): boolean {
  * 为什么这屏被排进「今天先做这几屏」：到点了、上次押错、补最不熟、保持手感。
  * 只是把排序的依据翻成人话，不改排序。
  */
+/**
+ * 这一屏有第二种讲法，却一直只看主视图。
+ * 队列据此把「到点了但从没换过讲法」的屏先推出来——不改变哪些屏该复习，只改先后。
+ */
+export function altStale(record: ReviewRecord): boolean {
+  return (record.altCount ?? 0) > 1 && (record.alt ?? 0) === 0
+}
+
 export function planReason(record: ReviewRecord, now: number): string {
-  if (record.due <= now) return '到点了'
+  if (record.due <= now) return altStale(record) ? '到点了，换个讲法看' : '到点了'
   if (missedLastTime(record)) return '上次押错，重来'
   if (record.streak < REVIEW_INTERVALS.length - 1) return '补最不熟的'
   return '保持手感'
@@ -245,7 +253,10 @@ export function planOf(
   )
   const due = placed
     .filter((record) => record.due <= now)
-    .sort((a, b) => a.due - b.due || a.streak - b.streak)
+    .sort(
+      (a, b) =>
+        Number(altStale(b)) - Number(altStale(a)) || a.due - b.due || a.streak - b.streak,
+    )
   const upcoming = placed
     .filter((record) => record.due > now)
     .sort((a, b) => a.streak - b.streak || a.due - b.due)

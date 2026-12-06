@@ -4,6 +4,7 @@ import {
   REVIEW_INTERVALS,
   REVIEW_KEY,
   altByPack,
+  altStale,
   altPresses,
   assignPack,
   dueByPack,
@@ -678,4 +679,23 @@ test("算下次换几种：记录里有就用记录，跨包也算得出", () =>
   );
   assert.deepEqual(asked, ["iq"], "只在同包时现查一次");
   assert.equal(planAltCount({ id: "iq", altCount: -3 }, "comm", alternatesOf), 0, "坏值夹到 0");
+});
+
+test("很久没换讲法：有别的讲法却一直看主视图，排队时先推它", () => {
+  assert.equal(altStale({ id: "a", due: 0, streak: 0, lastHit: true, pack: "comm", altCount: 2 }), true, "两种讲法、一直看主视图");
+  assert.equal(altStale({ id: "a", due: 0, streak: 0, lastHit: true, pack: "comm", altCount: 2, alt: 1 }), false, "换过就不算");
+  assert.equal(altStale({ id: "a", due: 0, streak: 0, lastHit: true, pack: "comm", altCount: 1 }), false, "只有一种讲法不算");
+  assert.equal(altStale({ id: "a", due: 0, streak: 0, lastHit: true, pack: "comm" }), false, "老记录不知道就算不推");
+
+  const now = 1000;
+  const records: ReviewRecord[] = [
+    { id: "older-main", due: now - 900, streak: 0, lastHit: true, pack: "comm", altCount: 2 },
+    { id: "newer-main", due: now - 100, streak: 0, lastHit: true, pack: "comm", altCount: 1 },
+  ];
+  assert.deepEqual(
+    planOf(records, now).map((record) => record.id),
+    ["older-main", "newer-main"],
+    "到点里，没换过讲法的先推；只有一种的不抢",
+  );
+  assert.equal(planReason(records[0], now), "到点了，换个讲法看", "理由说清楚为什么先推它");
 });
