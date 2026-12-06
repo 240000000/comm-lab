@@ -517,8 +517,14 @@ test("读数不接滑块：能识别出来，单独列，不进另讲候选", ()
     ...point("x-edge", "a"),
     params: [{ key: "a", label: "a", min: 1, max: 3, step: 1, default: 3 }],
   };
+  // 关于中点对称：两头拨到端点读数一样，中间（a=0）明显不同。
+  const symmetric = {
+    ...point("x-symmetric", "abs(a)"),
+    params: [{ key: "a", label: "a", min: -1, max: 1, step: 1, default: 1 }],
+  };
   assert.equal(readoutsMove(dynamic), true);
   assert.equal(readoutsMove(edge), true);
+  assert.equal(readoutsMove(symmetric), true);
   assert.equal(readoutsMove(stuck), false);
   assert.equal(readoutsMove({ ...stuck, params: [] }), false);
 
@@ -526,13 +532,13 @@ test("读数不接滑块：能识别出来，单独列，不进另讲候选", ()
     schema: 1,
     id: "p-test",
     title: "测试包",
-    points: [dynamic, edge, stuck],
+    points: [dynamic, edge, symmetric, stuck],
   };
   const stuckRows = staticReadoutScreens([pack]);
   assert.deepEqual(stuckRows.map((row) => row.id), ["x-stuck"]);
   const candidates = alternateCandidates([pack]);
   assert.deepEqual(
     candidates.map((row) => row.id),
-    ["x-dynamic", "x-edge"],
+    ["x-dynamic", "x-edge", "x-symmetric"],
   );
 });

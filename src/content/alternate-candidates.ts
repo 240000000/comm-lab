@@ -40,25 +40,31 @@ function sortRows(rows: AltCandidate[]): void {
   );
 }
 
-/** 把所有滑块统一拨到一端，取一排读数。 */
-function readoutsAt(point: PackPoint, end: "min" | "max"): string[] {
-  const overrides: Record<string, number> = {};
-  for (const param of point.params) overrides[param.key] = param[end];
+function readoutsFor(point: PackPoint, overrides: Record<string, number>): string[] {
   return viewOfPoint(point, overrides).readouts.map((readout) => readout.value);
 }
 
 /**
- * 读数是否接住了参数：把滑块拨到最小和最大各算一遍，比读数。
+ * 读数是否接住了参数：逐个滑块拨到最小、中点、最大各算一遍，比读数。
  *
- * 不能拿默认值和最大值比——很多屏的默认值恰好就在最大值上（N=1024、
- * k=7），那样会把「读数明明跟着参数动」的屏误判成死的。只要求
- * 「有一条读数在两端不同」；读数里允许放结构性事实，但不能整屏全死。
+ * 两头都拨还不够——像 `abs(dt)`、`1-2*abs(dt)` 这种关于中点对称的读数，
+ * 最小和最大两端算出来的值一样，但中点（dt=0）明显不同。所以每个滑块
+ * 扫三个停靠点，任一条读数在任一停靠点不同就算「接住了」。
+ *
+ * 也不能拿默认值当一端：很多屏的默认值恰好就在最大值上（N=1024、k=7）。
  */
 export function readoutsMove(point: PackPoint): boolean {
   if (point.params.length === 0) return false;
-  const low = readoutsAt(point, "min");
-  const high = readoutsAt(point, "max");
-  return low.some((value, index) => value !== high[index]);
+  const defaults: Record<string, number> = {};
+  for (const param of point.params) defaults[param.key] = param.default;
+  const first = readoutsFor(point, {});
+  for (const param of point.params) {
+    for (const stop of [param.min, (param.min + param.max) / 2, param.max]) {
+      const values = readoutsFor(point, { ...defaults, [param.key]: stop });
+      if (values.some((value, index) => value !== first[index])) return true;
+    }
+  }
+  return false;
 }
 
 /** 没有另讲、读数至少两条、但读数不接滑块的屏：先把读数修好，别急着写另讲。 */
