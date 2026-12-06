@@ -1,0 +1,292 @@
+{
+ "dsp/dsp-hann": {
+  "id": "dsp-hann",
+  "no": 9,
+  "title": "汉宁窗用主瓣变宽换旁瓣变低",
+  "question": "同样的 16 点，加汉宁窗后旁瓣压到多少？",
+  "params": [
+   {
+    "key": "w",
+    "label": "窗型",
+    "min": 0,
+    "max": 1,
+    "step": 1,
+    "unit": "（0 矩形 / 1 汉宁）",
+    "default": 1
+   }
+  ],
+  "figure": {
+   "xLabel": "归一化频率 / 格",
+   "yLabel": "幅度 / dB",
+   "from": "0.5",
+   "to": "8",
+   "count": 401,
+   "curves": [
+    {
+     "label": "矩形窗 sinc（w=0）",
+     "expr": "(1-w)*20*log10(abs(sin(pi*x)/(pi*x+0.0000001))+0.0000001)"
+    },
+    {
+     "label": "汉宁窗（w=1）",
+     "expr": "w*20*log10(abs(0.5*sin(pi*x)/(pi*x+0.0000001)+0.25*sin(pi*(x-1))/(pi*(x-1)+0.0000001)+0.25*sin(pi*(x+1))/(pi*(x+1)+0.0000001))+0.0000001)"
+    },
+    {
+     "label": "−13.2 dB",
+     "expr": "-13.2",
+     "dashed": true
+    }
+   ]
+  },
+  "readouts": [
+   {
+    "label": "第一旁瓣（矩形）",
+    "expr": "-13.2",
+    "unit": "dB",
+    "digits": 1
+   },
+   {
+    "label": "第一旁瓣（汉宁）",
+    "expr": "-31.5",
+    "unit": "dB",
+    "digits": 1
+   },
+   {
+    "label": "主瓣宽（矩形）",
+    "expr": "2",
+    "unit": "格",
+    "digits": 0
+   },
+   {
+    "label": "主瓣宽（汉宁）",
+    "expr": "4",
+    "unit": "格",
+    "digits": 0
+   },
+   {
+    "label": "分辨率损失",
+    "expr": "1+0.5*w",
+    "unit": "倍",
+    "digits": 1,
+    "answer": true
+   }
+  ],
+  "conclusion": "矩形窗旁瓣只压到 −13.2 dB，汉宁窗压到 −31.5 dB，代价是主瓣从 2 格宽到 4 格、分辨率掉一半——旁瓣与主瓣宽度是同一笔账。",
+  "fail": {
+   "params": {
+    "w": 0
+   },
+   "when": "w <= 0",
+   "note": "矩形窗的旁瓣只比主瓣低 13 dB，强信号旁边的弱信号会被旁瓣盖住；换汉宁窗能压到 −31.5 dB。"
+  }
+ },
+ "comm/11-block": {
+  "id": "11-block",
+  "no": 128,
+  "title": "16 条码字里最小的码重是几",
+  "question": "(7,4) 循环码由 g(x)=x³+x+1 生成，把 2⁴ 条码字全写出来，最小的非零码重是多少？只写 8 条会漏掉什么？",
+  "params": [
+   {
+    "key": "k",
+    "label": "信息位个数",
+    "min": 1,
+    "max": 4,
+    "step": 1,
+    "default": 4
+   }
+  ],
+  "figure": {
+   "xLabel": "码字序号",
+   "yLabel": "码重",
+   "from": "0",
+   "to": "16",
+   "count": 16,
+   "sequences": [
+    {
+     "label": "每条码字的码重",
+     "kind": "codewords",
+     "k": "k",
+     "gen": "13",
+     "name": "code"
+    }
+   ]
+  },
+  "readouts": [
+   {
+    "label": "枚举了几条码字",
+    "expr": "code.words",
+    "digits": 0,
+    "unit": "条",
+    "answer": true
+   },
+   {
+    "label": "最小非零码重 d_min",
+    "expr": "code.dmin",
+    "digits": 0,
+    "unit": "位"
+   },
+   {
+    "label": "最大码重",
+    "expr": "code.maxWeight",
+    "digits": 0,
+    "unit": "位"
+   },
+   {
+    "label": "码率 k/n",
+    "expr": "code.rate",
+    "digits": 3
+   }
+  ],
+  "conclusion": "16 条码字的码重是 0、3、4、7 三档，最小非零码重 d_min=3，所以能纠 1 位错；只枚举 8 条时码字清单不全，d_min 只是子集的最小值，不能代表整个码。",
+  "fail": {
+   "params": {
+    "k": 3
+   },
+   "when": "code.words < 16",
+   "note": "信息位只有 3 位，只写出 8 条码字，清单缺了一半，d_min 不能代表整个码"
+  }
+ },
+ "dsp/dsp-fft": {
+  "id": "dsp-fft",
+  "no": 11,
+  "title": "FFT 到底快在哪",
+  "question": "1024 点 FFT 比直接算 DFT 快多少倍？",
+  "params": [
+   {
+    "key": "N",
+    "label": "点数 N",
+    "min": 8,
+    "max": 1024,
+    "step": 8,
+    "unit": "点",
+    "default": 1024
+   }
+  ],
+  "figure": {
+   "xLabel": "点数 N",
+   "yLabel": "复数乘法次数",
+   "from": "8",
+   "to": "1024",
+   "count": 128,
+   "logY": true,
+   "curves": [
+    {
+     "label": "直接 DFT：N²",
+     "expr": "x*x"
+    },
+    {
+     "label": "基 2 FFT：(N/2)·log₂N",
+     "expr": "x*log2(x)/2"
+    }
+   ],
+   "markerX": "N",
+   "markerLabel": "当前 N"
+  },
+  "readouts": [
+   {
+    "label": "分解级数",
+    "expr": "log2(N)",
+    "unit": "级",
+    "digits": 0
+   },
+   {
+    "label": "FFT 乘法",
+    "expr": "N*log2(N)/2",
+    "unit": "次",
+    "digits": 0
+   },
+   {
+    "label": "DFT 乘法",
+    "expr": "N*N",
+    "unit": "次",
+    "digits": 0
+   },
+   {
+    "label": "加速比",
+    "expr": "2*N/(log2(N)+1e-9)",
+    "unit": "倍",
+    "digits": 1,
+    "answer": true
+   }
+  ],
+  "conclusion": "基 2 FFT 把 N² 次乘法降成 (N/2)log₂N：1024 点时是 5120 对 1048576，加速 204.8 倍，而分解只有 10 级——蝶形复用是它全部的秘密。",
+  "fail": {
+   "params": {
+    "N": 8
+   },
+   "when": "N <= 16",
+   "note": "8 点只快 2.7 倍、16 点只快 8 倍：点数太少时 FFT 的调度开销不值得。"
+  }
+ },
+ "image/img-bitplane": {
+  "id": "img-bitplane",
+  "no": 14,
+  "title": "丢掉低两位为什么看不出差别",
+  "question": "只看第 7 位（最高位），图像为什么还留着轮廓？",
+  "params": [
+   {
+    "key": "k",
+    "label": "位平面 k",
+    "min": 0,
+    "max": 7,
+    "step": 1,
+    "unit": "位",
+    "default": 7
+   }
+  ],
+  "figure": {
+   "xLabel": "灰度 / 255",
+   "yLabel": "位平面重建灰度",
+   "from": "0",
+   "to": "255",
+   "count": 256,
+   "curves": [
+    {
+     "label": "原灰度",
+     "expr": "x",
+     "dashed": true
+    },
+    {
+     "label": "第 k 位平面",
+     "expr": "(floor(x/pow(2,k))-2*floor(x/pow(2,k)/2))*255"
+    }
+   ],
+   "markerX": "0",
+   "markerLabel": "黑"
+  },
+  "readouts": [
+   {
+    "label": "该位权重",
+    "expr": "pow(2,k)",
+    "unit": "级",
+    "digits": 0
+   },
+   {
+    "label": "占满量程",
+    "expr": "pow(2,k)/255*100",
+    "unit": "%",
+    "digits": 1,
+    "answer": true
+   },
+   {
+    "label": "最高位权重",
+    "expr": "128",
+    "unit": "级",
+    "digits": 0
+   },
+   {
+    "label": "最低位权重",
+    "expr": "1",
+    "unit": "级",
+    "digits": 0
+   }
+  ],
+  "conclusion": "位平面切片把灰度拆成 8 张二值图：第 7 位权重 128、承载一半动态范围，轮廓清晰；第 0 位权重只有 1、基本是噪声——这就是可以先丢低两位再压缩的原因。",
+  "fail": {
+   "params": {
+    "k": 0
+   },
+   "when": "k <= 0",
+   "note": "第 0 位只剩 ±1 的抖动：截掉它几乎无损，留下它压缩率也上不去。"
+  }
+ }
+}

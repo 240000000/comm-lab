@@ -512,7 +512,13 @@ test("读数不接滑块：能识别出来，单独列，不进另讲候选", ()
   });
   const dynamic = point("x-dynamic", "a");
   const stuck = point("x-stuck", "7");
+  // 默认值恰好落在最大值上：旧算法（默认 vs 最大）会误判成死的。
+  const edge = {
+    ...point("x-edge", "a"),
+    params: [{ key: "a", label: "a", min: 1, max: 3, step: 1, default: 3 }],
+  };
   assert.equal(readoutsMove(dynamic), true);
+  assert.equal(readoutsMove(edge), true);
   assert.equal(readoutsMove(stuck), false);
   assert.equal(readoutsMove({ ...stuck, params: [] }), false);
 
@@ -520,13 +526,13 @@ test("读数不接滑块：能识别出来，单独列，不进另讲候选", ()
     schema: 1,
     id: "p-test",
     title: "测试包",
-    points: [dynamic, stuck],
+    points: [dynamic, edge, stuck],
   };
   const stuckRows = staticReadoutScreens([pack]);
   assert.deepEqual(stuckRows.map((row) => row.id), ["x-stuck"]);
   const candidates = alternateCandidates([pack]);
   assert.deepEqual(
     candidates.map((row) => row.id),
-    ["x-dynamic"],
+    ["x-dynamic", "x-edge"],
   );
 });

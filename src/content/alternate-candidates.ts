@@ -40,19 +40,25 @@ function sortRows(rows: AltCandidate[]): void {
   );
 }
 
+/** 把所有滑块统一拨到一端，取一排读数。 */
+function readoutsAt(point: PackPoint, end: "min" | "max"): string[] {
+  const overrides: Record<string, number> = {};
+  for (const param of point.params) overrides[param.key] = param[end];
+  return viewOfPoint(point, overrides).readouts.map((readout) => readout.value);
+}
+
 /**
- * 读数是否接住了参数：把每个滑块都拨到最大，再比一遍读数。
+ * 读数是否接住了参数：把滑块拨到最小和最大各算一遍，比读数。
  *
- * 只要求「有一条读数变了」——不要求每条都变；读数里本来就允许放
- * 结构性的事实（比如寄存器级数），但它不能整屏全是死的。
+ * 不能拿默认值和最大值比——很多屏的默认值恰好就在最大值上（N=1024、
+ * k=7），那样会把「读数明明跟着参数动」的屏误判成死的。只要求
+ * 「有一条读数在两端不同」；读数里允许放结构性事实，但不能整屏全死。
  */
 export function readoutsMove(point: PackPoint): boolean {
   if (point.params.length === 0) return false;
-  const base = viewOfPoint(point);
-  const overrides: Record<string, number> = {};
-  for (const param of point.params) overrides[param.key] = param.max;
-  const moved = viewOfPoint(point, overrides);
-  return moved.readouts.some((readout, index) => readout.value !== base.readouts[index]?.value);
+  const low = readoutsAt(point, "min");
+  const high = readoutsAt(point, "max");
+  return low.some((value, index) => value !== high[index]);
 }
 
 /** 没有另讲、读数至少两条、但读数不接滑块的屏：先把读数修好，别急着写另讲。 */
