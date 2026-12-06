@@ -243,6 +243,24 @@ function nonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+/**
+ * 结论里的 {{读数标签}} 必须都能对上一张读数。
+ * 对不上的占位符不会被替换，会原样留在页面上——所以体检时就要拦下来。
+ */
+function checkConclusion(
+  conclusion: string | undefined,
+  labels: string[],
+  at: string,
+  problems: string[],
+): void {
+  if (!nonEmpty(conclusion)) return;
+  const known = new Set(labels.filter(nonEmpty).map((label) => label.trim()));
+  for (const match of conclusion.matchAll(/\{\{([^{}]+)\}\}/g)) {
+    const label = match[1].trim();
+    if (!known.has(label)) problems.push(`${at} 的结论引用了没有的读数「${label}」`);
+  }
+}
+
 /** 参数值是否落在滑块档位上（min + k*step）。 */
 export function onGrid(param: PackParam, value: number): boolean {
   if (!isFiniteNumber(value)) return false;
@@ -594,6 +612,12 @@ export function validatePack(pack: CoursePack): string[] {
     }
 
     validateReadouts(point.readouts, at, scopeKeys, problems);
+    checkConclusion(
+      point.conclusion,
+      (point.readouts ?? []).map((one) => one.label),
+      at,
+      problems,
+    );
 
     const alternates = Array.isArray(point.alternates) ? point.alternates : [];
     if (point.alternates !== undefined && !Array.isArray(point.alternates)) {
@@ -613,6 +637,12 @@ export function validatePack(pack: CoursePack): string[] {
         return;
       }
       validateReadouts(alt.readouts, aAt, scopeKeys, problems);
+      checkConclusion(
+        alt.conclusion,
+        alt.readouts.map((one) => one.label),
+        aAt,
+        problems,
+      );
     });
 
     if (point.fail) {

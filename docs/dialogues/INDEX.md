@@ -2435,3 +2435,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：距离分辨率先用米写，读数成了 `1.5e+5 m`，改千米再算；引擎核对先按 `line.every` 逐点比，`series` 的行不是普通数组，改成整段 `JSON.stringify` 比。
 - 存档：`docs/dialogues/2026-12-06-session-320.md`。
 - 测试：891 条 / 107 文件，fail 0；lint 255 文件 116 rules 0/0。
+### R465 · 结论占位符体检
+
+- 内容：`validatePack` 检查主结论与另讲结论里的 `{{…}}` 是否都能对上读数标签，对不上的点名「引用了没有的读数」；顺手修掉 `comm 4-horizon`/`4-nf`/`10-budget` 与 `circuit-norton` 四处坏占位符。
+- 结果：`npm test` 891 条仍全过；`tsc`/`lint`/`build` 通过（入口 `index-BNcmpiec.js` 416.99 kB、gzip 153.65 kB、CSS 66,823 B）；`content:alts` 仍 39/277。
+- 踩坑：参数名（`g1`、`mux`）不能当占位符；`circuit-norton` 引用的「负载电流」根本没有这条读数。
+- 存档：`docs/dialogues/2026-12-06-session-321.md`；tag `R465`。

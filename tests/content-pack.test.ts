@@ -176,6 +176,21 @@ test("内容包：参数键错、判据写坏、缺反例，校验器都要点�
   const noQuestion = clone();
   noQuestion.points[0]!.question = "没有问号的题干";
   assert.ok(validatePack(noQuestion).some((e) => e.includes("？")));
+
+  const badPlaceholder = clone();
+  badPlaceholder.points[0]!.conclusion += " {{不存在的读数}}";
+  assert.ok(
+    validatePack(badPlaceholder).some((e) => e.includes("引用了没有的读数")),
+    "主结论里对不上读数标签的占位符要报出来",
+  );
+
+  const badAltPlaceholder = clone();
+  const altPoint = badAltPlaceholder.points.find((point) => (point.alternates?.length ?? 0) > 0)!;
+  altPoint.alternates![0]!.conclusion += " {{g1}}";
+  assert.ok(
+    validatePack(badAltPlaceholder).some((e) => e.includes("引用了没有的读数")),
+    "另讲结论里拿参数名当占位符也要报出来",
+  );
 });
 
 test("内容包：规范文档点名了每一份包与每一个知识点", () => {
