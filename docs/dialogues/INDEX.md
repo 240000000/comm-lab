@@ -2589,3 +2589,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：不传 `--book` 时书名回落到文件主干，页上会出现「出自《ch1》」；冒烟用 `D:/tmp/book-smoke/信号与系统` 确认四份草稿的 `origin.book` 一致。
 - 存档：`docs/dialogues/2026-12-07-session-343.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 918 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0/0；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
+
+### R488 · 仓库公开口径改成事实
+
+- 内容：README 里「只做本地提交与本地 tag，不 push、不传网盘」改成「仓库公开在 GitHub，`main` 与 tag 一并推送，评审按 tag 取任一版本」；轮次表与 INDEX 同步。
+- 踩坑：`tests/rounds-table.test.ts:53` 要求轮次行与 INDEX 分节同时存在，先打 tag 会红；轮次表行宽是显示宽 349（CJK 记 2 列），不是字符数。
+- 存档：`docs/dialogues/2026-12-07-session-344.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：只改文档，未跑 `npm test`；`npm run check:docs` 211 条断言 0 不符。
