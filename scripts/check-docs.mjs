@@ -176,6 +176,23 @@ add('docs/tech-report.md', 'lint 段里的用例数', /真正的逻辑靠 (\d+) 
 add('README.md', '知识点总数（助教检索）', /答案先在本地 (\d+) 个知识点里检索/, [KNOWLEDGE_TOTAL], [EXACT]);
 add('README.md', '知识点总数（路由表）', /13 章 × 2 档 \+ (\d+) 个知识点/, [KNOWLEDGE_TOTAL], [EXACT]);
 
+// 内容包：几本书、几门课、多少知识点，一律从清单现读，不手抄
+const packIndex = JSON.parse(readFileSync(join(ROOT, 'public/content/index.json'), 'utf8'));
+const packList = Array.isArray(packIndex.packs) ? packIndex.packs : [];
+const packBooks = packList.length;
+const packCourses = new Set(packList.map((p) => p.course)).size;
+const packPoints = packList.reduce((sum, p) => sum + (Number(p.points) || 0), 0);
+const commPoints = packList.find((p) => p.id === 'comm')?.points ?? 0;
+const otherPoints = [...new Set(packList.filter((p) => p.id !== 'comm').map((p) => Number(p.points) || 0))];
+if (otherPoints.length > 1) {
+  throw new Error('内容包的知识点数不一致，README 那句「各 N 个知识点」就不成立了：' + otherPoints.join('、'));
+}
+add('README.md', '内容包本书数', /(\d+) 本书、\d+ 门课、\d+ 个知识点/, [packBooks], [EXACT]);
+add('README.md', '内容包课程门数', /\d+ 本书、(\d+) 门课、\d+ 个知识点/, [packCourses], [EXACT]);
+add('README.md', '内容包知识点总数', /\d+ 本书、\d+ 门课、(\d+) 个知识点/, [packPoints], [EXACT]);
+add('README.md', '通信原理知识点数', /（13 章、(\d+) 个知识点）/, [commPoints], [EXACT]);
+add('README.md', '其余教材的知识点数', /另外六本教材各 (\d+) 个知识点/, [otherPoints[0] ?? 0], [EXACT]);
+
 // 16QAM 0 dB / 12 dB 的实测点（preview 第三、四节）
 add(
   'docs/preview.md',

@@ -2617,3 +2617,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：只改文档也会踩「数字覆盖」——README 里新增的耗时数字会牵动 `docs/criteria/R244-数字覆盖.md` 的行号账本，得重跑 `node scripts/gen-number-audit.ts`；`tests/syllabus.test.ts` 会核对章名与知识点归属，CP 改章号后要确认知识点 id 前缀仍是 `8-`。
 - 存档：`docs/dialogues/2026-12-07-session-347.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 918 条全过；`npm run check:docs` 211 条断言 0 不符。
+
+### R492 · README 更新到多课程现状
+
+- 内容：README 首段从「13 章通信原理」改成「7 本书、5 门课、277 个知识点，全部走同一套内容包引擎」，通信原理 13 章 / 157 个知识点作为最全的一本单列；路由表补 `#/pack?id=signals`；目录结构补 `src/content/`（15 个文件）与 `public/content/`（七个包）；已知限制改为「深度不均」；新增「### 加一门课要改什么」三步。作品介绍增一段：另外六本教材以内容包接入、`src/` 一行不改。
+- 踩坑：反引号里写裸文件名 `course.json` 被 `tests/license.test.ts:33` 判为「README 提到但仓库里找不到」，须写成 `public/content/signals/course.json`；往作品介绍插段落后行号下移，`tests/number-audit.test.ts:31` 会红，须先跑 `node scripts/gen-number-audit.ts`。
+- 存档：`docs/dialogues/2026-12-07-session-348.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 918 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。
