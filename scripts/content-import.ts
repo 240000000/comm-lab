@@ -15,6 +15,8 @@
  * 的那一屏，都要 `--force`。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { POINT_FORMAT, mergePoint, parseExchange, parsePointExchange } from "../src/content/exchange.ts";
 import { POINTS_FORMAT, parsePointsExchange, planPointImport } from "../src/content/exchange-points.ts";
@@ -23,6 +25,27 @@ import type { CoursePack, PackManifest } from "../src/content/schema.ts";
 
 const root = fileURLToPath(new URL("../public/content/", import.meta.url));
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+
+/** 包 id 只允许小写字母、数字与中划线：`../content/dsp` 这类值不能当 id。 */
+const PACK_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const guardPackId = (id: string): string => {
+  if (!PACK_ID.test(id)) {
+    console.error(`包 id 不合法：${id}（只允许小写字母、数字与中划线，且以字母开头）`);
+    process.exit(1);
+  }
+  return id;
+};
+const packFileOf = (id: string): string => `${root}${guardPackId(id)}/course.json`;
+/** `--pack-file` 只许写仓库内的文件，或系统临时目录里的演练副本；别的一律拒绝。 */
+const guardPackFile = (file: string): string => {
+  const abs = resolve(file);
+  const inside = (base: string): boolean => abs === base || abs.startsWith(`${base}${sep}`);
+  if (!inside(resolve(root)) && !inside(resolve(tmpdir()))) {
+    console.error(`--pack-file 只能落在仓库目录或系统临时目录之内：${abs}`);
+    process.exit(1);
+  }
+  return abs;
+};
 
 const from = process.argv[2];
 if (!from) {
@@ -84,8 +107,10 @@ if (format === POINTS_FORMAT) {
     process.exit(1);
   }
   const external = packFile !== undefined;
-  const targetId = external ? readJson<CoursePack>(packFile).id : (into ?? bundle.source.packId);
-  const targetFile = external ? packFile : `${root}${targetId}/course.json`;
+  const targetId = external
+    ? guardPackId(readJson<CoursePack>(packFile).id)
+    : guardPackId(into ?? bundle.source.packId);
+  const targetFile = external ? guardPackFile(packFile) : packFileOf(targetId);
   if (!external && !existsSync(targetFile)) {
     console.error(`目标包 ${targetId} 不在本机：先导入整包，再把点并进去。`);
     process.exit(1);
@@ -128,7 +153,7 @@ if (format === POINTS_FORMAT) {
     process.exit(1);
   }
   for (const warning of result.warnings) console.warn(`注意：${warning}`);
-  const target = `${root}${result.packId}/course.json`;
+  const target = packFileOf(result.packId);
   if (!existsSync(target)) {
     console.error(`包里还没有 ${result.packId}：先导入整包，再把单点并进去。`);
     process.exit(1);
@@ -179,12 +204,12 @@ if (format === POINTS_FORMAT) {
   if (!write) {
     console.log("这是演练：加 --write 才落盘。");
   } else {
-    const target = `${root}${pack.id}/course.json`;
+    const target = packFileOf(pack.id);
     if (existsSync(target) && !force) {
       console.error(`目标已存在：${target}。确认要覆盖再加 --force。`);
       process.exit(1);
     }
-    mkdirSync(`${root}${pack.id}`, { recursive: true });
+    mkdirSync(`${root}${guardPackId(pack.id)}`, { recursive: true });
     writeFileSync(target, `${JSON.stringify(pack, null, 2)}\n`);
     console.log(`已写入 ${target}，index.json 共 ${register(pack)} 个包。`);
   }

@@ -97,18 +97,19 @@ test("跨包导入：id 前缀改成目标包的", () => {
   assert.equal(plan.pack.points[1].importedFrom?.pointId, "sig-b");
 });
 
-test("id 撞了但内容不同：改用来源标签另立一屏，两根都留着", () => {
+test("同一点改了内容：不带 --force 拦下，带 --force 原位替换、不另立", () => {
   const target = pack("sig", [point("sig-a", 1)]);
   const other = { ...point("sig-a", 1), title: "另一版" };
   const bundle = toPointsExchange(pack("sig", [other]), "all");
-  const plan = planPointImport(target, bundle);
-  assert.equal(plan.added, 1);
-  assert.equal(plan.replaced, 0);
+  assert.throws(() => planPointImport(target, bundle), /--force/);
+  const plan = planPointImport(target, bundle, { force: true });
+  assert.equal(plan.added, 0);
+  assert.equal(plan.replaced, 1);
   assert.deepEqual(
     plan.pack.points.map((one) => one.id),
-    ["sig-a", "sig-a-sig"],
+    ["sig-a"],
   );
-  assert.equal(plan.pack.points[1].title, "另一版");
+  assert.equal(plan.pack.points[0].title, "另一版");
 });
 
 test("id 与内容都一样：什么都不做", () => {
@@ -177,7 +178,7 @@ const basePoint = (id: string, title: string): PackPoint => ({
 
 const bundleOf = (packId: string, point: PackPoint) => ({
   format: POINTS_FORMAT,
-  formatVersion: POINTS_VERSION,
+  version: POINTS_VERSION,
   exportedAt: "2026-12-08T00:00:00.000Z",
   source: { packId },
   warnings: [],
@@ -212,8 +213,70 @@ test("导入：覆盖本地改过的点要先 --force", () => {
   const local = basePoint("tgt-dup", "本地改过");
   local.importedFrom = { packId: "local", pointId: "x", at: "2026-12-07T00:00:00.000Z" };
   const target = pack("tgt", [local]);
-  const bundle = bundleOf("alpha", basePoint("dup", "甲的"));
+  const bundle = bundleOf("alpha", basePoint("tgt-dup", "甲的"));
   assert.throws(() => planPointImport(target, bundle, { overwrite: true }), /--force/);
   const plan = planPointImport(target, bundle, { overwrite: true, force: true });
   assert.equal(plan.replaced, 1);
+});
+
+test("导入：同一份文件连导两次不添乱，也不再刷时间", () => {
+  const bundle = bundleOf("alpha", basePoint("dup", "甲的"));
+  const first = planPointImport(pack("tgt", [basePoint("tgt-p1", "本地")]), bundle, {
+    at: "2026-12-08T00:00:00.000Z",
+  });
+  const second = planPointImport(first.pack, bundle, { at: "2026-12-09T00:00:00.000Z" });
+  assert.equal(second.added, 0);
+  assert.equal(second.unchanged, 1);
+  assert.equal(second.pack.points.length, first.pack.points.length);
+  assert.equal(second.pack.points.at(-1)?.importedFrom?.at, "2026-12-08T00:00:00.000Z");
+});
+
+test("导入：外部作者只是重排了键，仍算「没改」", () => {
+  const bundle = bundleOf("alpha", basePoint("dup", "甲的"));
+  const first = planPointImport(pack("tgt", []), bundle);
+  const one = bundle.points[0] as unknown as Record<string, unknown>;
+  const reordered = {
+    warnings: [],
+    points: [
+      Object.fromEntries(Object.keys(one).reverse().map((key) => [key, one[key]])),
+    ],
+    exportedAt: bundle.exportedAt,
+    source: { packId: "alpha" },
+    version: bundle.version,
+    format: bundle.format,
+  };
+  const second = planPointImport(first.pack, parsePointsExchange(JSON.stringify(reordered)).bundle);
+  assert.equal(second.unchanged, 1);
+  assert.equal(second.added, 0);
+});
+
+test("导入：带 --force 连导两次，位置与序号不动、标题跟到最后", () => {
+  const target = pack("tgt", [
+    { ...basePoint("tgt-a", "甲"), no: 1 },
+    { ...basePoint("tgt-b", "乙"), no: 2 },
+  ]);
+  let state = target;
+  for (const title of ["甲改一", "甲改二"]) {
+    const incoming = { ...basePoint("tgt-a", title), no: 2 };
+    const plan = planPointImport(state, bundleOf("alpha", incoming), { overwrite: true, force: true });
+    state = plan.pack;
+    assert.equal(plan.replaced, 1);
+    assert.equal(state.points[0].id, "tgt-a");
+    assert.equal(state.points[0].no, 1);
+    assert.equal(state.points[0].title, title);
+  }
+  assert.deepEqual(
+    state.points.map((one) => one.no),
+    [1, 2],
+  );
+});
+
+test("导入：包 id 或点 id 想带路径，读入阶段就被挡下", () => {
+  assert.throws(
+    () => parsePointsExchange(JSON.stringify(bundleOf("../content/dsp", basePoint("dup", "甲")))),
+    /source\.packId 不合法/,
+  );
+  const bad = bundleOf("alpha", basePoint("dup", "甲"));
+  bad.points[0].id = "../../x";
+  assert.throws(() => parsePointsExchange(JSON.stringify(bad)), /id 不合法/);
 });

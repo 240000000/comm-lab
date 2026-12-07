@@ -2770,3 +2770,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-369.md`
 - 闸门：`npm test` 954 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 备注：首跑时断言写成「不带 --force 会报错」，实跑是另立一点，按真实行为改断言。
+
+### R515 · 2026-12-08
+- 同一个点导出改过再导回：默认要求 --force、不再另立；四场演示与文档同步。
+- 存档：`docs/dialogues/2026-12-08-session-370.md`
+- 闸门：`npm test` 958 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 备注：第一版只认 importedFrom，往返整包仍被判替换；补上「id 完全相同」这条判据后才不漂。

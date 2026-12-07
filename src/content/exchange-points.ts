@@ -70,10 +70,38 @@ const isoTime = (at: Date | number | string): string => new Date(at).toISOString
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** 去掉来源留痕再比：同一份内容搬过一次再搬，不该算「换了」。 */
+/** 包 id：小写字母开头，字母数字与中划线；与导入 CLI 的路径校验同一口径。 */
+const PACK_ID_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** 点 id：小写字母、数字、中划线；与 schema 里的 ID_RE 同一口径。 */
+const POINT_ID_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+/** 键排序后的 JSON：外部作者重排键顺序，不该算「换了」。 */
+const sortedJson = (value: unknown): string | undefined => {
+  if (value === undefined) return undefined;
+  if (Array.isArray(value)) {
+    const items = value.map((one) => sortedJson(one) ?? "null");
+    return `[${items.join(",")}]`;
+  }
+  if (isRecord(value)) {
+    const keys = Object.keys(value).sort();
+    const parts: string[] = [];
+    for (const key of keys) {
+      const text = sortedJson(value[key]);
+      if (text !== undefined) parts.push(`${JSON.stringify(key)}:${text}`);
+    }
+    return `{${parts.join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+
+/**
+ * 去掉身份与留痕再比：同一份内容搬过一次再搬，不该算「换了」。
+ * `id` 已由调用方查过（同 id 或同来源），跨包时会被改前缀；`no` 由导入方按落位重新分配；
+ * `importedFrom.at` 每搬一次都会变。三者都不是内容。
+ */
 const body = (point: PackPoint): string => {
-  const { importedFrom: _ignored, ...rest } = point;
-  return JSON.stringify(rest);
+  const { importedFrom: _ignored, no: _no, id: _id, ...rest } = point;
+  return sortedJson(rest) ?? "{}";
 };
 
 export const samePoint = (left: PackPoint, right: PackPoint): boolean => body(left) === body(right);
@@ -131,6 +159,9 @@ export function parsePointsExchange(text: string): ExchangePointsResult {
   if (!isRecord(source) || typeof source.packId !== "string" || !source.packId) {
     throw new Error("缺少 source.packId：不知道这些点从哪来");
   }
+  if (!PACK_ID_RE.test(source.packId)) {
+    throw new Error(`source.packId 不合法：${source.packId}（只允许小写字母、数字与中划线，且字母开头）`);
+  }
   if (!Array.isArray(raw.points) || raw.points.length === 0) {
     throw new Error("points 必须是非空数组");
   }
@@ -138,6 +169,7 @@ export function parsePointsExchange(text: string): ExchangePointsResult {
     const at = `第 ${index + 1} 个点`;
     if (!isRecord(one)) throw new Error(`${at}不是对象`);
     if (typeof one.id !== "string" || !one.id) throw new Error(`${at}缺少 id`);
+    if (!POINT_ID_RE.test(one.id)) throw new Error(`${at}的 id 不合法：${one.id}（只允许小写字母、数字与中划线）`);
     if (typeof one.title !== "string" || !one.title) throw new Error(`${one.id} 缺少 title`);
     if (typeof one.no !== "number") throw new Error(`${one.id} 缺少 no`);
     if (!Array.isArray(one.params)) throw new Error(`${one.id} 缺少 params`);
@@ -193,8 +225,9 @@ const labelOf = (packId: string): string =>
 
 /**
  * 算一份导入计划：不修改入参，返回新的包与逐点动作。
- * - id 撞了、内容一样 → unchanged（什么都不做）；
- * - id 撞了、内容不同 → 默认改用「来源包标签」另立一屏（overwrite 时才覆盖）；同一来源还撞就报错；
+ * - 同一来源点（packId + pointId）搬过再搬：内容一样 → unchanged，不再另立一屏；
+ * - id 撞了、内容不同 → 默认改用「来源包标签」另立一屏（overwrite 时才覆盖），后缀撞了继续 -2、-3；
+ * - 覆盖保留本地 id 与位置，只换内容：重复 --force 不会让 no 漂移、也不会刷新成新点；
  * - no 空着就沿用来源的章内序号，被占了才往后排。
  */
 export function planPointImport(
@@ -209,11 +242,17 @@ export function planPointImport(
   let unchanged = 0;
 
   const baseOf = (point: PackPoint): string => rebaseId(point.id, bundle.source.packId, target.id);
+  const provenanceOf = (point: PackPoint): string | null =>
+    point.importedFrom ? `${point.importedFrom.packId}::${point.importedFrom.pointId}` : null;
   const pending: { incoming: PackPoint; index: number }[] = [];
   const fresh: PackPoint[] = [];
 
   for (const incoming of bundle.points) {
-    const index = points.findIndex((point) => point.id === baseOf(incoming));
+    const key = `${bundle.source.packId}::${incoming.id}`;
+    // 先按「来源 + 原点 id」认人：同一个点的 id 被前面别的作者占成基础名时，只有来源能认出它。
+    const provenanceIndex = points.findIndex((point) => provenanceOf(point) === key);
+    const idIndex = points.findIndex((point) => point.id === baseOf(incoming));
+    const index = provenanceIndex !== -1 ? provenanceIndex : idIndex;
     if (index === -1) {
       fresh.push(incoming);
       continue;
@@ -224,7 +263,13 @@ export function planPointImport(
       entries.push({ id: existing.id, title: existing.title, action: "unchanged" });
       continue;
     }
-    if (!options.overwrite) {
+    // 只有「同一点」才走覆盖：同源回导，或来源包就是目标包（点回家）。
+    // 别的来源撞了同名 id，那是两位作者各写了一个点，交给后面另立标签。
+    const identityMatch =
+      provenanceIndex !== -1 ||
+      existing.id === incoming.id ||
+      (bundle.source.packId === target.id && existing.id === baseOf(incoming));
+    if (!identityMatch) {
       fresh.push(incoming);
       continue;
     }
@@ -239,7 +284,7 @@ export function planPointImport(
 
   for (const { incoming, index } of pending) {
     const id = points[index].id;
-    const no = points.some((point, at) => at !== index && point.no === incoming.no) ? nextNo++ : incoming.no;
+    const no = points[index].no;
     const point: PackPoint = { ...incoming, id, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: isoTime(options.at ?? Date.now()) } };
     points[index] = point;
     replaced += 1;
@@ -248,17 +293,22 @@ export function planPointImport(
 
   for (const incoming of fresh) {
     const base = baseOf(incoming);
+    const label = labelOf(bundle.source.packId);
     let candidate = base;
-    if (points.some((point) => point.id === candidate)) {
-      candidate = `${base}-${labelOf(bundle.source.packId)}`;
-      const clash = points.find((point) => point.id === candidate);
-      if (clash) {
-        throw new Error(
-          `id 撞车：来源 ${bundle.source.packId} 的 ${incoming.id} 归一化后是 ${base}，加来源标签后又和包内 ${clash.id} 撞上；请先在来源里改名`,
-        );
+    let suffix = 2;
+    while (points.some((point) => point.id === candidate)) {
+      candidate = suffix === 2 ? `${base}-${label}` : `${base}-${label}-${suffix}`;
+      suffix += 1;
+      if (suffix > 50) {
+        throw new Error(`id 撞车：来源 ${bundle.source.packId} 的 ${incoming.id} 归一化后是 ${base}，连加 50 个后缀都撞上；请先在来源里改名`);
       }
     }
-    const no = points.some((point) => point.no === incoming.no) ? nextNo++ : incoming.no;
+    let no = incoming.no;
+    while (points.some((point) => point.no === no)) {
+      no = nextNo;
+      nextNo += 1;
+    }
+    nextNo = Math.max(nextNo, no + 1);
     const point: PackPoint = { ...incoming, id: candidate, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: isoTime(options.at ?? Date.now()) } };
     points.push(point);
     added += 1;
