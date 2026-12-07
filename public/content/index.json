@@ -14,12 +14,12 @@
     {
       "id": "dsp",
       "title": "数字信号处理 · 量化与线性相位 FIR",
-      "subtitle": "量化台阶与线性相位 FIR",
+      "subtitle": "同一套引擎，换一门课只是换一份 JSON",
       "major": "通信工程",
       "course": "数字信号处理",
-      "textbook": "程佩青《数字信号处理》",
+      "textbook": "程佩青《数字信号处理》量化与线性相位 FIR 两节",
       "path": "dsp/course.json",
-      "points": 20
+      "points": 30
     },
     {
       "id": "dsp-downey",

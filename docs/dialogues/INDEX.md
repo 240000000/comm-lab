@@ -2717,3 +2717,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-07-session-362.md`
 - 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：其余四本各二十点。
+
+### R507 · 数字信号处理（程佩青）也补到 30 个
+- 一句话：佩青 DSP 从 20 点补到 30 点，十个新点全部走交换包导入，全库 312 点。
+- 要点：交换包顶层是 `format:"commlab-points"`、`fail.when` 必填；四个点补曲线或 markerX 才拖得动；README、R267、R298 三处连锁。
+- 命令：`npm run content:import -- build\exchange\dsp-10.commlab-points.json --into dsp --write`
+- 存档：docs/dialogues/2026-12-07-session-363.md
+- 闸门：npm test 952 / npm run check:docs 223 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：其余三本（电路、MIT 6.003、图像）各 20 点未加厚。
