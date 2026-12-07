@@ -2603,3 +2603,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`scripts/check-docs.mjs:903` 要求这份文件正文不许出现具体数字，写「Node 24」会红，只能指回 README。
 - 存档：`docs/dialogues/2026-12-07-session-345.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：只改文档，未跑 `npm test`；`npm run check:docs` 211 条断言 0 不符。
+
+### R490 · 国赛口径修一轮：复现环境、克隆不许浅、依赖边界改真值
+
+- 内容：README 补 `### 复现环境`（Node ≥ 24、运行时依赖四个、开发依赖八个、网络只有首次装包需要）与 `### 环境变量模板`（三个可选变量，都能不填）；`git clone --depth 1` 改全量克隆并写明浅克隆会红；第 7 章眼图章号互换改正；技术报告 8.3 依赖数字改真值（运行时 4 / 开发 8 / lock 记录 117）、「六个深度实验台」改四个、删掉写死的提交次数；作品介绍锚点 `R140` 改 `R489`；视频脚本 `3:60.0` 改 `4:00.0`；新增 `.gitattributes` 强制 LF。
+- 踩坑：Windows 上 `core.autocrlf=true` 且仓库无 `.gitattributes` 时，克隆后 `docs/criteria/` 八份报告变 CRLF，`check:docs` 红四条（counter-audit / eol-hygiene / marker-audit / migration-ledger）——不是文档过期，是行尾。
+- 存档：`docs/dialogues/2026-12-07-session-346.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：只改文档与 `.gitattributes`；`npm test` 918 条全过、`npm run check:docs` 211 条断言 0 不符。

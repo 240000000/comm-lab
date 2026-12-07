@@ -1,0 +1,22 @@
+# 仓库统一存 LF。
+#
+# 为什么需要这个文件：Git for Windows 的默认 core.autocrlf 是 true，
+# 克隆出来工作树会变成 CRLF；而 docs/criteria 下的报告是按 LF 逐字节比对的
+# （见 tests/eol-hygiene.test.ts 与各 gen-*.ts 生成器），CRLF 会让
+# npm test 与 npm run check:docs 在评审机器上假红——明明代码没动，
+# 却报「报告过期」。仓库里存 LF、克隆出来也是 LF，才不会出现这种假红。
+
+* text=auto eol=lf
+
+# 二进制文件不做换行转换，也别让 git 试图 diff 它们。
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.woff2 binary
+*.gz binary
+*.wasm binary
+*.traineddata binary

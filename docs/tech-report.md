@@ -10,7 +10,7 @@
 2. 一屏五段与判据
 3. 教材从目录到正文
 4. 答题模式与绘图规格
-5. 六个深度实验台
+5. 四个深度实验台
 6. 视觉与可访问性
 7. AI 协作与意图控制五法
 8. 可复现
@@ -274,9 +274,9 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 
 时间上，从点上传到卡 3 出答案，联网实测 4.7 s（R118 的 6.1 s、R131 的 6.28 s 与 6.13 s 都在同一量级），离线全链路 0.7–1.1 s。
 
-## 第五章 六个深度实验台
+## 第五章 四个深度实验台
 
-六个实验台（QAM、卷积码、OFDM、任务模式、课程视图、答题模式）共用一套读数与判据，深度靠「一条结论一条断言」堆出来。
+四个实验台（QAM、卷积码、OFDM、任务模式）共用一套读数与判据，深度靠「一条结论一条断言」堆出来；课程视图与答题模式是另外两个入口，读数口径与实验台一致，但不单独算实验台。
 
 ### 5.1 DFT 按定义做 O(N²)
 
@@ -471,17 +471,17 @@ npm run dev
 BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于这批样本的分辨率 1/20,000，跑不出错才是正常。
 
 
-### 8.3 Node 版本与零新增依赖
+### 8.3 Node 版本与依赖边界
 
 `node -v` 必须是 v24 及以上。理由是测试直接跑 `.ts`：Node 22.6 需要显式开类型擦除，24 默认开启，`node --test` 才能 import `tests/` 里的 TypeScript 文件。低于 24 的表现是测试文件语法错误，不是用例失败，README 的常见问题表里写了这一条。
 
-零新增依赖的验证方法有三步，都可以当场跑：
+依赖边界的验证方法有三步，都可以当场跑：
 
-1. `cat package.json`：`dependencies` 里只有 `react` 与 `react-dom`；`devDependencies` 里只有 vite、typescript、oxlint、`@vitejs/plugin-react` 和三个 `@types`。
-2. `grep -c '"node_modules/' package-lock.json` 输出 90：当前平台实际装 28 个，其余 62 条是 oxlint、rollup、esbuild 各平台的二进制，npm 按平台取一个。
+1. `cat package.json`：运行时依赖 4 个——`react`、`react-dom`（界面）、`pdfjs-dist`（读书签与正文取样）、`tesseract.js`（本机 OCR）；开发依赖 8 个——`vite`、`typescript`、`oxlint`、`@vitejs/plugin-react`、`@tesseract.js-data/chi_sim` 与三个 `@types`。
+2. `grep -c '"node_modules/' package-lock.json` 输出 117：当前平台实际装 28 个，其余是 oxlint、rollup、esbuild 各平台的二进制，npm 按平台取一个。
 3. `grep -rn "^import .*from '" src/core/*.ts | grep -v "from '\./"` 输出为空，core 里没有引任何第三方库。
 
-没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。这一条不是自证，上面三条命令就是证据。
+没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。四个运行时依赖只用在「读 PDF、认字、画界面」这三件事上，一个都不进计算链路；这一条不是自证，上面三条命令就是证据。
 
 代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 918 条测试。
 
@@ -526,7 +526,7 @@ R16 是一轮界面重做，按页拆成四次提交、四个 tag：R16 首页�
 
 R20 是短片返工，三次提交三种文件大小：R20 降码率（QAM 那条从 6.6 MB 降到 1.42 MB）并把 OFDM 接成 59 秒；R20b 换旁白，三条 1,677,954 / 420,369 / 990,019 字节；R20c 只换音频，三条 1,697,865 / 435,941 / 1,004,666 字节。只打一个 tag，字节数就和「哪一版」对不上，评审按 tag 回看会看到两个不同的数。
 
-85 次提交里 37 次没打 tag：R1–R10 那段 12 次，其中 9 次是修正类（逐条见 `docs/dialogues/INDEX.md`），另 3 次是初始骨架、CI 配置与 README 首版（`dc27b93`、`63bbf6c`、`ec219b6`），不计入轮次；R11 之后的 25 次是存档补写、INDEX、图注与短片修复，逐条列在 `docs/dialogues/INDEX.md`。
+有些提交没打 tag：R1–R10 那段里有几次是修正类，另几次是初始骨架、CI 配置与 README 首版（`dc27b93`、`63bbf6c`、`ec219b6`），不计入轮次；R11 之后的则是存档补写、INDEX、图注与短片修复。逐条列在 `docs/dialogues/INDEX.md`——这里不写死条数，条数每轮都在涨，写死一次就永久过期。
 
 每个 tag 都对应一次推送到 `main`。R24 起 GitHub Actions 依次跑 `npm ci`、`npm run lint`、`npm test`、`npm run check:docs`、`npm run build`，全绿才上传 Pages；R9、R10 那两次的 `conclusion` 也是 `success`（当时 CI 还只跑 build，理由见 2.1）。
 
