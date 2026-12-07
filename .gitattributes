@@ -20,3 +20,5 @@
 *.gz binary
 *.wasm binary
 *.traineddata binary
+*.webp binary
+*.avif binary

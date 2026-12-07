@@ -2610,3 +2610,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：Windows 上 `core.autocrlf=true` 且仓库无 `.gitattributes` 时，克隆后 `docs/criteria/` 八份报告变 CRLF，`check:docs` 红四条（counter-audit / eol-hygiene / marker-audit / migration-ledger）——不是文档过期，是行尾。
 - 存档：`docs/dialogues/2026-12-07-session-346.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：只改文档与 `.gitattributes`；`npm test` 918 条全过、`npm run check:docs` 211 条断言 0 不符。
+
+### R491 · 二轮评审：口径对齐与三个新矛盾
+
+- 内容：CP（循环前缀）反例从第 7 章改回第 8 章（`src/course/knowledge.ts:842` 的 `8-cp`，第 7 章是数字带通传输系统）；技术报告 8.1 的 `git clone --depth 1` 改全量克隆、四步耗时按 12-07 复测重写（5 / 4 / 2 / 13.3 s）；8.2 的「90 条 node_modules 记录、其余 62 条」改成 117 条；8.7 换行符段落按 `.gitattributes` 重写；作品介绍「三个实验台」四处改「四个」；`.env.example` 换成代码真正读的 `VITE_ANSWER_ENDPOINT`；README 端点措辞与提交说明、技术报告对齐；`.gitattributes` 补 webp/avif；视频脚本加「成片是 R149 时期快照」声明。
+- 踩坑：只改文档也会踩「数字覆盖」——README 里新增的耗时数字会牵动 `docs/criteria/R244-数字覆盖.md` 的行号账本，得重跑 `node scripts/gen-number-audit.ts`；`tests/syllabus.test.ts` 会核对章名与知识点归属，CP 改章号后要确认知识点 id 前缀仍是 `8-`。
+- 存档：`docs/dialogues/2026-12-07-session-347.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 918 条全过；`npm run check:docs` 211 条断言 0 不符。

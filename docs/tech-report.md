@@ -351,7 +351,7 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 13 章 × 2 档 = 26 个入口，`MODULE_FUNCTIONS` 里一行一个，路由是 `#/course?no=N&preset=a|b`。规则只有两条：
 
 - **默认档等于这一章的默认参数**。从目录点进去和从入口点进去，看到的是同一屏，不存在「入口版更好看」。
-- **对照档必须换掉一个让它失效的参数**，不是换个数字。第 6 章把采样时刻偏 0.2 个符号（`timing: 0.2`），眼图开口当场收窄；再把循环前缀压到 0，多径拖尾就直接压进数据段。判据是换档后读数必须变。
+- **对照档必须换掉一个让它失效的参数**，不是换个数字。第 6 章把采样时刻偏 0.2 个符号（`timing: 0.2`），眼图开口当场收窄；第 8 章把循环前缀压到 0（`cp: 0`），多径拖尾就直接压进数据段。判据是换档后读数必须变。
 
 26 条读数断言写在 `tests/` 里，一档一条：档位错、参数没生效、读数没跟着变，都会红。
 
@@ -410,10 +410,10 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 
 ### 8.1 从空目录到第一张图
 
-2026-10-31 实测，Windows 11、Node v24.18.0、npm 11.16.0、家宽直连、全新目录：
+2026-12-07 复测，Windows 11、Node v24.18.0、npm 11.16.0、家宽直连、全新目录（全量克隆，不浅）：
 
 ```bash
-git clone --depth 1 https://github.com/240000000/comm-lab.git
+git clone https://github.com/240000000/comm-lab.git
 cd comm-lab
 npm ci
 npm run dev
@@ -422,10 +422,10 @@ npm run dev
 表题：从空目录起到第一张图，各步实测耗时
 | 步骤 | 耗时 | 说明 |
 | --- | --- | --- |
-| `git clone --depth 1` | 6.42 s | 只取最新一次提交 |
-| `npm ci` | 1.95 s | 装 28 个包（lockfile 里另有 62 条平台二进制记录） |
-| `npm run build` | 1.22 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 3.0 s | 918 条用例 |
+| `git clone` | 5 s | 全量历史，490 个 tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
+| `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
+| `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
+| `npm test` | 13.3 s | 918 条用例 |
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 
@@ -441,7 +441,7 @@ npm run dev
 
 四页都是 hash 路由，地址栏里改 `#/xxx` 直接跳，刷新不会 404——这是选 hash 而不是 History API 的直接原因。
 
-三个数有前提：`npm ci` 的耗时第二次会明显变短（首次 2.6 s 左右，缓存后 1.95 s）；杀毒软件正在扫描时 build 会翻倍；机器不同、网络不同，这几个数都会变，能复现的是"秒级"，不是小数点后两位。
+三个数有前提：`npm ci` 的耗时第二次会明显变短（首次 4 s 左右，缓存后 2 s 左右）；杀毒软件正在扫描时 build 会翻倍；机器不同、网络不同，这几个数都会变，能复现的是"秒级"，不是小数点后两位。
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
@@ -450,9 +450,9 @@ npm run dev
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，111 个文件、`npm test` 报 918 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 2.5 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，111 个文件、`npm test` 报 918 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
 
-代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 90 条 `node_modules/` 记录，其余 62 条是 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
+代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 117 条 `node_modules/` 记录，其中含 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
 配置也几乎没有：没有 `vitest.config.ts` 一类的东西，`node --test` 自己找 `tests/` 下的 `*.test.ts`。这条不是想当然——R1 那轮先用临时目录探过一遍，确认 Node 24 能发现 `.ts` 测试并执行，才把 `"test": "node --test"` 写进 `package.json`；探针跑出来 1 条用例通过，退出码 0。
 
@@ -535,7 +535,7 @@ tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag�
 
 ### 8.7 换一台机器可能不一样的地方
 
-换行符。工作区按 LF 写，Git 在 Windows 上会提示"LF 将被替换为 CRLF"，不影响运行，但 `git diff` 里可能看到整文件的换行属性变化。macOS 与 Linux 没有这层提示。
+换行符。仓库根有 `.gitattributes`（`* text=auto eol=lf`），所以无论谁在哪台机器上克隆，工作树一律是 LF，`docs/criteria` 下的逐字节比对不会因为换行符假红——这一点在 12-07 用干净克隆验过：`core.autocrlf=true` 的 Windows 机器克隆下来，`docs/criteria` 里 CRLF 文件数为 0。本地已经存在的工作树不会被自动归一，只有改动过的文件会按新规则写回；所以本地 `git diff` 偶尔仍能看到旧文件的换行属性差异，那是历史文件，不影响评审。
 
 监听地址。Vite 默认只监听 `[::1]`，本机 `curl http://127.0.0.1:端口` 会失败，`http://localhost:端口` 才能通。这跟代码无关，是 IPv6 优先的默认行为；报告里所有本地地址都用 `localhost`。
 
