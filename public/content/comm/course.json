@@ -13037,6 +13037,780 @@
         "when": "4/(8-p)>=1",
         "note": "p=4 时码率 1.0，等于把校验位全删光，没有纠错能力。"
       }
+    },
+    {
+      "id": "comm-psd",
+      "no": 158,
+      "title": "白噪声的带宽账",
+      "question": "RC 低通的 3 dB 带宽是 10 MHz，噪声带宽为什么不是 10 MHz？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "N0",
+          "label": "单边噪声谱密度",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "nW/Hz",
+          "default": 2
+        },
+        {
+          "key": "B",
+          "label": "3 dB 带宽",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "3 dB 带宽 B（MHz）",
+        "yLabel": "噪声功率（nW）",
+        "from": "1",
+        "to": "50",
+        "count": 80,
+        "curves": [
+          {
+            "label": "单边 N0·B",
+            "expr": "N0*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "按等效噪声带宽",
+            "expr": "1.571*N0*x",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ],
+        "markerX": "B",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "等效带宽倍数",
+          "expr": "1.571",
+          "unit": "×",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "等效噪声带宽",
+          "expr": "1.571*B",
+          "unit": "MHz",
+          "digits": 2
+        },
+        {
+          "label": "单边噪声功率",
+          "expr": "N0*B",
+          "unit": "nW",
+          "digits": 1
+        },
+        {
+          "label": "等效噪声功率",
+          "expr": "1.571*N0*B",
+          "unit": "nW",
+          "digits": 1
+        }
+      ],
+      "conclusion": "白噪声过 RC 低通，等效噪声带宽是 3 dB 带宽的 1.571 倍；N0=2、B=10 时，单边功率 20 nW，按等效带宽算 31.4 nW，差的是 RC 尾巴没被 3 dB 点框住。",
+      "fail": {
+        "params": {
+          "N0": 10,
+          "B": 50
+        },
+        "when": "B > 40",
+        "note": "B 拉到 50 MHz，噪声功率 500 nW，按等效带宽算 785 nW，尾巴吃掉的比主瓣还多。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-psd",
+        "at": "2026-12-07T17:08:06.629Z"
+      }
+    },
+    {
+      "id": "comm-samp",
+      "no": 159,
+      "title": "采样后的折叠",
+      "question": "1 kHz 正弦用 1.5 kHz 采样，重建出来是几赫兹？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "采样率 fs（kHz）",
+        "yLabel": "混叠后频率（kHz）",
+        "from": "1",
+        "to": "5",
+        "count": 90,
+        "curves": [
+          {
+            "label": "1 kHz 正弦落点",
+            "expr": "abs(1-round(1/x)*x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "fs",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "奈奎斯特频率",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "混叠后频率",
+          "expr": "abs(1-round(1/fs)*fs)",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "是否混叠",
+          "expr": "fs < 2",
+          "unit": "",
+          "digits": 0,
+          "warnWhen": "fs < 2"
+        },
+        {
+          "label": "最高可用信号",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "f0=1 kHz、fs=3 kHz 时还在 1 kHz；fs 降到 1.5 kHz，1 kHz 越过 0.75 kHz 的折叠点，混到 0.5 kHz，跟真正的 0.5 kHz 信号分不开。",
+      "fail": {
+        "params": {
+          "fs": 1.5
+        },
+        "when": "fs < 2",
+        "note": "fs=1.5 kHz 时 1 kHz 混叠到 0.5 kHz，采样率低于两倍信号频率，混叠躲不掉。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-samp",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-isi",
+      "no": 160,
+      "title": "滚降换带宽",
+      "question": "1 MBd 的 QPSK 用 0.35 滚降，占多宽？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.35
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "带宽（MHz）",
+        "from": "0",
+        "to": "1",
+        "count": 80,
+        "curves": [
+          {
+            "label": "占用带宽 (1+α)·Rs",
+            "expr": "1+x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "奈奎斯特最小带宽",
+            "expr": "1",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ],
+        "markerX": "alpha",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "占用带宽",
+          "expr": "1+alpha",
+          "unit": "MHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "频带效率",
+          "expr": "1/(1+alpha)",
+          "unit": "bps/Hz",
+          "digits": 2
+        },
+        {
+          "label": "比最小带宽多",
+          "expr": "alpha",
+          "unit": "MHz",
+          "digits": 2
+        },
+        {
+          "label": "相对最小带宽",
+          "expr": "1+alpha",
+          "unit": "×",
+          "digits": 2
+        }
+      ],
+      "conclusion": "α=0.35 时占用 1.35 MHz、效率 0.74 bps/Hz；α 拉到 1，带宽翻倍到 2 MHz，效率只剩 0.5 bps/Hz，滚降是用带宽换时域尾巴的陡度。",
+      "fail": {
+        "params": {
+          "alpha": 1
+        },
+        "when": "alpha > 0.9",
+        "note": "α=1 时带宽 2 MHz，是奈奎斯特带宽的两倍，效率掉到 0.5 bps/Hz。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-isi",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-eq",
+      "no": 161,
+      "title": "均衡抽头的账",
+      "question": "信道拖尾 3 个符号，7 抽头的迫零均衡还剩多少误差？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "L",
+          "label": "均衡器抽头数",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "unit": "个",
+          "default": 7
+        }
+      ],
+      "figure": {
+        "xLabel": "抽头数 L",
+        "yLabel": "残余误差（dB）",
+        "from": "1",
+        "to": "15",
+        "count": 80,
+        "curves": [
+          {
+            "label": "残余误差",
+            "expr": "20*log10(pow(0.5,x))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "L",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "残余误差",
+          "expr": "pow(0.5,L)",
+          "unit": "",
+          "digits": 5,
+          "answer": true
+        },
+        {
+          "label": "残余误差",
+          "expr": "20*log10(pow(0.5,L))",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "每翻倍抽头改善",
+          "expr": "6.02",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "时延",
+          "expr": "(L-1)/2",
+          "unit": "符号",
+          "digits": 1
+        }
+      ],
+      "conclusion": "7 抽头把残余误差压到 0.00780、约 -42.2 dB；每翻一倍抽头再降 6.02 dB，而时延只走到 3 个符号，均衡就是拿抽头和时延换拖尾。",
+      "fail": {
+        "params": {
+          "L": 1
+        },
+        "when": "L < 3",
+        "note": "只给 1 个抽头，残余误差 0.50000、只有 -6.0 dB，拖尾三个符号的频响根本拉不平。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-eq",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-ccdf",
+      "no": 162,
+      "title": "峰均比与子载波数",
+      "question": "64 个子载波的 OFDM，1% 概率的峰均比是多少 dB？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "N",
+          "label": "子载波数",
+          "min": 16,
+          "max": 1024,
+          "step": 16,
+          "unit": "个",
+          "default": 64
+        }
+      ],
+      "figure": {
+        "xLabel": "线性 PAPR 门限",
+        "yLabel": "超过门限的概率",
+        "from": "0",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "CCDF",
+            "expr": "1-pow(1-exp(-x),N)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "N",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "1% 概率的线性 PAPR",
+          "expr": "-ln(1-pow(0.99,1/N))",
+          "unit": "×",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "1% 概率的 PAPR",
+          "expr": "10*log10(-ln(1-pow(0.99,1/N)))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "过 4 倍的概率",
+          "expr": "1-pow(1-exp(-4),N)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "子载波数",
+          "expr": "N",
+          "unit": "个",
+          "digits": 0
+        }
+      ],
+      "conclusion": "64 个子载波时，1% 概率的 PAPR 是 9.42 dB；加到 1024 个，同一概率抬到 10.62 dB，子载波越多，峰均比越往理论界爬。",
+      "fail": {
+        "params": {
+          "N": 1024
+        },
+        "when": "N > 512",
+        "note": "1024 个子载波，1% 概率要 10.62 dB 回退，功放得留 10 dB 余量才不削顶。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-ccdf",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-sync",
+      "no": 163,
+      "title": "本振相位与 EVM",
+      "question": "本振差 5°，16QAM 的 EVM 会被推到多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "theta",
+          "label": "相位误差",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "unit": "°",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "相位误差（°）",
+        "yLabel": "EVM（%）",
+        "from": "0",
+        "to": "30",
+        "count": 90,
+        "curves": [
+          {
+            "label": "相位误差折算的 EVM",
+            "expr": "1.745*x",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "theta",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "相位误差",
+          "expr": "theta*pi/180",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "EVM",
+          "expr": "1.745*theta",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "16QAM 判决余量",
+          "expr": "12.6-1.745*theta",
+          "unit": "%",
+          "digits": 1,
+          "warnWhen": "1.745*theta > 10"
+        }
+      ],
+      "conclusion": "5° 相位误差折算成 8.7% 的 EVM；20° 时 34.9%，16QAM 每个象限只剩 90° 余量，星座点直接踩到判决边界。",
+      "fail": {
+        "params": {
+          "theta": 20
+        },
+        "when": "theta > 15",
+        "note": "20° 相位误差给出 34.9% EVM，16QAM 的判决格子已被转歪，误码率成数量级上升。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-sync",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-link",
+      "no": 164,
+      "title": "链路预算的余量",
+      "question": "30 dBm 发射、2.4 GHz、10 km，收到还剩多少，够不够 -100 dBm 的灵敏度？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "Pt",
+          "label": "发射功率",
+          "min": 10,
+          "max": 40,
+          "step": 1,
+          "unit": "dBm",
+          "default": 30
+        },
+        {
+          "key": "d",
+          "label": "距离",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "km",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "距离（km）",
+        "yLabel": "接收功率（dBm）",
+        "from": "1",
+        "to": "50",
+        "count": 90,
+        "curves": [
+          {
+            "label": "接收功率",
+            "expr": "Pt-32.4-20*log10(x)-67.6",
+            "color": "#2563eb"
+          },
+          {
+            "label": "灵敏度 -100 dBm",
+            "expr": "-100",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "自由空间损耗",
+          "expr": "32.4+20*log10(d)+67.6",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "接收功率",
+          "expr": "Pt-32.4-20*log10(d)-67.6",
+          "unit": "dBm",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "链路余量",
+          "expr": "Pt-32.4-20*log10(d)-67.6+100",
+          "unit": "dB",
+          "digits": 1,
+          "warnWhen": "Pt-32.4-20*log10(d)-67.6 < -100"
+        }
+      ],
+      "conclusion": "2.4 GHz、30 dBm、10 km：路损 120.0 dB，收到 -90.0 dBm，离 -100 dBm 的灵敏度还有 10.0 dB 余量；距离翻到 50 km，余量变负。",
+      "fail": {
+        "params": {
+          "Pt": 30,
+          "d": 50
+        },
+        "when": "d > 30",
+        "note": "50 km 时路损 134.0 dB、收到 -104.0 dBm，比灵敏度低 4.0 dB，链路断了。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-link",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-qfunc",
+      "no": 165,
+      "title": "两种调制的误码差",
+      "question": "8 dB 的 Eb/N0，BPSK 与 16QAM 的误码率差多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "EbN0",
+          "label": "每比特信噪比",
+          "min": 2,
+          "max": 12,
+          "step": 0.5,
+          "unit": "dB",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "Eb/N0（dB）",
+        "yLabel": "误码率",
+        "from": "0",
+        "to": "12",
+        "count": 100,
+        "curves": [
+          {
+            "label": "BPSK",
+            "expr": "0.5*exp(-pow(10,x/10))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "16QAM 近似",
+            "expr": "0.375*exp(-0.4*pow(10,x/10))",
+            "color": "#f59e0b",
+            "dashed": true
+          }
+        ],
+        "markerX": "EbN0",
+        "markerLabel": "当前"
+      },
+      "readouts": [
+        {
+          "label": "线性信噪比",
+          "expr": "pow(10,EbN0/10)",
+          "unit": "×",
+          "digits": 2
+        },
+        {
+          "label": "BPSK 误码",
+          "expr": "0.5*exp(-pow(10,EbN0/10))",
+          "unit": "",
+          "digits": 5,
+          "answer": true
+        },
+        {
+          "label": "16QAM 误码",
+          "expr": "0.375*exp(-0.4*pow(10,EbN0/10))",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "误码差",
+          "expr": "0.375*exp(-0.4*pow(10,EbN0/10))/(0.5*exp(-pow(10,EbN0/10)))",
+          "unit": "×",
+          "digits": 1
+        }
+      ],
+      "conclusion": "8 dB 时 BPSK 误码 0.00091、16QAM 误码 0.0301，差 33.1 倍；同样每比特能量，16QAM 用星座密度换了带宽。",
+      "fail": {
+        "params": {
+          "EbN0": 2
+        },
+        "when": "EbN0 < 4",
+        "note": "2 dB 时 BPSK 误码 0.10289、16QAM 0.26997，链路基本不可用。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-qfunc",
+        "at": "2026-12-07T17:08:06.630Z"
+      }
+    },
+    {
+      "id": "comm-min-dist",
+      "no": 166,
+      "title": "最小距离换纠错",
+      "question": "一种 (7,4) 分组码能纠几位错？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "d",
+          "label": "最小距离 dmin",
+          "min": 3,
+          "max": 8,
+          "step": 1,
+          "unit": "",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "最小距离 dmin",
+        "yLabel": "可纠位数",
+        "from": "3",
+        "to": "8",
+        "count": 10,
+        "curves": [
+          {
+            "label": "t = ⌊(d−1)/2⌋",
+            "expr": "floor((d-1)/2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "e = d−1",
+            "expr": "d-1",
+            "color": "#94a3b8"
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "默认 d=5"
+      },
+      "readouts": [
+        {
+          "label": "可纠位数 t",
+          "expr": "floor((d-1)/2)",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "可检位数 e",
+          "expr": "d-1",
+          "unit": "位",
+          "digits": 0,
+          "answer": true
+        }
+      ],
+      "conclusion": "默认 dmin=5 时 t=2、e=4；把 dmin 调回 3，t 只剩 1 位。汉明码能用，靠的就是把最小距离撑到 3 以上。",
+      "fail": {
+        "params": {
+          "d": 3
+        },
+        "when": "d < 5",
+        "note": "dmin=3 只能纠 1 位，换个默认值它就不再是「汉明」的那种余量。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-min-dist",
+        "at": "2026-12-07T17:08:23.626Z"
+      }
+    },
+    {
+      "id": "comm-capacity",
+      "no": 167,
+      "title": "香农容量的天花板",
+      "question": "20 MHz 带宽、20 dB 信噪比，理论容量是多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "B",
+          "label": "带宽",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "MHz",
+          "default": 20
+        },
+        {
+          "key": "snr",
+          "label": "信噪比",
+          "min": -10,
+          "max": 30,
+          "step": 2,
+          "unit": "dB",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "信噪比 (dB)",
+        "yLabel": "总速率 C（Mbit/s）",
+        "from": "-10",
+        "to": "30",
+        "count": 21,
+        "curves": [
+          {
+            "label": "总速率 C = B·log2(1+SNR)",
+            "expr": "B*log2(1+pow(10,snr/10))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "snr",
+        "markerLabel": "默认 20 dB"
+      },
+      "readouts": [
+        {
+          "label": "谱效率 C/B",
+          "expr": "log2(1+pow(10,snr/10))",
+          "unit": "bit/s/Hz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "总速率 C",
+          "expr": "B*log2(1+pow(10,snr/10))",
+          "unit": "Mbit/s",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "谱效率够不够用（>8 说明再提 SNR 收益已很小）",
+          "expr": "log2(1+pow(10,snr/10))",
+          "unit": "bit/s/Hz",
+          "digits": 2,
+          "warnWhen": "log2(1+pow(10,snr/10)) > 8"
+        }
+      ],
+      "conclusion": "默认 20 dB 时谱效率 6.66 bit/s/Hz、总速率 133.2 Mbit/s；信噪比再往上加，每 3 dB 只换 1 bit 的增量越来越小，这就是香农限的作用。",
+      "fail": {
+        "params": {
+          "snr": -6
+        },
+        "when": "snr < 0",
+        "note": "负信噪比时公式还给出正数，但那是「理想上限」，不是「能传」。跨过这个点，读数就该标红提醒你。"
+      },
+      "importedFrom": {
+        "packId": "comm",
+        "pointId": "comm-capacity",
+        "at": "2026-12-07T17:08:23.627Z"
+      }
     }
   ]
 }

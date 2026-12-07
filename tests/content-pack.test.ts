@@ -202,6 +202,11 @@ test("内容包：规范文档点名了每一份包与每一个知识点", () =>
       assert.ok(doc.includes(point.id), `规范文档没写知识点「${point.id}」`);
     }
   }
+
+  // README 里的总点数与每门课的点数，必须与清单实数一致。
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const total = manifest.packs.reduce((sum, entry) => sum + entry.points, 0);
+  assert.ok(readme.includes(`${total} 个知识点`), `README 没写总点数 ${total}`);
 });
 
 test("内容包：散点组画成只画点的 series（星座图）", () => {

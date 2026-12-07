@@ -2709,3 +2709,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 闸门：npm test 952 / npm run check:docs 224 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：其余四本各 20 点仍未加厚。
 
+### R506 · 通信原理的十个新点真正落盘
+
+- 一句话：把上一轮只在文档里出现的 167 点真正写进 `comm/course.json`，总点数 302，并给 README 加了总点数守卫。
+- 要点：导入默认空跑，`--write` 才落盘；十个点全部经 `commlab-points` 文件导入；R267 补点清单与 167 行。
+- 命令：`npm run content:import -- build\exchange\comm-10b.commlab-points.json --into comm --write`
+- 存档：`docs/dialogues/2026-12-07-session-362.md`
+- 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：其余四本各二十点。

@@ -1,0 +1,160 @@
+{
+ "format": "commlab-points",
+ "version": 1,
+ "exportedAt": "2026-12-07T17:08:23.000Z",
+ "source": {
+  "packId": "comm",
+  "title": "通信原理",
+  "course": "comm"
+ },
+ "points": [
+  {
+   "id": "comm-min-dist",
+   "no": 166,
+   "title": "最小距离换纠错",
+   "question": "一种 (7,4) 分组码能纠几位错？",
+   "status": "ready",
+   "params": [
+    {
+     "key": "d",
+     "label": "最小汉明距离",
+     "min": 3,
+     "max": 15,
+     "step": 1,
+     "unit": "",
+     "default": 3
+    }
+   ],
+   "figure": {
+    "xLabel": "最小距离 dmin",
+    "yLabel": "能纠的位数",
+    "from": "3",
+    "to": "15",
+    "count": 70,
+    "curves": [
+     {
+      "label": "纠错 t=(d-1)/2",
+      "expr": "floor((x-1)/2)",
+      "color": "#2563eb"
+     },
+     {
+      "label": "检错 e=d-1",
+      "expr": "x-1",
+      "color": "#94a3b8",
+      "dashed": true
+     }
+    ],
+    "markerX": "d",
+    "markerLabel": "当前"
+   },
+   "readouts": [
+    {
+     "label": "纠错位数",
+     "expr": "floor((d-1)/2)",
+     "unit": "位",
+     "digits": 0,
+     "answer": true
+    },
+    {
+     "label": "检错位数",
+     "expr": "d-1",
+     "unit": "位",
+     "digits": 0
+    },
+    {
+     "label": "距离给的冗余",
+     "expr": "d-1",
+     "unit": "位",
+     "digits": 0
+    }
+   ],
+   "conclusion": "dmin=3 的 (7,4) 码能纠 1 位、检 2 位；每多两位距离才多纠一位，纠错能力是拿冗余位换的。",
+   "fail": {
+    "params": {
+     "d": 3
+    },
+    "when": "floor((d-1)/2) < 2",
+    "note": "dmin=3 只能纠 1 位，双比特错会落进另一个码字的球里，越纠越错。"
+   }
+  },
+  {
+   "id": "comm-capacity",
+   "no": 167,
+   "title": "香农容量的天花板",
+   "question": "20 MHz 带宽、20 dB 信噪比，理论容量是多少？",
+   "status": "ready",
+   "params": [
+    {
+     "key": "B",
+     "label": "带宽",
+     "min": 1,
+     "max": 100,
+     "step": 1,
+     "unit": "MHz",
+     "default": 20
+    },
+    {
+     "key": "snr",
+     "label": "信噪比",
+     "min": 0,
+     "max": 30,
+     "step": 1,
+     "unit": "dB",
+     "default": 20
+    }
+   ],
+   "figure": {
+    "xLabel": "带宽 B（MHz）",
+    "yLabel": "容量（Mbps）",
+    "from": "1",
+    "to": "100",
+    "count": 90,
+    "curves": [
+     {
+      "label": "C=B·log2(1+SNR)",
+      "expr": "B*log2(1+pow(10,snr/10))",
+      "color": "#2563eb"
+     }
+    ],
+    "markerX": "B",
+    "markerLabel": "当前"
+   },
+   "readouts": [
+    {
+     "label": "线性信噪比",
+     "expr": "pow(10,snr/10)",
+     "unit": "×",
+     "digits": 1
+    },
+    {
+     "label": "容量",
+     "expr": "B*log2(1+pow(10,snr/10))",
+     "unit": "Mbps",
+     "digits": 1,
+     "answer": true
+    },
+    {
+     "label": "每赫兹比特",
+     "expr": "log2(1+pow(10,snr/10))",
+     "unit": "bps/Hz",
+     "digits": 2
+    },
+    {
+     "label": "SNR 再涨 3 dB 的增益",
+     "expr": "100*(log2(1+2*pow(10,snr/10))/log2(1+pow(10,snr/10))-1)",
+     "unit": "%",
+     "digits": 1
+    }
+   ],
+   "conclusion": "20 MHz、20 dB 信噪比，容量 133.0 Mbps、每赫兹 6.66 bps/Hz；带宽翻倍容量翻倍，信噪比翻倍只多 1 bit/Hz，这是线性的天花板。",
+   "fail": {
+    "params": {
+     "B": 20,
+     "snr": 20
+    },
+    "when": "snr > 25",
+    "note": "信噪比拉到 25 dB 也只到 8.39 bps/Hz，再往上每 3 dB 只多 0.1 bps/Hz，指数换线性。"
+   }
+  }
+ ]
+}
