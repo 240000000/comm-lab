@@ -2631,3 +2631,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：网格项是 `<li>` 不是 `<a>`——`grid-column: span 2` 写在链接上没有效果，要写在 `li` 的 `.pack-slot` 上，并给 `.pack-chip` 补 `width: 100%`；`vite preview` 的 base 是 `/comm-lab/`，用 `--headless=new --screenshot` 直接拍会拿到一张白图（静态资源 404 回落成 index.html），改成本地静态服务器 + CDP 截图才拍得出来。
 - 存档：`docs/dialogues/2026-12-07-session-349.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 923 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。
+### R494 · 一个上传入口
+
+- 内容：书架面板与课程视图的「导入」共用一个流程——按内容判文件：课包 JSON（`comm-lab-pack`）走校验后进本机库（`#/pack` 可现算），PDF / Markdown / 字幕走书；新增 `src/import-kind.ts`、`src/content/localPacks.ts`、`src/import/LocalPackPage.tsx`，README 与作品介绍补「入口只有一个」两段。
+- 踩坑：只按 `application/json` 判不出课包与文字稿，要看 `parseExchange`；文档里「测试 112 个文件」随新增两条测试改成 114；插段落后行号漂移，重跑 `node scripts/gen-number-audit.ts`。
+- 存档：`docs/dialogues/2026-12-07-session-351.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 932 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。

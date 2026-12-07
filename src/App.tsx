@@ -32,6 +32,11 @@ import {
 import { readBookFile, type BookImportState } from './labs/bookImport'
 import { saveOriginalPdf } from './labs/bookStorage'
 import { ShelfPanel } from './labs/ShelfPanel'
+import { classifyImport } from './content/import-kind'
+import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
+import { parseExchange } from './content/exchange'
+import { validatePack } from './content/schema'
+import { saveLocalPack } from './content/localPacks'
 import { ModulePanel } from './labs/ModulePanel'
 
 type StepArtKind = 'book' | 'camera' | 'slider'
@@ -162,7 +167,73 @@ export default function App() {
 
   // 选完文件就地变成一本书：解析成功才进书架并切过去，失败只说人话，书架不动。
   // 目录先落盘，原文件按开关与空间另存——存不下不影响这一轮用这本书。
+  // 课包走另一条路：读 JSON、逐条校验、存本机，然后直接跳到这个包。
+  // 没通过校验就原样停下——不能先存进去再让人在选课页才发现它是坏的。
+  const importPackFile = async (file: File) => {
+    setImportState({ status: 'parsing', fileName: file.name })
+    try {
+      const { pack, warnings } = parseExchange(await file.text())
+      const problems = validatePack(pack)
+      if (problems.length > 0) {
+        setImportState({
+          status: 'failed',
+          fileName: file.name,
+          message: `课包有 ${problems.length} 处没过校验，第一条：${problems[0]}`,
+        })
+        return
+      }
+      const saved = await saveLocalPack(pack)
+      if (!saved) {
+        setImportState({ status: 'failed', fileName: file.name, message: '这台机器的浏览器没让存（可能是隐私模式）' })
+        return
+      }
+      setImportState({ status: 'idle' })
+      noteStorage(
+        `课包已存本机：${pack.title} · ${pack.points.length} 个知识点` +
+          (warnings.length > 0 ? `（${warnings[0]}）` : ''),
+      )
+      window.location.hash = `#/pack?id=${encodeURIComponent(pack.id)}`
+    } catch (error) {
+      setImportState({
+        status: 'failed',
+        fileName: file.name,
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  // 文字稿与字幕走第三条路：切章、认主题、进书架，不存原文。
+  const importTextFile = async (file: File) => {
+    setImportState({ status: 'parsing', fileName: file.name })
+    if (file.size > MAX_TEXT_BYTES) {
+      setImportState({ status: 'failed', fileName: file.name, message: TOO_LARGE_TEXT_MESSAGE })
+      return
+    }
+    const book = bookFromText(file.name, await file.text(), nextBookId(getShelf().books))
+    if (!book) {
+      setImportState({
+        status: 'failed',
+        fileName: file.name,
+        message: '这份稿子里没切出章节：Markdown 至少要有一个标题行，字幕至少要有一条时间轴',
+      })
+      return
+    }
+    importBook(book)
+    setActive(book.id)
+    setImportState({ status: 'idle' })
+    noteStorage('文字稿只存目录与章节标题，原文没有留在本机')
+  }
+
   const importFile = async (file: File) => {
+    const kind = classifyImport(file.name)
+    if (kind === 'pack') {
+      await importPackFile(file)
+      return
+    }
+    if (kind === 'text') {
+      await importTextFile(file)
+      return
+    }
     setImportState({ status: 'parsing', fileName: file.name })
     const result = await readBookFile(file, nextBookId(getShelf().books))
     if (!result.ok) {

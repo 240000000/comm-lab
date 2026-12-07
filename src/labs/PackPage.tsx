@@ -16,6 +16,7 @@ import {
   viewOfPoint,
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
+import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks'
 import { originLabel } from '../content/origin'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { packHash, parsePackQuery } from '../router'
@@ -174,11 +175,21 @@ export function PackPage() {
     let alive = true
     void (async () => {
       try {
-        const entries = await loadManifest()
+        // 本机导入的包排在清单前面：同一个 id 以本机那份为准，作者刚传的理应先看到。
+        const local = await listLocalPacks()
+        const manifest = await loadManifest()
+        const entries = [
+          ...local,
+          ...manifest.filter((one) => !local.some((mine) => mine.id === one.id)),
+        ]
         const entry =
           entries.find((one) => one.id === query.id) ?? entries[0]
         if (!entry) throw new Error('内容包清单是空的：public/content/index.json 里没有登记任何包')
-        const pack = await loadPack(entry)
+        const pack =
+          entry.path === LOCAL_PACK_PATH
+            ? await getLocalPack(entry.id)
+            : await loadPack(entry)
+        if (!pack) throw new Error(`本机存的课包「${entry.title}」读不出来，可能被浏览器的存储清理掉了`)
         if (!alive) return
         setStatus({ kind: 'ready', pack, entries })
         // 老记录没有课程归属与标题：包加载好后补上这个包的部分，队列才能按课程分组。

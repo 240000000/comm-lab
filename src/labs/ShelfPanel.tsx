@@ -5,6 +5,7 @@
  * 面板负责的是把它看见的东西照实说——包括失败那一行原话。
  */
 import { useState, type ChangeEvent } from 'react'
+import { IMPORT_ACCEPT } from '../content/import-kind'
 
 import { DEFAULT_BOOK_ID, billOf, type ShelfBook } from '../course/shelf.ts'
 import { shelfStatusOf } from '../course/shelfStore.ts'
@@ -72,8 +73,8 @@ export function ShelfPanel({
       <header className="shelf-head">
         <h2 className="shelf-title">书架</h2>
         <label className="shelf-import">
-          <input className="shelf-file" type="file" accept="application/pdf" onChange={pickFile} />
-          导入 PDF 教材
+          <input className="shelf-file" type="file" accept={IMPORT_ACCEPT} onChange={pickFile} />
+          导入：一本书，或者一个课包
         </label>
         <button className="shelf-sample" type="button" onClick={loadSample}>
           载入示例教材
@@ -91,6 +92,10 @@ export function ShelfPanel({
         />
         导入时同时保存原文件
       </label>
+
+      <p className="shelf-hint">
+        PDF / PPTX / 文字稿变成一本可读的书；别人导出的课包 JSON 逐条校验后存在本机，打开就能拖。
+      </p>
 
       <ul className="shelf-list">
         {books.map((book) => {
