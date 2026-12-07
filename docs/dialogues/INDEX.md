@@ -2764,3 +2764,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-368.md`
 - 闸门：`npm test` 954 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：演示脚本仍只覆盖导入三场景；交换机制与 WorkBuddy 的第五轮对抗评审没开。
+
+### R513 · 2026-12-08
+- 交换包演示补第四场景：导出两点、改一点再导回；不带 --force 另立、带了才替换。文档第七节同步改成四场景。
+- 存档：`docs/dialogues/2026-12-08-session-369.md`
+- 闸门：`npm test` 954 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 备注：首跑时断言写成「不带 --force 会报错」，实跑是另立一点，按真实行为改断言。

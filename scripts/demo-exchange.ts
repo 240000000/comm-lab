@@ -1,12 +1,13 @@
 /**
- * 交换包三场景演示：外部作者只交 JSON 时，导入这条线会怎么接。
+ * 交换包四场景演示：外部作者只交 JSON 时，导入与往返这条线会怎么接。
  *
  *   node --experimental-strip-types scripts/demo-exchange.ts
  *
- * 三个场景都是真的跑 CLI，不是模拟：
+ * 四个场景都是真的跑 CLI，不是模拟：
  *   1. 坏点：少一个必填字段 → 整包拦下，目标文件一个字节不动；
  *   2. 覆盖：本地点被别人改过 → 不带 --force 拒绝，带 --force 才替换并留痕；
  *   3. 撞号：同一份点导进已有同名点的包 → 另立来源标签；标签也撞 → 报错让人改名。
+ *   4. 往返：导出两点，改其中一点再导回 → 不带 --force 另立一点（不碰原文件），带了替换 1、未变 1，再导一次未变 2。
  *
  * 输出是确定性的（临时目录、时间戳都换成占位），
  * tests/exchange-demo.test.ts 会重新生成并和 docs/archive 里那份逐字比对。
@@ -46,7 +47,7 @@ export function runDemo(): { text: string; ok: boolean } {
   }
   const original = readFileSync(bundle, "utf8");
 
-  say("交换包三场景演示（R502）");
+  say("交换包四场景演示（R513）");
   say("命令都在仓库根执行，路径里的临时目录已换成正名。");
   say("");
 
@@ -133,8 +134,41 @@ export function runDemo(): { text: string; ok: boolean } {
     say("");
   }
 
+  // 四、往返
+  {
+    say("四、往返：导出两点、改一点、再导回");
+    const pair = join(tmp, "two-points.json");
+    const exportedPair = run(["scripts/content-export.ts", "signals", "--points", "sig-zoh,sig-parseval", "--out", pair]);
+    if (exportedPair.code !== 0) {
+      return { text: `导出失败：${clean(exportedPair.text)}`, ok: false };
+    }
+    const two = JSON.parse(readFileSync(pair, "utf8")) as { points: { id: string; conclusion: string }[] };
+    two.points[0].conclusion = `${two.points[0].conclusion}（外部作者补的一句）`;
+    const editedFile = join(tmp, "edited.json");
+    writeFileSync(editedFile, `${JSON.stringify(two, null, 2)}\n`);
+    const packFile = join(tmp, "pack-signals.json");
+    copyFileSync(join(repo, "public/content/signals/course.json"), packFile);
+    const noForce = run(["scripts/content-import.ts", editedFile, "--pack-file", packFile]);
+    say(`不带 --force：退出码 ${noForce.code}；${noForce.text.split("\n")[0]}`);
+    const beforeForce = sha(packFile);
+    const forced = run(["scripts/content-import.ts", editedFile, "--pack-file", packFile, "--force", "--write"]);
+    say(`带 --force：退出码 ${forced.code}；${forced.text.split("\n")[0]}`);
+    const again = run(["scripts/content-import.ts", editedFile, "--pack-file", packFile]);
+    say(`再导一次：退出码 ${again.code}；${again.text.split("\n")[0]}`);
+    verdicts.push(
+      noForce.code === 0 &&
+        noForce.text.includes("新增 1、替换 0、未变 1") &&
+        beforeForce === sha(join(repo, "public/content/signals/course.json")) &&
+        forced.code === 0 &&
+        forced.text.includes("替换 1、未变 1") &&
+        again.code === 0 &&
+        again.text.includes("未变 2"),
+    );
+    say("");
+  }
+
   const ok = verdicts.every(Boolean);
-  say(ok ? "三件事都按预期拦下或放行。" : "有场景没按预期走，见上面的退出码。");
+  say(ok ? "四件事都按预期拦下或放行。" : "有场景没按预期走，见上面的退出码。");
   return { text: `${lines.join("\n")}\n`, ok };
 }
 
