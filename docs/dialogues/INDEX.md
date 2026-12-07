@@ -2658,3 +2658,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 命令：`node scripts/content-export.ts --pack comm --points all`；`node scripts/content-import.ts --in <file> --into dsp --write`。
 - 闸门：`npm test` 942 / `npm run check:docs` 218 / lint 0。
 - 还没做：WorkBuddy 交叉评审这套交换机制的弊端，以及评审后的框架改进。
+
+### R498 · 交换机制加固
+- 一句话：交换的坑不在格式，在写入前的体检、覆盖的确认和序号的唯一性。
+- 要点：坏点整包校验；`--force` 才允许覆盖；`no` 撞号重排；id 重写剥前缀更稳。
+- 存档：docs/dialogues/2026-12-07-session-355.md

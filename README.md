@@ -53,7 +53,7 @@
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，4 秒（12-07 复测）；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（942 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
+| `npm test`（945 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，2.5 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（默认 `docs/drafts`，不能指向 `public/`；视频读同目录同名 .srt/.vtt） |
 | `npm run content:formulas` | 从讲义/教材文本里抽出 `\( ... \)` 行内公式，人工确认后填进内容包；`--source <文件>` |
@@ -63,6 +63,8 @@
 | `npm run content:alts` | 另讲选题清单：还没第二种讲法的屏按「滑块多、读数多」排先后；`-- 12` 控制条数 |
 | `npm run content:export` | 导出一个包为 `commlab-pack` 交换文件，默认 `dist/exchange/<id>.commlab.json` |
 | `npm run content:import` | 读交换文件：默认演练，`--write` 落盘并登记，`--force` 才覆盖同名包 |
+| `npm run content:export -- <包> --points a,b` | 只导出几个知识点为 `commlab-points` 交换文件，默认占位符化、去掉来源。 |
+| `npm run content:import -- <文件> [--into <包>] [--write] [--force]` | 知识点并进目标包：id 改前缀、撞号重排、坏点整包体检；`--force` 才原位覆盖。 |
 | `npm run content:new` | 把一份知识点草稿拼进真包做五项体检（schema、id 全站唯一、默认不红、反例有红字、参数真的动图）；默认 dry-run，加 `-- <草稿.json> --write` 才落盘并重生 R298/R244/R275 |
 | `npm run build` | 产出 `dist/`，构建时 `base` 自动切成 `/comm-lab/`；先跑 `tsc` 再打包，两套检查都要过 |
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
@@ -75,7 +77,7 @@
 
 导入一条流水线：教材目录先 `npm run content:book` 出骨架，人工改完用 `npm run content:batch -- --pick 3,sig-nyq-*` 先演练、再加 `--write` 写进包，最后 `content:coverage` 看缺口、`content:export` 备份；完整示例与每步退出码见 `docs/content-pipeline.md` 的「一条流水线：从目录到包」。
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，942 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，945 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
 
@@ -115,7 +117,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 942 条用例
+├── tests/               Node test runner，当前 945 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              七个内容包（`content/`，每包一个 course.json）、示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -135,6 +137,8 @@ comm-lab/
 发布顺序固定：commit → `git tag -a R轮次` → `npm run check:docs`。`check:docs` 里有「轮次表行数 = `git tag -l` 行数」的断言，所以顺序反过来会假绿——R29 就因为先校验后打 tag 绿过一回。仓库公开在 GitHub（`240000000/comm-lab`），`main` 与 tag 一并推送；评审想看某一轮的代码与文档，`git show <tag>` 或按 `docs/rounds.md` 的对照表取即可。
 
 ## 七、已知限制
+
+知识点交换目前只有命令行（`content:export --points` / `content:import --into`），浏览器里没有「导入/导出」按钮；目标包必须在本机 `public/content/` 下，现场没有网络也能演示，但换机器要先拷包。
 
 - 纯扫描件没有书签也没有文字层时导不进来；有文字层的扫描件会走本地 OCR，慢一些但能用。
 - 超过 250 MB 的 PDF 直接拒绝；加密或损坏的文件只提示，不会静默失败。
@@ -167,4 +171,4 @@ comm-lab/
 
 ---
 
-当前 942 条用例，`npm run check:docs` 218 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 945 条用例，`npm run check:docs` 218 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。

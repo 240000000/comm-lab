@@ -77,7 +77,14 @@ if (format === POINTS_FORMAT) {
     console.error(`目标包 ${targetId} 不在本机：先导入整包，再把点并进去。`);
     process.exit(1);
   }
-  const plan = planPointImport(readJson<CoursePack>(targetFile), bundle, { overwrite: force });
+  for (const warning of bundle.warnings) console.warn(`注意：${warning}`);
+  let plan;
+  try {
+    plan = planPointImport(readJson<CoursePack>(targetFile), bundle, { overwrite: force, force });
+  } catch (error) {
+    console.error(`导入失败：${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
   console.log(
     `${bundle.points.length} 个点（来自 ${bundle.source.packId}）→ 包 ${targetId}：` +
       `新增 ${plan.added}、替换 ${plan.replaced}、未变 ${plan.unchanged}，` +

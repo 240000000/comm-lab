@@ -8,6 +8,7 @@
  *
  * 规则都是纯函数：算计划、不落盘；落盘由 scripts/content-import.ts 决定。
  */
+import { validatePack } from "./schema.ts";
 import type { CoursePack, PackPoint } from "./schema.ts";
 
 export const POINTS_FORMAT = "commlab-points";
@@ -165,8 +166,13 @@ export function parsePointsExchange(text: string): PointsExchangeResult {
 /** 把来源 id 的前缀换成目标包的前缀；本来就是这个前缀的不动。 */
 const rebaseId = (incoming: string, sourcePackId: string, targetPackId: string): string => {
   if (incoming.startsWith(`${targetPackId}-`)) return incoming;
-  const suffix = incoming.startsWith(`${sourcePackId}-`) ? incoming.slice(sourcePackId.length + 1) : incoming;
-  return `${targetPackId}-${suffix}`;
+  const bare = incoming.startsWith(`${sourcePackId}-`) ? incoming.slice(sourcePackId.length + 1) : incoming;
+  const slug = bare
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${targetPackId}-${slug || "point"}`;
 };
 
 /**
@@ -177,74 +183,69 @@ const rebaseId = (incoming: string, sourcePackId: string, targetPackId: string):
  */
 export function planPointImport(
   target: CoursePack,
-  bundle: ExchangePoints,
+  bundle: PointsExchange,
   options: PointImportOptions = {},
 ): PointImportPlan {
-  const at = isoTime(options.at ?? new Date());
-  const points = target.points.map((point) => ({ ...point }));
+  const points: PackPoint[] = target.points.map((point) => ({ ...point }));
   const entries: PointImportEntry[] = [];
   let added = 0;
   let replaced = 0;
   let unchanged = 0;
 
-  const usedIds = new Set(points.map((point) => point.id));
-  let nextNo = Math.max(0, ...points.map((point) => point.no)) + 1;
+  const baseOf = (point: PackPoint): string => rebaseId(point.id, bundle.source.packId, target.id);
+  const pending: { incoming: PackPoint; index: number }[] = [];
+  const fresh: PackPoint[] = [];
 
   for (const incoming of bundle.points) {
-    const base = rebaseId(incoming.id, bundle.source.packId, target.id);
-    const existing = points.find((point) => point.id === base);
-
-    if (existing && samePoint(existing, incoming)) {
+    const index = points.findIndex((point) => point.id === baseOf(incoming));
+    if (index === -1) {
+      fresh.push(incoming);
+      continue;
+    }
+    const existing = points[index];
+    if (samePoint(existing, incoming)) {
       unchanged += 1;
-      entries.push({ from: incoming.id, to: existing.id, action: "unchanged" });
+      entries.push({ id: existing.id, title: existing.title, action: "unchanged" });
       continue;
     }
-
-    if (existing && options.overwrite) {
-      const index = points.findIndex((point) => point.id === base);
-      const merged: PackPoint = {
-        ...incoming,
-        id: base,
-        importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at },
-      };
-      points[index] = merged;
-      replaced += 1;
-      entries.push({
-        from: incoming.id,
-        to: base,
-        action: "replaced",
-        note: `覆盖目标里原有的 ${base}`,
-      });
+    if (!options.overwrite) {
+      fresh.push(incoming);
       continue;
     }
-
-    let candidate = base;
-    let suffix = 2;
-    while (usedIds.has(candidate)) {
-      candidate = `${base}-${suffix}`;
-      suffix += 1;
-    }
-    const no = points.some((point) => point.no === incoming.no) ? nextNo++ : incoming.no;
-    points.push({
-      ...incoming,
-      id: candidate,
-      no,
-      importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at },
-    });
-    usedIds.add(candidate);
-    added += 1;
-    entries.push({
-      from: incoming.id,
-      to: candidate,
-      action: "added",
-      note:
-        candidate === base
-          ? undefined
-          : existing
-            ? `目标里已有 ${base}（内容不同），另立 ${candidate}`
-            : `id 前缀改成 ${target.id}`,
-    });
+    pending.push({ incoming, index });
   }
 
-  return { pack: { ...target, points }, entries, added, replaced, unchanged };
+  if (pending.length > 0 && !options.force) {
+    throw new Error(`导入会覆盖 ${pending.length} 个本地改过的点；确认后加 --force`);
+  }
+
+  let nextNo = Math.max(0, ...points.map((point) => point.no)) + 1;
+
+  for (const { incoming, index } of pending) {
+    const id = points[index].id;
+    const no = points.some((point, at) => at !== index && point.no === incoming.no) ? nextNo++ : incoming.no;
+    const point: PackPoint = { ...incoming, id, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: options.at } };
+    points[index] = point;
+    replaced += 1;
+    entries.push({ id, title: point.title, action: "replaced", importedFrom: point.importedFrom });
+  }
+
+  for (const incoming of fresh) {
+    const base = baseOf(incoming);
+    let candidate = base;
+    let suffix = 2;
+    while (points.some((point) => point.id === candidate)) candidate = `${base}-${suffix++}`;
+    const no = points.some((point) => point.no === incoming.no) ? nextNo++ : incoming.no;
+    const point: PackPoint = { ...incoming, id: candidate, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: options.at } };
+    points.push(point);
+    added += 1;
+    entries.push({ id: candidate, title: point.title, action: "added", importedFrom: point.importedFrom });
+  }
+
+  const next: CoursePack = { ...target, points };
+  const problems = validatePack(next);
+  if (problems.length > 0) {
+    throw new Error(`导入后整包校验不通过：${problems.join("；")}`);
+  }
+  return { pack: next, entries, added, replaced, unchanged };
 }

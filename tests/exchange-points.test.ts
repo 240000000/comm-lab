@@ -15,10 +15,11 @@ const point = (id: string, no = 1): PackPoint => ({
   no,
   title: `点 ${id}`,
   question: "这一屏问什么？",
-  params: [],
+  params: [{ key: "k", label: "参数", min: 0, max: 10, step: 1, default: 1 }],
   figure: { xLabel: "x", yLabel: "y", from: "0", to: "1", curves: [{ label: "a", expr: "x" }] },
   readouts: [{ label: "读数", expr: "x" }],
   conclusion: "结论。",
+  fail: { params: { k: 10 }, when: "k >= 10", note: "拖到上限时这一屏失灵。" },
 });
 
 const pack = (id: string, points: PackPoint[]): CoursePack => ({
@@ -122,7 +123,7 @@ test("id 与内容都一样：什么都不做", () => {
 test("--force 语义（overwrite）：同 id 覆盖原位置", () => {
   const target = pack("sig", [point("sig-a", 1), point("sig-z", 2)]);
   const other = { ...point("sig-a", 1), title: "改过的一版" };
-  const plan = planPointImport(target, toPointsExchange(pack("sig", [other]), "all"), { overwrite: true });
+  const plan = planPointImport(target, toPointsExchange(pack("sig", [other]), "all"), { overwrite: true, force: true });
   assert.equal(plan.replaced, 1);
   assert.equal(plan.pack.points.length, 2);
   assert.equal(plan.pack.points[0].title, "改过的一版");
@@ -133,4 +134,31 @@ test("序号被占：新点排到最后一位的后面", () => {
   const target = pack("sig", [point("sig-a", 5)]);
   const plan = planPointImport(target, toPointsExchange(pack("sig", [point("sig-b", 5)]), "all"));
   assert.equal(plan.pack.points[1].no, 6);
+});
+
+test("覆盖必须 --force：不给就拒绝，并说清会覆盖几个", () => {
+  const target = pack("sig", [point("sig-a", 1)]);
+  const other = { ...point("sig-a", 1), title: "改过的一版" };
+  assert.throws(
+    () => planPointImport(target, toPointsExchange(pack("sig", [other]), "all"), { overwrite: true }),
+    /--force/,
+  );
+});
+
+test("覆盖时 incoming.no 撞到别的点：重排序号，不留重号", () => {
+  const target = pack("sig", [point("sig-a", 1), point("sig-z", 2)]);
+  const other = { ...point("sig-a", 2), title: "改过的一版" };
+  const plan = planPointImport(target, toPointsExchange(pack("sig", [other]), "all"), { overwrite: true, force: true });
+  const numbers = plan.pack.points.map((one) => one.no);
+  assert.equal(new Set(numbers).size, numbers.length);
+  assert.equal(plan.pack.points[0].id, "sig-a");
+});
+
+test("坏点整包校验：缺 params 的点被挡在门外，错误说得清", () => {
+  const target = pack("sig", [point("sig-a", 1)]);
+  const bad = { ...point("sig-b", 2), params: [] };
+  assert.throws(
+    () => planPointImport(target, toPointsExchange(pack("sig", [bad]), "all")),
+    /整包校验不通过.*没有 params/,
+  );
 });
