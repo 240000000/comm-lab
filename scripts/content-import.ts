@@ -65,8 +65,11 @@ try {
 
 if (format === POINTS_FORMAT) {
   let bundle;
+  let warnings: string[];
   try {
-    bundle = parsePointsExchange(text).bundle;
+    const parsed = parsePointsExchange(text);
+    bundle = parsed.bundle;
+    warnings = parsed.warnings;
   } catch (error) {
     console.error(`读不了 ${from}：${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
@@ -77,7 +80,7 @@ if (format === POINTS_FORMAT) {
     console.error(`目标包 ${targetId} 不在本机：先导入整包，再把点并进去。`);
     process.exit(1);
   }
-  for (const warning of bundle.warnings) console.warn(`注意：${warning}`);
+  for (const warning of warnings ?? []) console.warn(`注意：${warning}`);
   let plan;
   try {
     plan = planPointImport(readJson<CoursePack>(targetFile), bundle, { overwrite: force, force });

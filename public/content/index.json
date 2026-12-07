@@ -4,12 +4,12 @@
     {
       "id": "signals",
       "title": "信号与系统 · 抽样、卷积与一阶低通",
-      "subtitle": "抽样、卷积、一阶低通三个入口",
+      "subtitle": "拖滑块，图会变成能解这道题的样子",
       "major": "通信工程",
       "course": "信号与系统",
-      "textbook": "奥本海姆《信号与系统》",
+      "textbook": "奥本海姆《信号与系统》抽样、卷积、频率响应三章",
       "path": "signals/course.json",
-      "points": 20
+      "points": 25
     },
     {
       "id": "dsp",

@@ -2672,3 +2672,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-07-session-356.md`
 - 闸门：`npm test` 945 / `npm run check:docs` 218 / lint 0。
 - 还没做：`no` 全包唯一仍是客户端规则，外部包只能靠导入时体检兜底。
+
+### R500 · 信号与系统补到 25 点（交换通道第一次进货）
+
+- 一句话：五个信号与系统知识点先写成 `commlab-points` 包，再用 `content:import --into signals --write` 进包，20 → 25 点、全仓 282。
+- 要点：`importedFrom` 自动加包前缀（`signals-sig-zoh`）与原生 `sig-` 命名冲突，手工去前缀后才统一；每个参数都必须接到画布（曲线或 `markerX`），纯读数参数会红；新增点要同步 README 与 R267 文档，否则 `check-docs` 红；`content-import` 读 `bundle.warnings` 的 TypeError 已修。
+- 命令：`node scripts/content-import.ts <file> --into signals --write`。
+- 存档：`docs/dialogues/2026-12-07-session-357.md`
+- 闸门：`npm test` 945 / `npm run check:docs` 221 / lint 0。
+- 还没做：其余六本各 20 点的扩写；外部作者「只交 JSON」的端到端演示（坏点/覆盖/重名）。
+

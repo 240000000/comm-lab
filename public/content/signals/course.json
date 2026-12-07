@@ -416,7 +416,7 @@
         {
           "key": "m",
           "label": "调制度 m",
-          "min": 0.0,
+          "min": 0,
           "max": 1.4,
           "step": 0.1,
           "default": 0.5
@@ -1599,6 +1599,440 @@
           "conclusion": "三个数各归各的：峰位只由延迟定，峰高只由 SNR 定（离 1 还差 {{峰高离 1 还差}}，到 0.9 只要 {{峰高到 0.9 要的 SNR}}），主瓣只由带宽定（全宽 {{主瓣全宽}}，想把距离分辨率压一半得再加 {{距离分辨率压一半要加带宽}}），按声速折成 {{按声速折的距离}}。"
         }
       ]
+    },
+    {
+      "id": "sig-zoh",
+      "no": 21,
+      "title": "零阶保持不是理想重建",
+      "question": "采样率 32 kHz、输出用零阶保持，到奈奎斯特频率 16 kHz 时幅值还剩多少？比理想重建多掉了几 dB？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 8,
+          "max": 48,
+          "step": 8,
+          "unit": "kHz",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "归一化幅值",
+        "from": "0.02",
+        "to": "fs",
+        "count": 201,
+        "curves": [
+          {
+            "label": "零阶保持 |sin(πf/f_s)/(πf/f_s)|",
+            "expr": "abs(sin(pi*x/fs)/(pi*x/fs))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "理想重建",
+            "expr": "1",
+            "color": "#16a34a",
+            "dashed": true
+          }
+        ],
+        "markerX": "fs"
+      },
+      "readouts": [
+        {
+          "label": "奈奎斯特频率",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "该处幅值（2/π）",
+          "expr": "abs(sin(pi*0.5)/(pi*0.5))",
+          "digits": 3,
+          "answer": true,
+          "hint": "零阶保持相当于一个 sinc 滤波器"
+        },
+        {
+          "label": "比理想重建多掉",
+          "expr": "20*log10(pi/2)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "采样间隔",
+          "expr": "1000/fs",
+          "unit": "μs",
+          "digits": 1
+        },
+        {
+          "label": "采样周期",
+          "expr": "1000/fs",
+          "unit": "µs",
+          "digits": 1
+        }
+      ],
+      "conclusion": "零阶保持的输出在 f_s/2 处只剩 2/π ≈ 0.637，也就是掉了 3.9 dB；再往上按 sinc 继续往下压，它比理想重建多一道「高频先衰减」的斜率。",
+      "fail": {
+        "params": {
+          "fs": 8
+        },
+        "when": "fs < 16",
+        "note": "采样率 8 kHz 时 f_s/2 只剩 4 kHz：信号最高频一旦越过 4 kHz，先混叠、再被 sinc 压一刀，两道错叠在一起。"
+      }
+    },
+    {
+      "id": "sig-dft-res",
+      "no": 22,
+      "title": "补零不能让两条谱线分开",
+      "question": "采样率 1 kHz、取 100 点做 DFT，频率分辨率是多少？补零到 1000 点，能把它变成 1 Hz 吗？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 500,
+          "max": 2000,
+          "step": 500,
+          "unit": "Hz",
+          "default": 1000
+        },
+        {
+          "key": "N",
+          "label": "点数 N",
+          "min": 50,
+          "max": 400,
+          "step": 50,
+          "unit": "点",
+          "default": 100
+        },
+        {
+          "key": "M",
+          "label": "补零后点数 M",
+          "min": 100,
+          "max": 1000,
+          "step": 100,
+          "unit": "点",
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "点数 N",
+        "yLabel": "频率间隔 / Hz",
+        "from": "50",
+        "to": "400",
+        "count": 141,
+        "curves": [
+          {
+            "label": "真实分辨率 f_s/N",
+            "expr": "fs/x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "补零后的格点 f_s/M",
+            "expr": "fs/M",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ],
+        "markerX": "N"
+      },
+      "readouts": [
+        {
+          "label": "观察时长 T",
+          "expr": "N/fs",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "频率分辨率 1/T",
+          "expr": "fs/N",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "Δf = 1/T = f_s/N，只由观察时长决定"
+        },
+        {
+          "label": "补零后的格点",
+          "expr": "fs/M",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "补零能分开 10 Hz 吗（1 能 0 不能）",
+          "expr": "fs/N <= 10",
+          "digits": 0
+        },
+        {
+          "label": "实际分辨率",
+          "expr": "fs/N",
+          "unit": "Hz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "分辨率由观察时长 T=N/f_s 决定，Δf=1/T；补零只把格点变密（f_s/M 变小），两条谱线该叠还是叠——想分开只能取更长的 T。",
+      "fail": {
+        "params": {
+          "fs": 2000,
+          "N": 50
+        },
+        "when": "fs/N > 25",
+        "note": "分辨率 40 Hz：两条相隔 30 Hz 的谱线只能糊成一座山；补零到 1000 点只是把这座山画得更细，不会分成两座。"
+      }
+    },
+    {
+      "id": "sig-butterworth",
+      "no": 23,
+      "title": "阶数每加一，滚降陡一倍",
+      "question": "截止 1 kHz 的巴特沃斯低通，2 kHz 处四阶衰减多少 dB？拖到一阶呢？",
+      "params": [
+        {
+          "key": "n",
+          "label": "阶数 n",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "unit": "阶",
+          "default": 4
+        },
+        {
+          "key": "fc",
+          "label": "截止频率 f_c",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 / kHz",
+        "yLabel": "幅值",
+        "from": "0",
+        "to": "6",
+        "count": 241,
+        "curves": [
+          {
+            "label": "|H(f)|",
+            "expr": "1/sqrt(1 + pow(x/fc, 2*n))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "-3 dB",
+            "expr": "pow(10, -3/20)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "2f_c 处幅值",
+          "expr": "1/sqrt(1 + pow(2, 2*n))",
+          "digits": 4,
+          "answer": true
+        },
+        {
+          "label": "2f_c 处衰减",
+          "expr": "20*log10(1/sqrt(1 + pow(2, 2*n)))",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "阻带渐近斜率",
+          "expr": "20*n",
+          "unit": "dB/十倍频",
+          "digits": 0,
+          "hint": "每加一阶多 20 dB/十倍频"
+        },
+        {
+          "label": "2f_c 处归一化衰减",
+          "expr": "pow(2, 2*n)",
+          "unit": "倍功率",
+          "digits": 1
+        }
+      ],
+      "conclusion": "四阶在 2f_c 处已经掉 24 dB，一阶只剩 7 dB；阶数每加一，阻带斜率就多 20 dB/十倍频——代价是相位更陡、实现更贵。",
+      "fail": {
+        "params": {
+          "n": 1
+        },
+        "when": "n < 2",
+        "note": "一阶在 2 kHz 只掉 7 dB：旁边 4 kHz 的强干扰几乎原样穿过来；要 40 dB/十倍频得四阶。"
+      }
+    },
+    {
+      "id": "sig-step2",
+      "no": 24,
+      "title": "阻尼比决定阶跃晃几下",
+      "question": "阻尼比 0.3 的二阶系统，单位阶跃会超调多少？调到多大才不晃？",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比 ζ",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.3
+        },
+        {
+          "key": "wn",
+          "label": "自然频率 ω_n",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "rad/s",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "t / s",
+        "yLabel": "阶跃响应",
+        "from": "0",
+        "to": "3",
+        "count": 241,
+        "curves": [
+          {
+            "label": "二阶阶跃响应",
+            "expr": "1 - exp(-zeta*wn*x)/sqrt(max(1-zeta*zeta, 0.05))*sin(wn*sqrt(max(1-zeta*zeta, 0.05))*x + acos(zeta))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "稳态 1",
+            "expr": "1",
+            "color": "#16a34a",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "超调量",
+          "expr": "100*exp(-pi*zeta/sqrt(max(1-zeta*zeta, 0.05)))",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": "M_p = e^(-πζ/√(1-ζ²))"
+        },
+        {
+          "label": "峰值时间",
+          "expr": "pi/(wn*sqrt(max(1-zeta*zeta, 0.05)))",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "2% 调节时间",
+          "expr": "4/(zeta*wn)",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "有没有超调（1 有 0 没有）",
+          "expr": "zeta < 1",
+          "digits": 0
+        }
+      ],
+      "conclusion": "ζ=0.3 时超调约 37%，峰值在 0.66 s 左右；ζ 越小晃得越凶，ζ→1 就不晃了，但到得也更慢。",
+      "fail": {
+        "params": {
+          "zeta": 0.1
+        },
+        "when": "zeta < 0.2",
+        "note": "ζ=0.1 时超调 72.9%，峰值前后要晃好几下才落进 2% 带；工程上一般把阻尼比压在 0.4–0.8。"
+      }
+    },
+    {
+      "id": "sig-risetime",
+      "no": 25,
+      "title": "上升沿吃掉多少码元",
+      "question": "RC 低通，RC=0.02 ms 时 10–90% 上升时间是多少？它跟 3 dB 带宽是什么关系？",
+      "params": [
+        {
+          "key": "rc",
+          "label": "时间常数 RC",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "unit": "ms",
+          "default": 0.02
+        },
+        {
+          "key": "rb",
+          "label": "码元速率",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kBd",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "阶跃响应",
+        "from": "0",
+        "to": "0.3",
+        "count": 241,
+        "curves": [
+          {
+            "label": "1 - e^(-t/RC)",
+            "expr": "1 - exp(-x/rc)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "10%",
+            "expr": "0.1",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "90%",
+            "expr": "0.9",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ],
+        "markerX": "1/rb"
+      },
+      "readouts": [
+        {
+          "label": "上升时间 t_r",
+          "expr": "2.2*rc*1000",
+          "unit": "μs",
+          "digits": 0,
+          "answer": true,
+          "hint": "10–90% 约 2.2RC"
+        },
+        {
+          "label": "3 dB 带宽 B",
+          "expr": "1/(2*pi*rc)",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "t_r·B 乘积",
+          "expr": "2.2/(2*pi)",
+          "unit": "kHz·ms",
+          "digits": 2
+        },
+        {
+          "label": "一个码元多宽",
+          "expr": "1000/rb",
+          "unit": "μs",
+          "digits": 1
+        },
+        {
+          "label": "码元周期",
+          "expr": "1000/rb",
+          "unit": "µs",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶低通的上升时间约 2.2RC，和 3 dB 带宽成反比，乘积 t_r·B≈0.35；码元越窄，上升沿吃掉的比例越大。",
+      "fail": {
+        "params": {
+          "rc": 0.5
+        },
+        "when": "2.2*rc*1000 > 1000/rb",
+        "note": "RC=0.5 ms 时上升时间 1.1 ms，比一个码元（0.1 ms）宽十倍：前一个码元还没升到位，下一个就来了，码间干扰就此产生。"
+      }
     }
   ]
 }
