@@ -4,6 +4,7 @@
  * 用法：
  *   node scripts/content-batch.ts --dir docs/drafts            # 只体检
  *   node scripts/content-batch.ts --dir docs/drafts --write    # 过了的全写进去
+ *   node scripts/content-batch.ts --dir docs/drafts --recursive --write   # 连子目录一起
  *
  * 每份草稿和 `new-point.ts` 吃的是同一种文件（知识点字段 + 顶层 `pack`），
  * 判据也同一份：`src/content/checkpoint.ts`。批量只是多两条：①同一批里 id 不许撞；
@@ -13,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parsePick, selectDrafts } from "../src/content/batch.ts";
+import { isDraftFile, parsePick, selectDrafts } from "../src/content/batch.ts";
 import { checkPassed, checkPoint } from "../src/content/checkpoint.ts";
 import type { PointCheck } from "../src/content/checkpoint.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
@@ -26,6 +27,21 @@ type Loaded = { file: string; draft: Draft; check: PointCheck };
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+/** --recursive：一层层往下找草稿，路径用 / 拼，后面直接 join 回绝对路径。 */
+function walkDrafts(root: string): string[] {
+  const found: string[] = [];
+  const walk = (dir: string, prefix: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(join(dir, entry.name), rel);
+      else if (entry.isFile() && isDraftFile(entry.name)) found.push(rel);
+    }
+  };
+  walk(root, "");
+  return found.sort();
 }
 
 function main(): void {
@@ -42,13 +58,10 @@ function main(): void {
   );
   const absDir = dir.startsWith("/") || /^[A-Za-z]:/.test(dir) ? dir : join(repoRoot, dir);
 
+  const recursive = args.includes("--recursive") || args.includes("-r");
   let files: string[];
   try {
-    files = readdirSync(absDir)
-      .filter((name) => name.endsWith(".json"))
-      // content:ingest 会把目录写成 `<来源>.outline.json`；它是清单，不是草稿。
-      .filter((name) => !name.endsWith(".outline.json"))
-      .sort();
+    files = recursive ? walkDrafts(absDir) : readdirSync(absDir).filter(isDraftFile).sort();
   } catch {
     console.error(`✗ 读不到草稿目录：${absDir}`);
     process.exit(1);

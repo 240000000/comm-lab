@@ -57,6 +57,12 @@ function preview<T extends DraftLike>(drafts: T[]) {
 }
 
 /** 按 id、编号、宽通配或标题子串挑草稿；匹配不上或说不清都交给调用方报错。 */
+/** 批量脚本该捡起哪些文件：草稿是 .json，目录 JSON（*.outline.json）不是。 */
+export function isDraftFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return lower.endsWith(".json") && !lower.endsWith(".outline.json");
+}
+
 export function selectDrafts<T extends DraftLike>(drafts: T[], picks: string[]): PickResult<T> {
   const wanted = new Set<T>();
   const missing: string[] = [];

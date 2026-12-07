@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { parsePick, selectDrafts } from "../src/content/batch.ts";
+import { isDraftFile, parsePick, selectDrafts } from "../src/content/batch.ts";
+
+test("递归批量：只认草稿 .json，目录 JSON 与别的文件都滤掉", () => {
+  assert.equal(isDraftFile("a.json"), true);
+  assert.equal(isDraftFile("sub/b.JSON"), true);
+  assert.equal(isDraftFile("ch1.outline.json"), false);
+  assert.equal(isDraftFile("ch1.outline.JSON"), false);
+  assert.equal(isDraftFile("readme.md"), false);
+});
 
 test("--pick 的解析：去空白、去空串、去重复，顺序不变", () => {
   assert.deepEqual(parsePick(undefined), []);

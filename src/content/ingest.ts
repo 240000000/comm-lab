@@ -46,6 +46,12 @@ export interface IngestOptions {
 
 const DEFAULT_MAX = 8;
 
+/** 能导入的来源：文本、字幕、课件、文档、视频都算；目录 JSON（outline）不算。 */
+export function isIngestSource(filePath: string): boolean {
+  const kind = detectKind(filePath);
+  return kind !== "unknown" && kind !== "outline";
+}
+
 export function detectKind(filePath: string): SourceKind {
   const lower = filePath.toLowerCase();
   const dot = lower.lastIndexOf(".");

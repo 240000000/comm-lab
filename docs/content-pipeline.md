@@ -256,8 +256,6 @@ npm run content:export -- signals
 
 草稿默认落在 `docs/drafts/`，那个目录可以直接交给 `content:batch --dir`；`--out` 若指进 `public/` 会被直接拒绝（草稿不能跟着站点一起发布）。
 
-草稿默认落在 `docs/drafts/`，那个目录可以直接交给 `content:batch --dir`；`--out` 若指进 `public/` 会被直接拒绝（草稿不能跟着站点一起发布）。
-
 ```bash
 npm run content:ingest -- --source docs/books/example-lesson.md --pack dsp   # 讲义
 npm run content:ingest -- --source D:/课件/第3章.pptx --pack circuit --preview # 课件，只看骨架
@@ -267,8 +265,10 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 
 - 解析层在 `src/content/ingest.ts`（纯函数）：Markdown 按标题切章、项目符号切点；PPTX 一张幻灯片一个点；PDF 按「第X章/节」切章、章内挑问句与带数字的句子；SRT/VTT 一条字幕一个点（标题带时间戳，方便回看原片）。
 - 视频本身不产文字：先准备同目录同名的 `.srt`/`.vtt`（转写工具或 `ffmpeg` 抽字幕），没有字幕时 CLI 会明确报错而不是瞎猜。
+- 一整本是一个文件夹时不用一份份喂：`npm run content:ingest -- --dir docs/books/lesson --pack dsp` 会递归找可导入的文件（跳过 `--out` 自身与隐藏目录），每份落到 `<out>/<相对路径去扩展名>/`；id 前缀自动取相对路径（`ch1/a.md` → `ch1-a-c1p1`），多章不会撞号，显式 `--prefix` 仍然优先。`--preview` 照样只看骨架。
+- 草稿散在子目录里时，用 `npm run content:batch -- --dir <目录> --recursive` 递归体检；不带 `--recursive` 只看第一层，子目录里的草稿会被漏掉。
 - 导入只生成「骨架草稿」（`k 1–10` 的抛物线、两句默认读数、一条反例），所有 `question` 都是 `TODO：…？`；真正要人补的是公式、参数、图、读数与反例。
-- 生成的草稿用 `npm run content:batch -- --dir <目录>` 再体检一遍，全过才 `--write`；只想先写其中几份，用 `--pick a,b` 筛一轮：先按 id 精确匹配，纯数字按草稿编号认（`3`），带 `*` 按宽通配认 id 或标题（`3-*`、`*采样*`），最后按标题子串匹配；命中多份会逐份列出 id、编号与标题，让你挑 id 或收窄通配，一个都没命中直接报错，不会静默跳过。
+- 生成的草稿用 `npm run content:batch -- --dir <目录> [--recursive]` 再体检一遍，全过才 `--write`；只想先写其中几份，用 `--pick a,b` 筛一轮：先按 id 精确匹配，纯数字按草稿编号认（`3`），带 `*` 按宽通配认 id 或标题（`3-*`、`*采样*`），最后按标题子串匹配；命中多份会逐份列出 id、编号与标题，让你挑 id 或收窄通配，一个都没命中直接报错，不会静默跳过。
 
 ### 公式抽取：先列出来，再人工确认
 

@@ -27,6 +27,7 @@ import {
   textsFromSlideXml,
   type IngestOptions,
   type IngestOutline,
+  isIngestSource,
   type SourceKind,
 } from "../src/content/ingest.ts";
 
@@ -36,6 +37,7 @@ const defaultOut = join(repoRoot, "docs", "drafts");
 
 interface Args {
   source: string;
+  dir?: string;
   pack: string;
   out: string;
   book?: string;
@@ -59,9 +61,10 @@ function parseArgs(argv: string[]): Args {
     parsed[key] = value;
     index += 1;
   }
-  if (!parsed.source) throw new Error("缺少 --source <文件>");
+  if (!parsed.source && !parsed.dir) throw new Error("缺少 --source <文件> 或 --dir <文件夹>");
   return {
-    source: resolve(parsed.source),
+    source: parsed.source ? resolve(parsed.source) : "",
+    dir: parsed.dir ? resolve(parsed.dir) : undefined,
     pack: parsed.pack ?? "",
     out: resolve(parsed.out ?? defaultOut),
     book: parsed.book,
@@ -195,27 +198,11 @@ function printOutline(outline: IngestOutline): void {
   }
 }
 
-function main(): number {
-  let args: Args;
-  try {
-    args = parseArgs(process.argv.slice(2));
-  } catch (error) {
-    console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
-    console.error("用法：npm run content:ingest -- --source <文件> [--pack <id>] [--out <目录>] [--preview]");
-    return 1;
-  }
-
-  const publicRoot = join(repoRoot, "public");
-  if (isUnderDir(publicRoot, args.out)) {
-    console.error(`✗ --out 不能落在发布目录里：${args.out}`);
-    console.error("草稿会被一起发布出去；请换一个目录（例如 docs/drafts 或 D:/tmp/drafts）。");
-    return 1;
-  }
-
-  const kind = detectKind(args.source);
+function ingestOne(source: string, args: Args, out: string, derivedPrefix?: string): number {
+  const kind = detectKind(source);
   let outline: IngestOutline;
   try {
-    outline = buildOutline(kind, args.source, {
+    outline = buildOutline(kind, source, {
       book: args.book,
       maxPerChapter: args.max,
       segmentLabel: "视频片段",
@@ -226,7 +213,8 @@ function main(): number {
   }
 
   if (args.pack) outline.pack = args.pack;
-  if (args.prefix) outline.prefix = args.prefix;
+  const prefix = derivedPrefix ?? args.prefix;
+  if (prefix) outline.prefix = prefix;
 
   console.log(`来源类型：${kind}`);
   printOutline(outline);
@@ -236,15 +224,15 @@ function main(): number {
     return 0;
   }
 
-  mkdirSync(args.out, { recursive: true });
-  const outlineFile = join(args.out, `${stemOf(args.source)}.outline.json`);
+  mkdirSync(out, { recursive: true });
+  const outlineFile = join(out, `${stemOf(source)}.outline.json`);
   writeFileSync(outlineFile, `${JSON.stringify(outline, null, 2)}\n`, "utf8");
   console.log(`\n目录已写：${outlineFile}`);
 
   try {
     const output = execFileSync(
       process.execPath,
-      [join(repoRoot, "scripts", "book-import.ts"), "--outline", outlineFile, "--out", args.out],
+      [join(repoRoot, "scripts", "book-import.ts"), "--outline", outlineFile, "--out", out],
       { encoding: "utf8" },
     );
     console.log(output.trimEnd());
@@ -254,9 +242,92 @@ function main(): number {
     console.error("先补 --pack，或检查目录 JSON 的 chapters 是否为空。");
     return 1;
   }
-
-  console.log(`\n下一步：npm run content:batch -- --dir ${args.out}`);
   return 0;
+}
+
+/** 文件夹模式：递归找出所有能导入的文件；跳过 out 自己，免得把草稿又导一遍。 */
+function walkSources(root: string, skip: string): { file: string; rel: string }[] {
+  const found: { file: string; rel: string }[] = [];
+  const walk = (dir: string, prefix: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name.startsWith(".")) continue;
+      const full = join(dir, entry.name);
+      if (isUnderDir(skip, full)) continue;
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(full, rel);
+      else if (entry.isFile() && isIngestSource(full)) found.push({ file: full, rel });
+    }
+  };
+  walk(root, "");
+  return found.sort((left, right) => left.rel.localeCompare(right.rel));
+}
+
+/** 同一本书的多章各自生成 id（`<prefix>-c1p1`），前缀取相对路径，避免章章撞号。 */
+function sourcePrefix(rel: string): string {
+  const slug = rel
+    .replace(/\.[^./]+$/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "src";
+}
+
+/** 按相对路径分目录落草稿：`ch1/a.md` → `<out>/ch1/a/`。 */
+function draftDirFor(out: string, rel: string, file: string): string {
+  const slash = rel.lastIndexOf("/");
+  return slash < 0 ? join(out, stemOf(file)) : join(out, rel.slice(0, slash), stemOf(file));
+}
+
+function main(): number {
+  let args: Args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+    console.error(
+      "用法：npm run content:ingest -- --source <文件> | --dir <文件夹> [--pack <id>] [--out <目录>] [--preview]",
+    );
+    return 1;
+  }
+
+  const publicRoot = join(repoRoot, "public");
+  if (isUnderDir(publicRoot, args.out)) {
+    console.error(`✗ --out 不能落在发布目录里：${args.out}`);
+    console.error("草稿会被一起发布出去；请换一个目录（例如 docs/drafts 或 D:/tmp/drafts）。");
+    return 1;
+  }
+
+  if (args.dir) {
+    if (!existsSync(args.dir)) {
+      console.error(`✗ 读不到文件夹：${args.dir}`);
+      return 1;
+    }
+    const sources = walkSources(args.dir, args.out);
+    if (sources.length === 0) {
+      console.error(`! ${args.dir} 里没有能导入的文件（md/srt/vtt/pptx/pdf/视频）`);
+      return 1;
+    }
+    console.log(`文件夹：${args.dir}`);
+    console.log(`找到 ${sources.length} 份来源：`);
+    let failed = 0;
+    for (const source of sources) {
+      console.log(`\n=== ${source.rel} ===`);
+      const draftDir = draftDirFor(args.out, source.rel, source.file);
+      const prefix = args.prefix ?? sourcePrefix(source.rel);
+      if (ingestOne(source.file, args, draftDir, prefix) !== 0) failed += 1;
+    }
+    if (failed > 0) {
+      console.error(`\n✗ ${failed} / ${sources.length} 份没有生成草稿`);
+      return 1;
+    }
+    console.log(`\n✓ ${sources.length} 份都生成了草稿`);
+    if (!args.preview) console.log(`\n下一步：npm run content:batch -- --dir ${args.out} --recursive`);
+    return 0;
+  }
+
+  const code = ingestOne(args.source, args, args.out);
+  if (code === 0 && !args.preview) console.log(`\n下一步：npm run content:batch -- --dir ${args.out}`);
+  return code;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

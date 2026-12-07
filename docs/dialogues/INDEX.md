@@ -2540,3 +2540,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：读数带单位时结论里别再写单位（会拼成「bit/Hz bit/s」）；「目标比容量多」在容量高时是负数，改成正向的「容量比目标多」。
 - 存档：`docs/dialogues/2026-12-06-session-336.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 905 条、110 个文件；lint 261 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
+
+### R481 · 文件夹导入：整本书一次进，批量递归体检
+
+- 内容：`content:ingest --dir <文件夹>` 递归导入 md/字幕/pptx/pdf/视频，每份落到 `<out>/<相对路径去扩展名>/` 并按来源自动取 id 前缀（`ch1/a.md` → `ch1-a-c1p1`），多章不再撞号；`content:batch --dir <目录> --recursive` 递归体检子目录里的草稿。
+- 踩坑：前缀之前两章同名 `c1p1` 直接撞 id，`--prefix` 是全局参数解决不了；Markdown 短句（<8 字）不进候选点；递归收集要跳过 `.outline.json`。
+- 存档：`docs/dialogues/2026-12-07-session-337.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 907 条、110 个文件；lint 261 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
