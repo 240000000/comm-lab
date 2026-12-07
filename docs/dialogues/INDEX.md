@@ -2776,3 +2776,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-370.md`
 - 闸门：`npm test` 958 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 备注：第一版只认 importedFrom，往返整包仍被判替换；补上「id 完全相同」这条判据后才不漂。
+
+### R516 · 2026-12-08
+- 交换边界收口：上限、按来源认点、写盘回滚，5 条新测试。
+- 存档：`docs/dialogues/2026-12-08-session-371.md`
+- 闸门：`npm test` 963 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+- 备注：身份键改成「id + 来源」集合，改名回流与连续 --force 都不再漂。

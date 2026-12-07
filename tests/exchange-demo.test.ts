@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { runDemo } from "../scripts/demo-exchange.ts";
 
-const transcript = new URL("../docs/archive/R515-交换包四场景.txt", import.meta.url);
+const transcript = new URL("../docs/archive/R516-交换包四场景.txt", import.meta.url);
 
 test("交换包四场景：坏点拦下、同一点覆盖要 --force、两位作者各立标签、往返不漂", () => {
   const demo = runDemo();

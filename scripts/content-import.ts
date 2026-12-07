@@ -140,9 +140,19 @@ if (format === POINTS_FORMAT) {
   if (!write) {
     console.log("这是演练：加 --write 才落盘。");
   } else {
-    writeFileSync(targetFile, `${JSON.stringify(plan.pack, null, 2)}\n`);
-    if (external) console.log(`已写入 ${targetFile}（外部包文件，清单未动）。`);
-    else console.log(`已写入 ${targetFile}，index.json 共 ${register(plan.pack)} 个包。`);
+    // 先留底：写 course 与改 index 是两件事，后一件失败时把 course 还原，避免只写一半。
+    const before = readFileSync(targetFile, "utf8");
+    try {
+      writeFileSync(targetFile, `${JSON.stringify(plan.pack, null, 2)}\n`);
+      if (external) console.log(`已写入 ${targetFile}（外部包文件，清单未动）。`);
+      else console.log(`已写入 ${targetFile}，index.json 共 ${register(plan.pack)} 个包。`);
+    } catch (error) {
+      writeFileSync(targetFile, before);
+      console.error(
+        `写盘失败，已把 ${targetFile} 还原：${error instanceof Error ? error.message : String(error)}`,
+      );
+      process.exit(1);
+    }
   }
 } else if (format === POINT_FORMAT) {
   let result;

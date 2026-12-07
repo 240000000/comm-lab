@@ -52,7 +52,7 @@ export function runDemo(): { text: string; ok: boolean } {
   }
   const original = readFileSync(bundle, "utf8");
 
-  say("交换包四场景演示（R515）");
+  say("交换包四场景演示（R516）");
   say("命令都在仓库根执行，路径里的临时目录已换成正名。");
   say("");
 

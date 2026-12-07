@@ -13,6 +13,10 @@ import type { CoursePack, PackPoint } from "./schema.ts";
 
 export const POINTS_FORMAT = "commlab-points";
 export const POINTS_VERSION = 1;
+/** 一份交换文件的上限：点太多说明拆法不对，硬导只会让体检和网格都变慢。 */
+export const POINTS_MAX = 5000;
+/** 文本上限按字符算（UTF-8 下中文字符最多 3 字节，CLI 再按字节复核）。 */
+export const POINTS_MAX_CHARS = 32 * 1024 * 1024;
 
 export interface ExchangePointsSource {
   packId: string;
@@ -141,6 +145,9 @@ export function pointsExchangeJson(
 
 export function parsePointsExchange(text: string): ExchangePointsResult {
   let raw: unknown;
+  if (text.length > POINTS_MAX_CHARS) {
+    throw new Error(`交换文件太大（${text.length} 字符，上限 ${POINTS_MAX_CHARS}）：一份只放需要的点`);
+  }
   try {
     raw = JSON.parse(text);
   } catch {
@@ -164,6 +171,9 @@ export function parsePointsExchange(text: string): ExchangePointsResult {
   }
   if (!Array.isArray(raw.points) || raw.points.length === 0) {
     throw new Error("points 必须是非空数组");
+  }
+  if (raw.points.length > POINTS_MAX) {
+    throw new Error(`一次最多导入 ${POINTS_MAX} 个点（这份 ${raw.points.length} 个）：拆成几份再导`);
   }
   const points = raw.points.map((one, index) => {
     const at = `第 ${index + 1} 个点`;
@@ -248,9 +258,17 @@ export function planPointImport(
   const fresh: PackPoint[] = [];
 
   for (const incoming of bundle.points) {
-    const key = `${bundle.source.packId}::${incoming.id}`;
-    // 先按「来源 + 原点 id」认人：同一个点的 id 被前面别的作者占成基础名时，只有来源能认出它。
-    const provenanceIndex = points.findIndex((point) => provenanceOf(point) === key);
+    // 认人的键是一个集合：来件现在的 id，加上它自己记着的原点（importedFrom）。
+    // 只认「来源 + 来件 id」会把搬过又改过名的点当成新点；只认 id 又会把不同来源的同名点当成一个。
+    const keys = new Set<string>([incoming.id]);
+    const origin = provenanceOf(incoming);
+    if (origin !== null) keys.add(origin);
+    else keys.add(`${bundle.source.packId}::${incoming.id}`);
+    // 先按「来源 + 原点」认人：同一个点的 id 被前面别的作者占成基础名时，只有来源能认出它。
+    const provenanceIndex = points.findIndex((point) => {
+      const own = provenanceOf(point);
+      return own !== null && keys.has(own);
+    });
     const idIndex = points.findIndex((point) => point.id === baseOf(incoming));
     const index = provenanceIndex !== -1 ? provenanceIndex : idIndex;
     if (index === -1) {
