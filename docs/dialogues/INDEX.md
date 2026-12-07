@@ -2547,3 +2547,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：前缀之前两章同名 `c1p1` 直接撞 id，`--prefix` 是全局参数解决不了；Markdown 短句（<8 字）不进候选点；递归收集要跳过 `.outline.json`。
 - 存档：`docs/dialogues/2026-12-07-session-337.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 907 条、110 个文件；lint 261 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-nAOl6Ois.js` 416.99 kB。
+
+### R482 · 知识点带上出处：书与章自动填，页上显示「出自」
+
+- 内容：`PackPoint.origin`（书/章/节/页，全可选）；`book-import` 生成草稿时自动填书与章，知识点页题干下显示「出自《书》 · 第 X 章」；新增 `originFrom`/`originLabel` 两个纯函数与五条单测。
+- 踩坑：出处必须容忍 `undefined`/空对象，否则 277 个旧点全要改；书自带《》时要先去一次，不然变「《《书》》」；新增测试文件让文件数 110→111、lint 扫描 261→263，文档里写死的数要一起换。
+- 存档：`docs/dialogues/2026-12-07-session-338.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 912 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。

@@ -166,6 +166,14 @@ export interface PackAlternate {
   readouts: PackReadout[];
 }
 
+/** 知识点在书里的出处：导入时自动带书与章，节/页可后补。 */
+export interface PackOrigin {
+  book?: string;
+  chapter?: string;
+  section?: string;
+  page?: string;
+}
+
 export interface PackPoint {
   /** 全站唯一，`课id-短名`，只用小写字母、数字、连字符。 */
   id: string;
@@ -174,6 +182,8 @@ export interface PackPoint {
   title: string;
   /** 题干；必须以「？」结尾——学生看的第一句就是这道题。 */
   question: string;
+  /** 从哪本书哪一章来（可选）；导入书稿时自动填，页面显示「出自 …」。 */
+  origin?: PackOrigin;
   params: PackParam[];
   figure: PackFigure;
   readouts: PackReadout[];

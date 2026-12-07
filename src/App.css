@@ -3135,6 +3135,13 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--text);
 }
 
+.course-origin {
+  margin: -10px 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 /* 参数条上方那两个档名按钮：一档一颗，当前那档亮着。 */
 .course-presets {
   display: flex;

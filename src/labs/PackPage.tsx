@@ -16,6 +16,7 @@ import {
   viewOfPoint,
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
+import { originLabel } from '../content/origin'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { packHash, parsePackQuery } from '../router'
 import {
@@ -795,6 +796,9 @@ export function PackPage() {
       {shown && view ? (
         <section className="course-main pane-enter" ref={stageRef}>
           <p className="course-question">{shown.question}</p>
+          {point?.origin && originLabel(point.origin) ? (
+            <p className="course-origin">出自 {originLabel(point.origin)}</p>
+          ) : null}
 
           {shown.alternates && shown.alternates.length > 0 ? (
             <div className="course-alternates" role="tablist" aria-label="这一屏的几种讲法">

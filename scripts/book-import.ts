@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { checkPassed, checkPoint } from "../src/content/checkpoint.ts";
+import { originFrom } from "../src/content/origin.ts";
 import type { CoursePack, PackManifest, PackPoint } from "../src/content/schema.ts";
 
 type OutlinePoint = { id?: string; title?: string; question?: string };
@@ -106,6 +107,8 @@ outline.chapters.forEach((chapter, chapterIndex) => {
     }
     const title = candidate.title ?? `${chapter.title ?? `第 ${chapterIndex + 1} 章`} · 知识点 ${pointIndex + 1}`;
     const point = skeleton(id, title, candidate.question);
+    const origin = originFrom(outline.book, chapter.title ?? `第 ${chapterIndex + 1} 章`);
+    if (origin) point.origin = origin;
     point.no = Math.max(0, ...target.points.map((one) => one.no)) + drafts.length + 1;
     const check = checkPoint(point, outline.pack, packs);
     todo += ["question", "conclusion", "fail.note"].filter((key) => {
