@@ -213,7 +213,7 @@ npm run content:batch -- --dir D:/tmp/drafts
 - 按 `pack-chapter-point` 生成缺省 id；
 - 生成**已经过五项体检**的骨架：一条随参数变的主曲线、两条读数（其中一条带 `warnWhen`）、一个反例；
 - 但骨架里的 `question`、`conclusion`、反例 note 全是 `TODO`，必须按书改写，读数与公式也要换成这本书的真式子。
-- 每份草稿带 `origin`：书、章、节自动填（`outline.book` + `chapters[].title`，节取自 Markdown 的 `##` 小节；目录 JSON 里也可手写 `section`），知识点页在题目下方显示「出自《书》 · 第 X 章 · 第 Y 节」；页可以先空着，之后在草稿里补。
+- 每份草稿带 `origin`：书、章、节、页自动填（`outline.book` + `chapters[].title`，节取自 Markdown 的 `##` 小节，页取自 PDF 抽取时的页码；目录 JSON 里也可手写 `section`/`page`），知识点页在题目下方显示「出自《书》 · 第 X 章 · 第 Y 节 · 第 Z 页」。
 
 骨架只保证「结构合法、滑块会动」，不保证「这道题值得做」——后者只能靠人。
 
@@ -313,7 +313,7 @@ npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp     
 - 加一个点要跑几条命令：写草稿 → `new-point.ts --write` → 体检三件套 → 四道闸门 = **7 条命令**。
 - 一条内容如果过不了脚手架的五项检查，就不该进包。
 
-下一步（还没做的）：无障碍与键盘走查、窄屏竖屏；给导入的草稿补「页」出处（PDF 页码）；第 8 本教材仍缺可合法引用的中文书。
+下一步（还没做的）：无障碍与键盘走查、窄屏竖屏；第 8 本教材仍缺可合法引用的中文书。
 
 ## 十二、交换格式：把包原样搬走
 

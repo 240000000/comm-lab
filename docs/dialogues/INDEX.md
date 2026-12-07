@@ -2561,3 +2561,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：子级标题原来是直接丢的，现在要区分「同级=新章、更深=新节」；章标题到来时 `section` 必须清零，否则下一章的点带着上一章最后一节；`IngestPoint` 从字符串变 `{title, section}` 后判重仍按标题。
 - 存档：`docs/dialogues/2026-12-07-session-339.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 913 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
+
+### R484 · 出处补到「页」：PDF 抽句时记下页码
+
+- 内容：`outlineFromPdfPages` 给候选点带 `page`（句子起始落在哪一页），`book-import` 写进 `origin.page`；页上显示「出自《书》 · 章 · 节 · 第 Z 页」。
+- 踩坑：切句后不能用 `indexOf(sentence)` 找偏移（句子被 trim 过）；改用保留 `raw` 的 `indexOf(raw, cursor)` 再补句首偏移；行内空白先压成一个空格，否则跨页偏移错位。
+- 存档：`docs/dialogues/2026-12-07-session-340.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 914 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。

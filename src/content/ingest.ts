@@ -23,6 +23,8 @@ export interface IngestPoint {
   question?: string;
   /** 所属小节标题（Markdown 的 ## 级），导入草稿时写进出处。 */
   section?: string;
+  /** 来源页码（PDF 按页抽字时可填），导入草稿时写进出处。 */
+  page?: number;
 }
 
 export interface IngestChapter {
@@ -282,12 +284,12 @@ export function outlineFromPdfPages(pages: string[], options: IngestOptions = {}
 
   interface Build {
     title: string;
-    lines: string[];
+    entries: Array<{ text: string; page: number }>;
   }
   const builds: Build[] = [];
   let current: Build | null = null;
 
-  for (const page of pages) {
+  pages.forEach((page, pageIndex) => {
     const lines = page
       .replace(/\r\n?/g, "\n")
       .split("\n")
@@ -295,43 +297,55 @@ export function outlineFromPdfPages(pages: string[], options: IngestOptions = {}
       .filter(Boolean);
     for (const line of lines) {
       if (chapterPattern.test(line) && line.length <= 40) {
-        current = { title: line, lines: [] };
+        current = { title: line, entries: [] };
         builds.push(current);
         continue;
       }
       if (!current) {
-        current = { title: options.book ? `${options.book} · 正文` : "正文", lines: [] };
+        current = { title: options.book ? `${options.book} · 正文` : "正文", entries: [] };
         builds.push(current);
       }
-      current.lines.push(line);
+      current.entries.push({ text: line, page: pageIndex + 1 });
     }
-  }
-  if (builds.length === 0) builds.push({ title: options.book ?? "整篇", lines: [] });
+  });
+  if (builds.length === 0) builds.push({ title: options.book ?? "整篇", entries: [] });
 
   return blankOutline(
     options.book,
     builds.map((build) => {
       // PDF 抽出来的行经常是一句被硬折成好几行：先拼回去，再按句末标点切。
-      const joined = build.lines.join("").replace(/\s+/g, " ");
-      const sentences = joined
-        .split(/(?<=[。！？!?])/)
-        .map((sentence) => sentence.trim())
-        .filter((sentence) => sentence.length >= 12 && sentence.length <= 120);
+      const parts = build.entries.map((entry) => ({ text: entry.text.replace(/\s+/g, " "), page: entry.page }));
+      const joined = parts.map((part) => part.text).join("");
+      const pageAt = (offset: number): number => {
+        let across = 0;
+        for (const part of parts) {
+          if (offset < across + part.text.length) return part.page;
+          across += part.text.length;
+        }
+        return parts[parts.length - 1]?.page ?? 1;
+      };
       const seen = new Set<string>();
-      const questions: string[] = [];
-      const statements: string[] = [];
-      for (const sentence of sentences) {
+      const questions: Array<{ text: string; page: number }> = [];
+      const statements: Array<{ text: string; page: number }> = [];
+      let cursor = 0;
+      for (const raw of joined.split(/(?<=[。！？!?])/)) {
+        const start = joined.indexOf(raw, cursor);
+        cursor = start + raw.length;
+        const sentence = raw.trim();
+        if (sentence.length < 12 || sentence.length > 120) continue;
         if (seen.has(sentence)) continue;
         seen.add(sentence);
-        if (/[？?]$/.test(sentence)) questions.push(sentence);
-        else if (/[0-9]/.test(sentence)) statements.push(sentence);
+        const page = pageAt(start + raw.indexOf(sentence));
+        if (/[？?]$/.test(sentence)) questions.push({ text: sentence, page });
+        else if (/[0-9]/.test(sentence)) statements.push({ text: sentence, page });
       }
       const picked = [...questions, ...statements].slice(0, max);
       return {
         title: build.title,
-        points: picked.map((line) => ({
-          title: clipPoint(line),
-          question: /[？?]$/.test(line) ? line : placeholderQuestion(line),
+        points: picked.map((item) => ({
+          title: clipPoint(item.text),
+          question: /[？?]$/.test(item.text) ? item.text : placeholderQuestion(item.text),
+          page: item.page,
         })),
       };
     }),

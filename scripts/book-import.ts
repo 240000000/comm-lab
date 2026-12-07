@@ -107,7 +107,12 @@ outline.chapters.forEach((chapter, chapterIndex) => {
     }
     const title = candidate.title ?? `${chapter.title ?? `第 ${chapterIndex + 1} 章`} · 知识点 ${pointIndex + 1}`;
     const point = skeleton(id, title, candidate.question);
-    const origin = originFrom(outline.book, chapter.title ?? `第 ${chapterIndex + 1} 章`, candidate.section);
+    const origin = originFrom(
+      outline.book,
+      chapter.title ?? `第 ${chapterIndex + 1} 章`,
+      candidate.section,
+      candidate.page === undefined ? undefined : String(candidate.page),
+    );
     if (origin) point.origin = origin;
     point.no = Math.max(0, ...target.points.map((one) => one.no)) + drafts.length + 1;
     const check = checkPoint(point, outline.pack, packs);
