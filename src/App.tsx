@@ -15,6 +15,7 @@ const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default
 const PackPage = lazy(() => import('./labs/PackPage').then((m) => ({ default: m.PackPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
+import { PackShelf } from './labs/PackShelf'
 import { bookById, nextBookId } from './course/shelf'
 import {
   clearPdf,
@@ -261,14 +262,14 @@ export default function App() {
       <main className="shell">
         <header className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">通信原理 · 交互实验室</p>
+          <p className="eyebrow">七本教材 · 交互实验室</p>
           <h1>把公式拖成能看见的波形</h1>
-          <p className="lede">13 章通信原理，每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
+          <p className="lede">七本教材、五门课，两百多个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
           <div className="cta">
             <a className="cta-main" href="#/course">
               进课程视图
             </a>
-            <span className="badge">v0.11 · 26 个入口 · 教材导入 · 答题模式</span>
+            <span className="badge">v0.12 · 7 本教材 · 换课入口 · 教材导入</span>
             <a className="cta-ghost" href="https://github.com/240000000/comm-lab" target="_blank" rel="noreferrer">
               源码仓库
             </a>
@@ -277,7 +278,7 @@ export default function App() {
         <aside className="hero-note">
           <p className="hero-note-title">有依据，也有边界</p>
           <p className="hero-note-body">
-            本作品目前只做了通信原理这一本书的交互内容，换教材能识别但不保证能玩。
+            通信原理做得最全（13 章、157 个知识点），另外六本各二十个点，都能拖。换一门课在下面的卡片里；换教材只识别目录，不保证每章都有实验。
           </p>
           <a className="hero-note-link" href="#/limits">
             看看现在能做什么 →
@@ -344,6 +345,7 @@ export default function App() {
       </section>
 
       {homeMode === 'default' ? (
+      <>
       <section className="grid home-grid" aria-label="实验模块">
         {modules.map((m) => {
           return (
@@ -358,6 +360,8 @@ export default function App() {
           )
         })}
       </section>
+      <PackShelf />
+      </>
       ) : (
         <section className="home-extra" aria-label="扩展模式面板">
           <ShelfPanel

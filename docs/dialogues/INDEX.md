@@ -2624,3 +2624,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：反引号里写裸文件名 `course.json` 被 `tests/license.test.ts:33` 判为「README 提到但仓库里找不到」，须写成 `public/content/signals/course.json`；往作品介绍插段落后行号下移，`tests/number-audit.test.ts:31` 会红，须先跑 `node scripts/gen-number-audit.ts`。
 - 存档：`docs/dialogues/2026-12-07-session-348.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 918 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。
+
+### R493 · 首屏加「换一门课」
+
+- 内容：首页在六张通信原理卡下面加一条「换一门课」——七本教材按知识点数从多到少排，通信原理跨两列并带左侧强调线；头行写「7 本教材 · 277 个知识点」，尾链 `#/pack`。首屏文案同步改口径（eyebrow「七本教材」、lede「七本教材、五门课」、badge「v0.12 · 7 本教材 · 换课入口」、右栏补「另外六本各二十个点」）。新增 `src/content/packs.ts` 的 `packRows()` 纯函数（降序、同分按 id 稳定排序）与 `src/labs/PackShelf.tsx`；`tests/pack-rows.test.ts` 五条覆盖排序、稳定性、href 与空名兜底。
+- 踩坑：网格项是 `<li>` 不是 `<a>`——`grid-column: span 2` 写在链接上没有效果，要写在 `li` 的 `.pack-slot` 上，并给 `.pack-chip` 补 `width: 100%`；`vite preview` 的 base 是 `/comm-lab/`，用 `--headless=new --screenshot` 直接拍会拿到一张白图（静态资源 404 回落成 index.html），改成本地静态服务器 + CDP 截图才拍得出来。
+- 存档：`docs/dialogues/2026-12-07-session-349.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 923 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。

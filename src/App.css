@@ -4847,3 +4847,121 @@ video::-webkit-media-controls-overlay-play-button {
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+/* R493：首页「换一门课」。评委第一屏看到七本教材排开，才不会把作品当成
+   只解决作者一个问题的单课程工具。样式沿用 .card 的那套线框与按压位移，
+   强调色只给通信原理那一本（它做得最全），其余保持安静。 */
+.pack-shelf {
+  margin-top: 44px;
+}
+
+.pack-shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.pack-shelf-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pack-shelf-note {
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.pack-shelf-more {
+  margin-left: auto;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.pack-shelf-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pack-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  text-decoration: none;
+  transition:
+    border-color var(--motion-swap) var(--motion-ease),
+    transform var(--motion-press) var(--motion-ease);
+}
+
+.pack-chip:hover {
+  border-color: var(--border);
+  transform: translateY(-2px);
+}
+
+.pack-slot {
+  display: flex;
+  min-width: 0;
+}
+
+.pack-slot.is-main {
+  grid-column: span 2;
+}
+
+.pack-slot.is-main .pack-chip {
+  border-left: 2px solid var(--accent);
+}
+
+.pack-chip-course {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pack-chip-book {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pack-chip-points {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+@media (max-width: 820px) {
+  .pack-chips {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pack-shelf-head {
+    flex-wrap: wrap;
+  }
+
+  .pack-shelf-more {
+    margin-left: 0;
+  }
+}

@@ -45,6 +45,33 @@ export function totalPoints(packs: PackManifestEntry[]): number {
   return packs.reduce((sum, pack) => sum + pack.points, 0);
 }
 
+/** 首页「换一门课」要的一行：课程名、教材名、点数、链接，四样就够排。 */
+export interface PackRow {
+  id: string;
+  course: string;
+  textbook: string;
+  points: number;
+  href: string;
+}
+
+/**
+ * 把清单摊平成一行一行，按点数从多到少排。
+ *
+ * 排序写死一条：点数相同就按 id 排——否则每次刷新顺序可能不一样，
+ * 首页那排卡片会跳。课程名与教材名缺了就用标题兜底，不让卡片空着。
+ */
+export function packRows(packs: PackManifestEntry[]): PackRow[] {
+  return packs
+    .map((pack) => ({
+      id: pack.id,
+      course: (pack.course ?? "").trim() || pack.title,
+      textbook: (pack.textbook ?? "").trim() || pack.title,
+      points: pack.points,
+      href: `#/pack?id=${encodeURIComponent(pack.id)}`,
+    }))
+    .sort((a, b) => b.points - a.points || a.id.localeCompare(b.id));
+}
+
 /** 选课页要的分组：专业 → 课程 → 包。 */
 export interface PackGroup {
   major: string;
