@@ -171,6 +171,8 @@ export function parsePointsExchange(text: string): ExchangePointsResult {
 
 /** 把来源 id 的前缀换成目标包的前缀；本来就是这个前缀的不动。 */
 const rebaseId = (incoming: string, sourcePackId: string, targetPackId: string): string => {
+  // 导回自己：id 不动，撞上同 id 才走「覆盖 / 另立」的分支。
+  if (sourcePackId === targetPackId) return incoming;
   if (incoming.startsWith(`${targetPackId}-`)) return incoming;
   const bare = incoming.startsWith(`${sourcePackId}-`) ? incoming.slice(sourcePackId.length + 1) : incoming;
   const slug = bare

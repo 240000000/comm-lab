@@ -2690,3 +2690,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-358.md`
 - 闸门：`npm test` 950 / `npm run check:docs` 221 / lint 0 / build 442.68 kB（gzip 162.69 kB）。
 - 还没做：其余六本每门 20 点的扩写；外部作者「只交 JSON」的端到端演示（坏点被拦、覆盖被拦、跨包改名三件事留录像或日志）。
+
+### R502 · 外部作者只交 JSON：--pack-file 与三场景演示
+
+- 一句话：给交换链补一条「只拿 JSON 也能进框架」的路径——`--pack-file` 直改任意包文件，坏点、覆盖、撞号三场景各留一份可复核记录。
+- 要点：`--pack-file` 与 `--into` 二选一；演示走真实 CLI 且输出确定；测试守住「记录 = 现场重跑」。
+- 命令：`node scripts/demo-exchange.ts`；`npm run content:import -- <json> --pack-file <course.json> --write`。
+- 存档：`docs/dialogues/2026-12-08-session-359.md`
+- 闸门：`npm test` 952 / `npm run check:docs` 221 / lint 0 / build 442.68 kB
+- 还没做：浏览器内导入按钮；URL 拉取；其余六本点数继续扩

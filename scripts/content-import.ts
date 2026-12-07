@@ -2,12 +2,15 @@
  * 从交换格式导入。
  *
  *   node scripts/content-import.ts <文件> [--write] [--force] [--into <包id>]
+ *     [--pack-file <course.json 路径>]
  *
  * 两种文件都认：
  * - 整包（commlab-pack）→ public/content/<包id>/course.json，并在 index.json 登记；
  * - 单点（commlab-point）→ 并进包里已有的 course.json（同 id 替换、否则追加）；
  * - 多点（commlab-points）→ 并进目标包；默认目标就是来源包，跨包用 --into 指定，
- *   id 前缀会改成目标包的，撞了内容不同的另立数字后缀（--force 才覆盖）。
+ *   id 前缀会改成目标包的，撞了内容不同的另立来源标签（--force 才覆盖）。
+ *   `--pack-file` 指向任意一份 course.json：不要求在清单里，写完也不更新清单，
+ *   适合第三方作者先在自己的包里演练。
  * 默认只体检并打印摘要（演练）；`--write` 才落盘。整包覆盖整份文件、单点覆盖同 id
  * 的那一屏，都要 `--force`。
  */
@@ -32,6 +35,12 @@ const intoFlag = process.argv.indexOf("--into");
 const into = intoFlag >= 0 ? process.argv[intoFlag + 1] : undefined;
 if (intoFlag >= 0 && !into) {
   console.error("--into 后面要跟一个包 id。");
+  process.exit(1);
+}
+const fileFlag = process.argv.indexOf("--pack-file");
+const packFile = fileFlag >= 0 ? process.argv[fileFlag + 1] : undefined;
+if (fileFlag >= 0 && !packFile) {
+  console.error("--pack-file 后面要跟一份 course.json 的路径。");
   process.exit(1);
 }
 const text = readFileSync(from, "utf8");
@@ -74,9 +83,10 @@ if (format === POINTS_FORMAT) {
     console.error(`读不了 ${from}：${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  const targetId = into ?? bundle.source.packId;
-  const targetFile = `${root}${targetId}/course.json`;
-  if (!existsSync(targetFile)) {
+  const external = packFile !== undefined;
+  const targetId = external ? readJson<CoursePack>(packFile).id : (into ?? bundle.source.packId);
+  const targetFile = external ? packFile : `${root}${targetId}/course.json`;
+  if (!external && !existsSync(targetFile)) {
     console.error(`目标包 ${targetId} 不在本机：先导入整包，再把点并进去。`);
     process.exit(1);
   }
@@ -106,7 +116,8 @@ if (format === POINTS_FORMAT) {
     console.log("这是演练：加 --write 才落盘。");
   } else {
     writeFileSync(targetFile, `${JSON.stringify(plan.pack, null, 2)}\n`);
-    console.log(`已写入 ${targetFile}，index.json 共 ${register(plan.pack)} 个包。`);
+    if (external) console.log(`已写入 ${targetFile}（外部包文件，清单未动）。`);
+    else console.log(`已写入 ${targetFile}，index.json 共 ${register(plan.pack)} 个包。`);
   }
 } else if (format === POINT_FORMAT) {
   let result;
