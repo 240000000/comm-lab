@@ -2748,3 +2748,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-07-session-366.md`
 - 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：图像包已齐 30，七包全部补齐；下一步把交换机制的做法抽成对外说明与演示。
+
+### R511 · 交换机制写成对外说明
+- 一句话：把点级交换从「只有代码」补成「别人能照着用」：格式字段、id 规则、撞号口径、命令行，另配一份两点样例。
+- 要点：样例不是文档摆设——`tests/exchange-sample.test.ts` 每次跑都解析它、再拿它过一遍整包体检，样例坏了测试先红。
+- 命令：`npm run content:import -- <文件> --into <包> [--points a,b] [--write] [--force]`
+- 存档：`docs/dialogues/2026-12-08-session-367.md`
+- 闸门：`npm test` 953 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：交换包还没有跨包导出；演示脚本只覆盖三个场景。

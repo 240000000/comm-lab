@@ -1,0 +1,199 @@
+{
+  "format": "commlab-points",
+  "version": 1,
+  "exportedAt": "2026-12-07T18:10:31.598Z",
+  "source": {
+    "packId": "signals",
+    "packTitle": "信号与系统 · 抽样、卷积与一阶低通",
+    "course": "信号与系统",
+    "textbook": "奥本海姆《信号与系统》抽样、卷积、频率响应三章"
+  },
+  "points": [
+    {
+      "id": "sig-sampling",
+      "no": 1,
+      "title": "采样率掉到 2f₀ 以下会怎样",
+      "question": "5 kHz 的正弦，采样率拖到 8 kHz 时还原出来的是多少赫兹？拖到多少才不混叠？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "信号频率 f₀",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kHz",
+          "default": 5
+        },
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 4,
+          "max": 40,
+          "step": 1,
+          "unit": "kHz",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "3/f0",
+        "count": 301,
+        "curves": [
+          {
+            "label": "原信号 sin(2πf₀t)",
+            "expr": "sin(2*pi*f0*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "按采样点还原出的正弦",
+            "expr": "sin(2*pi*abs(f0 - round(f0/fs)*fs)*x)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "奈奎斯特率",
+          "expr": "2*f0",
+          "unit": "kHz",
+          "digits": 0
+        },
+        {
+          "label": "采样间隔",
+          "expr": "1000/fs",
+          "unit": "μs",
+          "digits": 1
+        },
+        {
+          "label": "混叠后的频率",
+          "expr": "abs(f0 - round(f0/fs)*fs)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": "采样率低于 2f₀ 时，这条线会掉到低频去"
+        }
+      ],
+      "conclusion": "采样率拖到 10 kHz 以上，红线和蓝线重合；掉到 10 kHz 以下，红线开始往低频走——它才是你能还原出来的频率。",
+      "fail": {
+        "params": {
+          "fs": 6
+        },
+        "when": "fs < 2*f0",
+        "note": "采样率 6 kHz 低于 2f₀ = 10 kHz：5 kHz 的信号被采成了 1 kHz，混叠成立，红蓝两条线当场分叉。"
+      },
+      "alternates": [
+        {
+          "title": "换个角度：一秒钟到底够不够",
+          "readouts": [
+            {
+              "label": "每周期几个点",
+              "expr": "fs/f0",
+              "digits": 2,
+              "unit": "点"
+            },
+            {
+              "label": "每点顶多久",
+              "expr": "1000/fs",
+              "digits": 0,
+              "unit": "μs"
+            },
+            {
+              "label": "撑到多高才不混叠",
+              "expr": "2*f0",
+              "digits": 1,
+              "unit": "kHz"
+            },
+            {
+              "label": "现在够不够（1 够 0 不够）",
+              "expr": "fs >= 2*f0",
+              "digits": 0
+            }
+          ],
+          "conclusion": "采样定理说的是：最高频率翻倍还不够，得留余量。眼下每周期 {{每周期几个点}} 个点、每点顶 {{每点顶多久}} μs；要是波形撑到 {{撑到多高才不混叠}} kHz 以上，混叠就藏不住了。"
+        }
+      ]
+    },
+    {
+      "id": "sig-conv",
+      "no": 2,
+      "title": "两条矩形脉冲卷积：三角还是平顶",
+      "question": "两条等宽矩形脉冲卷积出三角波，那宽度不等时中间那段平顶有多宽？",
+      "params": [
+        {
+          "key": "A",
+          "label": "脉冲幅度",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "T1",
+          "label": "宽度 τ₁",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 1
+        },
+        {
+          "key": "T2",
+          "label": "宽度 τ₂",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "y(t)",
+        "from": "-(T1+T2)/2",
+        "to": "(T1+T2)/2",
+        "count": 241,
+        "curves": [
+          {
+            "label": "卷积波形",
+            "expr": "A*A*max(0, min(min(x + (T1+T2)/2, T1), min(T2, (T1+T2)/2 - x)))",
+            "color": "#2563eb",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值",
+          "expr": "A*A*min(T1,T2)",
+          "unit": "V²·ms",
+          "digits": 2
+        },
+        {
+          "label": "平顶宽度",
+          "expr": "abs(T1-T2)",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "底宽",
+          "expr": "T1+T2",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "两条脉冲等宽时，三角波的尖顶就是峰值点；一旦不等宽，中间会多出一段平的——平顶宽度正好是两宽度之差。",
+      "fail": {
+        "params": {
+          "T2": 2
+        },
+        "when": "abs(T1 - T2) > 1e-9",
+        "note": "τ₁ = 1 ms、τ₂ = 2 ms 时卷积顶部是平的：平顶宽 1 ms、高 1 V²·ms。还按三角波算，峰的位置和高度都会错。"
+      }
+    }
+  ]
+}
