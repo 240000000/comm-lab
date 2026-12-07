@@ -2682,3 +2682,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 闸门：`npm test` 945 / `npm run check:docs` 221 / lint 0。
 - 还没做：其余六本各 20 点的扩写；外部作者「只交 JSON」的端到端演示（坏点/覆盖/重名）。
 
+### R501 · 导入留痕与撞号规则
+
+- 一句话：WorkBuddy 第四轮盯出四个真问题——留痕时间戳会被 JSON 丢掉、撞号只会加 -2、覆盖不需要二次确认、R267 表还停在 20 点；逐条修掉并加测试。
+- 要点：`importedFrom.at` 在 CLI 不传时间时被 `JSON.stringify` 丢掉（schema 要求字符串）→ 落盘改用 `isoTime(options.at ?? Date.now())`；跨包撞号从「-2/-3」改成「-来源标签」，来源标签也撞就报错让人先改名；`PointImportOptions` 补 `force`，`--force` 同时打开覆盖并二次确认；R267 课程分布表 signals 20→25，新增「点数多重集与清单一致」断言；`PointImportEntry` 接口对齐实际用法（id/title/importedFrom）。
+- 命令：`node scripts/content-import.ts <file> --into signals --write --force`。
+- 存档：`docs/dialogues/2026-12-08-session-358.md`
+- 闸门：`npm test` 950 / `npm run check:docs` 221 / lint 0 / build 442.68 kB（gzip 162.69 kB）。
+- 还没做：其余六本每门 20 点的扩写；外部作者「只交 JSON」的端到端演示（坏点被拦、覆盖被拦、跨包改名三件事留录像或日志）。

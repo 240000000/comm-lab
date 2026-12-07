@@ -635,3 +635,18 @@ test("另讲体检：同一条讲法里重了读数标签，要点名", () => {
   );
   assert.deepEqual(findAlternateIssues({ ...pack, points: [ok] }), []);
 });
+
+test("内容包：R267 课程分布表的点数与清单一一对应", () => {
+  const manifest = JSON.parse(readFileSync("public/content/index.json", "utf8")) as {
+    packs: { points: number }[];
+  };
+  const doc = readFileSync("docs/criteria/R267-内容包规范.md", "utf8");
+  const rows = doc.split(/\r?\n/).filter((line) => /^\| .+\| .+\| .+\| \d+（/.test(line));
+  assert.equal(rows.length, manifest.packs.length, "R267 课程分布表的行数与清单的包数不等");
+  const numbers = rows.map((line) => Number(line.match(/\| (\d+)（/)![1]));
+  assert.deepEqual(
+    numbers.sort((a, b) => a - b),
+    manifest.packs.map((pack) => pack.points).sort((a, b) => a - b),
+    "R267 课程分布表的点数与清单对不上",
+  );
+});

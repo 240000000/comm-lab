@@ -29,7 +29,7 @@ export interface ExchangePoints {
   points: PackPoint[];
 }
 
-export interface PointsExchangeResult {
+export interface ExchangePointsResult {
   bundle: ExchangePoints;
   warnings: string[];
 }
@@ -37,12 +37,16 @@ export interface PointsExchangeResult {
 export type PointImportAction = "added" | "replaced" | "unchanged";
 
 export interface PointImportEntry {
-  from: string;
-  to: string;
+  /** 落进目标包之后的 id（跨包时可能换了前缀、也可能带来源标签）。 */
+  id: string;
+  title?: string;
   action: PointImportAction;
+  /** 搬进来的点时记来源；目标里本来就有、只是比较过的点不写。 */
+  importedFrom?: PackPoint["importedFrom"];
   /** 改过 id、或覆盖了目标里同 id 的点时，写一句给操作者看。 */
   note?: string;
 }
+
 
 export interface PointImportPlan {
   pack: CoursePack;
@@ -53,8 +57,10 @@ export interface PointImportPlan {
 }
 
 export interface PointImportOptions {
-  /** 目标里同 id 的点内容不同时：true 覆盖，false 另起一个带数字后缀的 id（默认）。 */
+  /** 目标里同 id 的点内容不同时：true 覆盖，false 另起一个带来源标签的 id（默认）。 */
   overwrite?: boolean;
+  /** 覆盖本地改过的点时再要一次确认；不给就报错。 */
+  force?: boolean;
   /** 留痕时间；缺省现在。测试要固定值就传一个。 */
   at?: Date | number | string;
 }
@@ -105,7 +111,7 @@ export function pointsExchangeJson(
   return `${JSON.stringify(toPointsExchange(pack, ids, at), null, 2)}\n`;
 }
 
-export function parsePointsExchange(text: string): PointsExchangeResult {
+export function parsePointsExchange(text: string): ExchangePointsResult {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -175,15 +181,23 @@ const rebaseId = (incoming: string, sourcePackId: string, targetPackId: string):
   return `${targetPackId}-${slug || "point"}`;
 };
 
+/** 来源包 id 压成 id 里能用的标签；撞车消歧用它。 */
+const labelOf = (packId: string): string =>
+  packId
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "") || "source";
+
 /**
  * 算一份导入计划：不修改入参，返回新的包与逐点动作。
  * - id 撞了、内容一样 → unchanged（什么都不做）；
- * - id 撞了、内容不同 → 默认加数字后缀另立一屏（overwrite 时才覆盖）；
+ * - id 撞了、内容不同 → 默认改用「来源包标签」另立一屏（overwrite 时才覆盖）；同一来源还撞就报错；
  * - no 空着就沿用来源的章内序号，被占了才往后排。
  */
 export function planPointImport(
   target: CoursePack,
-  bundle: PointsExchange,
+  bundle: ExchangePoints,
   options: PointImportOptions = {},
 ): PointImportPlan {
   const points: PackPoint[] = target.points.map((point) => ({ ...point }));
@@ -224,7 +238,7 @@ export function planPointImport(
   for (const { incoming, index } of pending) {
     const id = points[index].id;
     const no = points.some((point, at) => at !== index && point.no === incoming.no) ? nextNo++ : incoming.no;
-    const point: PackPoint = { ...incoming, id, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: options.at } };
+    const point: PackPoint = { ...incoming, id, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: isoTime(options.at ?? Date.now()) } };
     points[index] = point;
     replaced += 1;
     entries.push({ id, title: point.title, action: "replaced", importedFrom: point.importedFrom });
@@ -233,10 +247,17 @@ export function planPointImport(
   for (const incoming of fresh) {
     const base = baseOf(incoming);
     let candidate = base;
-    let suffix = 2;
-    while (points.some((point) => point.id === candidate)) candidate = `${base}-${suffix++}`;
+    if (points.some((point) => point.id === candidate)) {
+      candidate = `${base}-${labelOf(bundle.source.packId)}`;
+      const clash = points.find((point) => point.id === candidate);
+      if (clash) {
+        throw new Error(
+          `id 撞车：来源 ${bundle.source.packId} 的 ${incoming.id} 归一化后是 ${base}，加来源标签后又和包内 ${clash.id} 撞上；请先在来源里改名`,
+        );
+      }
+    }
     const no = points.some((point) => point.no === incoming.no) ? nextNo++ : incoming.no;
-    const point: PackPoint = { ...incoming, id: candidate, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: options.at } };
+    const point: PackPoint = { ...incoming, id: candidate, no, importedFrom: { packId: bundle.source.packId, pointId: incoming.id, at: isoTime(options.at ?? Date.now()) } };
     points.push(point);
     added += 1;
     entries.push({ id: candidate, title: point.title, action: "added", importedFrom: point.importedFrom });

@@ -97,7 +97,7 @@ test("跨包导入：id 前缀改成目标包的", () => {
   assert.equal(plan.pack.points[1].importedFrom?.pointId, "sig-b");
 });
 
-test("id 撞了但内容不同：另立数字后缀，两根都留着", () => {
+test("id 撞了但内容不同：改用来源标签另立一屏，两根都留着", () => {
   const target = pack("sig", [point("sig-a", 1)]);
   const other = { ...point("sig-a", 1), title: "另一版" };
   const bundle = toPointsExchange(pack("sig", [other]), "all");
@@ -106,7 +106,7 @@ test("id 撞了但内容不同：另立数字后缀，两根都留着", () => {
   assert.equal(plan.replaced, 0);
   assert.deepEqual(
     plan.pack.points.map((one) => one.id),
-    ["sig-a", "sig-a-2"],
+    ["sig-a", "sig-a-sig"],
   );
   assert.equal(plan.pack.points[1].title, "另一版");
 });
@@ -161,4 +161,59 @@ test("坏点整包校验：缺 params 的点被挡在门外，错误说得清", 
     () => planPointImport(target, toPointsExchange(pack("sig", [bad]), "all")),
     /整包校验不通过.*没有 params/,
   );
+});
+
+const basePoint = (id: string, title: string): PackPoint => ({
+  id,
+  no: 1,
+  title,
+  question: "调一下？",
+  params: [{ key: "a", label: "a", min: 1, max: 3, step: 1, default: 1 }],
+  figure: { xLabel: "x", yLabel: "y", from: "0", to: "1", curves: [{ label: "y", expr: "a*x" }] },
+  readouts: [{ label: "a", expr: "a" }],
+  conclusion: "看读数。",
+  fail: { when: "a < 1", note: "a 低于 1 时这条曲线不成立。" },
+});
+
+const bundleOf = (packId: string, point: PackPoint) => ({
+  format: POINTS_FORMAT,
+  formatVersion: POINTS_VERSION,
+  exportedAt: "2026-12-08T00:00:00.000Z",
+  source: { packId },
+  warnings: [],
+  points: [point],
+});
+
+test("导入：不同来源的同名 id 用来源标签消歧，不再用 -2", () => {
+  const target = pack("tgt", [basePoint("tgt-dup", "本地")]);
+  const first = planPointImport(target, bundleOf("alpha", basePoint("dup", "甲的")));
+  assert.equal(first.entries[0].id, "tgt-dup-alpha");
+  const second = planPointImport(first.pack, bundleOf("beta", basePoint("dup", "乙的")));
+  assert.equal(second.entries[0].id, "tgt-dup-beta");
+  assert.ok(!second.pack.points.some((point) => point.id === "tgt-dup-2"));
+});
+
+test("导入：importedFrom.at 落成 ISO 字符串", () => {
+  const at = "2026-12-08T00:00:00.000Z";
+  const plan = planPointImport(pack("tgt", [basePoint("tgt-p1", "本地")]), bundleOf("alpha", basePoint("dup", "甲")), { at });
+  assert.equal(plan.pack.points.at(-1)?.importedFrom?.at, at);
+  assert.equal(plan.pack.points.at(-1)?.importedFrom?.packId, "alpha");
+});
+
+test("导入：坏点由整包体检拦下，不写到半截", () => {
+  const bad = { ...basePoint("dup", "甲"), title: "" };
+  assert.throws(
+    () => planPointImport(pack("tgt", [basePoint("tgt-p1", "本地")]), bundleOf("alpha", bad)),
+    /校验不通过/,
+  );
+});
+
+test("导入：覆盖本地改过的点要先 --force", () => {
+  const local = basePoint("tgt-dup", "本地改过");
+  local.importedFrom = { packId: "local", pointId: "x", at: "2026-12-07T00:00:00.000Z" };
+  const target = pack("tgt", [local]);
+  const bundle = bundleOf("alpha", basePoint("dup", "甲的"));
+  assert.throws(() => planPointImport(target, bundle, { overwrite: true }), /--force/);
+  const plan = planPointImport(target, bundle, { overwrite: true, force: true });
+  assert.equal(plan.replaced, 1);
 });
