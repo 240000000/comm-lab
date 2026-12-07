@@ -2575,3 +2575,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-07-session-341.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 914 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变。
 
+
+### R486 · 出处补到「页」：PDF 可读逐页文本 JSON
+
+- 内容：`outlineFromPdfPagesJson` 吃 `{pages:[{text|lines}]}`，`content:ingest --pages <json>` 直接出草稿，页码按页序写进 `origin.page`；没有 pypdf 也能导。
+- 踩坑：PDF 候选点只收问句与带数字的陈述，空页测试句没数字导致 0 点；Node 读 `/d/tmp` 会拼成 `D:\d\tmp`，冒烟校验用 `D:/tmp`。
+- 存档：`docs/dialogues/2026-12-07-session-342.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 917 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。

@@ -19,6 +19,7 @@ import {
   detectKind,
   isUnderDir,
   outlineFromMarkdown,
+  outlineFromPdfPagesJson,
   outlineFromPdfPages,
   outlineFromPptxSlides,
   outlineFromSrt,
@@ -37,6 +38,7 @@ const defaultOut = join(repoRoot, "docs", "drafts");
 
 interface Args {
   source: string;
+  pages?: string;
   dir?: string;
   pack: string;
   out: string;
@@ -61,9 +63,12 @@ function parseArgs(argv: string[]): Args {
     parsed[key] = value;
     index += 1;
   }
-  if (!parsed.source && !parsed.dir) throw new Error("缺少 --source <文件> 或 --dir <文件夹>");
+  if (!parsed.source && !parsed.dir && !parsed.pages) {
+    throw new Error("缺少 --source <文件>、--dir <文件夹> 或 --pages <逐页文本 JSON>");
+  }
   return {
     source: parsed.source ? resolve(parsed.source) : "",
+    pages: parsed.pages ? resolve(parsed.pages) : undefined,
     dir: parsed.dir ? resolve(parsed.dir) : undefined,
     pack: parsed.pack ?? "",
     out: resolve(parsed.out ?? defaultOut),
@@ -198,15 +203,23 @@ function printOutline(outline: IngestOutline): void {
   }
 }
 
-function ingestOne(source: string, args: Args, out: string, derivedPrefix?: string): number {
+function ingestOne(
+  source: string,
+  args: Args,
+  out: string,
+  derivedPrefix?: string,
+  outlineOverride?: IngestOutline,
+): number {
   const kind = detectKind(source);
   let outline: IngestOutline;
   try {
-    outline = buildOutline(kind, source, {
-      book: args.book,
-      maxPerChapter: args.max,
-      segmentLabel: "视频片段",
-    });
+    outline =
+      outlineOverride ??
+      buildOutline(kind, source, {
+        book: args.book,
+        maxPerChapter: args.max,
+        segmentLabel: "视频片段",
+      });
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
     return 1;
@@ -216,7 +229,7 @@ function ingestOne(source: string, args: Args, out: string, derivedPrefix?: stri
   const prefix = derivedPrefix ?? args.prefix;
   if (prefix) outline.prefix = prefix;
 
-  console.log(`来源类型：${kind}`);
+  console.log(`来源类型：${outlineOverride ? "pdf（逐页文本 JSON）" : kind}`);
   printOutline(outline);
 
   if (args.preview) {
@@ -285,7 +298,7 @@ function main(): number {
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
     console.error(
-      "用法：npm run content:ingest -- --source <文件> | --dir <文件夹> [--pack <id>] [--out <目录>] [--preview]",
+      "用法：npm run content:ingest -- --source <文件> | --pages <逐页文本 JSON> | --dir <文件夹> [--pack <id>] [--out <目录>] [--preview]",
     );
     return 1;
   }
@@ -295,6 +308,24 @@ function main(): number {
     console.error(`✗ --out 不能落在发布目录里：${args.out}`);
     console.error("草稿会被一起发布出去；请换一个目录（例如 docs/drafts 或 D:/tmp/drafts）。");
     return 1;
+  }
+
+  if (args.pages) {
+    let outline: IngestOutline;
+    try {
+      outline = outlineFromPdfPagesJson(readFileSync(args.pages, "utf8"), {
+        book: args.book,
+        maxPerChapter: args.max,
+      });
+    } catch (error) {
+      console.error(`✗ ${error instanceof Error ? error.message : String(error)}`);
+      return 1;
+    }
+    const code = ingestOne(args.pages, args, args.out, undefined, outline);
+    if (code === 0 && !args.preview) {
+      console.log(`\n下一步：npm run content:batch -- --dir ${args.out}`);
+    }
+    return code;
   }
 
   if (args.dir) {

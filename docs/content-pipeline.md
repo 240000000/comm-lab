@@ -262,7 +262,10 @@ npm run content:ingest -- --source docs/books/example-lesson.md --pack dsp   # �
 npm run content:ingest -- --source D:/课件/第3章.pptx --pack circuit --preview # 课件，只看骨架
 npm run content:ingest -- --source D:/视频/第4讲.mp4 --pack signals            # 视频：读同名 .srt/.vtt
 npm run content:ingest -- --source D:/书/数字信号处理.pdf --pack dsp           # PDF：本机 pypdf 抽文字
+npm run content:ingest -- --pages D:/书/第3章.pages.json --book "信号与系统" --pack dsp # 逐页文本 JSON（没有 pypdf 时）
 ```
+
+- `--pages` 吃 `{ "pages": [ { "text": "…" } | { "lines": ["…", "…"] } ] }`：一页一项，页码按数组顺序记；空页自动跳过，格式不对会直接报出应有的结构。没有本机 pypdf 时，先用 PyMuPDF / `pdftotext -layout` 把书按页转成这个 JSON，再交给导入器，出处里的「页」就不会丢。
 
 - 解析层在 `src/content/ingest.ts`（纯函数）：Markdown 按标题切章、项目符号切点；PPTX 一张幻灯片一个点；PDF 按「第X章/节」切章、章内挑问句与带数字的句子；SRT/VTT 一条字幕一个点（标题带时间戳，方便回看原片）。
 - 视频本身不产文字：先准备同目录同名的 `.srt`/`.vtt`（转写工具或 `ffmpeg` 抽字幕），没有字幕时 CLI 会明确报错而不是瞎猜。

@@ -254,6 +254,43 @@ export function outlineFromVtt(text: string, options: IngestOptions = {}): Inges
 }
 
 /** 课件（.pptx）：一张幻灯片一个候选点；每 12 张合成一章，标题取首张。 */
+/**
+ * 把「逐页文本 JSON」变成目录草稿的收口函数。
+ *
+ * 纯 Node 没有 PDF 解析器，书稿扫描件一般先在外部转好：
+ * `python -c` + PyMuPDF、或 `pdftotext -layout` 再自行拼 JSON。
+ * 这里只认文本，不碰二进制：
+ *
+ *   { "pages": [ { "text": "第一页…" }, { "lines": ["行一", "行二"] } ] }
+ *
+ * 空页会被跳过；页码用 pages 的下标 + 1，和 outlineFromPdfPages 的约定一致。
+ */
+export function outlineFromPdfPagesJson(
+  pagesJson: string,
+  options: IngestOptions = {},
+): IngestOutline {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(pagesJson);
+  } catch {
+    throw new Error("pages JSON 解析失败：不是合法的 JSON 文本");
+  }
+  const pages = (payload as { pages?: unknown })?.pages;
+  if (!Array.isArray(pages)) {
+    throw new Error("pages JSON 应为 {pages:[{text|lines:[...]}]}");
+  }
+  const texts = pages.map((page) => {
+    if (typeof page === "string") return page;
+    const item = page as { text?: unknown; lines?: unknown };
+    if (Array.isArray(item?.lines)) {
+      return item.lines.filter((line): line is string => typeof line === "string").join("\n");
+    }
+    if (typeof item?.text === "string") return item.text;
+    throw new Error("pages JSON 应为 {pages:[{text|lines:[...]}]}");
+  });
+  return outlineFromPdfPages(texts, options);
+}
+
 export function outlineFromPptxSlides(
   slides: { index: number; title: string; lines: string[] }[],
   options: IngestOptions = {},
