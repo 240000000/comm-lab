@@ -2699,3 +2699,13 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-359.md`
 - 闸门：`npm test` 952 / `npm run check:docs` 221 / lint 0 / build 442.68 kB
 - 还没做：浏览器内导入按钮；URL 拉取；其余六本点数继续扩
+
+### R504 · 通信原理补到 167 点，八个新点走交换包
+
+- 一句话：通信原理从 157 个知识点补到 167 个，八个新点全部先写成 `commlab-points` 文件再导入，首屏写死的课程规模同步改掉。
+- 要点：补的是功率谱密度、抽样定理、码间串扰、均衡、载波恢复、同步、链路预算与 Q 函数八点；R267 分布表与 README 的 167 点 / 96 个工具同步。
+- 命令：`npm run content:import -- build\exchange\comm-8.commlab-points.json --into comm`
+- 存档：docs/dialogues/2026-12-07-session-361.md
+- 闸门：npm test 952 / npm run check:docs 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：其余四本各 20 点仍未加厚。
+

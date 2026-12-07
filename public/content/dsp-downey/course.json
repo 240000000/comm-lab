@@ -1667,6 +1667,766 @@
         "when": "z>=8",
         "note": "网格细到 0.49 Hz，但真分辨率仍是 3.91 Hz——补零不会让靠得太近的两条谱线分开。"
       }
+    },
+    {
+      "id": "tw-band",
+      "no": 21,
+      "title": "两音分辨：窗长不到 1/Δf 就分不开",
+      "question": "两个频率只差一点的两个音，窗开多长才分得开？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "df",
+          "label": "两音频率差",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "T / ms",
+        "yLabel": "相关度",
+        "from": "0.2",
+        "to": "8",
+        "count": 361,
+        "curves": [
+          {
+            "label": "两音相关度 |sinc(Δf·T)|",
+            "expr": "abs(sin(pi*df*x)/(pi*df*x))"
+          },
+          {
+            "label": "0.5 门限",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "刚好分开的窗长",
+          "expr": "1/df",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "df < 0.5"
+        },
+        {
+          "label": "T = 1 ms 时的相关度",
+          "expr": "abs(sin(pi*df)/(pi*df))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "主瓣第一个零点",
+          "expr": "1/df",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "两个频率相差 Δf 的音，窗长 T 越短相关度越高；T = 1/Δf 时 sinc 归零，两个音才刚好分开。分辨率约 1/T：想分辨 1 kHz，就要观察约 1 ms。",
+      "fail": {
+        "params": {
+          "df": 0.2
+        },
+        "when": "df < 0.5",
+        "note": "两个音只差 0.2 kHz，要 5 ms 的窗才分得开；窗口不够长时，两条谱线会并成一条。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-band",
+        "at": "2026-12-07T16:53:55.967Z"
+      }
+    },
+    {
+      "id": "tw-rise",
+      "no": 22,
+      "title": "上升时间与带宽：约 0.35/B",
+      "question": "把低通的带宽加宽一倍，阶跃的上升时间会变成多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "B",
+          "label": "低通带宽",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 2,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "3",
+        "count": 361,
+        "curves": [
+          {
+            "label": "一阶低通的阶跃响应",
+            "expr": "1-exp(-2*pi*B*x)"
+          },
+          {
+            "label": "90%",
+            "expr": "0.9",
+            "dashed": true
+          },
+          {
+            "label": "10%",
+            "expr": "0.1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "10%→90% 上升时间",
+          "expr": "0.35/B",
+          "unit": "ms",
+          "digits": 3,
+          "answer": true,
+          "warnWhen": "B < 1"
+        },
+        {
+          "label": "时间常数 1/(2πB)",
+          "expr": "1/(2*pi*B)",
+          "unit": "ms",
+          "digits": 3
+        },
+        {
+          "label": "带宽",
+          "expr": "B",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "一阶系统的 10%–90% 上升时间约 0.35/B：带宽 2 kHz 时约 0.175 ms。带宽和时间响应是同一枚硬币的两面，想快就得加带宽。",
+      "fail": {
+        "params": {
+          "B": 0.5
+        },
+        "when": "B < 1",
+        "note": "带宽只有 0.5 kHz 时上升时间约 0.7 ms，波形明显拖尾；带宽和速度是同一枚硬币的两面。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-rise",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-alias",
+      "no": 23,
+      "title": "采样太慢，高频折回来",
+      "question": "3 kHz 的信号用 2 kHz 采样，样点序列看起来像什么频率？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "default": 1,
+          "unit": "V"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 2,
+          "max": 3,
+          "step": 1,
+          "default": 2,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "4",
+        "count": 401,
+        "curves": [
+          {
+            "label": "原信号 3 kHz",
+            "expr": "A*cos(2*pi*3*x)"
+          },
+          {
+            "label": "样点对应的混叠频率",
+            "expr": "A*cos(2*pi*abs(3-fs)*x)",
+            "dashed": true
+          },
+          {
+            "label": "两者之差（样点上为 0）",
+            "expr": "A*(cos(2*pi*3*x)-cos(2*pi*abs(3-fs)*x))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "采样周期",
+          "expr": "1/fs",
+          "unit": "ms",
+          "digits": 2,
+          "warnWhen": "fs >= 3"
+        },
+        {
+          "label": "折叠频率 fs/2",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "混叠后的频率",
+          "expr": "abs(3-fs)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "3 kHz 的信号按 2 kHz 采样，样点序列和 1 kHz 完全一样：混叠频率是 |f − fs|。采样率低于 2f 时，高频会折到低频，事后滤不掉。",
+      "fail": {
+        "params": {
+          "fs": 3
+        },
+        "when": "fs >= 3",
+        "note": "3 kHz 采样 3 kHz：每个样点都落在同一相位上，序列变成直流——这是混叠的极端情形。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-alias",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-hold",
+      "no": 24,
+      "title": "零阶保持把高频压出 sinc 凹陷",
+      "question": "采样保持的输出，频谱为什么在高处会凹下去？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "Ts",
+          "label": "保持时间",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.1,
+          "default": 0.5,
+          "unit": "ms"
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "6",
+        "count": 361,
+        "curves": [
+          {
+            "label": "|sinc(f·Ts)|",
+            "expr": "abs(sin(pi*x*Ts)/(pi*x*Ts))"
+          },
+          {
+            "label": "2/π ≈ 0.637",
+            "expr": "0.637",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点",
+          "expr": "1/Ts",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "Ts > 0.8"
+        },
+        {
+          "label": "fs/2 处的幅度",
+          "expr": "abs(sin(pi*0.5)/(pi*0.5))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "采样率",
+          "expr": "1/Ts",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "零阶保持相当于乘一个矩形窗：频谱被 sinc 包络压住，第一零点在 1/Ts，fs/2 处已经掉到 2/π ≈ 0.637。重建时要补一个反向 sinc 滤波器。",
+      "fail": {
+        "params": {
+          "Ts": 1
+        },
+        "when": "Ts > 0.8",
+        "note": "保持 1 ms 时第一零点只有 1 kHz，高频被压得很狠；保持时间越长，sinc 越窄。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-hold",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-gd",
+      "no": 25,
+      "title": "群延迟：包络走多快",
+      "question": "同样的幅度响应，为什么换个相位，波形就散了？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "tau",
+          "label": "整体延迟",
+          "min": 0,
+          "max": 2,
+          "step": 0.1,
+          "default": 0.5,
+          "unit": "ms"
+        },
+        {
+          "key": "a",
+          "label": "二次相位系数",
+          "min": 0,
+          "max": 2,
+          "step": 0.2,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "幅度 / V",
+        "from": "0",
+        "to": "4",
+        "count": 401,
+        "curves": [
+          {
+            "label": "线性相位：所有频率同延迟",
+            "expr": "cos(2*pi*1*(x-tau)) + cos(2*pi*2*(x-tau))"
+          },
+          {
+            "label": "二次相位：高低频各走各的",
+            "expr": "cos(2*pi*1*x - a*1) + cos(2*pi*2*x - a*4)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "整体延迟",
+          "expr": "tau",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "a < 0.2"
+        },
+        {
+          "label": "两音差频",
+          "expr": "1",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "二次相位系数",
+          "expr": "a",
+          "unit": "",
+          "digits": 1
+        }
+      ],
+      "conclusion": "相位随频率线性变化时，所有频率延迟相同（群延迟等于相位延迟），包络形状不变；二次相位让高低频走得不一样快，包络被拉散。",
+      "fail": {
+        "params": {
+          "a": 0
+        },
+        "when": "a < 0.2",
+        "note": "二次相位为零时退化成线性相位，包络不再变形——失真要看到 a 足够大。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-gd",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-damp",
+      "no": 26,
+      "title": "二阶系统：阻尼决定过冲",
+      "question": "阻尼比调小一点，阶跃响应会多冲出去多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "default": 0.3
+        },
+        {
+          "key": "fn",
+          "label": "自然频率",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "default": 1,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "t / ms",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "3",
+        "count": 361,
+        "curves": [
+          {
+            "label": "二阶阶跃响应",
+            "expr": "1 - exp(-zeta*2*pi*fn*x)*(cos(2*pi*fn*sqrt(0.01+1-zeta*zeta)*x) + zeta/sqrt(0.01+1-zeta*zeta)*sin(2*pi*fn*sqrt(0.01+1-zeta*zeta)*x))"
+          },
+          {
+            "label": "稳态 1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "过冲量",
+          "expr": "100*exp(-pi*zeta/sqrt(0.01+1-zeta*zeta))",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "zeta > 0.85"
+        },
+        {
+          "label": "峰值时间",
+          "expr": "1/(2*fn*sqrt(0.01+1-zeta*zeta))",
+          "unit": "ms",
+          "digits": 3
+        },
+        {
+          "label": "自然频率",
+          "expr": "fn",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "阻尼比越小过冲越大：ζ = 0.3 时过冲约 37%，ζ 接近 1 时过冲消失只剩拖尾。二阶系统的「快」与「稳」由 ωn 和 ζ 分工。",
+      "fail": {
+        "params": {
+          "zeta": 0.9
+        },
+        "when": "zeta > 0.85",
+        "note": "接近临界阻尼，过冲几乎没有，但上升变慢——阻尼换来的是平稳。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-damp",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-notch",
+      "no": 27,
+      "title": "陷波器：凹口越深，带宽越窄",
+      "question": "把陷波器调得更深，它影响的频率范围会变宽还是变窄？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "f0",
+          "label": "凹口频率",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "default": 1,
+          "unit": "kHz"
+        },
+        {
+          "key": "zeta",
+          "label": "阻尼比",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "4",
+        "count": 401,
+        "curves": [
+          {
+            "label": "二阶陷波的幅度",
+            "expr": "abs(x*x - f0*f0)/sqrt((x*x-f0*f0)*(x*x-f0*f0) + (2*zeta*x*f0)*(2*zeta*x*f0))"
+          },
+          {
+            "label": "0.707",
+            "expr": "0.707",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "凹口频率",
+          "expr": "f0",
+          "unit": "kHz",
+          "digits": 1,
+          "warnWhen": "zeta > 0.4"
+        },
+        {
+          "label": "半功率带宽",
+          "expr": "2*zeta*f0",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "1/(2*zeta)",
+          "unit": "",
+          "digits": 1
+        }
+      ],
+      "conclusion": "陷波器把 f0 处压到零，凹口宽度约 2ζf0：想压得更窄就取更小的 ζ，代价是对元件误差更敏感，稍偏一点就漏。",
+      "fail": {
+        "params": {
+          "zeta": 0.5
+        },
+        "when": "zeta > 0.4",
+        "note": "阻尼大时凹口又浅又宽，附近有用的频率也被削掉。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-notch",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-interp",
+      "no": 28,
+      "title": "插值：补零之后要滤掉镜像",
+      "question": "补零插值之后，那些多出来的谱去哪了？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "fs",
+          "label": "原采样率",
+          "min": 2,
+          "max": 4,
+          "step": 1,
+          "default": 2,
+          "unit": "kHz"
+        },
+        {
+          "key": "B",
+          "label": "基带半宽",
+          "min": 0.5,
+          "max": 1,
+          "step": 0.5,
+          "default": 0.5,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "8",
+        "count": 401,
+        "curves": [
+          {
+            "label": "补零后的谱（镜像还在）",
+            "expr": "max(0,1-abs(x)/B) + max(0,1-abs(x-fs)/B) + max(0,1-abs(x+fs)/B) + max(0,1-abs(x-2*fs)/B) + max(0,1-abs(x+2*fs)/B)"
+          },
+          {
+            "label": "低通后的基带",
+            "expr": "max(0,1-abs(x)/B)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基带半宽",
+          "expr": "B",
+          "unit": "kHz",
+          "digits": 2,
+          "warnWhen": "B > 0.6"
+        },
+        {
+          "label": "第一个镜像中心",
+          "expr": "fs",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "低通截止上限",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "插值等于补零再加低通：补零把原谱按 fs 复制成镜像，低通只要滤掉 fs − B 以外的部分，基带就恢复。截止频率必须低于 fs/2，否则镜像与基带会叠上。",
+      "fail": {
+        "params": {
+          "B": 1
+        },
+        "when": "B > 0.6",
+        "note": "B 靠近 fs/2 时镜像与基带挨在一起，低通没有过渡带可用，插值就会混叠。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-interp",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-quant",
+      "no": 29,
+      "title": "量化：每多一位，信噪比多 6 dB",
+      "question": "把一个满幅正弦量化，位数每加 1 位，信噪比会涨多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "bits",
+          "label": "量化位数",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "default": 8,
+          "unit": "bit"
+        }
+      ],
+      "figure": {
+        "xLabel": "t / s",
+        "yLabel": "幅度 / 归一化",
+        "from": "0",
+        "to": "1",
+        "count": 401,
+        "curves": [
+          {
+            "label": "原正弦 3 Hz",
+            "expr": "sin(2*pi*3*x)"
+          },
+          {
+            "label": "量化成 2^bits 级",
+            "expr": "round(sin(2*pi*3*x)*2^(bits-1))/2^(bits-1)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "8 位时的 SNR",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "bits < 6"
+        },
+        {
+          "label": "每多一位",
+          "expr": "6.02",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "满幅正弦的理论上限",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "量化误差均匀分布、输入是满幅正弦时，SNR ≈ 6.02N + 1.76 dB：每多一位多 6 dB，16 位约 98 dB。",
+      "fail": {
+        "params": {
+          "bits": 4
+        },
+        "when": "bits < 6",
+        "note": "4 位只有 16 个量化级，SNR 约 26 dB，噪声很明显。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-quant",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
+    },
+    {
+      "id": "tw-pole",
+      "no": 30,
+      "title": "一个极点就是 20 dB/十倍频",
+      "question": "一阶低通过了截止频率以后，每十倍频程掉多少？",
+      "status": "ready",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "default": 1,
+          "unit": "kHz"
+        }
+      ],
+      "figure": {
+        "xLabel": "f / kHz",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "5",
+        "count": 401,
+        "curves": [
+          {
+            "label": "一阶低通幅度",
+            "expr": "1/sqrt(1+(x/fc)*(x/fc))"
+          },
+          {
+            "label": "0.707（−3 dB）",
+            "expr": "0.707",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "−3 dB 点",
+          "expr": "fc",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "fc < 0.5"
+        },
+        {
+          "label": "10 倍截止处的幅度",
+          "expr": "1/sqrt(1+100)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "截止频率",
+          "expr": "fc",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶低通的幅度是 1/√(1+(f/fc)²)：fc 处掉到 0.707（−3 dB），再往上按 20 dB/十倍频衰减——一个极点就是一条这样的直线。",
+      "fail": {
+        "params": {
+          "fc": 0.2
+        },
+        "when": "fc < 0.5",
+        "note": "截止频率很低时通带只剩很窄一段，10 倍频处已经掉到 −20 dB 以下。"
+      },
+      "importedFrom": {
+        "packId": "dsp-downey",
+        "pointId": "tw-pole",
+        "at": "2026-12-07T16:53:55.968Z"
+      }
     }
   ]
 }
