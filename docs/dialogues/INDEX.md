@@ -2596,3 +2596,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：`tests/rounds-table.test.ts:53` 要求轮次行与 INDEX 分节同时存在，先打 tag 会红；轮次表行宽是显示宽 349（CJK 记 2 列），不是字符数。
 - 存档：`docs/dialogues/2026-12-07-session-344.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：只改文档，未跑 `npm test`；`npm run check:docs` 211 条断言 0 不符。
+
+### R489 · 提交说明与 README 口径对齐
+
+- 内容：包根 `提交说明.txt` 的三处错口径改掉——Node 版本改成「以 README 为准」（原文写 Node 20 以上，实际要求 ≥ 24）、安装命令 `npm install` 改 `npm ci`、对话存档路径写成 `docs/dialogues/` 与早期 `docs/archive/` 的分工。
+- 踩坑：`scripts/check-docs.mjs:903` 要求这份文件正文不许出现具体数字，写「Node 24」会红，只能指回 README。
+- 存档：`docs/dialogues/2026-12-07-session-345.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：只改文档，未跑 `npm test`；`npm run check:docs` 211 条断言 0 不符。
