@@ -2643,3 +2643,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：schema 真身在 `src/content/schema.ts`（不是 `src/lab/`）；`check:docs` 的「测试文件数」断言分别在 `docs/tech-report.md:453` 与 `docs/works-intro.md:43`，两处要一起改；新测试让条数 932→933、文件 114→115。
 - 存档：`docs/dialogues/2026-12-07-session-352.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 933 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）；`npm run lint` 0 warnings / 0 errors。
+
+### R496 · 第一章先讲作者的账本
+
+- 内容：技术报告第一章插入「1.1 作者的时间：每轮一个标签」——495 轮 / 495 个 tag / 349 份存档，九个里程碑节点，任何一行都能 `git show R<编号>` 复看；原 1.1、1.2 顺延为 1.2、1.3。
+- 踩坑：Markdown 表格会触发 check-docs 的「表题恰好 8 条」与「表格上一行必须紧贴表题」，改列表绕开；插入段落让 number-audit 的行号漂移，需重跑 `node scripts/gen-number-audit.ts`。
+- 存档：docs/dialogues/2026-12-07-session-353.md（六节：触发 / 研究 / 改法 / 闸门 / 踩到的坑 / 还没做）。
+- 测试：933 条通过 / 0 失败；check:docs 218 条断言 0 处不符；lint 0 warnings / 0 errors。
