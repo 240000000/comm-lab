@@ -1,0 +1,576 @@
+{
+  "format": "commlab-points",
+  "version": 1,
+  "source": {
+    "packId": "image",
+    "title": "数字图像处理"
+  },
+  "exportedAt": "2026-12-07T17:59:36.093Z",
+  "points": [
+    {
+      "id": "img-histmatch",
+      "no": 21,
+      "title": "直方图匹配：把分布搬到另一条曲线上",
+      "question": "想把整幅图的灰度分布改成幂律（目标直方图），映射曲线长什么样？",
+      "params": [
+        {
+          "key": "g",
+          "label": "目标幂律指数",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度",
+        "yLabel": "映射后灰度",
+        "from": "0",
+        "to": "255",
+        "count": 200,
+        "curves": [
+          {
+            "label": "匹配到幂律目标",
+            "expr": "255*pow(x/255,g)"
+          },
+          {
+            "label": "恒等（不匹配）",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中灰 128 映射到",
+          "expr": "255*pow(128/255,g)",
+          "digits": 1,
+          "answer": true,
+          "warnWhen": "255*pow(128/255,g) < 50"
+        },
+        {
+          "label": "与恒等线差",
+          "expr": "255*pow(128/255,g)-128",
+          "digits": 1
+        }
+      ],
+      "conclusion": "直方图匹配就是拿目标分布的累计曲线做反函数：目标压暗（g<1）时中灰被抬亮，目标提亮（g>1）时中灰被压暗；g=1 时匹配退化成恒等映射，直方图原样不动。",
+      "fail": {
+        "params": {
+          "g": 2.8
+        },
+        "when": "g > 2.5",
+        "note": "目标幂律太陡，中灰 128 被压到 50 以下，整幅图只剩亮部还能看。"
+      }
+    },
+    {
+      "id": "img-fourier",
+      "no": 22,
+      "title": "图像频谱：能量几乎全在低频",
+      "question": "自然图像做二维傅里叶变换，低频圆盘半径占半幅多少，能量就占了九成？",
+      "params": [
+        {
+          "key": "r",
+          "label": "低通半径（占半幅）",
+          "min": 0.02,
+          "max": 0.5,
+          "step": 0.01,
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "低通半径（占半幅）",
+        "yLabel": "保留能量",
+        "from": "0",
+        "to": "0.5",
+        "count": 200,
+        "markerX": "r",
+        "markerLabel": "当前半径",
+        "curves": [
+          {
+            "label": "能量占比",
+            "expr": "400*x*x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "保留能量",
+          "expr": "400*r*r",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "丢掉的高频能量",
+          "expr": "100-400*r*r",
+          "unit": "%",
+          "digits": 1,
+          "warnWhen": "100-400*r*r < 10"
+        }
+      ],
+      "conclusion": "二维频谱的能量按半径平方增长：半径 0.1 只占面积 4%，半径 0.3 就占 36%，半径过半幅才到 100%。边缘、纹理这些「细节」都压在外圈那点高频里，所以低通截一点，视觉上就糊一片。",
+      "fail": {
+        "params": {
+          "r": 0.5
+        },
+        "when": "r >= 0.45",
+        "note": "半径到半幅等于没滤波：高频全放行，看起来像原图，但压缩和降噪都白做了。"
+      }
+    },
+    {
+      "id": "img-butter",
+      "no": 23,
+      "title": "巴特沃斯低通：阶数越高，拐得越急",
+      "question": "巴特沃斯低通的阶数从 1 加到 6，通带到阻带的过渡带会窄多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "阶数",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "fc",
+          "label": "截止频率（归一化）",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.4
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "幅度响应",
+        "from": "0",
+        "to": "1",
+        "count": 200,
+        "markerX": "fc",
+        "markerLabel": "截止点",
+        "curves": [
+          {
+            "label": "巴特沃斯低通",
+            "expr": "1/sqrt(1+pow(x/fc,2*n))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "截止点幅度",
+          "expr": "1/sqrt(2)",
+          "digits": 3
+        },
+        {
+          "label": "滚降斜率",
+          "expr": "20*n",
+          "unit": "dB/十倍频",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "截止占全带",
+          "expr": "fc",
+          "digits": 2,
+          "warnWhen": "fc > 0.8"
+        }
+      ],
+      "conclusion": "巴特沃斯在截止点永远是 -3 dB（0.707），阶数只改拐的陡度：每加一阶，阻带滚降多 20 dB/十倍频。阶数越高越接近理想低通，振铃也越重——这是「陡」的代价。",
+      "fail": {
+        "params": {
+          "n": 6,
+          "fc": 0.85
+        },
+        "when": "fc > 0.8",
+        "note": "截止频率贴着奈奎斯特，所谓低通只剩最外圈被砍，几乎没滤掉什么。"
+      }
+    },
+    {
+      "id": "img-homomorphic",
+      "no": 24,
+      "title": "同态滤波：压动态范围，不压细节",
+      "question": "同态滤波用幂律曲线同时压暗部和提亮部，指数取多少就只剩「抬高频」？",
+      "params": [
+        {
+          "key": "g",
+          "label": "幂律指数",
+          "min": 0.2,
+          "max": 1.5,
+          "step": 0.05,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "增益",
+        "from": "0",
+        "to": "1",
+        "count": 200,
+        "curves": [
+          {
+            "label": "同态增益",
+            "expr": "pow(x,g)"
+          },
+          {
+            "label": "平坦增益",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "低频增益",
+          "expr": "pow(0.05,g)",
+          "digits": 3
+        },
+        {
+          "label": "高频增益",
+          "expr": "pow(0.95,g)",
+          "digits": 3
+        },
+        {
+          "label": "动态压缩倍数",
+          "expr": "pow(19,g)",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "pow(19,g) > 20"
+        }
+      ],
+      "conclusion": "同态滤波把图像看成「照度 × 反射」，在频域各给一个增益：g<1 时低频压得比高频狠，动态范围被压扁、细节相对抬起，所以逆光照片能拉回细节；g=1 时增益全平，等于没滤。",
+      "fail": {
+        "params": {
+          "g": 1.4
+        },
+        "when": "g > 1.2",
+        "note": "高频被抬得比低频还高，噪声、颗粒一起放大，暗部反而更脏。"
+      }
+    },
+    {
+      "id": "img-entropy",
+      "no": 25,
+      "title": "直方图熵：一半一半时最乱",
+      "question": "一幅图只有两种灰度，各占多少时熵最大？",
+      "params": [
+        {
+          "key": "p",
+          "label": "第一种灰度的占比",
+          "min": 0.01,
+          "max": 0.99,
+          "step": 0.01,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "第一种灰度占比",
+        "yLabel": "熵（bit/像素）",
+        "from": "0",
+        "to": "1",
+        "count": 200,
+        "markerX": "p",
+        "markerLabel": "当前占比",
+        "curves": [
+          {
+            "label": "二元熵",
+            "expr": "-(x+0.0001)*log2(x+0.0001)-(1.0001-x)*log2(1.0001-x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "熵",
+          "expr": "-(p+0.0001)*log2(p+0.0001)-(1.0001-p)*log2(1.0001-p)",
+          "unit": "bit",
+          "digits": 3,
+          "answer": true,
+          "warnWhen": "-(p+0.0001)*log2(p+0.0001)-(1.0001-p)*log2(1.0001-p) < 0.2"
+        },
+        {
+          "label": "最大熵",
+          "expr": "1",
+          "unit": "bit",
+          "digits": 1
+        }
+      ],
+      "conclusion": "熵衡量「灰度有多不确定」：两种灰度对半分时熵到顶 1 bit，越偏向一边越接近 0。灰度集中、直方图一根针的图像信息量极低，压缩器最喜欢这种图。",
+      "fail": {
+        "params": {
+          "p": 0.01
+        },
+        "when": "p < 0.02 || p > 0.98",
+        "note": "99% 的像素同一种灰度，熵只剩 0.08 bit，直方图名存实亡。"
+      }
+    },
+    {
+      "id": "img-jpeg",
+      "no": 26,
+      "title": "量化步长翻倍，峰值信噪比掉 6 dB",
+      "question": "8 位图像量化步长从 1 加到 32，峰值信噪比会掉多少？",
+      "params": [
+        {
+          "key": "s",
+          "label": "量化步长",
+          "min": 1,
+          "max": 32,
+          "step": 1,
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "量化步长",
+        "yLabel": "峰值信噪比（dB）",
+        "from": "1",
+        "to": "32",
+        "count": 200,
+        "markerX": "s",
+        "markerLabel": "当前步长",
+        "curves": [
+          {
+            "label": "PSNR",
+            "expr": "20*log10(510/x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化误差上限",
+          "expr": "s/2",
+          "unit": "灰度",
+          "digits": 1
+        },
+        {
+          "label": "峰值信噪比",
+          "expr": "20*log10(510/s)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "20*log10(510/s) < 25"
+        }
+      ],
+      "conclusion": "均匀量化误差最多半个步长，峰值按 510/s 算：步长每翻一倍，PSNR 掉约 6 dB。JPEG 的「质量」本质就是选步长——10 左右 PSNR 36 dB 看不出差，32 就 24 dB 开始出块。",
+      "fail": {
+        "params": {
+          "s": 32
+        },
+        "when": "s >= 30",
+        "note": "误差 ±16 灰度，8×8 块的低频先开始花，平滑区域出现马赛克。"
+      }
+    },
+    {
+      "id": "img-sat",
+      "no": 27,
+      "title": "饱和度归零，彩色图变灰度",
+      "question": "把饱和度从 1 拉到 0，像素值往哪走？",
+      "params": [
+        {
+          "key": "s",
+          "label": "饱和度增益",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "原通道值",
+        "yLabel": "输出通道值",
+        "from": "0",
+        "to": "255",
+        "count": 200,
+        "curves": [
+          {
+            "label": "输出",
+            "expr": "x*(1-s)+128*s"
+          },
+          {
+            "label": "恒等",
+            "expr": "x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "红通道 200 变成",
+          "expr": "200*(1-s)+128*s",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "饱和度保留",
+          "expr": "1-s",
+          "unit": "%",
+          "digits": 0,
+          "warnWhen": "1-s < 0.1"
+        }
+      ],
+      "conclusion": "饱和度按「彩色与灰度的加权和」实现：s=1 原样，s=0 全部拉到 128 左右的灰。三个通道往同一条灰线收敛，色差消失、只剩亮度结构。",
+      "fail": {
+        "params": {
+          "s": 0.95
+        },
+        "when": "s > 0.9",
+        "note": "饱和度只剩 5%，彩色基本退化成灰度，色卡上只剩明暗层次。"
+      }
+    },
+    {
+      "id": "img-morph-open",
+      "no": 28,
+      "title": "开运算：结构元一大，细线先没",
+      "question": "开运算用 3×3 到 15×15 的结构元，能去掉多大的噪点、又会伤到什么？",
+      "params": [
+        {
+          "key": "k",
+          "label": "结构元边长",
+          "min": 3,
+          "max": 15,
+          "step": 2,
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "结构元边长",
+        "yLabel": "残留噪点比例",
+        "from": "3",
+        "to": "15",
+        "count": 200,
+        "markerX": "k",
+        "markerLabel": "当前结构元",
+        "curves": [
+          {
+            "label": "残留比例",
+            "expr": "1/(x*x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "能去掉的噪点直径",
+          "expr": "k-2",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "细线保留",
+          "expr": "max(0,1-k/12)",
+          "unit": "%",
+          "digits": 2,
+          "warnWhen": "max(0,1-k/12) < 0.2"
+        }
+      ],
+      "conclusion": "开运算是先腐蚀再膨胀：比结构元小的亮噪点被整个吃掉，再膨胀也长不回来。结构元按 k² 变大，去噪越狠，但和结构元差不多粗的细线也会被一并抹掉。",
+      "fail": {
+        "params": {
+          "k": 15
+        },
+        "when": "k >= 15",
+        "note": "15×15 的结构元比细线还粗，开运算把线也腐蚀没了，只剩大块区域。"
+      }
+    },
+    {
+      "id": "img-bilateral",
+      "no": 29,
+      "title": "双边滤波：灰度核多宽，边就保不住",
+      "question": "双边滤波的灰度核标准差取多大，跨过边缘的像素也会被当成「邻居」？",
+      "params": [
+        {
+          "key": "sr",
+          "label": "灰度核标准差 σr",
+          "min": 5,
+          "max": 100,
+          "step": 5,
+          "default": 30
+        }
+      ],
+      "figure": {
+        "xLabel": "灰度差",
+        "yLabel": "灰度权重",
+        "from": "0",
+        "to": "100",
+        "count": 200,
+        "curves": [
+          {
+            "label": "灰度权重",
+            "expr": "exp(-x*x/(2*sr*sr))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "保边阈值（约 2σr）",
+          "expr": "2*sr",
+          "unit": "灰度",
+          "digits": 0
+        },
+        {
+          "label": "跨 50 灰度的权重",
+          "expr": "exp(-2500/(2*sr*sr))",
+          "digits": 3,
+          "answer": true,
+          "warnWhen": "exp(-2500/(2*sr*sr)) > 0.8"
+        }
+      ],
+      "conclusion": "双边滤波 = 空间核 × 灰度核：灰度差远大于 σr 的像素权重趋近 0，边缘两侧互不平均，所以边能保住。σr 一大，灰度核变得很平，跨边缘的像素也拿得到大权重，退化成普通高斯模糊。",
+      "fail": {
+        "params": {
+          "sr": 100
+        },
+        "when": "sr >= 95",
+        "note": "灰度核宽到 100，跨 50 灰度的权重仍有 0.88，边缘被平掉，保边名存实亡。"
+      }
+    },
+    {
+      "id": "img-mblur",
+      "no": 30,
+      "title": "运动模糊：拖影越长，第一零点越靠里",
+      "question": "匀速运动模糊的拖影长度 L 从 1 加到 20，频域的第一个零点会挪到哪？",
+      "params": [
+        {
+          "key": "L",
+          "label": "拖影长度",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率",
+        "yLabel": "幅度",
+        "from": "0.01",
+        "to": "1",
+        "count": 200,
+        "curves": [
+          {
+            "label": "运动模糊频响",
+            "expr": "abs(sin(3.14159*x*L)/(3.14159*x*L))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点频率",
+          "expr": "1/L",
+          "digits": 3,
+          "answer": true,
+          "warnWhen": "1/L < 0.08"
+        },
+        {
+          "label": "拖影越长，细节越",
+          "expr": "L",
+          "digits": 0
+        }
+      ],
+      "conclusion": "匀速运动模糊的频响是 sinc：第一零点在 1/L，之后反复回零。拖影越长，零点越往低频挤，被「吃掉」的频带越宽——所以运动模糊比同强度的高斯模糊更难糊回去。",
+      "fail": {
+        "params": {
+          "L": 20
+        },
+        "when": "L >= 16",
+        "note": "第一零点掉到 0.05 以下，大半细节频带都在零点左侧被压平。"
+      }
+    }
+  ]
+}

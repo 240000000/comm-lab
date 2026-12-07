@@ -186,16 +186,13 @@ const commPoints = packList.find((p) => p.id === 'comm')?.points ?? 0;
 const signalsPoints = packList.find((p) => p.id === 'signals')?.points ?? 0;
 const downeyPoints = packList.find((p) => p.id === 'dsp-downey')?.points ?? 0;
 const dspPoints = packList.find((p) => p.id === 'dsp')?.points ?? 0;
-const otherPoints = [...new Set(packList.filter((p) => !['comm', 'signals', 'dsp', 'dsp-downey', 'circuit', 'mit6003'].includes(p.id)).map((p) => Number(p.points) || 0))];
-if (otherPoints.length > 1) {
-  throw new Error('内容包的知识点数不一致，README 那句「另外一本教材 N 个知识点」就不成立了：' + otherPoints.join('、'));
-}
+const imagePoints = packList.find((p) => p.id === 'image')?.points ?? 0;
 add('README.md', '内容包本书数', /(\d+) 本书、\d+ 门课、\d+ 个知识点/, [packBooks], [EXACT]);
 add('README.md', '内容包课程门数', /\d+ 本书、(\d+) 门课、\d+ 个知识点/, [packCourses], [EXACT]);
 add('README.md', '内容包知识点总数', /\d+ 本书、\d+ 门课、(\d+) 个知识点/, [packPoints], [EXACT]);
 add('README.md', '通信原理知识点数', /（13 章、(\d+) 个知识点）/, [commPoints], [EXACT]);
 add('README.md', '信号与系统知识点数', /信号与系统 (\d+) 个/, [signalsPoints], [EXACT]);
-add('README.md', '另外一本教材的知识点数', /另外一本教材 (\d+) 个知识点/, [otherPoints[0] ?? 0], [EXACT]);
+add('README.md', '数字图像处理知识点数', /数字图像处理 (\d+) 个知识点/, [imagePoints], [EXACT]);
 add('README.md', '程佩青数字信号处理点数', /数字信号处理（程佩青）(\d+) 个/, [dspPoints], [EXACT]);
 add('README.md', '换教材的数字信号处理点数', /数字信号处理（换教材）(\d+) 个/, [downeyPoints], [EXACT]);
   const circuitPoints = packList.find((p) => p.id === 'circuit')?.points ?? 0;

@@ -2740,3 +2740,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 命令：`npm run content:import -- build\exchange\mit6003-10.commlab-points.json --into mit6003 --write`
 - 存档：`docs/dialogues/2026-12-08-session-365.md`
 - 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+
+### R510 · 数字图像处理补到 30 个
+- 一句话：图像处理从 20 点补到 30 点，十个新点全部走交换包导入，全库 342 点（7 包 5 课）。
+- 要点：熵点不能带默认红档；双边滤波要把距离与灰度两项都进曲线；README 的「另外一本教材」两处与 R267 分布行、check-docs 断言四处连锁。
+- 命令：`npm run content:import -- build\exchange\image-10.commlab-points.json --into image --write`
+- 存档：`docs/dialogues/2026-12-07-session-366.md`
+- 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：图像包已齐 30，七包全部补齐；下一步把交换机制的做法抽成对外说明与演示。
