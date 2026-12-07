@@ -54,12 +54,12 @@
     {
       "id": "mit6003",
       "title": "MIT 6.003 · 用三条曲线讲信号",
-      "subtitle": "傅里叶级数、离散频率、卷积宽度与反馈增益",
+      "subtitle": "傅里叶级数、离散频率、卷积宽度与反馈增益，一份 JSON 的四个入口",
       "major": "通信工程",
       "course": "信号与系统",
       "textbook": "MIT 6.003 讲义",
       "path": "mit6003/course.json",
-      "points": 20
+      "points": 30
     },
     {
       "id": "image",

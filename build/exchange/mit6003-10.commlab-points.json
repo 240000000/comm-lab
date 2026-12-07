@@ -1,0 +1,704 @@
+{
+  "format": "commlab-points",
+  "version": 1,
+  "source": {
+    "packId": "mit6003",
+    "title": "MIT 6.003 讲义"
+  },
+  "exportedAt": "2026-12-07T17:48:18.523Z",
+  "points": [
+    {
+      "id": "mit-freqresp",
+      "no": 21,
+      "title": "频率响应：正弦进，幅度乘、相位加",
+      "question": "一个一阶低通，为什么 10 倍拐点频率处正弦几乎被压没？",
+      "params": [
+        {
+          "key": "H0",
+          "label": "直流增益 H0",
+          "min": 1,
+          "max": 4,
+          "step": 0.1,
+          "default": 2
+        },
+        {
+          "key": "fc",
+          "label": "拐点频率 fc / rad·s⁻¹",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.1,
+          "default": 3
+        },
+        {
+          "key": "f",
+          "label": "输入频率 f / rad·s⁻¹",
+          "min": 0.2,
+          "max": 12,
+          "step": 0.1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω / rad·s⁻¹",
+        "yLabel": "幅频 |H|",
+        "from": "0.2",
+        "to": "12",
+        "count": 240,
+        "curves": [
+          {
+            "label": "一阶低通 |H(ω)|",
+            "expr": "H0/sqrt(1+(x/fc)^2)"
+          }
+        ],
+        "markerX": "f"
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "H0",
+          "unit": "",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "拐点频率",
+          "expr": "fc",
+          "unit": "rad/s",
+          "digits": 1
+        },
+        {
+          "label": "输入频率处的增益",
+          "expr": "H0/sqrt(1+(f/fc)^2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "频率比 f/fc",
+          "expr": "f/fc",
+          "unit": "倍",
+          "digits": 1,
+          "warnWhen": "f/fc > 8"
+        }
+      ],
+      "conclusion": "一阶低通把每个频率乘上 1/√(1+(f/fc)²)：远低于拐点几乎不衰减，拐点处掉 3 dB，远高于拐点按 10 倍频 20 dB 滚降。",
+      "fail": {
+        "params": {
+          "f": 11,
+          "fc": 0.5
+        },
+        "when": "f/fc > 10",
+        "note": "输入频率是拐点的 22 倍，增益只剩约 2%，正弦几乎被压没。"
+      }
+    },
+    {
+      "id": "mit-dtfs",
+      "no": 22,
+      "title": "离散傅里叶级数：只有 N 条谱线",
+      "question": "8 点周期方波，为什么频谱里只有有限条谱线？",
+      "params": [
+        {
+          "key": "N",
+          "label": "周期 N / 点",
+          "min": 4,
+          "max": 16,
+          "step": 2,
+          "default": 8
+        },
+        {
+          "key": "A",
+          "label": "方波幅度 A",
+          "min": 1,
+          "max": 3,
+          "step": 0.5,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "谐波序号 k",
+        "yLabel": "|X[k]|",
+        "from": "1",
+        "to": "15",
+        "count": 200,
+        "curves": [
+          {
+            "label": "奇次谐波包络 2A/(πk)",
+            "expr": "2*A/(3.1416*x)"
+          }
+        ],
+        "markerX": "N/2"
+      },
+      "readouts": [
+        {
+          "label": "谱线数",
+          "expr": "N",
+          "unit": "条",
+          "digits": 0,
+          "warnWhen": "N < 6"
+        },
+        {
+          "label": "谱线间隔",
+          "expr": "6.2832/N",
+          "unit": "rad/sym",
+          "digits": 3
+        },
+        {
+          "label": "基波幅度",
+          "expr": "2*A/3.1416",
+          "unit": "",
+          "digits": 3,
+          "answer": true
+        }
+      ],
+      "conclusion": "N 点周期序列的离散傅里叶级数只有 N 条谱线，间隔 2π/N；方波只留奇次谐波，幅度按 1/k 衰减，N 太小就把方波压成只剩一两条谐波。",
+      "fail": {
+        "params": {
+          "N": 4
+        },
+        "when": "N < 6",
+        "note": "只有 4 条谱线，方波退化到只剩基波和三次谐波，边沿抬不起来。"
+      }
+    },
+    {
+      "id": "mit-dtft",
+      "no": 23,
+      "title": "离散时间傅里叶变换：频谱是周期的",
+      "question": "为什么离散时间信号的频谱每隔 2π 就重复一次？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点模 r",
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05,
+          "default": 0.8
+        },
+        {
+          "key": "w",
+          "label": "观察频率 ω",
+          "min": 0.1,
+          "max": 3.14,
+          "step": 0.1,
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "ω / rad",
+        "yLabel": "|X(e^{jω})|",
+        "from": "-3.2",
+        "to": "3.2",
+        "count": 240,
+        "curves": [
+          {
+            "label": "一阶 AR 的谱",
+            "expr": "1/sqrt(1-2*r*cos(x)+r*r)"
+          }
+        ],
+        "markerX": "w"
+      },
+      "readouts": [
+        {
+          "label": "谱周期",
+          "expr": "6.2832",
+          "unit": "rad",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "观察点幅值",
+          "expr": "1/sqrt(1-2*r*cos(w)+r*r)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "谱峰（≈1/(1-r)）",
+          "expr": "1/(1.001-r)",
+          "unit": "",
+          "digits": 2,
+          "warnWhen": "r > 0.9"
+        }
+      ],
+      "conclusion": "时域离散，频域就以 2π 为周期：DTFT 是 z 变换在单位圆上的取值，所以 ω 和 ω+2π 是同一个频率，采样越疏周期越短。",
+      "fail": {
+        "params": {
+          "r": 0.95
+        },
+        "when": "r > 0.9",
+        "note": "极点贴到单位圆，谱峰 20 倍于直流，时域拖尾很长。"
+      }
+    },
+    {
+      "id": "mit-parseval",
+      "no": 24,
+      "title": "帕塞瓦尔：能量在时域和频域一样多",
+      "question": "正弦加窗后，时域算的能量和频域算的为什么相等？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 1
+        },
+        {
+          "key": "T",
+          "label": "窗长 T / s",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t / s",
+        "yLabel": "累计能量 / J",
+        "from": "0",
+        "to": "4",
+        "count": 240,
+        "curves": [
+          {
+            "label": "时域累计能量",
+            "expr": "A*A*(x/2-sin(6.2832*x/T)*T/12.5664)"
+          }
+        ],
+        "markerX": "T"
+      },
+      "readouts": [
+        {
+          "label": "时域能量",
+          "expr": "A*A*T/2",
+          "unit": "J",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "频域能量",
+          "expr": "A*A*T/2",
+          "unit": "J",
+          "digits": 3
+        },
+        {
+          "label": "平均功率",
+          "expr": "A*A/2",
+          "unit": "W",
+          "digits": 3,
+          "warnWhen": "T < 1"
+        }
+      ],
+      "conclusion": "帕塞瓦尔定理说时域能量等于频域能量：正弦 A·sin 在窗 T 内能量是 A²T/2，频域两条谱线各 (A/2)²T 再加起来还是同一个数。",
+      "fail": {
+        "params": {
+          "T": 0.5
+        },
+        "when": "T < 1",
+        "note": "窗短到一个周期以内，两类能量都掉，但等式仍然成立。"
+      }
+    },
+    {
+      "id": "mit-laplace",
+      "no": 25,
+      "title": "拉普拉斯：极点实部决定包络",
+      "question": "为什么极点落在右半平面，冲激响应就发散？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "极点实部 σ",
+          "min": -2,
+          "max": 1,
+          "step": 0.1,
+          "default": -0.5
+        },
+        {
+          "key": "wd",
+          "label": "振荡角频率 ωd",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t / s",
+        "yLabel": "冲激响应 h(t)",
+        "from": "0",
+        "to": "5",
+        "count": 240,
+        "curves": [
+          {
+            "label": "e^{σt}·sin(ωd t)",
+            "expr": "exp(sigma*x)*sin(wd*x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络时间常数",
+          "expr": "-1/sigma",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "衰减到 1/e 的时间",
+          "expr": "-1/sigma",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "1 秒后的包络",
+          "expr": "exp(sigma)",
+          "unit": "",
+          "digits": 3,
+          "warnWhen": "sigma > 0"
+        }
+      ],
+      "conclusion": "拉普拉斯极点 s=σ+jωd 给出 h(t)∝e^{σt}：σ<0 指数衰减，σ=0 等幅振荡，σ>0 指数发散；虚部 ωd 决定振荡快慢。",
+      "fail": {
+        "params": {
+          "sigma": 0.6
+        },
+        "when": "sigma > 0",
+        "note": "极点进了右半平面，冲激响应 1 秒涨到 1.8 倍，系统不稳定。"
+      }
+    },
+    {
+      "id": "mit-zplane",
+      "no": 26,
+      "title": "z 平面：单位圆上就是频率响应",
+      "question": "为什么极点模 r 小于 1 才稳定？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点模 r",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.1,
+          "default": 0.7
+        },
+        {
+          "key": "th",
+          "label": "极点相角 θ / rad",
+          "min": 0.2,
+          "max": 2.8,
+          "step": 0.1,
+          "default": 1.2
+        }
+      ],
+      "figure": {
+        "xLabel": "样本 n",
+        "yLabel": "h[n]",
+        "from": "0",
+        "to": "20",
+        "count": 220,
+        "curves": [
+          {
+            "label": "r^{n}·cos(θn)",
+            "expr": "r^x*cos(th*x)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点模",
+          "expr": "r",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "每样本衰减",
+          "expr": "r",
+          "unit": "倍",
+          "digits": 2,
+          "warnWhen": "r > 1"
+        },
+        {
+          "label": "振荡周期",
+          "expr": "6.2832/th",
+          "unit": "样本",
+          "digits": 2,
+          "answer": true
+        }
+      ],
+      "conclusion": "离散极点在 z=r·e^{jθ}：r<1 时 h[n]∝rⁿ 衰减，r=1 等幅，r>1 发散；单位圆就是频率轴，圆上取值就是频率响应。",
+      "fail": {
+        "params": {
+          "r": 1.2
+        },
+        "when": "r > 1",
+        "note": "极点跑到单位圆外，20 个样本后幅值涨到 38 倍，早就发散了。"
+      }
+    },
+    {
+      "id": "mit-groupdelay",
+      "no": 27,
+      "title": "群时延：相位斜率告诉你晚了几拍",
+      "question": "8 点滑动平均的群时延为什么是 3.5 个样本？",
+      "params": [
+        {
+          "key": "N",
+          "label": "抽头数 N",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "default": 4
+        },
+        {
+          "key": "w",
+          "label": "观察频率 ω",
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "ω / rad",
+        "yLabel": "相位 φ(ω) / rad",
+        "from": "0",
+        "to": "3.14",
+        "count": 240,
+        "curves": [
+          {
+            "label": "线性相位 -(N-1)ω/2",
+            "expr": "-(N-1)*x/2"
+          }
+        ],
+        "markerX": "w"
+      },
+      "readouts": [
+        {
+          "label": "群时延",
+          "expr": "(N-1)/2",
+          "unit": "样本",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "观察点相位",
+          "expr": "-(N-1)*w/2",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "延迟时间 @1 kHz",
+          "expr": "(N-1)/2/1000",
+          "unit": "s",
+          "digits": 4,
+          "warnWhen": "N > 6"
+        }
+      ],
+      "conclusion": "对称 FIR 的相位是直线，斜率就是群时延 (N−1)/2 个样本：N 点平均把信号整体后移，形状不变，只是晚几拍。",
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N > 6",
+        "note": "8 点平均在 1 kHz 采样下要晚 3.5 ms，实时性变差。"
+      }
+    },
+    {
+      "id": "mit-diffeq",
+      "no": 28,
+      "title": "微分方程：极点就是自然响应",
+      "question": "RC 电路的时间常数为什么是 1/a？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点大小 a / s⁻¹",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "default": 2
+        },
+        {
+          "key": "t",
+          "label": "观察时间 t / s",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t / s",
+        "yLabel": "归一化响应",
+        "from": "0",
+        "to": "3",
+        "count": 240,
+        "curves": [
+          {
+            "label": "e^{-a t}",
+            "expr": "exp(-a*x)"
+          }
+        ],
+        "markerX": "t"
+      },
+      "readouts": [
+        {
+          "label": "时间常数",
+          "expr": "1/a",
+          "unit": "s",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "t 时刻剩余",
+          "expr": "exp(-a*t)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "极点",
+          "expr": "-a",
+          "unit": "s⁻¹",
+          "digits": 2,
+          "warnWhen": "a < 0.5"
+        }
+      ],
+      "conclusion": "一阶系统 y′+a·y = a·u 的极点 s=−a，自然响应 e^{−at}：a 越大衰减越快，时间常数就是 1/a。",
+      "fail": {
+        "params": {
+          "a": 0.2
+        },
+        "when": "a < 0.5",
+        "note": "极点贴近虚轴，5 秒还剩 37%，响应拖得很长。"
+      }
+    },
+    {
+      "id": "mit-fdbk-osc",
+      "no": 29,
+      "title": "反馈振荡：增益到 1、相位差 180°",
+      "question": "为什么负反馈会变成正弦振荡器？",
+      "params": [
+        {
+          "key": "A",
+          "label": "环路增益 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "default": 1.2
+        },
+        {
+          "key": "phi",
+          "label": "环路相移 φ / °",
+          "min": 0,
+          "max": 360,
+          "step": 15,
+          "default": 120
+        }
+      ],
+      "figure": {
+        "xLabel": "环路相移 φ / °",
+        "yLabel": "闭环增益",
+        "from": "0",
+        "to": "360",
+        "count": 240,
+        "curves": [
+          {
+            "label": "A/(1+A·cosφ)",
+            "expr": "A/(1+A*cos(x*0.01745))"
+          }
+        ],
+        "markerX": "phi"
+      },
+      "readouts": [
+        {
+          "label": "环路增益",
+          "expr": "A",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "相位裕度",
+          "expr": "180-phi",
+          "unit": "°",
+          "digits": 0
+        },
+        {
+          "label": "环路分母",
+          "expr": "1+A*cos(phi*0.01745)",
+          "unit": "",
+          "digits": 2,
+          "warnWhen": "A*(1+cos(phi*0.01745)) < 0.05"
+        }
+      ],
+      "conclusion": "负反馈闭环增益 A/(1+Aβ)：当环路增益到 1、相移到 180°（负反馈变成正反馈），分母归零，系统就自己振起来，这就是振荡条件。",
+      "fail": {
+        "params": {
+          "A": 1,
+          "phi": 180
+        },
+        "when": "A*(1+cos(phi*0.01745)) < 0.05",
+        "note": "增益 1、相移 180°，分母为 0，闭环增益发散，进入等幅振荡。"
+      }
+    },
+    {
+      "id": "mit-hp",
+      "no": 30,
+      "title": "一阶高通：低频被压，拐点 −3 dB",
+      "question": "隔直电容为什么把 0.2 倍拐点的低频压到几乎看不见？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "拐点频率 fc / rad·s⁻¹",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "default": 3
+        },
+        {
+          "key": "f",
+          "label": "输入频率 f / rad·s⁻¹",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω / rad·s⁻¹",
+        "yLabel": "幅频 |H|",
+        "from": "0.1",
+        "to": "10",
+        "count": 240,
+        "curves": [
+          {
+            "label": "一阶高通 (ω/fc)/√(1+(ω/fc)²)",
+            "expr": "(x/fc)/sqrt(1+(x/fc)^2)"
+          }
+        ],
+        "markerX": "f"
+      },
+      "readouts": [
+        {
+          "label": "高频增益",
+          "expr": "1",
+          "unit": "",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "拐点频率",
+          "expr": "fc",
+          "unit": "rad/s",
+          "digits": 1
+        },
+        {
+          "label": "输入频率处增益",
+          "expr": "(f/fc)/sqrt(1+(f/fc)^2)",
+          "unit": "",
+          "digits": 3,
+          "warnWhen": "f/fc < 0.1"
+        }
+      ],
+      "conclusion": "一阶高通在拐点以下按 20 dB/十倍频衰减、拐点处掉 3 dB、远高于拐点增益趋于 1：隔直电容就是把拐点抬到信号频率以下。",
+      "fail": {
+        "params": {
+          "f": 0.2,
+          "fc": 9
+        },
+        "when": "f/fc < 0.05",
+        "note": "输入频率只有拐点的 2%，增益 0.02，低频被压到几乎为零。"
+      }
+    }
+  ]
+}
