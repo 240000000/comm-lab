@@ -2663,3 +2663,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 一句话：交换的坑不在格式，在写入前的体检、覆盖的确认和序号的唯一性。
 - 要点：坏点整包校验；`--force` 才允许覆盖；`no` 撞号重排；id 重写剥前缀更稳。
 - 存档：docs/dialogues/2026-12-07-session-355.md
+
+### R499 · 交换格式加体检
+
+- 一句话：把「导入」从能用推到坏数据有话说：示例包、逐字段通用校验、README 四步上手。
+- 要点：`sample/commlab-points-sample.commlab-points.json` 是两点参照样例；`validatePack` 增加与具体课无关的通用体检（文本非空、`question` 带问号、`params`/`fail` 字段、图号范围、steps/show 阶段）；`--into` 可把任何课包导入指定课程。
+- 命令：`node scripts/content-export.ts sample/commlab-points-sample.commlab-points.json --point comm-qam-16qam --out <file>`；`node scripts/content-import.ts --in <file> --into dsp`。
+- 存档：`docs/dialogues/2026-12-07-session-356.md`
+- 闸门：`npm test` 945 / `npm run check:docs` 218 / lint 0。
+- 还没做：`no` 全包唯一仍是客户端规则，外部包只能靠导入时体检兜底。
