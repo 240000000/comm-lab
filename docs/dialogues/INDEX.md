@@ -2756,3 +2756,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-367.md`
 - 闸门：`npm test` 953 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：交换包还没有跨包导出；演示脚本只覆盖三个场景。
+
+### R512 · 交换机制补往返测试
+- 一句话：把「导出→导回」钉成回归测试：同包两点往返后逐条判未变、包内容零变化；顺带纠正 R511 记录里「没有导出端」的说法——`content:export --points` 一直都在。
+- 要点：往返一致性靠 `planPointImport` 的 `samePoint`（比较时剥掉 `importedFrom`）；测试固定 `at` 保证可复现。
+- 命令：`npm run content:export -- signals --points sig-zoh,sig-parseval dist/exchange/roundtrip.commlab-points.json`
+- 存档：`docs/dialogues/2026-12-08-session-368.md`
+- 闸门：`npm test` 954 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：演示脚本仍只覆盖导入三场景；交换机制与 WorkBuddy 的第五轮对抗评审没开。
