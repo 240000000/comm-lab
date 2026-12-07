@@ -1,4 +1,4 @@
-# 通信原理交互实验室：技术报告
+﻿# 通信原理交互实验室：技术报告
 
 这份报告记录从 2026-10-19 建骨架到本轮的过程。轮次表已搬到 `docs/rounds.md`（一个 tag 一行，与 `git tag -l` 一一对应），这里只留 12 行里程碑做索引。
 
@@ -425,7 +425,7 @@ npm run dev
 | `git clone` | 5 s | 全量历史，490 个 tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 13.3 s | 932 条用例 |
+| `npm test` | 13.3 s | 933 条用例 |
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 
@@ -445,12 +445,12 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 932 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 442.68 kB、gzip 162.69 kB，`index-*.css` 68,579 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 933 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 442.68 kB、gzip 162.69 kB，`index-*.css` 68,579 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，114 个文件、`npm test` 报 932 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，115 个文件、`npm test` 报 933 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
 
 代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 117 条 `node_modules/` 记录，其中含 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
@@ -483,7 +483,7 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。四个运行时依赖只用在「读 PDF、认字、画界面」这三件事上，一个都不进计算链路；这一条不是自证，上面三条命令就是证据。
 
-代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 932 条测试。
+代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 933 条测试。
 
 "默认不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四个实验台各点一遍（不点答题上传），除了本地静态文件没有任何请求；`src/` 里只有答题链路那一个 `fetch`（`src/answer/provider.ts`），其余模块没有 `XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。答题上传是唯一的联网出口：你配了端点、并且主动点了上传，那一张截图才会 POST 过去。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
 
@@ -532,6 +532,17 @@ R20 是短片返工，三次提交三种文件大小：R20 降码率（QAM 那�
 
 tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag。原因很实际：`git show R6` 能看到那一轮是做什么的、改了哪些文件，评委不用先 checkout 再猜；轻量 tag 只是一个指针，指向的那次提交可能是一堆混在一起的改动。仓库里的推送顺序也是固定的：先提交、再打 tag、最后 `git push --tags origin HEAD:main`，这样远端不会出现"tag 指向一个还没推上去的提交"的状态。
 
+
+### 8.6 加一门课要动几处
+
+评委问过「换一门课是不是要重写一遍」。答案可以数出来：**两个 JSON 文件、十二个必填字段、一条命令**，`src/` 一行不动。
+
+- 包文件 `public/content/<课>/course.json`：包级四个必填字段是 `schema`、`id`、`title`、`points`；每个知识点八个必填字段是 `id`、`no`、`title`、`question`（必须问号结尾）、`params`、`figure`、`readouts`、`conclusion`。可选字段（`major`、`course`、`textbook`、`origin`、`handsOn`、`alternates`、`fail`）只影响分组与讲法，不填也能跑。
+- 清单 `public/content/index.json`：在 `packs` 里登记一行，`path` 指向包文件、`points` 先登记点数；同一门课可以有多个包，按 `major`、`course`、`textbook` 分组。
+- 一条命令 `npm test`：`tests/content-pack.test.ts` 逐个比对「清单登记的点数 = 包文件里的点数」，并校验 schema 版本、包 id 与清单一致。
+- 页面不用配：`#/pack/<id>` 打开即现算；选课页与首页「换一门课」都从清单读，不写死任何课程。
+
+所以「加一门课」的成本约等于一份 course.json 加一行清单，再跑一遍测试。这篇说明与代码是否还对得上，由 `tests/content-cost.test.ts` 守着：上面列的每个字段名、两个文件路径和那条命令都会回读 `src/content/schema.ts` 与 `public/content/index.json` 核对，改名会当场红。
 
 ### 8.7 换一台机器可能不一样的地方
 

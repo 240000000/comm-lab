@@ -2637,3 +2637,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：只按 `application/json` 判不出课包与文字稿，要看 `parseExchange`；文档里「测试 112 个文件」随新增两条测试改成 114；插段落后行号漂移，重跑 `node scripts/gen-number-audit.ts`。
 - 存档：`docs/dialogues/2026-12-07-session-351.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 932 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）。
+### R495 · 加一门课的成本可核验
+
+- 内容：技术报告补 `### 8.6 加一门课要动几处`（原先 8.6 编号空缺）——两个 JSON 文件、十二个必填字段（包级 4 + 每个知识点 8）、一条 `npm test`；新增 `tests/content-cost.test.ts`，把 8.6 里列的字段名、两个路径、命令与页面入口回读 `src/content/schema.ts`、`public/content/index.json` 与磁盘核对，改名会当场红。
+- 踩坑：schema 真身在 `src/content/schema.ts`（不是 `src/lab/`）；`check:docs` 的「测试文件数」断言分别在 `docs/tech-report.md:453` 与 `docs/works-intro.md:43`，两处要一起改；新测试让条数 932→933、文件 114→115。
+- 存档：`docs/dialogues/2026-12-07-session-352.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 933 条全过；`npm run check:docs` 218 条断言 0 不符（README 15、preview 14、技术报告 101、作品介绍 17、提交说明 7）；`npm run lint` 0 warnings / 0 errors。
