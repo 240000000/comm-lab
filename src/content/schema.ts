@@ -174,6 +174,16 @@ export interface PackOrigin {
   page?: string;
 }
 
+/** 从别的包搬来的出处；import 时自动写，读者能看到这一屏不是原生写的。 */
+export interface PackImportedFrom {
+  /** 来源包 id。 */
+  packId: string;
+  /** 来源包里的那个 id（改前缀之前）。 */
+  pointId: string;
+  /** 搬进来的时间（ISO 字符串）。 */
+  at: string;
+}
+
 export interface PackPoint {
   /** 全站唯一，`课id-短名`，只用小写字母、数字、连字符。 */
   id: string;
@@ -193,6 +203,8 @@ export interface PackPoint {
   handsOn?: string[];
   /** 同一张图的第二种讲法：换一组读数与一句结论（可选，最多 4 种）。 */
   alternates?: PackAlternate[];
+  /** 外来点的出处（可选）：只由导入写，作者手写的内容不填。 */
+  importedFrom?: PackImportedFrom;
   fail?: PackFail;
 }
 

@@ -1,17 +1,20 @@
 /**
  * 从交换格式导入。
  *
- *   node scripts/content-import.ts <文件> [--write] [--force]
+ *   node scripts/content-import.ts <文件> [--write] [--force] [--into <包id>]
  *
  * 两种文件都认：
  * - 整包（commlab-pack）→ public/content/<包id>/course.json，并在 index.json 登记；
- * - 单点（commlab-point）→ 并进包里已有的 course.json（同 id 替换、否则追加）。
+ * - 单点（commlab-point）→ 并进包里已有的 course.json（同 id 替换、否则追加）；
+ * - 多点（commlab-points）→ 并进目标包；默认目标就是来源包，跨包用 --into 指定，
+ *   id 前缀会改成目标包的，撞了内容不同的另立数字后缀（--force 才覆盖）。
  * 默认只体检并打印摘要（演练）；`--write` 才落盘。整包覆盖整份文件、单点覆盖同 id
  * 的那一屏，都要 `--force`。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { POINT_FORMAT, mergePoint, parseExchange, parsePointExchange } from "../src/content/exchange.ts";
+import { POINTS_FORMAT, parsePointsExchange, planPointImport } from "../src/content/exchange-points.ts";
 import { validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest } from "../src/content/schema.ts";
 
@@ -25,6 +28,12 @@ if (!from) {
 }
 const write = process.argv.includes("--write");
 const force = process.argv.includes("--force");
+const intoFlag = process.argv.indexOf("--into");
+const into = intoFlag >= 0 ? process.argv[intoFlag + 1] : undefined;
+if (intoFlag >= 0 && !into) {
+  console.error("--into 后面要跟一个包 id。");
+  process.exit(1);
+}
 const text = readFileSync(from, "utf8");
 
 function register(pack: CoursePack): number {
@@ -54,7 +63,42 @@ try {
   process.exit(1);
 }
 
-if (format === POINT_FORMAT) {
+if (format === POINTS_FORMAT) {
+  let bundle;
+  try {
+    bundle = parsePointsExchange(text).bundle;
+  } catch (error) {
+    console.error(`读不了 ${from}：${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
+  const targetId = into ?? bundle.source.packId;
+  const targetFile = `${root}${targetId}/course.json`;
+  if (!existsSync(targetFile)) {
+    console.error(`目标包 ${targetId} 不在本机：先导入整包，再把点并进去。`);
+    process.exit(1);
+  }
+  const plan = planPointImport(readJson<CoursePack>(targetFile), bundle, { overwrite: force });
+  console.log(
+    `${bundle.points.length} 个点（来自 ${bundle.source.packId}）→ 包 ${targetId}：` +
+      `新增 ${plan.added}、替换 ${plan.replaced}、未变 ${plan.unchanged}，` +
+      `包里共 ${plan.pack.points.length} 点。`,
+  );
+  for (const entry of plan.entries) {
+    if (entry.note) console.log(`  ${entry.from} → ${entry.to}（${entry.action}）：${entry.note}`);
+  }
+  const problems = validatePack(plan.pack);
+  if (problems.length > 0) {
+    console.error("并进去以后体检没过，先别写：");
+    for (const problem of problems) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+  if (!write) {
+    console.log("这是演练：加 --write 才落盘。");
+  } else {
+    writeFileSync(targetFile, `${JSON.stringify(plan.pack, null, 2)}\n`);
+    console.log(`已写入 ${targetFile}，index.json 共 ${register(plan.pack)} 个包。`);
+  }
+} else if (format === POINT_FORMAT) {
   let result;
   try {
     result = parsePointExchange(text);

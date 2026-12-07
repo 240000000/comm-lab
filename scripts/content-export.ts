@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { exchangeJson, pointExchangeJson } from "../src/content/exchange.ts";
+import { pointsExchangeJson } from "../src/content/exchange-points.ts";
 import { validatePack } from "../src/content/schema.ts";
 import type { CoursePack, PackManifest } from "../src/content/schema.ts";
 
@@ -27,11 +28,23 @@ if (!id) {
 
 const flag = args.indexOf("--point");
 const pointId = flag >= 0 ? args[flag + 1] : undefined;
+const pointsFlag = args.indexOf("--points");
+const pointsArg = pointsFlag >= 0 ? args[pointsFlag + 1] : undefined;
+if (pointsFlag >= 0 && !pointsArg) {
+  console.error("--points 后面要跟逗号分隔的点 id。");
+  process.exit(1);
+}
+const pointsIds = pointsArg ? pointsArg.split(",").map((one) => one.trim()).filter(Boolean) : [];
+if (pointsFlag >= 0 && pointsIds.length === 0) {
+  console.error("--points 至少要有一个点 id。");
+  process.exit(1);
+}
 if (flag >= 0 && !pointId) {
   console.error("--point 后面要跟一个点 id。");
   process.exit(1);
 }
-const positional = args.filter((arg, index) => !arg.startsWith("--") && index !== flag + 1);
+const skip = new Set([flag + 1, pointsFlag + 1].filter((index) => index > 0));
+const positional = args.filter((arg, index) => !arg.startsWith("--") && !skip.has(index));
 
 const manifest = readJson<PackManifest>(`${root}index.json`);
 const entry = manifest.packs.find((one) => one.id === id);
@@ -48,9 +61,15 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-const target = positional[1] ?? `dist/exchange/${id}${pointId ? `-${pointId}` : ""}.${pointId ? "commlab-point" : "commlab"}.json`;
 let text: string;
-if (pointId) {
+const target =
+  positional[1] ??
+  (pointsIds.length > 0
+    ? `dist/exchange/${id}-points.commlab-points.json`
+    : `dist/exchange/${id}${pointId ? `-${pointId}` : ""}.${pointId ? "commlab-point" : "commlab"}.json`);
+if (pointsIds.length > 0) {
+  text = pointsExchangeJson(pack, pointsIds);
+} else if (pointId) {
   if (!pack.points.some((point) => point.id === pointId)) {
     console.error(`包 ${id} 里没有这个点：${pointId}`);
     process.exit(1);
@@ -64,5 +83,5 @@ mkdirSync(dirname(target), { recursive: true });
 writeFileSync(target, text);
 console.log(
   `已导出 ${id}${pointId ? ` / ${pointId}` : ""}：` +
-    `${pointId ? 1 : pack.points.length} 个点，${Buffer.byteLength(text, "utf8")} 字节 → ${target}`,
+    `${pointsIds.length > 0 ? pointsIds.length : pointId ? 1 : pack.points.length} 个点，${Buffer.byteLength(text, "utf8")} 字节 → ${target}`,
 );

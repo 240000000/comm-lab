@@ -2650,3 +2650,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：Markdown 表格会触发 check-docs 的「表题恰好 8 条」与「表格上一行必须紧贴表题」，改列表绕开；插入段落让 number-audit 的行号漂移，需重跑 `node scripts/gen-number-audit.ts`。
 - 存档：docs/dialogues/2026-12-07-session-353.md（六节：触发 / 研究 / 改法 / 闸门 / 踩到的坑 / 还没做）。
 - 测试：933 条通过 / 0 失败；check:docs 218 条断言 0 处不符；lint 0 warnings / 0 errors。
+
+### R497 · 知识点可交换：多点导出与跨包导入
+
+- 存档：`docs/dialogues/2026-12-07-session-354.md`
+- 重点：`src/content/exchange-points.ts` 新增 `commlab-points` 格式（version 1），`parsePointsExchange` 逐点校验；`planPointImport` 撞号加后缀、`overwrite` 原位替换、`no` 顺延，新增点带 `importedFrom` 出处。
+- 命令：`node scripts/content-export.ts --pack comm --points all`；`node scripts/content-import.ts --in <file> --into dsp --write`。
+- 闸门：`npm test` 942 / `npm run check:docs` 218 / lint 0。
+- 还没做：WorkBuddy 交叉评审这套交换机制的弊端，以及评审后的框架改进。
