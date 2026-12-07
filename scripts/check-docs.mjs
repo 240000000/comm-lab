@@ -490,7 +490,7 @@ if (tagRun.status !== 0) {
   if (headAt >= 0) {
     for (let i = headAt + 1; i < reportLines.length && !/^### /.test(reportLines[i]); i += 1) {
       const m = reportLines[i].match(/^\|\s*(R\d+[a-z]?)\s*\|/);
-      if (m) rows.push({ line: i + 1, round: m[1], tag: m[1] });
+      if (m) rows.push({ line: i + 1, round: m[1], tag: m[1], text: reportLines[i] });
     }
   }
 
@@ -526,6 +526,22 @@ if (tagRun.status !== 0) {
         });
       }
     }
+    // 轮次表每行的显示宽必须正好 349：CJK 记 2 列，其余记 1 列。
+    const displayWidth = (text) => [...text].reduce((sum, ch) => sum + (ch.codePointAt(0) > 0x2e80 ? 2 : 1), 0);
+    for (const row of rows) {
+      const width = displayWidth(row.text);
+      if (width !== 349) {
+        failures.push({
+          file: 'docs/rounds.md',
+          line: row.line,
+          label: `轮次表 ${row.round} 这一行显示宽 ${width} 列，不是 349`,
+          written: `${width} 列`,
+          actual: '349 列',
+          hint: '按显示宽补空格：整行 = head + 空格 + 结尾竖线，head 宽 + 空格数 = 348；CJK/全角记 2 列',
+        });
+      }
+    }
+    checked += 1; // 每行显示宽 349：整张表算一条断言
     for (const row of rows) {
       if (!tagSet.has(row.tag)) {
         failures.push({

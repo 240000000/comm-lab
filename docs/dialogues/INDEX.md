@@ -2568,3 +2568,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：切句后不能用 `indexOf(sentence)` 找偏移（句子被 trim 过）；改用保留 `raw` 的 `indexOf(raw, cursor)` 再补句首偏移；行内空白先压成一个空格，否则跨页偏移错位。
 - 存档：`docs/dialogues/2026-12-07-session-340.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 914 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
+### R485 · 全站核查：轮次表统一 349 列，check-docs 加行宽断言
+
+- 内容：484 行轮次表统一到显示宽 349；`check-docs` 新增行宽断言（CJK 记 2 列），断言数 210 → 211。
+- 踩坑：脚本里漏了 `checked += 1`，断言写进去但总数不动；含反引号的脚本要用独立文件落盘，别塞进双引号 `node -e`。
+- 存档：`docs/dialogues/2026-12-07-session-341.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 914 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变。
+

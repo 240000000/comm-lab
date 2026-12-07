@@ -137,4 +137,4 @@ comm-lab/
 
 ---
 
-当前 914 条用例，`npm run check:docs` 210 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 914 条用例，`npm run check:docs` 211 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。

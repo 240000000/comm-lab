@@ -168,7 +168,7 @@ node scripts/gen-counter-audit.ts      # R298 反例体检（每条都要有红�
 node scripts/gen-number-audit.ts       # R244 数字覆盖（文档里的数字都要判据）
 node scripts/gen-migration-ledger.ts   # R275 迁移进度账本
 npx tsc -b && npm run lint && npm test && npm run build
-node scripts/check-docs.mjs            # 210 条文档断言（打 tag 之后跑）
+node scripts/check-docs.mjs            # 211 条文档断言（打 tag 之后跑）
 ```
 
 脚手架检查五件事：schema、id 全站唯一、默认不红、反例红且有 warn、每个参数拨到
