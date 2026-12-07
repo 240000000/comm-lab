@@ -56,6 +56,17 @@ export function isIngestSource(filePath: string): boolean {
   return kind !== "unknown" && kind !== "outline";
 }
 
+/**
+ * 文件夹导入时默认拿它当书名：去掉末尾分隔符，取最后一段。
+ * 一本书按章拆成多个文件放进一个文件夹时，书名应该只有一个。
+ */
+export function bookNameFromDir(dir: string): string | undefined {
+  const trimmed = dir.replace(/[\\/]+$/, "");
+  if (!trimmed || /^[A-Za-z]:$/.test(trimmed) || trimmed === "/") return undefined;
+  const name = trimmed.split(/[\\/]/).pop()?.trim();
+  return name ? name : undefined;
+}
+
 export function detectKind(filePath: string): SourceKind {
   const lower = filePath.toLowerCase();
   const dot = lower.lastIndexOf(".");

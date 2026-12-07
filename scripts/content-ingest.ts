@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  bookNameFromDir,
   decodeXmlEntities,
   detectKind,
   isUnderDir,
@@ -340,12 +341,15 @@ function main(): number {
     }
     console.log(`文件夹：${args.dir}`);
     console.log(`找到 ${sources.length} 份来源：`);
+    const book = args.book ?? bookNameFromDir(args.dir);
+    if (book && !args.book) console.log(`书名：${book}（取自文件夹名，可用 --book 覆盖）`);
+    const perFileArgs = book ? { ...args, book } : args;
     let failed = 0;
     for (const source of sources) {
       console.log(`\n=== ${source.rel} ===`);
       const draftDir = draftDirFor(args.out, source.rel, source.file);
       const prefix = args.prefix ?? sourcePrefix(source.rel);
-      if (ingestOne(source.file, args, draftDir, prefix) !== 0) failed += 1;
+      if (ingestOne(source.file, perFileArgs, draftDir, prefix) !== 0) failed += 1;
     }
     if (failed > 0) {
       console.error(`\n✗ ${failed} / ${sources.length} 份没有生成草稿`);

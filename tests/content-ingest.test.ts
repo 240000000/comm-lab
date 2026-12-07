@@ -2,12 +2,21 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  bookNameFromDir,
   isIngestSource,
   isUnderDir,
   outlineFromMarkdown,
   outlineFromPdfPages,
   outlineFromPdfPagesJson,
 } from "../src/content/ingest.ts";
+
+test("文件夹导入：默认书名取文件夹名，不跟着每份文件各成一本书", () => {
+  assert.equal(bookNameFromDir("D:/books/信号与系统"), "信号与系统");
+  assert.equal(bookNameFromDir("D:\\books\\信号与系统\\"), "信号与系统");
+  assert.equal(bookNameFromDir("D:/books/信号与系统///"), "信号与系统");
+  assert.equal(bookNameFromDir("D:/"), undefined);
+  assert.equal(bookNameFromDir(""), undefined);
+});
 
 test("文件夹导入：只捡能导入的来源，目录 JSON 与不认识的扩展名不算", () => {
   assert.equal(isIngestSource("D:/book/ch1.md"), true);

@@ -2582,3 +2582,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：PDF 候选点只收问句与带数字的陈述，空页测试句没数字导致 0 点；Node 读 `/d/tmp` 会拼成 `D:\d\tmp`，冒烟校验用 `D:/tmp`。
 - 存档：`docs/dialogues/2026-12-07-session-342.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 917 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
+
+### R487 · 文件夹导入默认取文件夹当书名
+
+- 内容：`--dir` 导入一本书的多份文件时，书名默认取文件夹名（`bookNameFromDir`），不再「每份文件一本书」；`--book` 仍可覆盖。
+- 踩坑：不传 `--book` 时书名回落到文件主干，页上会出现「出自《ch1》」；冒烟用 `D:/tmp/book-smoke/信号与系统` 确认四份草稿的 `origin.book` 一致。
+- 存档：`docs/dialogues/2026-12-07-session-343.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 918 条、111 个文件；tsc 0；oxlint 263 个文件 116 条规则 0/0；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
