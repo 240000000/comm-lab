@@ -2554,3 +2554,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 踩坑：出处必须容忍 `undefined`/空对象，否则 277 个旧点全要改；书自带《》时要先去一次，不然变「《《书》》」；新增测试文件让文件数 110→111、lint 扫描 261→263，文档里写死的数要一起换。
 - 存档：`docs/dialogues/2026-12-07-session-338.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
 - 测试：`npm test` 912 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。
+
+### R483 · 出处补到「节」：Markdown 的小节跟着草稿走
+
+- 内容：导入器把 `##` 及更深的标题记成「节」，候选点落进草稿时写进 `origin.section`（`#` 仍是章）；`book-import` 调 `originFrom(book, chapter, section)`；目录 JSON 也可手写 `section`。
+- 踩坑：子级标题原来是直接丢的，现在要区分「同级=新章、更深=新节」；章标题到来时 `section` 必须清零，否则下一章的点带着上一章最后一节；`IngestPoint` 从字符串变 `{title, section}` 后判重仍按标题。
+- 存档：`docs/dialogues/2026-12-07-session-339.md`（六节：起因、判据、结果、闸门、踩到的坑、还没做的）
+- 测试：`npm test` 913 条、111 个文件；lint 263 个文件 116 条规则 0 警告 0 错误；build 入口未变 `index-BXypUeLx.js` 416.99 kB、CSS 67,127 B。

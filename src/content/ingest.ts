@@ -21,6 +21,8 @@ export interface IngestPoint {
   id?: string;
   title: string;
   question?: string;
+  /** 所属小节标题（Markdown 的 ## 级），导入草稿时写进出处。 */
+  section?: string;
 }
 
 export interface IngestChapter {
@@ -144,22 +146,28 @@ export function outlineFromMarkdown(text: string, options: IngestOptions = {}): 
 
   const chapters: IngestChapter[] = [];
   let chapter: IngestChapter | null = null;
-  let pending: string[] = [];
+  let section: string | undefined;
+  let pending: Array<{ title: string; section?: string }> = [];
 
   const flushPoints = (): void => {
     if (!chapter) return;
     const seen = new Set(chapter.points.map((point) => point.title));
-    for (const title of pending) {
+    for (const item of pending) {
       if (chapter.points.length >= max) break;
-      if (seen.has(title)) continue;
-      seen.add(title);
-      chapter.points.push({ title: clipPoint(title), question: placeholderQuestion(title) });
+      if (seen.has(item.title)) continue;
+      seen.add(item.title);
+      chapter.points.push({
+        title: clipPoint(item.title),
+        question: placeholderQuestion(item.title),
+        ...(item.section ? { section: item.section } : {}),
+      });
     }
     pending = [];
   };
 
   const startChapter = (title: string): void => {
     flushPoints();
+    section = undefined;
     chapter = { title: title || "整篇", points: [] };
     chapters.push(chapter);
   };
@@ -169,19 +177,23 @@ export function outlineFromMarkdown(text: string, options: IngestOptions = {}): 
   for (let index = 0; index < lines.length; index += 1) {
     const heading = headingAt.get(index);
     if (heading) {
-      if (heading.level === chapterLevel) startChapter(heading.title);
+      if (heading.level === chapterLevel) {
+        startChapter(heading.title);
+      } else if (heading.level > chapterLevel) {
+        section = heading.title;
+      }
       continue;
     }
     if (!chapter) continue;
     const bullet = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/.exec(lines[index]);
     if (bullet) {
       const title = tidy(bullet[1]);
-      if (title.length >= 2) pending.push(title);
+      if (title.length >= 2) pending.push({ title, section });
       continue;
     }
     const trimmed = tidy(lines[index]);
     const markupish = /^[|<>{}()=+*#]/.test(trimmed) || trimmed.startsWith("[");
-    if (trimmed.length >= 8 && !markupish) pending.push(trimmed);
+    if (trimmed.length >= 8 && !markupish) pending.push({ title: trimmed, section });
     if (trimmed.length === 0) flushPoints();
   }
   flushPoints();
