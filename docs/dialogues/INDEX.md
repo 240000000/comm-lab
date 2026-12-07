@@ -2725,3 +2725,11 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：docs/dialogues/2026-12-07-session-363.md
 - 闸门：npm test 952 / npm run check:docs 223 条 0 不符 / lint 0 / build 442.75 kB
 - 还没做：其余三本（电路、MIT 6.003、图像）各 20 点未加厚。
+
+### R508 · 电路分析也补到 30 个
+- 一句话：电路分析从 20 点补到 30 点，十个新点仍走交换包导入，全库 322 点。
+- 要点：反例档要真红（fail.when 与参数同时改）、读数 warnWhen 阈值要跟 fail 对齐、三相点把负载 R 接进图才拖得动。
+- 命令：`npm run content:import -- build\exchange\circuit-10.commlab-points.json --into circuit --write`
+- 存档：`docs/dialogues/2026-12-07-session-364.md`
+- 闸门：`npm test` 952 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 442.75 kB
+- 还没做：其余两本（MIT 6.003、图像）。

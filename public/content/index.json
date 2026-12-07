@@ -44,12 +44,12 @@
     {
       "id": "circuit",
       "title": "电路分析 · 一阶与谐振",
-      "subtitle": "一阶充电与串联谐振",
+      "subtitle": "一阶充电与串联谐振，同样只有 JSON",
       "major": "通信工程",
       "course": "电路分析",
       "textbook": "邱关源《电路》",
       "path": "circuit/course.json",
-      "points": 20
+      "points": 30
     },
     {
       "id": "mit6003",

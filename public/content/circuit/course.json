@@ -1994,6 +1994,983 @@
         "when": "h3+h5>=40",
         "note": "三次 30%、五次 20% 同相时峰值到 1.50 V，比基波高一半——有效值只涨 18%，绝缘却要按 1.5 倍留。"
       }
+    },
+    {
+      "id": "circuit-super",
+      "no": 21,
+      "title": "叠加定理：两个源各算一遍再相加",
+      "question": "12 V 电压源、20 mA 电流源同时接在 1 kΩ 和 2 kΩ 上，节点电压各是多少？关掉一个源时另一个贡献多少？",
+      "params": [
+        {
+          "key": "U",
+          "label": "电压源 U",
+          "unit": "V",
+          "min": 0,
+          "max": 24,
+          "step": 1,
+          "default": 12
+        },
+        {
+          "key": "I",
+          "label": "电流源 I",
+          "unit": "mA",
+          "min": 0,
+          "max": 50,
+          "step": 5,
+          "default": 20
+        },
+        {
+          "key": "R1",
+          "label": "分压电阻 R1",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "R2",
+          "label": "分压电阻 R2",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "电流源 I / mA",
+        "yLabel": "节点电压 / V",
+        "from": "0",
+        "to": "50",
+        "count": 101,
+        "markerX": "I",
+        "markerLabel": "当前电流源",
+        "curves": [
+          {
+            "label": "U 单独",
+            "expr": "U*R2/(R1+R2)"
+          },
+          {
+            "label": "I 单独",
+            "expr": "x*R1*R2/(R1+R2)"
+          },
+          {
+            "label": "叠加 V",
+            "expr": "U*R2/(R1+R2)+x*R1*R2/(R1+R2)",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "U 单独贡献",
+          "expr": "U*R2/(R1+R2)",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "I 单独贡献",
+          "expr": "I*R1*R2/(R1+R2)",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "叠加 V",
+          "expr": "U*R2/(R1+R2)+I*R1*R2/(R1+R2)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "两个贡献直接相加",
+          "warnWhen": "U*R2/(R1+R2)+I*R1*R2/(R1+R2) < 1"
+        },
+        {
+          "label": "两个源都关掉",
+          "expr": "0",
+          "unit": "V",
+          "digits": 1
+        }
+      ],
+      "conclusion": "线性电路里各源互不干扰：分别算贡献再相加。关源要按规矩——电压源短路、电流源开路。",
+      "fail": {
+        "params": {
+          "U": 0,
+          "I": 0
+        },
+        "when": "U*R2/(R1+R2)+I*R1*R2/(R1+R2) < 1",
+        "note": "把两个源都关掉，节点电压归零；叠加关系仍然成立，只是每一项都是 0。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-super",
+        "at": "2026-12-07T17:36:14.802Z"
+      }
+    },
+    {
+      "id": "circuit-nodal",
+      "no": 22,
+      "title": "节点法：一个电导方程解完",
+      "question": "20 mA 电流源注入 1 kΩ、2 kΩ、4 kΩ 并联的节点，节点电压多少？三条支路各分走多少电流？",
+      "params": [
+        {
+          "key": "Is",
+          "label": "注入电流 Is",
+          "unit": "mA",
+          "min": 0,
+          "max": 40,
+          "step": 5,
+          "default": 20
+        },
+        {
+          "key": "R1",
+          "label": "R1",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "R2",
+          "label": "R2",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "R3",
+          "label": "R3",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "注入电流 Is / mA",
+        "yLabel": "节点电压 / V",
+        "from": "0",
+        "to": "40",
+        "count": 81,
+        "markerX": "Is",
+        "markerLabel": "当前电流",
+        "curves": [
+          {
+            "label": "V = Is/G",
+            "expr": "x/(1/R1+1/R2+1/R3)",
+            "bold": true
+          },
+          {
+            "label": "G 不变",
+            "expr": "Is/(1/R1+1/R2+1/R3)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总电导 G",
+          "expr": "1/R1+1/R2+1/R3",
+          "unit": "mS",
+          "digits": 2
+        },
+        {
+          "label": "节点电压",
+          "expr": "Is/(1/R1+1/R2+1/R3)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "R1 分流",
+          "expr": "(1/R1)*Is/(1/R1+1/R2+1/R3)",
+          "unit": "mA",
+          "digits": 2
+        },
+        {
+          "label": "校核 G·V−Is",
+          "expr": "(1/R1+1/R2+1/R3)*Is/(1/R1+1/R2+1/R3)-Is",
+          "unit": "mA",
+          "digits": 2
+        }
+      ],
+      "conclusion": "节点法把元件折成电导，写一个 G·V=I 就完事；并联电导直接相加，分流按电导比例分。",
+      "fail": {
+        "params": {
+          "Is": 0
+        },
+        "when": "Is/(1/R1+1/R2+1/R3) < 1",
+        "note": "注入电流为 0，节点电压也为 0——没有源就没有响应，这是节点法的边界。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-nodal",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-twoport",
+      "no": 23,
+      "title": "二端口：T 型网络翻成 Z 参数",
+      "question": "T 型三电阻网络，Z11、Z22、Z12 各是多少？把 R3 调到 500 Ω 后互易性还在不在？",
+      "params": [
+        {
+          "key": "R1",
+          "label": "输入端电阻 R1",
+          "unit": "Ω",
+          "min": 0,
+          "max": 500,
+          "step": 10,
+          "default": 100
+        },
+        {
+          "key": "R2",
+          "label": "输出端电阻 R2",
+          "unit": "Ω",
+          "min": 0,
+          "max": 500,
+          "step": 10,
+          "default": 200
+        },
+        {
+          "key": "R3",
+          "label": "公共电阻 R3",
+          "unit": "Ω",
+          "min": 0,
+          "max": 500,
+          "step": 10,
+          "default": 300
+        }
+      ],
+      "figure": {
+        "xLabel": "R3 / Ω",
+        "yLabel": "阻抗参数 / Ω",
+        "from": "0",
+        "to": "500",
+        "count": 101,
+        "markerX": "R3",
+        "markerLabel": "当前 R3",
+        "curves": [
+          {
+            "label": "Z11 = R1+R3",
+            "expr": "R1+x"
+          },
+          {
+            "label": "Z22 = R2+R3",
+            "expr": "R2+x"
+          },
+          {
+            "label": "Z12 = R3",
+            "expr": "x",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Z11",
+          "expr": "R1+R3",
+          "unit": "Ω",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "Z22",
+          "expr": "R2+R3",
+          "unit": "Ω",
+          "digits": 0
+        },
+        {
+          "label": "Z12",
+          "expr": "R3",
+          "unit": "Ω",
+          "digits": 0
+        },
+        {
+          "label": "互易误差 Z12−Z21",
+          "expr": "0",
+          "unit": "Ω",
+          "digits": 0
+        }
+      ],
+      "conclusion": "T 型网络的三个电阻直接翻成三个 Z 参数；互易网络永远 Z12=Z21，不对称只在含受控源时出现。",
+      "fail": {
+        "params": {
+          "R3": 0
+        },
+        "when": "R3 < 50",
+        "note": "R3 调到 0，Z12 归零：两端口之间没有公共支路，能量过不去。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-twoport",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-threewire",
+      "no": 24,
+      "title": "三相 Y 接：线电压为什么乘 √3",
+      "question": "线电压 380 V 的对称三相电源接 100 Ω 星形负载，相电压、相电流、总有功各是多少？",
+      "params": [
+        {
+          "key": "Ul",
+          "label": "线电压 Ul",
+          "unit": "V",
+          "min": 300,
+          "max": 420,
+          "step": 10,
+          "default": 380
+        },
+        {
+          "key": "R",
+          "label": "每相电阻 R",
+          "unit": "Ω",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "每相负载 R / Ω",
+        "yLabel": "相电流 / A",
+        "from": "10",
+        "to": "200",
+        "count": 61,
+        "markerX": "R",
+        "markerLabel": "当前负载",
+        "curves": [
+          {
+            "label": "相电流 (Ul/√3)/R",
+            "expr": "(Ul/sqrt(3))/x",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相电压",
+          "expr": "Ul/sqrt(3)",
+          "unit": "V",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "相电流",
+          "expr": "(Ul/sqrt(3))/R",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "线电流",
+          "expr": "(Ul/sqrt(3))/R",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "总有功",
+          "expr": "3*(Ul/sqrt(3))*(Ul/sqrt(3))/R",
+          "unit": "W",
+          "digits": 0
+        }
+      ],
+      "conclusion": "对称星形接法：线电压 = √3×相电压，线电流 = 相电流；三角形接法则反过来，线电流是相电流的 √3 倍。",
+      "fail": {
+        "params": {
+          "R": 10
+        },
+        "when": "(Ul/sqrt(3))/R > 10",
+        "note": "每相只有 10 Ω，相电流 22 A，线电流同样 22 A——负载吃掉的功率是 100 Ω 时的十倍。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-threewire",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-q",
+      "no": 25,
+      "title": "无功功率：功率三角形的第三边",
+      "question": "有功 800 W、无功 600 var 的负载，视在功率和功率因数各是多少？无功升到 1000 var 时呢？",
+      "params": [
+        {
+          "key": "P",
+          "label": "有功 P",
+          "unit": "W",
+          "min": 100,
+          "max": 1000,
+          "step": 50,
+          "default": 800
+        },
+        {
+          "key": "Q",
+          "label": "无功 Q",
+          "unit": "var",
+          "min": 0,
+          "max": 1000,
+          "step": 50,
+          "default": 600
+        }
+      ],
+      "figure": {
+        "xLabel": "无功 Q / var",
+        "yLabel": "功率 / VA",
+        "from": "0",
+        "to": "1000",
+        "count": 101,
+        "markerX": "Q",
+        "markerLabel": "当前无功",
+        "curves": [
+          {
+            "label": "有功 P",
+            "expr": "P",
+            "dashed": true
+          },
+          {
+            "label": "视在 S = √(P²+Q²)",
+            "expr": "sqrt(P*P+x*x)",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "视在功率 S",
+          "expr": "sqrt(P*P+Q*Q)",
+          "unit": "VA",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "功率因数 cosφ",
+          "expr": "P/sqrt(P*P+Q*Q)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "无功占比 Q/S",
+          "expr": "Q/sqrt(P*P+Q*Q)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "S、P、Q 是直角三角形：S²=P²+Q²，cosφ=P/S。功率因数低，同样的 P 要更大的电流和更粗的线。",
+      "fail": {
+        "params": {
+          "P": 100,
+          "Q": 1000
+        },
+        "when": "P/sqrt(P*P+Q*Q) < 0.5",
+        "note": "有功只剩 100 W，无功 1000 var，cosφ≈0.1：电流几乎全在来回倒，电表却按 P 收费。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-q",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-decouple",
+      "no": 26,
+      "title": "互感去耦：T 型等效三电感",
+      "question": "L1=10 mH、L2=40 mH、M=5 mH 的耦合电感，去耦后三个等效电感多大？M 调到 10 mH 时哪一臂先归零？",
+      "params": [
+        {
+          "key": "L1",
+          "label": "自感 L1",
+          "unit": "mH",
+          "min": 5,
+          "max": 40,
+          "step": 1,
+          "default": 10
+        },
+        {
+          "key": "L2",
+          "label": "自感 L2",
+          "unit": "mH",
+          "min": 10,
+          "max": 80,
+          "step": 1,
+          "default": 40
+        },
+        {
+          "key": "M",
+          "label": "互感 M",
+          "unit": "mH",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "互感 M / mH",
+        "yLabel": "等效电感 / mH",
+        "from": "0",
+        "to": "20",
+        "count": 81,
+        "markerX": "M",
+        "markerLabel": "当前互感",
+        "curves": [
+          {
+            "label": "L1−M",
+            "expr": "L1-x"
+          },
+          {
+            "label": "L2−M",
+            "expr": "L2-x"
+          },
+          {
+            "label": "公共臂 M",
+            "expr": "x",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "L1−M",
+          "expr": "L1-M",
+          "unit": "mH",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "L2−M",
+          "expr": "L2-M",
+          "unit": "mH",
+          "digits": 1
+        },
+        {
+          "label": "公共臂 M",
+          "expr": "M",
+          "unit": "mH",
+          "digits": 1
+        },
+        {
+          "label": "耦合系数 k",
+          "expr": "M/sqrt(L1*L2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "同名端相接的耦合电感可换成 T 型三电感：两臂各减 M，公共臂补 M；M 顶到自感时那一臂归零，模型退化。",
+      "fail": {
+        "params": {
+          "M": 10
+        },
+        "when": "L1-M <= 0",
+        "note": "M 等于 L1，L1−M=0：T 型一侧短路，去耦模型还能写，但物理上已经耦合到极限。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-decouple",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-threeelem",
+      "no": 27,
+      "title": "三要素法：初值、稳态、时间常数",
+      "question": "5 V 电源经 1 kΩ 给 1 μF 充电，τ 多少？63% 和 95% 各要多久？R 换成 10 kΩ、C 换成 5 μF 呢？",
+      "params": [
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "unit": "μF",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 1
+        },
+        {
+          "key": "U",
+          "label": "电源 U",
+          "unit": "V",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "电容电压 / V",
+        "from": "0",
+        "to": "8*R*C",
+        "count": 161,
+        "markerX": "R*C",
+        "markerLabel": "一个 τ",
+        "curves": [
+          {
+            "label": "u(t)",
+            "expr": "U*(1-exp(-x/(R*C)))",
+            "bold": true
+          },
+          {
+            "label": "0.632U",
+            "expr": "0.632*U",
+            "dashed": true
+          },
+          {
+            "label": "U",
+            "expr": "U",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 τ",
+          "expr": "R*C",
+          "unit": "ms",
+          "digits": 2,
+          "answer": true,
+          "hint": "kΩ × μF = ms"
+        },
+        {
+          "label": "63% 用时",
+          "expr": "R*C",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "95% 用时",
+          "expr": "3*R*C",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "5τ 进稳态",
+          "expr": "5*R*C",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶电路只认三要素：初值、稳态值、τ。u(t)=u∞+(u0−u∞)e^(−t/τ)；τ 一变，整条曲线按比例伸缩。",
+      "fail": {
+        "params": {
+          "R": 10,
+          "C": 5
+        },
+        "when": "5*R*C > 100",
+        "note": "10 kΩ 配 5 μF，τ=50 ms，进稳态要 250 ms——拿 100 ms 的窗口去看，永远等不到稳态。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-threeelem",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-opint",
+      "no": 28,
+      "title": "运放积分器：方波进去，三角波出来",
+      "question": "10 kΩ 和 10 nF 的积分器，输入 1 V 直流，输出每秒爬多少？多久撞到 ±12 V 的电源轨？",
+      "params": [
+        {
+          "key": "R",
+          "label": "输入电阻 R",
+          "unit": "kΩ",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "积分电容 C",
+          "unit": "nF",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "default": 10
+        },
+        {
+          "key": "Vin",
+          "label": "输入 Vin",
+          "unit": "V",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 / ms",
+        "yLabel": "输出电压 / V",
+        "from": "0",
+        "to": "3",
+        "count": 121,
+        "markerX": "1",
+        "markerLabel": "1 ms",
+        "curves": [
+          {
+            "label": "vo(t) = −Vin·t/(RC)",
+            "expr": "-Vin*x/(R*C/1000)",
+            "bold": true
+          },
+          {
+            "label": "+12 V 轨",
+            "expr": "12",
+            "dashed": true
+          },
+          {
+            "label": "−12 V 轨",
+            "expr": "-12",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 RC",
+          "expr": "R*C/1000",
+          "unit": "ms",
+          "digits": 4,
+          "answer": true,
+          "hint": "kΩ × nF = μs，再除 1000 得 ms"
+        },
+        {
+          "label": "输出斜率",
+          "expr": "Vin/(R*C/1000)",
+          "unit": "V/ms",
+          "digits": 2
+        },
+        {
+          "label": "撞轨用时",
+          "expr": "12*(R*C/1000)/Vin",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "conclusion": "积分器输出斜率 = Vin/RC，输入越大爬得越快；直流输入必然积到饱和，所以实际积分器要并联复位电阻或用交流输入。",
+      "fail": {
+        "params": {
+          "Vin": 0.1
+        },
+        "when": "12*(R*C/1000)/Vin > 3",
+        "note": "输入只有 0.1 V，撞到 12 V 要 12 ms——3 ms 的窗口里只看得到一小段斜坡。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-opint",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-vcvs",
+      "no": 29,
+      "title": "受控源也会被负载拉垮",
+      "question": "增益 10 的电压控制电压源，源内阻 1 kΩ、负载 1 kΩ，输出多少？负载降到 100 Ω 呢？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "受控源增益 μ",
+          "unit": "",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "default": 10
+        },
+        {
+          "key": "Rs",
+          "label": "源内阻 Rs",
+          "unit": "kΩ",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1
+        },
+        {
+          "key": "Rl",
+          "label": "负载 Rl",
+          "unit": "kΩ",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "default": 1
+        },
+        {
+          "key": "Vin",
+          "label": "输入 Vin",
+          "unit": "V",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "受控源增益 μ",
+        "yLabel": "输出电压 / V",
+        "from": "1",
+        "to": "20",
+        "count": 77,
+        "markerX": "mu",
+        "markerLabel": "当前增益",
+        "curves": [
+          {
+            "label": "Vout = μVin·Rl/(Rs+Rl)",
+            "expr": "x*Vin*Rl/(Rs+Rl)",
+            "bold": true
+          },
+          {
+            "label": "理想 μVin",
+            "expr": "x*Vin",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出电压",
+          "expr": "mu*Vin*Rl/(Rs+Rl)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "warnWhen": "mu*Vin*Rl/(Rs+Rl) < 1"
+        },
+        {
+          "label": "实际增益",
+          "expr": "mu*Rl/(Rs+Rl)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "输出电流",
+          "expr": "mu*Vin/(Rs+Rl)",
+          "unit": "mA",
+          "digits": 2
+        }
+      ],
+      "conclusion": "受控源不是理想电源：源内阻和负载照样分压。标称增益只有在负载远大于内阻时才接近 μ。",
+      "fail": {
+        "params": {
+          "Rl": 0.1
+        },
+        "when": "mu*Vin*Rl/(Rs+Rl) < 1",
+        "note": "负载只剩 100 Ω，输出跌到 0.91 V——增益还是 10，只是大部分电压掉在源内阻上。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-vcvs",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
+    },
+    {
+      "id": "circuit-zener",
+      "no": 30,
+      "title": "稳压管：限流电阻怎么选",
+      "question": "12 V 经 220 Ω 接到 5.1 V 稳压管，负载 1 kΩ 时稳压管电流多少？输入掉到 6 V 还稳得住吗？",
+      "params": [
+        {
+          "key": "Us",
+          "label": "输入 Us",
+          "unit": "V",
+          "min": 6,
+          "max": 20,
+          "step": 1,
+          "default": 12
+        },
+        {
+          "key": "Vz",
+          "label": "稳压值 Vz",
+          "unit": "V",
+          "min": 3,
+          "max": 12,
+          "step": 0.1,
+          "default": 5.1
+        },
+        {
+          "key": "Rs",
+          "label": "限流电阻 Rs",
+          "unit": "Ω",
+          "min": 100,
+          "max": 500,
+          "step": 10,
+          "default": 220
+        },
+        {
+          "key": "Rl",
+          "label": "负载 Rl",
+          "unit": "Ω",
+          "min": 500,
+          "max": 2000,
+          "step": 100,
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "限流电阻 Rs / Ω",
+        "yLabel": "稳压管电流 / mA",
+        "from": "100",
+        "to": "500",
+        "count": 81,
+        "markerX": "Rs",
+        "markerLabel": "当前 Rs",
+        "curves": [
+          {
+            "label": "Iz = (Us−Vz)/Rs − Vz/Rl",
+            "expr": "(Us-Vz)/x*1000 - Vz/Rl*1000",
+            "bold": true
+          },
+          {
+            "label": "最小维持 5 mA",
+            "expr": "5",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳压管电流 Iz",
+          "expr": "(Us-Vz)/Rs*1000 - Vz/Rl*1000",
+          "unit": "mA",
+          "digits": 2,
+          "answer": true,
+          "hint": "mA = V/Ω × 1000"
+        },
+        {
+          "label": "稳压管功耗",
+          "expr": "Vz*((Us-Vz)/Rs*1000 - Vz/Rl*1000)",
+          "unit": "mW",
+          "digits": 1
+        },
+        {
+          "label": "Rs 上限（Iz≥5mA）",
+          "expr": "(Us-Vz)/(5/1000 + Vz/Rl)",
+          "unit": "Ω",
+          "digits": 0
+        }
+      ],
+      "conclusion": "稳压管必须串限流电阻：Iz 与负载电流此消彼长。输入太低或 Rs 太大，管子退出稳压区，输出就跟着输入掉。",
+      "fail": {
+        "params": {
+          "Us": 6
+        },
+        "when": "(Us-Vz)/Rs*1000 - Vz/Rl*1000 < 5",
+        "note": "输入只剩 6 V，比 5.1 V 高不到 1 V，限流电阻一压，Iz 只剩 4.7 mA，管子已经不在稳压区。"
+      },
+      "importedFrom": {
+        "packId": "circuit",
+        "pointId": "circuit-zener",
+        "at": "2026-12-07T17:36:14.803Z"
+      }
     }
   ]
 }
