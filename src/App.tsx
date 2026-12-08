@@ -387,7 +387,7 @@ export default function App() {
         <div className="hero-copy">
           <p className="eyebrow">七本教材 · 交互实验室</p>
           <h1>把公式拖成能看见的波形</h1>
-          <p className="lede">七本教材、五门课，两百多个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
+          <p className="lede">七本教材、五门课、342 个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
           <div className="cta">
             <a className="cta-main" href="#/course">
               进课程视图

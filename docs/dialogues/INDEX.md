@@ -2788,3 +2788,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-372.md`
 - 闸门：`npm test` 968 / `npm run check:docs` 221 条 0 不符 / lint 0 / build 正常
 - 备注：`planPointImport` 的计数是数字不是数组；浏览器这层没有 --force。
+
+### R518 · 2026-12-08
+- 按评委评语对全站口径：342 点、5 门课写成事实，边界页与首屏不再只说通信原理一本。
+- 存档：`docs/dialogues/2026-12-08-session-373.md`
+- 闸门：`npm test` 968 / `npm run check:docs` 221 条 0 不符 / lint 0 / build 正常
+- 备注：「13 章」只留在通信原理包内语境，换书语境改用「换一本自己的书」。
