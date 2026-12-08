@@ -1,0 +1,337 @@
+{
+  "format": "commlab-pack",
+  "version": 1,
+  "exportedAt": "2026-12-08T13:18:46.393Z",
+  "pack": {
+    "schema": 1,
+    "id": "probability",
+    "major": "数学公共课",
+    "course": "概率论与数理统计",
+    "textbook": "盛骤《概率论与数理统计》",
+    "title": "概率论与数理统计 · 五个能拖的分布",
+    "subtitle": "仓库外的独立 JSON：不经过脚手架，也不改源码",
+    "source": "第三方样例：手写一份 v1 交换包，用导入器接进站内，验证「换一门课」不只对工科课成立",
+    "points": [
+      {
+        "id": "prob-normal",
+        "no": 1,
+        "title": "正态密度：σ 一变，峰就塌",
+        "question": "σ 从 0.5 调到 2，为什么峰值掉得比宽度涨得快？",
+        "params": [
+          {
+            "key": "mu",
+            "label": "均值 μ",
+            "min": -2,
+            "max": 2,
+            "step": 0.5,
+            "unit": "",
+            "default": 0
+          },
+          {
+            "key": "sigma",
+            "label": "标准差 σ",
+            "min": 0.2,
+            "max": 3,
+            "step": 0.1,
+            "unit": "",
+            "default": 1
+          }
+        ],
+        "figure": {
+          "xLabel": "x",
+          "yLabel": "密度 f(x)",
+          "from": "mu-4*sigma",
+          "to": "mu+4*sigma",
+          "count": 181,
+          "markerX": "mu",
+          "markerLabel": "均值 μ",
+          "curves": [
+            {
+              "label": "f(x)",
+              "expr": "exp(-(x-mu)^2/(2*sigma^2))/(sigma*sqrt(2*pi))",
+              "bold": true
+            },
+            {
+              "label": "峰值 1/(σ√2π)",
+              "expr": "1/(sigma*sqrt(2*pi))",
+              "dashed": true
+            }
+          ]
+        },
+        "readouts": [
+          {
+            "label": "峰值密度",
+            "expr": "1/(sigma*sqrt(2*pi))",
+            "digits": 3,
+            "answer": true
+          },
+          {
+            "label": "±1σ 处密度",
+            "expr": "exp(-0.5)/(sigma*sqrt(2*pi))",
+            "digits": 3
+          },
+          {
+            "label": "一倍 σ 内概率",
+            "expr": "0.6827",
+            "digits": 4
+          }
+        ],
+        "conclusion": "密度面积恒为 1：σ 放大一倍，峰高减半、宽度加倍，两处变化正好抵消。",
+        "fail": {
+          "when": "sigma > 2.6",
+          "params": {
+            "sigma": 2.8
+          },
+          "warnWhen": "sigma > 2.2",
+          "note": "σ 大到 2.6 以上，峰值被压到 0.15 以下，图上看不出「中间高两边低」。"
+        }
+      },
+      {
+        "id": "prob-exp",
+        "no": 2,
+        "title": "指数分布：λ 决定衰减快慢",
+        "question": "λ 从 1 调到 0.2，为什么整条密度线几乎贴到横轴？",
+        "params": [
+          {
+            "key": "lambda",
+            "label": "速率 λ",
+            "min": 0.2,
+            "max": 2,
+            "step": 0.1,
+            "unit": "",
+            "default": 1
+          }
+        ],
+        "figure": {
+          "xLabel": "x",
+          "yLabel": "密度与生存函数",
+          "from": "0",
+          "to": "5/lambda",
+          "count": 181,
+          "curves": [
+            {
+              "label": "f(x)=λe^(-λx)",
+              "expr": "lambda*exp(-lambda*x)",
+              "bold": true
+            },
+            {
+              "label": "S(x)=e^(-λx)",
+              "expr": "exp(-lambda*x)",
+              "dashed": true
+            }
+          ]
+        },
+        "readouts": [
+          {
+            "label": "均值 1/λ",
+            "expr": "1/lambda",
+            "digits": 2,
+            "answer": true
+          },
+          {
+            "label": "P(X>均值)",
+            "expr": "0.3679",
+            "digits": 4
+          }
+        ],
+        "conclusion": "指数分布的无记忆性把「已经等了多久」抹掉：超过均值的概率恒为 e 的倒数。",
+        "fail": {
+          "when": "lambda < 0.4",
+          "params": {
+            "lambda": 0.2
+          },
+          "warnWhen": "lambda < 0.6",
+          "note": "λ 小于 0.4 时，五倍均值跨了十几个单位，密度在整幅图上几乎是平的。"
+        }
+      },
+      {
+        "id": "prob-uniform",
+        "no": 3,
+        "title": "均匀分布：窄区间把纵轴压扁",
+        "question": "区间从 3 缩到 0.5，密度为什么必须涨到 2？",
+        "params": [
+          {
+            "key": "a",
+            "label": "左端 a",
+            "min": -2,
+            "max": 0,
+            "step": 0.5,
+            "unit": "",
+            "default": -1
+          },
+          {
+            "key": "b",
+            "label": "右端 b",
+            "min": 0.5,
+            "max": 4,
+            "step": 0.5,
+            "unit": "",
+            "default": 2
+          }
+        ],
+        "figure": {
+          "xLabel": "x",
+          "yLabel": "密度 f(x)",
+          "from": "a-1",
+          "to": "b+1",
+          "count": 161,
+          "curves": [
+            {
+              "label": "f(x)",
+              "expr": "(x >= a && x <= b)*1/max(0.001, b-a)",
+              "bold": true
+            },
+            {
+              "label": "高度 1/(b-a)",
+              "expr": "1/max(0.001, b-a)",
+              "dashed": true
+            }
+          ]
+        },
+        "readouts": [
+          {
+            "label": "区间长度 b-a",
+            "expr": "b-a",
+            "digits": 2,
+            "answer": true
+          },
+          {
+            "label": "密度 1/(b-a)",
+            "expr": "1/max(0.001, b-a)",
+            "digits": 3
+          }
+        ],
+        "conclusion": "均匀分布只有高度一个参数：区间越窄，密度越高，面积仍为 1。",
+        "fail": {
+          "note": "区间窄到 0.5 时密度冲到 2，纵轴被压扁，图上只剩一个方框。",
+          "when": "b-a < 1",
+          "params": {
+            "a": 0,
+            "b": 0.5
+          },
+          "warnWhen": "b-a < 1.5"
+        }
+      },
+      {
+        "id": "prob-geometric",
+        "no": 4,
+        "title": "几何分布：p 越小尾巴越长",
+        "question": "p 从 0.5 降到 0.1，为什么前十二次的概率几乎全落在后面几格？",
+        "params": [
+          {
+            "key": "p",
+            "label": "单次成功概率 p",
+            "min": 0.05,
+            "max": 0.9,
+            "step": 0.05,
+            "unit": "",
+            "default": 0.3
+          }
+        ],
+        "figure": {
+          "xLabel": "试验次数 k",
+          "yLabel": "P(X=k)",
+          "from": "1",
+          "to": "12",
+          "count": 12,
+          "curves": [
+            {
+              "label": "P(X=k)=p(1-p)^(k-1)",
+              "expr": "p*(1-p)^(x-1)",
+              "bold": true
+            }
+          ]
+        },
+        "readouts": [
+          {
+            "label": "期望 1/p",
+            "expr": "1/p",
+            "digits": 2,
+            "answer": true
+          },
+          {
+            "label": "三次内成功",
+            "expr": "1-(1-p)^3",
+            "digits": 3
+          }
+        ],
+        "conclusion": "几何分布的期望是 1/p：p 越小，等待越长，前几格的概率越低。",
+        "fail": {
+          "when": "p < 0.1",
+          "params": {
+            "p": 0.05
+          },
+          "warnWhen": "p < 0.15",
+          "note": "p 小于 0.1 时期望超过十次，图只画到十二，看不到尾巴。"
+        }
+      },
+      {
+        "id": "prob-bayes",
+        "no": 5,
+        "title": "贝叶斯后验：先验一高，证据就失效",
+        "question": "先验从 0.01 抬到 0.45，后验为什么几乎贴着对角线？",
+        "params": [
+          {
+            "key": "prior",
+            "label": "先验 P(H)",
+            "min": 0.01,
+            "max": 0.5,
+            "step": 0.01,
+            "unit": "",
+            "default": 0.01
+          },
+          {
+            "key": "sens",
+            "label": "灵敏度 P(E|H)",
+            "min": 0.5,
+            "max": 0.99,
+            "step": 0.01,
+            "unit": "",
+            "default": 0.9
+          }
+        ],
+        "figure": {
+          "xLabel": "先验 P(H)",
+          "yLabel": "后验 P(H|E)",
+          "from": "0",
+          "to": "1",
+          "count": 101,
+          "curves": [
+            {
+              "label": "后验",
+              "expr": "(sens*x)/max(0.001, sens*x+(1-sens)*(1-x))",
+              "bold": true
+            },
+            {
+              "label": "y=x（证据无用）",
+              "expr": "x",
+              "dashed": true
+            }
+          ]
+        },
+        "readouts": [
+          {
+            "label": "当前后验",
+            "expr": "(sens*prior)/(sens*prior+(1-sens)*(1-prior))",
+            "digits": 4,
+            "answer": true
+          },
+          {
+            "label": "似然比",
+            "expr": "sens/max(0.001, 1-sens)",
+            "digits": 2
+          }
+        ],
+        "conclusion": "后验由先验与似然比共同决定：先验接近一半时，一次证据拉不动结果。",
+        "fail": {
+          "when": "prior > 0.4",
+          "params": {
+            "prior": 0.45
+          },
+          "warnWhen": "prior > 0.3",
+          "note": "先验超过 0.4 后，后验与先验几乎重合，看不出证据的作用。"
+        }
+      }
+    ]
+  }
+}

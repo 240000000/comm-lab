@@ -2951,3 +2951,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R555 评语页导览标签纠错
 
 2026-12-08 · 评语页页脚写「三十四秒导览」，实际片长 14.4 秒（R554 换片后漏改）。改为「十几秒导览」，新增 `tests/review-tour-label.test.ts` 断言标签与片长一致、且页面里不再出现「三十四秒」。
+
+### R556 第三方 v1 样例包
+
+2026-12-08 · 新增 `examples/third-party/probability.commlab.json`（`commlab-pack` v1，概率论与数理统计五屏：正态、指数、均匀、几何、贝叶斯后验），不经过脚手架手写、不改 `src/`；`tests/example-pack.test.ts` 用 `validatePack` 校验导入器接受它；`docs/交换格式.md` 加「第三方样例」一节，技术报告 9.2 把「没有第三方接入实例」改成「有手写外部样例、仍无第三方团队接入」。

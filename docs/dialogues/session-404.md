@@ -1,5 +1,19 @@
-# 对话存档 · R554
+# session-404 · R556 第三方 v1 样例包
 
-本轮把产品导览短片从「首页→包页→评语页」的跨路由录屏，换成单页实拍：直接打开 `#/pack?id=comm&kp=comm-shannon`，滚动到实验台，点「让它失效」看读数标红，回默认档，拖滑块，点「复制本屏链接」。录屏用 `D:\harness\work\video_commlab\rec-page.mjs`（puppeteer-core + CDP screencast），`assemble.py page` 合成，ffmpeg drawtext 烧六句中文字幕（字体 msyh.ttc），成片 14.4 s、442,068 B。
+2026-12-08。目的：把「换一门课」的证据从「作者自己加包」推进到「仓库外手写 JSON 也能被导入器接受」。
 
-关键坑：① `#/pack?id=…&point=…` 不是正确的点参数，路由读的是 `kp`；② 实验台在课程页下方约 7,600 px 处，不先滚动，元素在视口外，点击全部落空；③ ffmpeg `-filter_script:v` 的文件不能带 BOM，否则报 `Filter not found`；④ PowerShell 5.1 的 `Get-Content -Raw` 默认按 ANSI 读，UTF-8 中文会被二次编码成乱码，读回过滤脚本必须显式 `-Encoding UTF8`。
+## 做了什么
+
+- 手写 `examples/third-party/probability.commlab.json`（`commlab-pack` v1，5 屏）。
+- 写 `tests/example-pack.test.ts`：校验 format/version/包 id/课程名/点数，并跑 `validatePack` 必须零问题。
+- `docs/交换格式.md` 新增「第三方样例」节（dry-run 与 --write 两条命令）。
+- `docs/tech-report.md` 9.2 改成「有外部样例、仍无第三方团队接入」。
+
+## 踩的坑
+
+- 读数与曲线在「全参数=1」探测下必须有限：`1/(b-a)` 与 `sens/(1-sens)` 会变 Infinity，改成 `1/max(0.001, b-a)` 这类写法。
+- 反例字段是 `note` 不是 `text`；`fail.params` 必须落在滑块档位上（b 的 min 从 1 改到 0.5 才够窄）。
+
+## 读数
+
+1001 测试 / 130 文件 / 224 断言；文档计数同步。
