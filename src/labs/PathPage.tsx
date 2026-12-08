@@ -9,12 +9,14 @@ import { loadManifest, loadPack } from '../content/packs'
 import { overallOf, pathOf } from '../content/path'
 import { counterSummary } from '../content/counterexamples'
 import { readReviews } from '../course/review'
+import { forgetMistakes, readMistakes } from '../answer/mistakeBook'
 import type { CoursePack } from '../content/schema'
 
 type State = { kind: 'loading' } | { kind: 'ready'; packs: CoursePack[] } | { kind: 'failed' }
 
 export function PathPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [mistakes, setMistakes] = useState(() => readMistakes())
 
   useEffect(() => {
     let alive = true
@@ -64,6 +66,33 @@ export function PathPage() {
       <div className="path-overall" aria-hidden="true">
         <span style={{ width: `${percent}%` }} />
       </div>
+      {mistakes.length > 0 ? (
+        <div className="path-mistakes">
+          <p className="path-mistakes-head">
+            错题本 {mistakes.length} 条
+            <button
+              type="button"
+              onClick={() => {
+                forgetMistakes()
+                setMistakes([])
+              }}
+            >
+              清空
+            </button>
+          </p>
+          <ul>
+            {mistakes
+              .slice(-3)
+              .reverse()
+              .map((one) => (
+                <li key={`${one.problemId}:${one.wrong}`}>{one.wrong}</li>
+              ))}
+          </ul>
+          <p className="path-mistakes-note">
+            只存在这台机器的浏览器里；在答题卡「常见错法」里点「我踩过这条」就会记下。
+          </p>
+        </div>
+      ) : null}
       <ul className="path-list">
         {paths.map((one) => {
           const done = one.total > 0 && one.seen >= one.total

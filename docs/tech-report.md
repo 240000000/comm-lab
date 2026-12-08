@@ -445,7 +445,7 @@ npm run dev
 | `git clone` | 13.3 s | 全量历史，所有 annotated tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 13.3 s | 1004 条用例 |
+| `npm test` | 13.3 s | 1008 条用例 |
 首屏只下载主包；读书签与离线 OCR 用的两套库按需加载：pdfjs 阅读器与 worker 合计约 1.7 MB，tesseract 的 wasm 核心 2.9 MB 与中文语言包 1.7 MB，都在第一次导入 PDF 或打开答题页时才下载，不参与首屏渲染。仓库内没有前端 CDN 依赖。
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
@@ -466,12 +466,12 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 1004 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 193.28 kB、gzip 73.09 kB，`index-*.css` 72,001 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 1008 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 193.32 kB、gzip 73.12 kB，`index-*.css` 72,513 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，131 个文件、`npm test` 报 1004 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，132 个文件、`npm test` 报 1008 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
 
 代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 117 条 `node_modules/` 记录，其中含 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
@@ -504,7 +504,7 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。四个运行时依赖只用在「读 PDF、认字、画界面」这三件事上，一个都不进计算链路；这一条不是自证，上面三条命令就是证据。
 
-代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 1004 条测试。
+代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 1008 条测试。
 
 屏上还有一层不长但必须有的文字：「作者取舍」。三十四屏（circuit-rc、circuit-rlc、circuit-ring、circuit-div、circuit-diode、circuit-thev、circuit-pf、circuit-trans、circuit-maxpower、circuit-3phase、circuit-mutual、circ-bode、circ-sparam、circ-tpad、circuit-super、circuit-threewire、circuit-q、circuit-decouple、circuit-threeelem、circuit-zener、comm-shannon、comm-fspl、comm-pcm、8-rolloff、6-eye、dsp-quant、dsp-fir、dsp-hann、dsp-lms、dsp-welch、img-morph、img-dct、img-fourier、img-jpeg）在「动手试试」下面挂一个折叠块，各写一到三条，每条不超过 160 字，回答同一类问题——为什么这样画、换一种画法会丢掉什么。它是 9.3 那六条长写法在端内的短版本：评委不必翻 PDF 才看到取舍。字段 `tradeoffs` 由内容包 schema 校验（1–3 条、不空、不超长），`npm test` 里有专门的拒收用例。
 
@@ -567,7 +567,7 @@ tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag�
 
 所以「加一门课」的成本约等于一份 course.json 加一行清单，再跑一遍测试。这篇说明与代码是否还对得上，由 `tests/content-cost.test.ts` 守着：上面列的每个字段名、两个文件路径和那条命令都会回读 `src/content/schema.ts` 与 `public/content/index.json` 核对，改名会当场红。
 
-答题模式还有一层：答案卡在关键步骤后面列出「常见错法」，每条写清错在哪，并直接链到对应章号的实验台（带题设参数），学生从错答能回到那一屏自己拨一遍。
+答题模式还有一层：答案卡在关键步骤后面列出「常见错法」，每条写清错在哪，并直接链到对应章号的实验台（带题设参数），学生从错答能回到那一屏自己拨一遍。错题本只存在本机：在「常见错法」里点「我踩过这条」会记下题号与错法原文（同一题同一条只记一次，最多四十条），学习路径页显示条数、最近三条与清空按钮；不存图片、不上传，换台机器就是空的。
 
 ### 8.7 换一台机器可能不一样的地方
 

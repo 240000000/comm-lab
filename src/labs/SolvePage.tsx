@@ -17,6 +17,7 @@ import {
 import { locateProblem, MIN_SCORE, type LocateOutcome } from '../answer/locate.ts'
 import { buildKnowledgeContext, type KnowledgeCitation } from '../answer/rag.ts'
 import { bandMissNote, channelPreset, encodePreset, type PresetSpec } from '../answer/presets.ts'
+import { hasMistake, readMistakes, recordMistake } from '../answer/mistakeBook.ts'
 import { AnswerDiagram, type DiagramScheme } from './AnswerDiagram.tsx'
 import {
   defaultProvider,
@@ -115,6 +116,7 @@ export default function SolvePage() {
   // 模型自报的章节：只作参考，和本机关键词不一致时在卡 2 下面说明
   const [modelChapter, setModelChapter] = useState<number | null>(null)
   const [problem, setProblem] = useState<BankProblem | null>(null)
+  const [mistakes, setMistakes] = useState(() => readMistakes())
   const [model, setModel] = useState<ModelState>({ kind: 'idle' })
   // 本题命中的本站知识点：发出去时作为资料，答完在卡片下面回显「依据」链接
   const [citation, setCitation] = useState<KnowledgeCitation | null>(null)
@@ -593,6 +595,14 @@ export default function SolvePage() {
                     <li key={item.wrong}>
                       <span className="solve-misstep-wrong">{item.wrong}</span>
                       <span className="solve-misstep-why">{item.why}</span>
+                      <button
+                        type="button"
+                        className="solve-misstep-mark"
+                        aria-pressed={hasMistake(mistakes, problem.id, item.wrong)}
+                        onClick={() => setMistakes(recordMistake(problem.id, item.wrong))}
+                      >
+                        {hasMistake(mistakes, problem.id, item.wrong) ? '已记进错题本' : '我踩过这条'}
+                      </button>
                       {item.preset ? (
                         <a href={courseUrl(item.preset.no, item.preset)}>
                           去第 {item.preset.no} 章看这一屏

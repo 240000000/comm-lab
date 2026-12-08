@@ -286,5 +286,17 @@
 .solve-missteps ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
 .solve-missteps li { font-size: 13px; line-height: 1.6; }
 .solve-misstep-wrong { display: block; color: #a03a2a; }
+.solve-misstep-mark {
+  display: inline-block;
+  margin: 2px 10px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent, #1f6f5c);
+  cursor: pointer;
+}
+.solve-misstep-mark[aria-pressed='true'] { color: var(--muted, #6b6f76); cursor: default; }
 .solve-misstep-why { display: block; color: var(--ink, #26241f); }
 .solve-missteps a { font-size: 12px; }
