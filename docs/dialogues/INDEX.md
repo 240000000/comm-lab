@@ -2916,3 +2916,6 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 ### R546 评语对照补现场核对
 把「在哪能看到」从指路改成可执行：第一节补导出/导入命令与四场景实跑记录，第二节补 `#/counterexamples` 与 `#/path` 的反例体检三档数字，第三节补 `npm test`、`check:docs`、`pack.mjs` 三条自检命令；顺带把文中的「九百九十条单测」改成九百九十二。遇到 `readme-commands.test.ts` 的脚本存在性断言，`npm run exchange:demo` 并不存在，改成 `node scripts/content-export.ts`/`content-import.ts` 的真实用法。992 测试 / 125 文件。
+
+### R547 首页 hero-note 计数修正
+首页 hero-note 把「通信原理 13 章、267 个知识点」改成 167（README 与内容包都是 167），「另外四本各二十个点」改成「三十个点」；新增 `tests/home-copy.test.ts` 从 `public/content/*/course.json` 现算 7 本/5 门/342 点并断言 `src/App.tsx` 的 lede 与 hero-note 数字一致，防止文案再次漂移。994 测试 / 126 文件。

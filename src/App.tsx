@@ -430,7 +430,7 @@ export default function App() {
         <aside className="hero-note">
           <p className="hero-note-title">有依据，也有边界</p>
           <p className="hero-note-body">
-            通信原理做得最全（13 章、167 个知识点）；信号与系统 25 个、数字信号处理（换教材）30 个，另外四本各二十个点，都能拖。换一门课在下面的卡片里；换教材只识别目录，不保证每章都有实验。
+            通信原理做得最全（13 章、167 个知识点）；信号与系统 25 个、数字信号处理（换教材）30 个，另外四本各三十个点，都能拖。换一门课在下面的卡片里；换教材只识别目录，不保证每章都有实验。
           </p>
           <a className="hero-note-link" href="#/limits">
             看看现在能做什么 →
