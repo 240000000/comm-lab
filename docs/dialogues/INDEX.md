@@ -2801,3 +2801,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-374.md`
 - 闸门：`npm test` 971 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
 - 备注：脚手架只给一屏，批量加十几个点仍走 `docs/content-pipeline.md` 第八节。
+
+### R520 路 2026-12-08
+
+- 个性化学习路径：`#/path` 按包列已看 / 总屏与下一屏，包页写回已看、书架显示进度。
+- 教师视角备课单：`docs/教师视角.md`（选课 → 导三屏 → 45 分钟节奏 → 边界）。
+- 存档：`docs/dialogues/2026-12-08-session-350.md`
+- 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常

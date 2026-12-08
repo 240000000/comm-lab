@@ -4965,3 +4965,104 @@ video::-webkit-media-controls-overlay-play-button {
     margin-left: 0;
   }
 }
+
+/* R520：学习路径页。整页只有进度条与下一屏，不引入新组件库。 */
+.path-page {
+  max-width: 860px;
+}
+
+.path-overall {
+  height: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  margin: 18px 0 26px;
+}
+
+.path-overall span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 240ms ease;
+}
+
+.path-list {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path-row {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.path-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.path-course {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+.path-title {
+  color: var(--text);
+  text-decoration: none;
+  font-size: 15px;
+}
+
+.path-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.path-count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.path-bar {
+  height: 4px;
+  margin: 10px 0 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.path-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.path-next {
+  margin: 0;
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.path-link {
+  color: var(--accent);
+  text-decoration: none;
+  margin-left: 6px;
+}
+
+.path-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.path-resume {
+  margin-left: 14px;
+}
+
+.pack-shelf-path {
+  margin-left: 0;
+}

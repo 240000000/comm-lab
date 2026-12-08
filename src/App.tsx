@@ -13,6 +13,7 @@ const SolvePage = lazy(() => import('./labs/SolvePage'))
 const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default: m.LimitsPage })))
 // 内容包页单独一块：它只读 JSON + 通用引擎，不进主包。
 const PackPage = lazy(() => import('./labs/PackPage').then((m) => ({ default: m.PackPage })))
+const PathPage = lazy(() => import('./labs/PathPage').then((m) => ({ default: m.PathPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -317,6 +318,14 @@ export default function App() {
     return (
       <PageShell>
         <PackPage />
+      </PageShell>
+    )
+  }
+
+  if (route === 'path') {
+    return (
+      <PageShell>
+        <PathPage />
       </PageShell>
     )
   }

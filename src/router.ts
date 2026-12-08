@@ -11,7 +11,17 @@
  * - 空 hash 与未知路径一律回首页，避免手敲错地址出现空白页。
  */
 
-export type Route = 'home' | 'course' | 'pack' | 'qam' | 'conv' | 'ofdm' | 'mission' | 'solve' | 'limits'
+export type Route =
+  | 'home'
+  | 'course'
+  | 'pack'
+  | 'qam'
+  | 'conv'
+  | 'ofdm'
+  | 'mission'
+  | 'solve'
+  | 'limits'
+  | 'path'
 
 /**
  * 把 location.hash 解析成路由名。纯函数，不碰 window，便于单测。
@@ -31,6 +41,7 @@ export function parseHash(hash: string): Route {
   if (path === '/mission') return 'mission'
   if (path === '/solve') return 'solve'
   if (path === '/limits') return 'limits'
+  if (path === '/path') return 'path'
   return 'home'
 }
 
