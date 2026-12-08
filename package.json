@@ -23,7 +23,8 @@
     "content:import": "node scripts/content-import.ts",
     "content:book": "node scripts/book-import.ts",
     "content:ingest": "node scripts/content-ingest.ts",
-    "content:formulas": "node scripts/content-formulas.ts"
+    "content:formulas": "node scripts/content-formulas.ts",
+    "spot:points": "node scripts/spot-mobile-points.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438",
