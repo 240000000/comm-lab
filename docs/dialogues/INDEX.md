@@ -2815,3 +2815,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-375.md`
 - 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
 
+### R522 · 2026-12-08
+
+- 技术报告 9.3 补「六条取舍」：每屏为什么这样画，写在表后。
+- 存档：`docs/dialogues/2026-12-08-session-376.md`
+- 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
