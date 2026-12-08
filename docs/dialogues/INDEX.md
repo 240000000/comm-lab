@@ -2931,3 +2931,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 - 新增 src/content/review.ts 与 src/labs/ReviewPage.tsx，路由 #/review、页脚入口；三节逐句写「已经能核对 / 还没做到」。
 - README 路由表与 docs/评语对照.md 同步；测试 997（新增 review-sections 与 router 用例）。
+
+### R551 提交说明补线上入口
+
+这轮只改文档：`docs/提交说明.md` 的两处说明补上线上演示地址与「评语与回应」页的用法，让评委不装也能先看效果。闸门与读数见技术报告与 README。
