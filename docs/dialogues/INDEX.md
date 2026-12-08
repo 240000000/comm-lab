@@ -2935,3 +2935,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R551 提交说明补线上入口
 
 这轮只改文档：`docs/提交说明.md` 的两处说明补上线上演示地址与「评语与回应」页的用法，让评委不装也能先看效果。闸门与读数见技术报告与 README。
+
+### R552 评语页的现算数字
+
+`#/review` 顶部加一行「现算：N 本教材 · N 门课 · N 个实验台」，数据从 `public/content/index.json` 读、由 `statsOf()` 汇总；新增 `tests/review-stats.test.ts` 两条。

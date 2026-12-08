@@ -4096,6 +4096,12 @@ video::-webkit-media-controls-overlay-play-button {
   letter-spacing: 0.01em;
 }
 
+.review-stats {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted, #6b6f76);
+}
 .limits-lede {
   margin: 0;
   max-width: 720px;

@@ -57,3 +57,19 @@ export const REVIEW_SECTIONS: ReviewSection[] = [
     ],
   },
 ]
+
+export interface ReviewStats {
+  packs: number
+  courses: number
+  points: number
+}
+
+/** 由内容包清单现算，页面不写死数字。 */
+export function statsOf(entries: Array<{ course?: string; title: string; points: number }>): ReviewStats {
+  const courses = new Set(entries.map((entry) => (entry.course ?? "").trim() || entry.title))
+  return {
+    packs: entries.length,
+    courses: courses.size,
+    points: entries.reduce((sum, entry) => sum + entry.points, 0),
+  }
+}

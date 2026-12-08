@@ -1,10 +1,24 @@
-import { REVIEW_SECTIONS } from '../content/review'
+import { useEffect, useState } from 'react'
+import { REVIEW_SECTIONS, statsOf, type ReviewStats } from '../content/review'
+import { loadManifest } from '../content/packs'
 
 /**
  * 评语与回应：把 `docs/评语对照.md` 的三句评语搬进站内，评委不必翻仓库。
  * 每节都按「原句 / 已经能核对 / 还没做到」三段写，否定句只出现在「还没做到」里。
  */
 export function ReviewPage() {
+  const [stats, setStats] = useState<ReviewStats | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadManifest()
+      .then((entries) => alive && setStats(statsOf(entries)))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [])
+
   return (
     <main className="lab limits">
       <header className="limits-head">
@@ -12,6 +26,11 @@ export function ReviewPage() {
           <h1>评语与回应</h1>
           <p className="limits-lede">
             预指导的三句评语，逐句写清对应什么、在哪能看到、哪些还没做到。数字由各页面现算，这一页不抄摘要。
+            {stats ? (
+              <span className="review-stats">
+                现算：{stats.packs} 本教材 · {stats.courses} 门课 · {stats.points} 个实验台
+              </span>
+            ) : null}
           </p>
         </div>
         <a className="limits-back" href="#/">
