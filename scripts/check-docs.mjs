@@ -600,7 +600,7 @@ if (tagRun.status !== 0) {
 }
 
 // 表题与图题：md2docx 认「表题：」前缀，看不到就不给表编号，PDF 与仓库源稿就漂了。
-// 规则：表题恰好 8 条；每张表（连续 | 开头的行）上一行必须紧贴表题；图恰好 3 张且 alt 就是图题。
+// 规则：表题恰好 9 条；每张表（连续 | 开头的行）上一行必须紧贴表题；图恰好 3 张且 alt 就是图题。
 let captionLine = '';
 {
   const reportLines = readFileSync(join(ROOT, 'docs/tech-report.md'), 'utf8').split(/\r?\n/);
@@ -614,11 +614,11 @@ let captionLine = '';
     if (m) figures.push({ line: i + 1, alt: m[1] });
   });
 
-  if (captions.length !== 8) {
+  if (captions.length !== 9) {
     failures.push({
       file: 'docs/tech-report.md',
       line: captions[0] ?? 0,
-      label: '「表题：」行数不是 8',
+      label: '「表题：」行数不是 9',
       written: `${captions.length} 条`,
       actual: '8 条',
     });

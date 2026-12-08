@@ -2808,3 +2808,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 教师视角备课单：`docs/教师视角.md`（选课 → 导三屏 → 45 分钟节奏 → 边界）。
 - 存档：`docs/dialogues/2026-12-08-session-350.md`
 - 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+
+### R521 · 2026-12-08
+
+- 技术报告补 9.3：主线六步映射到六个具体的屏，每行写清屏上读数与核对方法。
+- 存档：`docs/dialogues/2026-12-08-session-375.md`
+- 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+
