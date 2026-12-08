@@ -2939,3 +2939,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R552 评语页的现算数字
 
 `#/review` 顶部加一行「现算：N 本教材 · N 门课 · N 个实验台」，数据从 `public/content/index.json` 读、由 `statsOf()` 汇总；新增 `tests/review-stats.test.ts` 两条。
+
+### R553 三十四秒产品导览
+
+新增 `public/shorts/product-tour.mp4`（1920×1080、34.0 s、2,511,708 B），录线上页面：首页拖参数 → 「让它失效」档看读数变红 → 复制本屏链接 → 评语页。评语页页脚加「三十四秒导览」入口；`docs/提交说明.md` 与 `docs/preview.md` 同步说明。
