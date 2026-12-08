@@ -2913,3 +2913,6 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 ### R545 8.1 的两库按需加载
 把「首屏只下主包」写实：pdfjs 阅读器与 worker 合计约 1.7 MB，tesseract 的 wasm 核心 2.9 MB 与中文语言包 1.7 MB，均在第一次导入 PDF 或打开答题页时才下载，仓库无前端 CDN 依赖；数值取自 `dist/assets/pdf-*.js`、`dist/tesseract/`、`dist/tessdata/`。顺带修可访问性表：八行相加实为 513，正文与合计行原先写 514。数字审计新增一条免检判定（构建产物体积随依赖版本变，不设断言）。992 测试 / 125 文件。
+
+### R546 评语对照补现场核对
+把「在哪能看到」从指路改成可执行：第一节补导出/导入命令与四场景实跑记录，第二节补 `#/counterexamples` 与 `#/path` 的反例体检三档数字，第三节补 `npm test`、`check:docs`、`pack.mjs` 三条自检命令；顺带把文中的「九百九十条单测」改成九百九十二。遇到 `readme-commands.test.ts` 的脚本存在性断言，`npm run exchange:demo` 并不存在，改成 `node scripts/content-export.ts`/`content-import.ts` 的真实用法。992 测试 / 125 文件。
