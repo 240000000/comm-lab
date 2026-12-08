@@ -2782,3 +2782,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-371.md`
 - 闸门：`npm test` 963 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
 - 备注：身份键改成「id + 来源」集合，改名回流与连续 --force 都不再漂。
+
+### R517 · 2026-12-08
+- 浏览器端补导入/导出：包页「导出知识点包」、首屏「导入」；同名包同点被改过只提示、不覆盖。
+- 存档：`docs/dialogues/2026-12-08-session-372.md`
+- 闸门：`npm test` 968 / `npm run check:docs` 221 条 0 不符 / lint 0 / build 正常
+- 备注：`planPointImport` 的计数是数字不是数组；浏览器这层没有 --force。

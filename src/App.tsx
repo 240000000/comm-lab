@@ -36,7 +36,9 @@ import { classifyImport } from './content/import-kind'
 import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
-import { saveLocalPack } from './content/localPacks'
+import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
+import { loadManifest, loadPack } from './content/packs'
+import { importPointsBundle, pointsBundleOf } from './content/pack-import'
 import { ModulePanel } from './labs/ModulePanel'
 
 type StepArtKind = 'book' | 'camera' | 'slider'
@@ -167,12 +169,62 @@ export default function App() {
 
   // 选完文件就地变成一本书：解析成功才进书架并切过去，失败只说人话，书架不动。
   // 目录先落盘，原文件按开关与空间另存——存不下不影响这一轮用这本书。
-  // 课包走另一条路：读 JSON、逐条校验、存本机，然后直接跳到这个包。
+  // 课包与知识点包走这条路：先认点级交换文件——
+  // 同名课包在就并进去，不在就单独成一本；都不是就按整包解析。
   // 没通过校验就原样停下——不能先存进去再让人在选课页才发现它是坏的。
   const importPackFile = async (file: File) => {
     setImportState({ status: 'parsing', fileName: file.name })
     try {
-      const { pack, warnings } = parseExchange(await file.text())
+      const text = await file.text()
+      const bundle = pointsBundleOf(text)
+      if (bundle) {
+        const entries = [...(await listLocalPacks()), ...(await loadManifest())]
+        const target = entries.find((entry) => entry.id === bundle.source.packId) ?? null
+        const base = target
+          ? await (target.path === LOCAL_PACK_PATH ? getLocalPack(target.id) : loadPack(target))
+          : null
+        let outcome
+        try {
+          outcome = importPointsBundle(bundle, base)
+        } catch (error) {
+          setImportState({
+            status: 'failed',
+            fileName: file.name,
+            message: `${error instanceof Error ? error.message : String(error)}（浏览器里不替你做 --force 覆盖，请用命令行导入）`,
+          })
+          return
+        }
+        const { pack, plan } = outcome
+        if (plan && plan.added + plan.replaced === 0) {
+          setImportState({ status: 'idle' })
+          noteStorage(`这份知识点包里的 ${plan.unchanged} 个点都在「${pack.title}」里了，没有要并的`)
+          window.location.hash = `#/pack?id=${encodeURIComponent(pack.id)}`
+          return
+        }
+        const problems = validatePack(pack)
+        if (problems.length > 0) {
+          setImportState({
+            status: 'failed',
+            fileName: file.name,
+            message: `知识点包有 ${problems.length} 处没过校验，第一条：${problems[0]}`,
+          })
+          return
+        }
+        const saved = await saveLocalPack(pack)
+        if (!saved) {
+          setImportState({ status: 'failed', fileName: file.name, message: '这台机器的浏览器没让存（可能是隐私模式）' })
+          return
+        }
+        setImportState({ status: 'idle' })
+        noteStorage(
+          plan
+            ? `知识点包已并入「${pack.title}」：新增 ${plan.added} 个、替换 ${plan.replaced} 个、未变 ${plan.unchanged} 个`
+            : `知识点包已成一本新课：${pack.title} · ${pack.points.length} 个知识点`,
+        )
+        window.location.hash = `#/pack?id=${encodeURIComponent(pack.id)}`
+        return
+      }
+      const { pack, warnings } = parseExchange(text)
       const problems = validatePack(pack)
       if (problems.length > 0) {
         setImportState({

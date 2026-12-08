@@ -17,6 +17,8 @@ import {
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks'
+import { pointsExchangeJson } from '../content/exchange-points'
+import { noteStorage } from '../course/shelfStore'
 import { originLabel } from '../content/origin'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { packHash, parsePackQuery } from '../router'
@@ -443,6 +445,25 @@ export function PackPage() {
         <p className="lede">
           {pack.points.length} 个知识点，全部写在 JSON 里
           {pack.subtitle ? ` · ${pack.subtitle}` : ''}
+        </p>
+        <p className="pack-actions">
+          <button
+            type="button"
+            onClick={() => {
+              const text = pointsExchangeJson(pack, 'all')
+              const blob = new Blob([text], { type: 'application/json' })
+              const url = URL.createObjectURL(blob)
+              const link = document.createElement('a')
+              link.href = url
+              link.download = `${pack.id}-points.json`
+              link.click()
+              URL.revokeObjectURL(url)
+              noteStorage(`已导出 ${pack.points.length} 个知识点：${pack.id}-points.json`)
+            }}
+          >
+            导出知识点包
+          </button>
+          <span className="pack-actions-hint">导出的是给人用的 JSON：对方在「添加文件」里选它，就会并进同名课包。</span>
         </p>
       </header>
 

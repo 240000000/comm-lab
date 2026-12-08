@@ -53,7 +53,7 @@
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，4 秒（12-07 复测）；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（963 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
+| `npm test`（968 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（默认 `docs/drafts`，不能指向 `public/`；视频读同目录同名 .srt/.vtt） |
 | `npm run content:formulas` | 从讲义/教材文本里抽出 `\( ... \)` 行内公式，人工确认后填进内容包；`--source <文件>` |
@@ -79,7 +79,7 @@
 
 交换文件（整包、单点、多点）的字段、id 规则与撞号口径见 `docs/交换格式.md`；可直接试手的样例在 `docs/exchange-samples/signals-two-points.commlab-points.json`。
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，963 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，968 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
 
@@ -119,7 +119,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 963 条用例
+├── tests/               Node test runner，当前 968 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              七个内容包（`content/`，每包一个 course.json）、示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -140,7 +140,7 @@ comm-lab/
 
 ## 七、已知限制
 
-知识点交换目前只有命令行（`content:export --points` / `content:import --into`），浏览器里没有「导入/导出」按钮；目标包必须在本机 `public/content/` 下，现场没有网络也能演示，但换机器要先拷包。
+知识点交换有两端：命令行（`content:export --points` / `content:import --into`）和浏览器（包页「导出知识点包」下载 `commlab-points` 文件，首屏「导入」认同一种文件）。浏览器里没有 `--force`：同名包里同一点被本地改过时只提示、不写盘，要覆盖请回命令行。目标包在 `public/content/` 或浏览器本地存储里，现场没有网络也能演示，但换机器要先拷包。
 
 - 纯扫描件没有书签也没有文字层时导不进来；有文字层的扫描件会走本地 OCR，慢一些但能用。
 - 超过 250 MB 的 PDF 直接拒绝；加密或损坏的文件只提示，不会静默失败。
@@ -173,4 +173,4 @@ comm-lab/
 
 ---
 
-当前 963 条用例，`npm run check:docs` 224 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 968 条用例，`npm run check:docs` 224 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
