@@ -2847,3 +2847,9 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 新模块 `src/content/counterexamples.ts` 与页面 `src/labs/CounterexamplePage.tsx`；weekIndex 改为首次出现优先。
 - 存档：`docs/dialogues/2026-12-08-session-380.md`
 - 闸门：npm test 988 / check:docs 224 条 0 不符 / lint 0 / build 正常
+
+### R527 · 2026-12-08 · 通用性口径降到「结构可迁移」
+
+- 技术报告 9.2 明说：结构层面可迁移，但还没有第三方按 v1 接入的实例，证据到此为止。
+- 存档：`docs/dialogues/2026-12-08-session-381.md`
+- 闸门：check:docs 224 条 0 不符；测试 988。
