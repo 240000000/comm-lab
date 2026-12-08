@@ -2859,3 +2859,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 九屏幕各挂一个「作者取舍」折叠块（1–3 条、每条 ≤160 字），回答为什么这样画、换一种会丢什么；schema 两端校验，测试加拒收用例。
 - 技术报告 8.3 补一段说明，README 测试数更新为 990。
 - 存档：\docs/dialogues/2026-12-08-session-382.md- 闸门：npm test 990 / check:docs 224 条 0 不符 / lint 0 / build 正常
+
+### R529 · 2026-12-08 · 作者取舍扩到十四屏
+- 五屏各补两条取舍（波特图 / Welch / LMS / DCT / 眼图），覆盖从九屏到十四屏；技术报告 8.3 同步改列。
+- 存档：docs/dialogues/2026-12-08-session-383.md\n- 闸门：npm test 990 / check:docs 224 条 0 不符 / lint 0 / build 正常
