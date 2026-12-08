@@ -585,6 +585,24 @@ export default function SolvePage() {
             ) : (
               <p className="solve-note">还没有答案。</p>
             )}
+            {problem?.missteps && problem.missteps.length > 0 ? (
+              <div className="solve-missteps">
+                <p className="solve-missteps-title">常见错法</p>
+                <ul>
+                  {problem.missteps.map((item) => (
+                    <li key={item.wrong}>
+                      <span className="solve-misstep-wrong">{item.wrong}</span>
+                      <span className="solve-misstep-why">{item.why}</span>
+                      {item.preset ? (
+                        <a href={courseUrl(item.preset.no, item.preset)}>
+                          去第 {item.preset.no} 章看这一屏
+                        </a>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {citation && model.kind === 'ok' ? (
               <p className="solve-note">
                 依据：

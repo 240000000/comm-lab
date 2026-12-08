@@ -19,6 +19,18 @@ export type BankProblem = {
   /** 这题用到的公式，答案卡上原样标一行 */
   formula: string
   answer: AnswerResult
+  /** 常见错法：学生容易怎么算错、错在哪，以及去哪一屏看正确的 */
+  missteps?: Misstep[]
+}
+
+/** 一条常见错法：错法本身、为什么错、对应的实验台（可带题设参数） */
+export type Misstep = {
+  /** 学生容易写出的错误算式或结论 */
+  wrong: string
+  /** 错在哪，一句话 */
+  why: string
+  /** 去哪一章的哪一屏核对；不带则只讲道理 */
+  preset?: { no: number; values: Record<string, number> }
 }
 
 const capacity: BankProblem = {
@@ -46,6 +58,18 @@ const capacity: BankProblem = {
     preset: { no: 4, values: { bandIndex: 5, snr0Db: 36.9897 } },
     caveat: '这里 30 dB 指信道输出端的功率信噪比 S/N（即 1000 倍）；若题面给的是 N₀ 或每赫兹信噪比，先换算再代入。',
   },
+  missteps: [
+    {
+      wrong: '把 30 dB 当成 30 倍代入：C = 5·log₂(31) ≈ 24.8 kbit/s',
+      why: 'dB 要先换成倍数：30 dB 是 1000 倍，不是 30 倍。',
+      preset: { no: 4, values: { bandIndex: 5, snr0Db: 36.9897 } },
+    },
+    {
+      wrong: '把 dB 除以 10 当倍数：3 倍代入得 C ≈ 10.0 kbit/s',
+      why: '换算关系是 10^(x/10)；除以 10 只是把 dB 换成了贝尔。',
+      preset: { no: 4, values: { bandIndex: 5, snr0Db: 36.9897 } },
+    },
+  ],
 }
 
 /**
@@ -126,6 +150,18 @@ const mseqPeriod: BankProblem = {
     ],
     preset: { no: 12, values: { level: 0, taps: 0 } },
   },
+  missteps: [
+    {
+      wrong: '写成 N = 2ⁿ = 16',
+      why: 'm 序列会跳过全零状态，一个周期是 2ⁿ − 1，不是 2ⁿ。',
+      preset: { no: 12, values: { level: 0, taps: 0 } },
+    },
+    {
+      wrong: '以为周期只由级数决定，和抽头无关',
+      why: '抽头不是本原多项式时周期会退化为真因子；第 12 章切到非本原档会直接给警告。',
+      preset: { no: 12, values: { level: 0, taps: 0 } },
+    },
+  ],
 }
 
 export const ANSWER_BANK: BankProblem[] = [capacity, capacity3k, pskEbn0, mseqPeriod]

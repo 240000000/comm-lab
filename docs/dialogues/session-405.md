@@ -1,5 +1,13 @@
-# 对话存档 · R555
+# 会话记录 · R558 答题卡「常见错法」
 
-WorkBuddy 第五轮给出的编辑建议里，有一条指向评语页页脚：导览链接的标签与实际片长不一致。核对后确认是 R554 换片时漏改——页面仍写「三十四秒导览」，而新片只有 14.4 秒。
+目标：回应评语二「只解决作者的一个特定问题」——学生答错时，页面要能指出错在哪、并把人送到能自己拨一遍的那一屏。
 
-本轮只做这一处纠错，并加 `tests/review-tour-label.test.ts` 防漂移（标签必须含「十几秒」，页面源码不得再出现「三十四秒」）。顺带核对 WorkBuddy 的另外两条建议：把 `docs/评语对照.md`、`docs/接入计时.md` 改成可点链接——实测 Pages 不托管 `docs/`，点了会 404，所以保持纯文本更诚实；「还没做到」栏提前——读序主观，未采纳。
+改动：
+
+- `src/answer/bank.ts`：新增 `Misstep` 类型与 `BankProblem.missteps`，容量题、m 序列题各写两条。
+- `src/labs/SolvePage.tsx`：关键步骤后渲染 `.solve-missteps`（错法 / 为什么错 / 去第 N 章看这一屏）。
+- `src/labs/solve-page.css`：新增错法块样式。
+- `tests/answer-missteps.test.ts`：两条用例（结构完整、容量题数字可复算）。
+- `docs/tech-report.md` 8.6 与 `docs/评语对照.md` 第二节各补一句。
+
+读数：1003 测试 / 131 文件 / 224 断言；构建 `index-KX4s2hyB.js` 193.28 kB（gzip 73.09 kB）、主 css 72,001 B。

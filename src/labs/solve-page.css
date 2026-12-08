@@ -279,3 +279,12 @@
 .solve-right {
   min-height: 560px;
 }
+
+/* 常见错法：答案卡里列出学生最容易犯的两种错，并给到实验台的链接 */
+.solve-missteps { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line, #d8d4c8); }
+.solve-missteps-title { margin: 0 0 6px; font-size: 13px; color: var(--muted, #6b6f76); }
+.solve-missteps ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; }
+.solve-missteps li { font-size: 13px; line-height: 1.6; }
+.solve-misstep-wrong { display: block; color: #a03a2a; }
+.solve-misstep-why { display: block; color: var(--ink, #26241f); }
+.solve-missteps a { font-size: 12px; }
