@@ -2947,3 +2947,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R554 产品导览短片（单页实拍 + 字幕）
 
 2026-12-08 · 录线上 `#/pack?id=comm&kp=comm-shannon` 单页：点「让它失效」→回默认→拖滑块→复制链接；ffmpeg drawtext 烧六句中文字幕，14.4 s / 442 KB，替换 `public/tour/product-tour.mp4`。
+
+### R555 评语页导览标签纠错
+
+2026-12-08 · 评语页页脚写「三十四秒导览」，实际片长 14.4 秒（R554 换片后漏改）。改为「十几秒导览」，新增 `tests/review-tour-label.test.ts` 断言标签与片长一致、且页面里不再出现「三十四秒」。

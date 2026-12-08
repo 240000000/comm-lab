@@ -67,7 +67,7 @@ export function ReviewPage() {
 
       <p className="limits-foot">
         长版本与逐条落点在仓库的 <code>docs/评语对照.md</code>，接入耗时在 <code>docs/接入计时.md</code>。
-        想先看它在动：<a href="tour/product-tour.mp4">三十四秒导览</a>（首页拖参数、让它失效、复制本屏链接、这一页）。
+        想先看它在动：<a href="tour/product-tour.mp4">十几秒导览</a>（首页拖参数、让它失效、复制本屏链接、这一页）。
         <a href="#/limits">已知限制</a>
         <a href="#/course">课程视图</a>
         <a href="#/counterexamples">反例索引</a>
