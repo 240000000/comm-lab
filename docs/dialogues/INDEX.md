@@ -2943,3 +2943,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R553 三十四秒产品导览
 
 新增 `public/shorts/product-tour.mp4`（1920×1080、34.0 s、2,511,708 B），录线上页面：首页拖参数 → 「让它失效」档看读数变红 → 复制本屏链接 → 评语页。评语页页脚加「三十四秒导览」入口；`docs/提交说明.md` 与 `docs/preview.md` 同步说明。
+
+### R554 产品导览短片（单页实拍 + 字幕）
+
+2026-12-08 · 录线上 `#/pack?id=comm&kp=comm-shannon` 单页：点「让它失效」→回默认→拖滑块→复制链接；ffmpeg drawtext 烧六句中文字幕，14.4 s / 442 KB，替换 `public/tour/product-tour.mp4`。
