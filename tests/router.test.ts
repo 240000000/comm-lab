@@ -105,3 +105,8 @@ test('反例索引有独立路由', () => {
   assert.equal(parseHash('#/counterexamples'), 'counterexamples')
   assert.equal(parseHash('#/counterexamples/'), 'counterexamples')
 })
+
+test('评语与回应页有独立路由', () => {
+  assert.equal(parseHash('#/review'), 'review')
+  assert.equal(parseHash('#/review/'), 'review')
+})

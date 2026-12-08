@@ -2926,3 +2926,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R549 助教链路门禁加固与文档计数修正
 
 本轮把 `smoke:dock` 的「收起再展开」检查改成先等助教形象回到 idle、行数稳定后再比较，修掉线上偶发的「5 行 → 6 行」；`lint` 改 `--deny-warnings`，删掉一个未使用的 import，使 README 的「警告也算失败」变成真的；`docs/评语对照.md` 两处九百九十二改成九百九十四。
+
+### R550 站内「评语与回应」页
+
+- 新增 src/content/review.ts 与 src/labs/ReviewPage.tsx，路由 #/review、页脚入口；三节逐句写「已经能核对 / 还没做到」。
+- README 路由表与 docs/评语对照.md 同步；测试 997（新增 review-sections 与 router 用例）。

@@ -18,6 +18,7 @@ const CalendarPage = lazy(() => import('./labs/CalendarPage').then((m) => ({ def
 const CounterexamplePage = lazy(() =>
   import('./labs/CounterexamplePage').then((m) => ({ default: m.CounterexamplePage })),
 )
+const ReviewPage = lazy(() => import('./labs/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -350,6 +351,14 @@ export default function App() {
     )
   }
 
+  if (route === 'review') {
+    return (
+      <PageShell>
+        <ReviewPage />
+      </PageShell>
+    )
+  }
+
   if (route === 'qam') {
     return (
       <PageShell>
@@ -555,6 +564,9 @@ export default function App() {
           <p>纯前端实现 · 全部计算在浏览器内完成 · 不依赖后端服务</p>
           <a className="foot-limits" href="#/limits">
             已知限制 · 查看
+          </a>
+          <a className="foot-limits" href="#/review">
+            评语与回应 · 查看
           </a>
         </footer>
       </main>
