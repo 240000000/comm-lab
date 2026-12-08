@@ -377,7 +377,7 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 
 视觉部分在 R137 之后收敛成一套 token：`:root` 里只留 `--bg #fafaf9`、`--surface #ffffff`、`--border #e8e8e4`、`--text #1a1a1a`、`--dim #6b6b66`、`--brand #0f766e`、`--warn #b45309`、`--scope #0b1220`，`src/App.css` 里 538 处硬编码色值全部回收；深色只出现在图表卡（`--scope`）与右栏 iframe，避免「浅底浅字」。动效统一 90/160/220 ms 三档，悬停只抬 2 px 加一层 `--shadow-2`，不再发光。
 
-可访问性不是靠眼看，是靠扫。`D:\harness\tmp\r139-contrast.mjs` 用 CDP 打开 8 个路由（`#/`、`#/course`、`#/solve`、`#/limits`、`#/qam`、`#/conv`、`#/ofdm`、`#/mission`），遍历 514 个可见文本节点，取 `getComputedStyle` 的颜色、向上合成到不透明背景，再按 WCAG 算比值：
+可访问性不是靠眼看，是靠扫。`D:\harness\tmp\r139-contrast.mjs` 用 CDP 打开 8 个路由（`#/`、`#/course`、`#/solve`、`#/limits`、`#/qam`、`#/conv`、`#/ofdm`、`#/mission`），遍历 513 个可见文本节点，取 `getComputedStyle` 的颜色、向上合成到不透明背景，再按 WCAG 算比值：
 
 表题：8 个路由的对比度扫描（数值为比值低于 4.5 的文本节点数）
 | 路由 | 修前 <4.5 | 修后 <4.5 | 文本节点 |
@@ -390,7 +390,7 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 | `#/conv` | 0 | 0 | 103 |
 | `#/ofdm` | 0 | 0 | 66 |
 | `#/mission` | 17 | 0 | 70 |
-| 合计 | 42 | 0 | 514 |
+| 合计 | 42 | 0 | 513 |
 
 判据两条：正文低于 4.5 必须修，纯装饰低于 3.0 才允许留。修完只剩 6 条 10 px 标注被归为装饰，实测比值 5.13（`#/ofdm` 的两个读数标签），实际也过线。深色卡上的图例另加了 `--scope-text: #8f9d97`（对 `#0b1220` 是 6.63，对白底只有 2.82，所以只许深底用）。
 
@@ -444,6 +444,7 @@ npm run dev
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
 | `npm test` | 13.3 s | 992 条用例 |
+首屏只下载主包；读书签与离线 OCR 用的两套库按需加载：pdfjs 阅读器与 worker 合计约 1.7 MB，tesseract 的 wasm 核心 2.9 MB 与中文语言包 1.7 MB，都在第一次导入 PDF 或打开答题页时才下载，不参与首屏渲染。仓库内没有前端 CDN 依赖。
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 

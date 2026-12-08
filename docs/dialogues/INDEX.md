@@ -2910,3 +2910,6 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 ### R544 路径页的反例体检
 把审计里的「哪些屏其实不会红」搬到界面上：`src/content/counterexamples.ts` 新增 `counterSummary`，按包给出三档——读数会红的屏、只推曲线（读数不变）的屏、没有读数的屏；`#/path` 每份包的进度条下多一行数字，`tests/path-counter-summary.test.ts` 用四屏合成包钉住分档口径。实现时先写成 `mine.length - curveOnly`，把无读数的屏误算成红（测试 3≠2），改成独立过滤才对。README 路径行与技术报告 8.7 各补一句；992 测试 / 125 文件。
+
+### R545 8.1 的两库按需加载
+把「首屏只下主包」写实：pdfjs 阅读器与 worker 合计约 1.7 MB，tesseract 的 wasm 核心 2.9 MB 与中文语言包 1.7 MB，均在第一次导入 PDF 或打开答题页时才下载，仓库无前端 CDN 依赖；数值取自 `dist/assets/pdf-*.js`、`dist/tesseract/`、`dist/tessdata/`。顺带修可访问性表：八行相加实为 513，正文与合计行原先写 514。数字审计新增一条免检判定（构建产物体积随依赖版本变，不设断言）。992 测试 / 125 文件。
