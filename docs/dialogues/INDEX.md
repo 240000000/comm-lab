@@ -2868,3 +2868,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 技术报告 8.1 克隆耗时改为 13.3 s（与 README 一致），tag 数不再写死；README 补一段「作者取舍」说明。
 - 存档：`docs/dialogues/2026-12-08-session-384.md`
 - 闸门：check:docs 224 条 0 不符 / npm test 990 / lint 0 / build 正常
+
+### R531 · 2026-12-08 · 9.2 的「继续补」改成已落地证据
+- 技术报告 9.2 末段改为：十四屏各挂作者取舍折叠块（R528/R529）、1–3 条、≤160 字、schema 校验与拒收用例，9.3 是同组长写法。
+- 存档：`docs/dialogues/2026-12-08-session-385.md`
+- 闸门：check:docs 224 条 0 不符 / npm test 990 / lint 0 / build 正常
