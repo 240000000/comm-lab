@@ -65,7 +65,13 @@ export function CalendarPage() {
         {SEMESTER_WEEKS.map((week) => (
           <li key={`${week.from}-${week.to}`} className="semester-week">
             <span className="week-label">{weekLabel(week)}</span>
-            <span className="week-topic">{week.topic}</span>
+            <span className="week-topic">
+              {week.topic}
+              <details className="week-ask">
+                <summary>课上先问</summary>
+                <p>{week.ask}</p>
+              </details>
+            </span>
             <span className="week-screens">
               {week.screens.length === 0 ? (
                 <em>全站复盘</em>

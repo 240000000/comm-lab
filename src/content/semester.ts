@@ -12,6 +12,7 @@ export type SemesterWeek = {
   topic: string;
   screens: SemesterScreen[];
   homework: string;
+  ask: string;
 };
 
 export type SemesterMilestone = {
@@ -24,6 +25,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 1,
     to: 1,
     topic: "通信系统组成、为什么用正弦",
+    ask: "如果只用正弦波，为什么不能让两个系统同时用同一个频率？",
     screens: [{ pack: "comm", id: "comm-shannon" }],
     homework: "讲清「为什么不能只要正弦」",
   },
@@ -31,6 +33,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 2,
     to: 3,
     topic: "傅里叶级数与频谱、能量与功率",
+    ask: "方波前五项拼出来，为什么在跳变点附近总是多出一个小尖？",
     screens: [
       { pack: "comm", id: "2-sine" },
       { pack: "comm", id: "2-line" },
@@ -41,6 +44,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 4,
     to: 5,
     topic: "抽样与重建、量化",
+    ask: "抽样率刚好等于两倍最高频率时，重建还差什么？",
     screens: [{ pack: "comm", id: "comm-pcm" }],
     homework: "交一张「量化噪声随比特数」的截图",
   },
@@ -48,6 +52,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 6,
     to: 6,
     topic: "线性调制（DSB/SSB/AM）",
+    ask: "DSB 和 AM 的功率差，最后是谁在买单？",
     screens: [{ pack: "comm", id: "comm-am" }],
     homework: "比较三种调制的占用带宽",
   },
@@ -55,6 +60,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 7,
     to: 7,
     topic: "调频与卡森公式",
+    ask: "卡森公式里那个 2，是从哪一步冒出来的？",
     screens: [
       { pack: "comm", id: "comm-fm" },
       { pack: "comm", id: "5-carson" },
@@ -65,6 +71,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 8,
     to: 9,
     topic: "基带传输、码间干扰、眼图",
+    ask: "眼图闭上时，码元到底错在哪个位置？",
     screens: [
       { pack: "comm", id: "6-isi" },
       { pack: "comm", id: "6-nyquist" },
@@ -75,6 +82,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 10,
     to: 11,
     topic: "带通调制、误码率",
+    ask: "同样的平均功率，为什么 16QAM 比 QPSK 更容易错？",
     screens: [
       { pack: "comm", id: "7-pe" },
       { pack: "comm", id: "8-rolloff" },
@@ -85,6 +93,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 12,
     to: 12,
     topic: "最佳接收与匹配滤波",
+    ask: "匹配滤波器为什么偏偏在采样时刻信噪比最大？",
     screens: [
       { pack: "comm", id: "9-mf" },
       { pack: "comm", id: "9-ber" },
@@ -95,6 +104,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 13,
     to: 13,
     topic: "信源编码与熵",
+    ask: "熵是下界，可为什么霍夫曼码常常达不到它？",
     screens: [
       { pack: "comm", id: "comm-shannon" },
       { pack: "comm", id: "1-entropy" },
@@ -105,6 +115,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 14,
     to: 14,
     topic: "信道编码入门",
+    ask: "码率 1/2 的卷积码，凭什么能纠错？",
     screens: [
       { pack: "comm", id: "11-distance" },
       { pack: "comm", id: "2-conv" },
@@ -115,6 +126,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 15,
     to: 15,
     topic: "多载波与循环前缀",
+    ask: "循环前缀明明是冗余，为什么反而让系统更抗多径？",
     screens: [{ pack: "comm", id: "8-cp" }],
     homework: "说明 CP 为什么能吃多径",
   },
@@ -122,6 +134,7 @@ export const SEMESTER_WEEKS: SemesterWeek[] = [
     from: 16,
     to: 16,
     topic: "复盘与答辩",
+    ask: "把一学期的线串起来：从信源到信道，哪一步损失最大？",
     screens: [],
     homework: "把任意一屏讲给没学过的人听",
   },

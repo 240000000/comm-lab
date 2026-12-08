@@ -22,8 +22,8 @@ test("16 周首尾相接，没有跳周也没有重叠", () => {
 });
 
 test("周标签只写一周时不加破折号", () => {
-  assert.equal(weekLabel({ from: 6, to: 6, topic: "", screens: [], homework: "" }), "第 6 周");
-  assert.equal(weekLabel({ from: 8, to: 9, topic: "", screens: [], homework: "" }), "第 8—9 周");
+  assert.equal(weekLabel({ from: 6, to: 6, topic: "", screens: [], homework: "", ask: "" }), "第 6 周");
+  assert.equal(weekLabel({ from: 8, to: 9, topic: "", screens: [], homework: "", ask: "" }), "第 8—9 周");
 });
 
 test("屏幕按出现顺序去重，主线至少 15 屏", () => {
@@ -45,5 +45,14 @@ test("三条里程碑落在学期内且周次递增", () => {
     assert.ok(milestone.week > last && milestone.week <= 16);
     assert.ok(milestone.text.length > 8);
     last = milestone.week;
+  }
+});
+
+test("每周一句课上先问：都以问号收尾、互不重复、够具体", () => {
+  const asks = SEMESTER_WEEKS.map((week) => week.ask);
+  assert.equal(new Set(asks).size, asks.length);
+  for (const ask of asks) {
+    assert.ok(ask.length >= 12, `问题太短：${ask}`);
+    assert.ok(ask.endsWith("？"), `问题没收尾：${ask}`);
   }
 });

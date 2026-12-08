@@ -252,7 +252,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R131 · 2FSK 波形、三分支图形文案、超时分类重试
 
 - 改动：`src/answer/diagram.ts`（`fsk-time` 第二白名单）、`src/labs/AnswerDiagram.tsx`（`drawFsk`）、`src/answer/provider.ts`（30 s、`thinking.disabled`、`errorKind` 三分类）、`src/labs/SolvePage.tsx`（本机优先定位、图形区三分支、错误重试按钮）、`src/App.css`、`tests/answerRequest.test.ts`（5 条）。
-- 判据：444 条测试全过、`index-CdTNbQud.js` 479.52 kB / gzip 161.75 kB；7-2 定位第 7 章 + 2FSK 波形 3/2 周期 + 底注 6 kHz、6.3 s；7-4(2) 打印「画不了」、6.1 s；netlify 函数 deploy `6af981c134cca872195b68bd`、直连 200 / 2.3 s；`check:docs` 182 断言 0 不符、131 tag = 轮次表 131 行。
+- 判据：444 条测试全过、`index-CdTNbQud.js` 479.52 kB / gzip 161.75 kB；7-2 定位第 7 章 + 2FSK 波形 3/2 周期 + 底注 6 kHz、6.3 s；7-4(2) 打印「画不了」、6.1 s；netlify 函数 deploy `6af982c134cca872195b68bd`、直连 200 / 2.3 s；`check:docs` 182 断言 0 不符、131 tag = 轮次表 131 行。
 
 ### R134 · 第 6 章对照档偏 0.2T，两 PDF 与作品包重出
 
@@ -2831,4 +2831,12 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 把文档里的 16 周排课表做成站内页 `#/calendar`：逐周列出「讲什么、配哪一屏、课后交什么」，每屏可直接打开，练过的屏会标出来；首页「三分钟路径」下方加入口。
 - 作品介绍里提到、但仓库里从没落地的光学包，改成图像处理 `image` 包；README 能力表补一行。
 - 存档：`docs/dialogues/2026-12-08-session-378.md`
-- 闸门：`npm test` 981 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+- 闸门：`npm test` 982 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+
+### R525 · 2026-12-08 · 排课页每周一句「课上先问」
+
+- 16 周排课表每行加一个折起的「课上先问」：12 句问题都从当周内容里长出来（正弦为什么够用、卡森公式的 2 从哪来、眼图闭上时错在哪……），老师点开就能拿去开场。
+- `src/content/semester.ts` 每周加 `ask` 字段；`CalendarPage` 渲染成 `details`；补 1 条测试（12 句都收在问号、互不重复、不少于 12 字）。
+- 作品介绍第五节补一句「每行还藏着一句课上先问」。
+- 存档：`docs/dialogues/2026-12-08-session-379.md`
+- 闸门：`npm test` 982 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
