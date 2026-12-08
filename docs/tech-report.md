@@ -443,7 +443,7 @@ npm run dev
 | `git clone` | 13.3 s | 全量历史，所有 annotated tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 13.3 s | 990 条用例 |
+| `npm test` | 13.3 s | 992 条用例 |
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 
@@ -463,12 +463,12 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 990 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 192.92 kB、gzip 72.98 kB，`index-*.css` 71,815 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 992 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 192.96 kB、gzip 72.99 kB，`index-*.css` 71,909 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，124 个文件、`npm test` 报 990 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，125 个文件、`npm test` 报 992 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
 
 代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 117 条 `node_modules/` 记录，其中含 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
@@ -501,7 +501,7 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。四个运行时依赖只用在「读 PDF、认字、画界面」这三件事上，一个都不进计算链路；这一条不是自证，上面三条命令就是证据。
 
-代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 990 条测试。
+代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 992 条测试。
 
 屏上还有一层不长但必须有的文字：「作者取舍」。三十四屏（circuit-rc、circuit-rlc、circuit-ring、circuit-div、circuit-diode、circuit-thev、circuit-pf、circuit-trans、circuit-maxpower、circuit-3phase、circuit-mutual、circ-bode、circ-sparam、circ-tpad、circuit-super、circuit-threewire、circuit-q、circuit-decouple、circuit-threeelem、circuit-zener、comm-shannon、comm-fspl、comm-pcm、8-rolloff、6-eye、dsp-quant、dsp-fir、dsp-hann、dsp-lms、dsp-welch、img-morph、img-dct、img-fourier、img-jpeg）在「动手试试」下面挂一个折叠块，各写一到三条，每条不超过 160 字，回答同一类问题——为什么这样画、换一种画法会丢掉什么。它是 9.3 那六条长写法在端内的短版本：评委不必翻 PDF 才看到取舍。字段 `tradeoffs` 由内容包 schema 校验（1–3 条、不空、不超长），`npm test` 里有专门的拒收用例。
 
@@ -565,6 +565,8 @@ tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag�
 所以「加一门课」的成本约等于一份 course.json 加一行清单，再跑一遍测试。这篇说明与代码是否还对得上，由 `tests/content-cost.test.ts` 守着：上面列的每个字段名、两个文件路径和那条命令都会回读 `src/content/schema.ts` 与 `public/content/index.json` 核对，改名会当场红。
 
 ### 8.7 换一台机器可能不一样的地方
+
+路径页上的「反例体检」。R544 起，`#/path` 每份包的进度条下面多一行数字：几屏读数会红、几屏只推曲线、几屏没有读数。它把审计表里「374 屏缺读数」这类事实搬到读者眼前，不必翻 PDF 或跑脚本。三档都由 `counterSummary` 从内容包直接算，`tests/path-counter-summary.test.ts` 用四屏合成包钉住分档口径。
 
 换行符。仓库根有 `.gitattributes`（`* text=auto eol=lf`），所以无论谁在哪台机器上克隆，工作树一律是 LF，`docs/criteria` 下的逐字节比对不会因为换行符假红——这一点在 12-07 用干净克隆验过：`core.autocrlf=true` 的 Windows 机器克隆下来，`docs/criteria` 里 CRLF 文件数为 0。本地已经存在的工作树不会被自动归一，只有改动过的文件会按新规则写回；所以本地 `git diff` 偶尔仍能看到旧文件的换行属性差异，那是历史文件，不影响评审。
 

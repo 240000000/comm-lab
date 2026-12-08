@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { loadManifest, loadPack } from '../content/packs'
 import { overallOf, pathOf } from '../content/path'
+import { counterSummary } from '../content/counterexamples'
 import { readReviews } from '../course/review'
 import type { CoursePack } from '../content/schema'
 
@@ -48,6 +49,7 @@ export function PathPage() {
   const paths = pathOf(state.packs, readReviews(window.localStorage))
   const overall = overallOf(paths)
   const percent = overall.total > 0 ? Math.round((overall.seen / overall.total) * 100) : 0
+  const counterByPack = new Map(counterSummary(state.packs).map((one) => [one.pack, one]))
 
   return (
     <main className="lab course path-page">
@@ -66,6 +68,7 @@ export function PathPage() {
         {paths.map((one) => {
           const done = one.total > 0 && one.seen >= one.total
           const share = one.total > 0 ? Math.round((one.seen / one.total) * 100) : 0
+          const counter = counterByPack.get(one.pack)
           const href = one.next
             ? `#/pack?id=${encodeURIComponent(one.pack)}&point=${encodeURIComponent(one.next.id)}`
             : `#/pack?id=${encodeURIComponent(one.pack)}`
@@ -83,6 +86,13 @@ export function PathPage() {
               <div className="path-bar" aria-hidden="true">
                 <span style={{ width: `${share}%` }} />
               </div>
+              {counter ? (
+                <p className="path-counter">
+                  反例体检：{counter.red} 屏读数会红
+                  {counter.curveOnly > 0 ? ` · ${counter.curveOnly} 屏只推曲线` : ''}
+                  {counter.noReadout > 0 ? ` · ${counter.noReadout} 屏没有读数` : ''}
+                </p>
+              ) : null}
               {done ? (
                 <p className="path-next">整包看完了，可以换一门课，或回到任务模式做一组混合题。</p>
               ) : (

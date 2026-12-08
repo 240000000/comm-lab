@@ -5048,6 +5048,15 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--dim);
 }
 
+/* 反例体检读数：路径页每份包一行，让「哪几屏其实不会红」在界面上可见。 */
+.path-counter {
+  margin: 6px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+  opacity: 0.85;
+}
+
 .path-link {
   color: var(--accent);
   text-decoration: none;

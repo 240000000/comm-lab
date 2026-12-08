@@ -14,6 +14,17 @@ export interface CounterexampleRow {
   homework?: string;
 }
 
+/** 每份包的反例体检读数：供路径页与反例索引页共用，不依赖渲染。 */
+export interface PackCounterSummary {
+  pack: string;
+  /** 反例档真会让某行读数变红的屏数。 */
+  red: number;
+  /** 反例只推曲线、读数不变的屏数。 */
+  curveOnly: number;
+  /** 整份包里一行读数都没有的屏数（结构审计的「缺读数」）。 */
+  noReadout: number;
+}
+
 const mentions = (expr: string, key: string): boolean =>
   new RegExp(`(^|[^A-Za-z0-9_])${key}($|[^A-Za-z0-9_])`).test(expr);
 
@@ -69,4 +80,27 @@ export const counterexamples = (packs: CoursePack[]): CounterexampleRow[] => {
         };
       }),
   );
+};
+
+/**
+ * 每份包的反例体检读数，用在路径页与反例索引页的抬头。
+ * 三档口径与 R241 的审计一致：真红 / 只推曲线 / 没有读数。
+ */
+export const counterSummary = (packs: CoursePack[]): PackCounterSummary[] => {
+  const rows = counterexamples(packs);
+  return packs.map((pack) => {
+    const mine = rows.filter((row) => row.pack === pack.id);
+    const curveOnly = mine.filter(
+      (row) => row.red.length > 0 && row.red.every((line) => line === "曲线（读数不变）"),
+    ).length;
+    const red = mine.filter(
+      (row) => row.red.length > 0 && row.red.some((line) => line !== "曲线（读数不变）"),
+    ).length;
+    return {
+      pack: pack.id,
+      red,
+      curveOnly,
+      noReadout: pack.points.filter((point) => (point.readouts ?? []).length === 0).length,
+    };
+  });
 };
