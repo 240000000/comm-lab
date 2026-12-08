@@ -2794,3 +2794,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 存档：`docs/dialogues/2026-12-08-session-373.md`
 - 闸门：`npm test` 968 / `npm run check:docs` 221 条 0 不符 / lint 0 / build 正常
 - 备注：「13 章」只留在通信原理包内语境，换书语境改用「换一本自己的书」。
+
+### R519 · 2026-12-08
+- 起一门新课：`content:scaffold` 一条命令生成一屏、过 `validatePack`、登记 `index.json`；同 id 拒绝覆盖。
+- 顺带修掉构建脚本的 gzip 正则（体积表一直没写进 `sizes.json`），数字同步到 971 例 / 121 文件。
+- 存档：`docs/dialogues/2026-12-08-session-374.md`
+- 闸门：`npm test` 971 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+- 备注：脚手架只给一屏，批量加十几个点仍走 `docs/content-pipeline.md` 第八节。

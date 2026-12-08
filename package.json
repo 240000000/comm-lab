@@ -8,6 +8,7 @@
     "build": "tsc -b && node scripts/build.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "content:new": "node scripts/new-point.ts",
+    "content:scaffold": "node scripts/content-scaffold.ts",
     "content:batch": "node scripts/content-batch.ts",
     "lint": "oxlint",
     "preview": "vite preview",

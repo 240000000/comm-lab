@@ -30,7 +30,7 @@ if (run.status !== 0) {
 
 const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
 // 形如：dist/assets/index-dxK7Hymf.js   755.58 kB │ gzip: 259.63 kB
-const assetLine = /dist\/assets\/(index-[\w-]+\.(js|css))\s+([\d.]+) kB(?: │ gzip: ([\d.]+) kB)?/g;
+const assetLine = /dist\/assets\/(index-[\w-]+\.(js|css))\s+([\d.]+) kB(?:[^\n]*?gzip:\s*([\d.]+) kB)?/g;
 const seen = new Map();
 for (const m of output.matchAll(assetLine)) seen.set(m[2], { file: m[1], kb: Number(m[3]), gzipKb: m[4] ? Number(m[4]) : null });
 

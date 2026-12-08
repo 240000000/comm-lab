@@ -46,14 +46,16 @@
 
 音视频不收：先转成 SRT / VTT，或者用 `npm run content:ingest` 读同名字幕。原件与文字稿都不上传，存在本机浏览器的库里。
 
-导进来的原件与课程视图同屏：左边书、右边一屏五段，可以拖动分栏。换了教材能识别目录与覆盖；交互内容目前通信原理最全（13 章、167 个知识点），信号与系统 25 个、两本数字信号处理、电路分析、MIT 6.003 各 30 个、数字图像处理 30 个知识点，它们不依赖教材导入，直接以内容包的形式提供（见第五节「加一门课要改什么」）。
+导进来的原件与课程视图同屏：左边书、右边一屏五段，可以拖动分栏。换了教材能识别目录与覆盖；交互内容目前通信原理最全（13 章、167 个知识点），信号与系统 25 个、两本数字信号处理、电路分析、MIT 6.003 各 30 个、数字图像处理 30 个知识点，它们不依赖教材导入，直接以内容包的形式提供。
+
+起一门新课不用写代码：`npm run content:scaffold -- <包id>` 会生成 `public/content/<包id>/course.json`，里面只有一屏（一个滑块、一条曲线、一条读数）和一个反例提示，并在内容索引里登记；同名包已存在会拒绝覆盖。生成的那一屏能直接打开、能导出成交换包、也能导进别的包。要一次多出十几个点，照 `docs/content-pipeline.md` 第八节的做法走批量通道。
 
 ## 四、命令表
 
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，4 秒（12-07 复测）；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（968 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
+| `npm test`（971 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（默认 `docs/drafts`，不能指向 `public/`；视频读同目录同名 .srt/.vtt） |
 | `npm run content:formulas` | 从讲义/教材文本里抽出 `\( ... \)` 行内公式，人工确认后填进内容包；`--source <文件>` |
@@ -66,6 +68,7 @@
 | `npm run content:export -- <包> --points a,b` | 只导出几个知识点为 `commlab-points` 交换文件：参数值原样打包，导入端用 `importedFrom` 记来源。 |
 | `npm run content:import -- <文件> [--into <包>] [--write] [--force]` | 知识点并进目标包：id 落位、撞号重排、坏点整包体检；`--force` 才原位覆盖；`--pack-file <course.json>` 可直接改任意一份包文件。 |
 | `npm run content:new` | 把一份知识点草稿拼进真包做五项体检（schema、id 全站唯一、默认不红、反例有红字、参数真的动图）；默认 dry-run，加 `-- <草稿.json> --write` 才落盘并重生 R298/R244/R275 |
+| `npm run content:scaffold` `-- <包id>` | 给一门新课起一屏：生成 `public/content/<包id>/course.json`（一滑块、一曲线、一读数、一反例），过 `validatePack` 才落盘并在内容索引里登记；同名包拒绝覆盖。 |
 | `npm run build` | 产出 `dist/`，构建时 `base` 自动切成 `/comm-lab/`；先跑 `tsc` 再打包，两套检查都要过 |
 | `npm run lint` | `oxlint` 扫全仓，116 条规则，不到 0.1 秒；提交前跑，警告也算失败 |
 | `npm run smoke:pages` | 起无头浏览器逐页点「让它失效」，把十九个题型的真页走一遍；要先 `npm run preview` 才有页面可点 |
@@ -79,7 +82,7 @@
 
 交换文件（整包、单点、多点）的字段、id 规则与撞号口径见 `docs/交换格式.md`；可直接试手的样例在 `docs/exchange-samples/signals-two-points.commlab-points.json`。
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，968 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，971 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
 
@@ -119,7 +122,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 968 条用例
+├── tests/               Node test runner，当前 971 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              七个内容包（`content/`，每包一个 course.json）、示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -173,4 +176,4 @@ comm-lab/
 
 ---
 
-当前 968 条用例，`npm run check:docs` 224 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 971 条用例，`npm run check:docs` 224 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
