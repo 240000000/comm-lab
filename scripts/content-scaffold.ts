@@ -11,6 +11,7 @@
  *   3. `#/pack?id=<包id>` 里拖滑块，曲线跟着动；
  *   4. 重复跑同一个 id 会被拦下，不会覆盖已有内容。
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { CoursePack, PackManifest } from "../src/content/schema.ts";
@@ -41,6 +42,7 @@ if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) {
 
 const title = option("--title", `${id} · 我的第一屏`);
 const course = option("--course", "自编课程");
+const major = option("--major", "通信工程");
 const textbook = option("--textbook", "自编讲义");
 const root = option("--root", defaultRoot).replace(/[\\/]+$/, "") + "/";
 
@@ -102,7 +104,7 @@ manifest.packs.push({
   id,
   title,
   subtitle: pack.subtitle,
-  major: course,
+  major,
   course,
   textbook,
   path: `${id}/course.json`,
@@ -110,10 +112,49 @@ manifest.packs.push({
 });
 writeFileSync(indexFile, `${JSON.stringify(manifest, null, 2)}\n`);
 
+if (process.argv.includes("--sync-docs")) {
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+  const packsCount = manifest.packs.length;
+  const courses = new Set(manifest.packs.map((one) => one.course));
+  const points = manifest.packs.reduce((sum, one) => sum + one.points, 0);
+
+  // R267 的「专业 | 课程 | 教材 | 知识点」表：在表体最后一行后补一行
+  const r267 = `${repoRoot}docs/criteria/R267-内容包规范.md`;
+  const doc = readFileSync(r267, "utf8");
+  const lines = doc.split("\n");
+  const header = lines.findIndex((line) => line.includes("| 专业 | 课程 | 教材 | 知识点 |"));
+  if (header < 0) fail("R267 里找不到「专业 | 课程 | 教材 | 知识点」表头");
+  let last = header;
+  while (last + 1 < lines.length && lines[last + 1].startsWith("|")) last += 1;
+  const rows = lines.slice(header, last + 1);
+  if (!rows.some((line) => line.includes(`| ${course} | ${textbook} |`))) {
+    lines.splice(last + 1, 0, `| ${major} | ${course} | ${textbook} | 1（${first}：${pack.points[0].label}） |`);
+    writeFileSync(r267, lines.join("\n"));
+    console.log(`已补 R267 课程分布表：${course} / ${textbook}`);
+  }
+
+  // README 第一句的三个数
+  const readmeFile = `${repoRoot}README.md`;
+  const readme = readFileSync(readmeFile, "utf8");
+  const updated = readme.replace(
+    /(\d+) 本书、(\d+) 门课、(\d+) 个知识点/,
+    `${packsCount} 本书、${courses.size} 门课、${points} 个知识点`,
+  );
+  if (updated === readme) fail("README 第一段没找到「N 本书、M 门课、K 个知识点」");
+  writeFileSync(readmeFile, updated);
+
+  // 两份派生的体检报告，不重生成就会被 number-audit 判红
+  for (const script of ["scripts/gen-counter-audit.ts", "scripts/gen-number-audit.ts"]) {
+    console.log(`重生成：${script}`);
+    execFileSync(process.execPath, [script], { cwd: repoRoot, stdio: "inherit" });
+  }
+  console.log(`已同步：${packsCount} 本书、${courses.size} 门课、${points} 个知识点。`);
+}
+
 console.log(`已生成 ${packFile}（1 屏），index.json 现在有 ${manifest.packs.length} 个包。`);
 console.log(`下一步：npm run dev，打开 #/pack?id=${id} 拖一下；再加一屏就照这份 JSON 的 points[0] 复制。`);
 console.log(
-  `要让 npm test 重新全绿，还要三步：① 在 docs/criteria/R267-内容包规范.md 的课程分布表里补「${course}」与「${first}」；` +
+  `加 --sync-docs 可自动做完上面三步；不加就要手工：① 在 docs/criteria/R267-内容包规范.md 的课程分布表里补「${course}」与「${first}」；` +
     `② README.md 的「${manifest.packs.reduce((sum, one) => sum + one.points, 0)} 个知识点」要跟着点数改；` +
     `③ 跑 node scripts/gen-counter-audit.ts 重生成 docs/criteria/R298-反例体检.md。`,
 );
