@@ -19,6 +19,7 @@ const CounterexamplePage = lazy(() =>
   import('./labs/CounterexamplePage').then((m) => ({ default: m.CounterexamplePage })),
 )
 const ReviewPage = lazy(() => import('./labs/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+const SearchPage = lazy(() => import('./labs/SearchPage').then((m) => ({ default: m.SearchPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -359,6 +360,14 @@ export default function App() {
     )
   }
 
+  if (route === 'search') {
+    return (
+      <PageShell>
+        <SearchPage />
+      </PageShell>
+    )
+  }
+
   if (route === 'qam') {
     return (
       <PageShell>
@@ -567,6 +576,9 @@ export default function App() {
           </a>
           <a className="foot-limits" href="#/review">
             评语与回应 · 查看
+          </a>
+          <a className="foot-limits" href="#/search">
+            搜一屏 · 查看
           </a>
         </footer>
       </main>

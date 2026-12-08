@@ -5302,3 +5302,98 @@ video::-webkit-media-controls-overlay-play-button {
     overflow-x: auto;
   }
 }
+
+/* 全站搜屏（R561） */
+.search-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+
+.search-head h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.search-lede {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+}
+
+.search-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.search-input {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 15px;
+  border: 1px solid var(--line, #d9dde3);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.search-submit {
+  padding: 10px 18px;
+  font-size: 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent, #176c60);
+  color: #fff;
+  cursor: pointer;
+}
+
+.search-note {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.search-count {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.search-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.search-item {
+  padding: 14px 16px;
+  border: 1px solid var(--line, #e3e6eb);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.search-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink, #1f2328);
+  text-decoration: none;
+}
+
+.search-title:hover {
+  color: var(--accent, #176c60);
+}
+
+.search-meta {
+  margin: 4px 0 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.search-question {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4a4f57;
+}
