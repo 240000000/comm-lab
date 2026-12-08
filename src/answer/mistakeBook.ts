@@ -79,6 +79,39 @@ export function recordMistake(
   return next
 }
 
+/**
+ * 把一批错法合进本机错题本（导入学习状态时用）：
+ * 同一题同一句去重，按时间排，超过上限丢最旧的。
+ */
+export function mergeMistakes(
+  entries: MistakeEntry[],
+  storage: MistakeStorage | undefined = defaultStorage(),
+): MistakeEntry[] {
+  if (!storage) return []
+  const current = readMistakes(storage)
+  const seen = new Set(current.map((one) => `${one.problemId}\u0000${one.wrong}`))
+  const merged = [...current]
+  for (const one of entries) {
+    if (!one || typeof one.problemId !== 'string' || one.problemId === '') continue
+    if (typeof one.wrong !== 'string' || one.wrong === '') continue
+    const key = `${one.problemId}\u0000${one.wrong}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    merged.push({
+      problemId: one.problemId,
+      wrong: one.wrong,
+      at: typeof one.at === 'number' && Number.isFinite(one.at) ? one.at : Date.now(),
+    })
+  }
+  const next = merged.sort((a, b) => a.at - b.at).slice(-MISTAKE_LIMIT)
+  try {
+    storage.setItem(MISTAKE_KEY, JSON.stringify(next))
+  } catch {
+    return current
+  }
+  return next
+}
+
 /** 清空错题本；只清本机，不影响其它进度。 */
 export function forgetMistakes(storage: MistakeStorage | undefined = defaultStorage()): void {
   if (!storage) return

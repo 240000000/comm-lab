@@ -66,7 +66,19 @@ export function SearchPage() {
         <p className="search-note">输入一个词开始；不确定搜什么，可以试「眼图」「量化」「第三章」。</p>
       )}
       {!failed && index !== null && text.trim() !== '' && hits.length === 0 && (
-        <p className="search-note">没有找到「{text.trim()}」。换个说法，或者回课程视图翻。</p>
+        <div className="search-empty">
+          <p>没有找到「{text.trim()}」。可以这样走：</p>
+          <ol>
+            <li>换个说法再搜：章名、符号、英文缩写（「眼图」「QAM」「第三章」都行）。</li>
+            <li>
+              回 <a href="#/course">课程视图</a> 按章节翻，或去 <a href="#/pack">内容包</a> 换一门课。
+            </li>
+            <li>
+              想加一门课：照 <code>docs/交换格式.md</code> 写一页 JSON，用 <code>npm run content:import</code> 导入；
+              不打算装环境，就把这一屏的题面复制给通用助手。
+            </li>
+          </ol>
+        </div>
       )}
       {hits.length > 0 && (
         <>

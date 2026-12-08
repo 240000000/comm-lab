@@ -5,11 +5,13 @@
  * 没有任何记录时，每份包的下一屏都是第一屏。
  */
 import { useEffect, useState } from 'react'
+import type { ChangeEvent } from 'react'
 import { loadManifest, loadPack } from '../content/packs'
 import { overallOf, pathOf } from '../content/path'
 import { counterSummary } from '../content/counterexamples'
 import { readReviews } from '../course/review'
 import { forgetMistakes, readMistakes } from '../answer/mistakeBook'
+import { applyState, packState, parseState, stateText } from '../answer/stateFile'
 import type { CoursePack } from '../content/schema'
 
 type State = { kind: 'loading' } | { kind: 'ready'; packs: CoursePack[] } | { kind: 'failed' }
@@ -17,6 +19,7 @@ type State = { kind: 'loading' } | { kind: 'ready'; packs: CoursePack[] } | { ki
 export function PathPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [mistakes, setMistakes] = useState(() => readMistakes())
+  const [stateNote, setStateNote] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -52,6 +55,33 @@ export function PathPage() {
   const overall = overallOf(paths)
   const percent = overall.total > 0 ? Math.round((overall.seen / overall.total) * 100) : 0
   const counterByPack = new Map(counterSummary(state.packs).map((one) => [one.pack, one]))
+  const latest = mistakes.length > 0 ? mistakes[mistakes.length - 1] : null
+
+  const onExport = () => {
+    const text = stateText(packState())
+    const blob = new Blob([text], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `commlab-state-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    setStateNote('已导出：复习记录、上次看到哪一屏、错题本都在这个文件里。')
+  }
+
+  const onImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const parsed = parseState(await file.text())
+    if (!parsed) {
+      setStateNote('这个文件读不出来：需要本页「导出学习状态」生成的 JSON。')
+      return
+    }
+    const merged = applyState(parsed)
+    setMistakes(merged.mistakes)
+    setStateNote(`已导入：复习记录 ${merged.reviews.length} 条、错题 ${merged.mistakes.length} 条。`)
+  }
 
   return (
     <main className="lab course path-page">
@@ -61,11 +91,26 @@ export function PathPage() {
       <h1>从上次停下的那一屏继续</h1>
       <p className="lede">
         本机已看 {overall.seen} / {overall.total} 屏（{percent}%）。进度只存在这台机器的
-        浏览器里，不上传、不需要账号；换台机器从第一屏开始。
+        浏览器里，不上传、不需要账号；复习记录和错题本能导出成一个 JSON 文件，换机器时导入就能接着走。
       </p>
       <div className="path-overall" aria-hidden="true">
         <span style={{ width: `${percent}%` }} />
       </div>
+      <div className="path-state">
+        <button type="button" onClick={onExport}>
+          导出学习状态
+        </button>
+        <label className="path-state-import">
+          导入学习状态
+          <input type="file" accept="application/json,.json" onChange={onImport} />
+        </label>
+        {stateNote ? <span className="path-state-note">{stateNote}</span> : null}
+      </div>
+      {latest ? (
+        <p className="path-resume">
+          先回这一屏：你踩过「{latest.wrong}」——<a href="#/solve">回答题卡重做这一题</a>。
+        </p>
+      ) : null}
       {mistakes.length > 0 ? (
         <div className="path-mistakes">
           <p className="path-mistakes-head">
