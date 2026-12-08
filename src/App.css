@@ -5174,3 +5174,76 @@ video::-webkit-media-controls-overlay-play-button {
   color: var(--dim);
   line-height: 1.55;
 }
+
+.counter-page {
+  padding-bottom: 4rem;
+}
+
+.counter-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 1.25rem 0;
+  font-size: 14px;
+}
+
+.counter-filter select {
+  font: inherit;
+  padding: 4px 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.counter-count {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.counter-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.counter-table th,
+.counter-table td {
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.counter-table th {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.counter-table td a {
+  color: var(--accent);
+}
+
+.counter-table code {
+  color: var(--accent);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.counter-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .counter-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

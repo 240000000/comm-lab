@@ -100,3 +100,8 @@ test('packHash 带 alt 往返，0 不写进地址', () => {
 test("日历页有独立路由", () => {
   assert.equal(parseHash("#/calendar"), "calendar");
 });
+
+test('反例索引有独立路由', () => {
+  assert.equal(parseHash('#/counterexamples'), 'counterexamples')
+  assert.equal(parseHash('#/counterexamples/'), 'counterexamples')
+})

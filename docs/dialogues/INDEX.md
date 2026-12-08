@@ -2840,3 +2840,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 作品介绍第五节补一句「每行还藏着一句课上先问」。
 - 存档：`docs/dialogues/2026-12-08-session-379.md`
 - 闸门：`npm test` 982 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+
+### R526 · 2026-12-08 · 反例索引页
+
+- 新增 `#/counterexamples`：342 屏的反例档汇成一张表，按包筛、点屏名进那一屏；「335 屏读数真会红、7 屏只推曲线」的口径写进作品介绍。
+- 新模块 `src/content/counterexamples.ts` 与页面 `src/labs/CounterexamplePage.tsx`；weekIndex 改为首次出现优先。
+- 存档：`docs/dialogues/2026-12-08-session-380.md`
+- 闸门：npm test 988 / check:docs 224 条 0 不符 / lint 0 / build 正常

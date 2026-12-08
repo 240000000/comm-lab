@@ -15,6 +15,9 @@ const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default
 const PackPage = lazy(() => import('./labs/PackPage').then((m) => ({ default: m.PackPage })))
 const PathPage = lazy(() => import('./labs/PathPage').then((m) => ({ default: m.PathPage })))
 const CalendarPage = lazy(() => import('./labs/CalendarPage').then((m) => ({ default: m.CalendarPage })))
+const CounterexamplePage = lazy(() =>
+  import('./labs/CounterexamplePage').then((m) => ({ default: m.CounterexamplePage })),
+)
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -335,6 +338,14 @@ export default function App() {
     return (
       <PageShell>
         <CalendarPage />
+      </PageShell>
+    )
+  }
+
+  if (route === 'counterexamples') {
+    return (
+      <PageShell>
+        <CounterexamplePage />
       </PageShell>
     )
   }

@@ -45,6 +45,9 @@ export function PackShelf() {
         <a className="pack-shelf-more pack-shelf-path" href="#/path">
           学习路径 →
         </a>
+        <a className="pack-shelf-more pack-shelf-path" href="#/counterexamples">
+          反例索引 →
+        </a>
       </div>
       {rows ? (
         <ul className="pack-chips">
