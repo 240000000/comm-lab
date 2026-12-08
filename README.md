@@ -83,6 +83,8 @@
 
 交换文件（整包、单点、多点）的字段、id 规则与撞号口径见 `docs/交换格式.md`；可直接试手的样例在 `docs/exchange-samples/signals-two-points.commlab-points.json`。
 
+**怎么排一学期**：`docs/works-intro.md` 第五节把通信原理 48 学时拆成 16 周（周次 / 讲什么 / 配哪一屏 / 课后交什么），并写了三条里程碑，可以直接抄进教学进度；学期之外，数字信号处理与电路两门课共用同一套「滑块—曲线—读数」手势。
+
 四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，976 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 本地看页面：`npm run dev` 起 Vite（200 ms 内 ready），打开终端里那行地址。预览构建产物用 `npm run preview`。
