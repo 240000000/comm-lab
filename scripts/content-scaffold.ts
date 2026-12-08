@@ -76,7 +76,7 @@ const pack: CoursePack = {
         to: "1",
         curves: [{ label: "y = 参数 × x", expr: "gain*x" }],
       },
-      readouts: [{ label: "x = 1 时的 y", expr: "gain" }],
+      readouts: [{ label: "x = 1 时的 y", expr: "gain", warnWhen: "gain <= 0" }],
       conclusion: "这条线就是一个乘法的样子：参数是几，x = 1 处的高度就是几。",
       handsOn: ["把参数拖到 2，看读数是不是变成 2", "把参数拖回 0，看曲线贴在横轴上"],
       fail: {
@@ -112,3 +112,8 @@ writeFileSync(indexFile, `${JSON.stringify(manifest, null, 2)}\n`);
 
 console.log(`已生成 ${packFile}（1 屏），index.json 现在有 ${manifest.packs.length} 个包。`);
 console.log(`下一步：npm run dev，打开 #/pack?id=${id} 拖一下；再加一屏就照这份 JSON 的 points[0] 复制。`);
+console.log(
+  `要让 npm test 重新全绿，还要三步：① 在 docs/criteria/R267-内容包规范.md 的课程分布表里补「${course}」与「${first}」；` +
+    `② README.md 的「${manifest.packs.reduce((sum, one) => sum + one.points, 0)} 个知识点」要跟着点数改；` +
+    `③ 跑 node scripts/gen-counter-audit.ts 重生成 docs/criteria/R298-反例体检.md。`,
+);

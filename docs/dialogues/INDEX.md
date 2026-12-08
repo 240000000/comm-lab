@@ -2896,3 +2896,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 - WorkBuddy 复核出五处不实：书架入口数、作者取舍的位置与节号、「没有模型问答」、推送约定；逐条回仓库核对后改 `docs/评语对照.md` 四处、`docs/tech-report.md` 的 9.2 仍写「十四屏」改为三十四屏、`docs/round-checklist.md` 第 9 条改成「推送到公开仓库，zip/PDF 不入库」。
 - `tests/round-checklist.test.ts` 原来断言「不 push」，与本仓库每轮推送 main+tag 的实际做法冲突，改为断言推送范围；990 测试、224 断言照过。
+
+### R537 第三方接入计时
+- clone──`npm ci`──脚手架──`npm test`──导出导出全部计时并写 `docs/接入计时.md`
+- 评语对照补实测成本与「三处手工同步」边界
+- 验证：`npm test` 全绿、`npm run check:docs` 全绿
