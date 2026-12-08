@@ -100,6 +100,17 @@ const capacity3k: BankProblem = {
     ],
     caveat: '3 kHz 不在实验台的带宽档位里（档位是 2 / 5 kHz），所以右栏只能开默认档——读数不会和这题对上，这是对的，不是坏了。',
   },
+  missteps: [
+    {
+      wrong: '把 30 dB 当成 30 倍代入：C = 3·log₂(31) ≈ 14.9 kbit/s',
+      why: '30 dB 是 1000 倍；dB 不能直接当倍数。',
+    },
+    {
+      wrong: '忘了题设带宽是 3 kHz，套 5 kHz 得 49.8 kbit/s',
+      why: '容量与带宽成正比；3 kHz 的答案是 29.9 kbit/s，不是 5 kHz 那一档。',
+      preset: { no: 4, values: { bandIndex: 5, snr0Db: 36.9897 } },
+    },
+  ],
 }
 
 const pskEbn0: BankProblem = {
@@ -126,6 +137,18 @@ const pskEbn0: BankProblem = {
     preset: { no: 7, values: { ebn0Db: 10 } },
     caveat: '这是理想相干解调的理论值，实际系统还要留 1–2 dB 的实现损耗。',
   },
+  missteps: [
+    {
+      wrong: 'Q 函数反函数记成 4.0：得 Eb/N₀ = 8.0（约 9.03 dB）',
+      why: 'P_b = 10⁻⁵ 对应 Q⁻¹ = 4.2649，不是 4.0；平方后是 9.10 倍。',
+      preset: { no: 7, values: { ebn0Db: 10 } },
+    },
+    {
+      wrong: '把 9.59 dB 直接当 9.59 倍写进答案',
+      why: '9.59 是 dB 值，线性倍数是 9.10；两者差一个对数换算。',
+      preset: { no: 7, values: { ebn0Db: 10 } },
+    },
+  ],
 }
 
 const mseqPeriod: BankProblem = {

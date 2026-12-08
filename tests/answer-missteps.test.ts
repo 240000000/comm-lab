@@ -6,11 +6,9 @@ import assert from 'node:assert/strict'
 
 import { ANSWER_BANK } from '../src/answer/bank.ts'
 
-test('常见错法：至少两道题带，每条都写了错法和原因', () => {
-  const withMissteps = ANSWER_BANK.filter((problem) => (problem.missteps?.length ?? 0) > 0)
-  assert.ok(withMissteps.length >= 2, '至少两道题带常见错法')
-
-  for (const problem of withMissteps) {
+test('常见错法：每道题都带，每条都写了错法和原因', () => {
+  for (const problem of ANSWER_BANK) {
+    assert.ok((problem.missteps?.length ?? 0) > 0, `${problem.id} 要带常见错法`)
     for (const item of problem.missteps ?? []) {
       assert.ok(item.wrong.trim().length >= 8, `${problem.id} 的错法要写成具体算式`)
       assert.ok(item.why.trim().length >= 8, `${problem.id} 的错法要说明为什么错`)
@@ -28,4 +26,16 @@ test('常见错法：容量题的两条错法都能复算到具体数字', () =>
   const wrong = capacity?.missteps?.map((item) => item.wrong).join(' ') ?? ''
   assert.match(wrong, /24\.8/)
   assert.match(wrong, /10\.0/)
+})
+
+test('常见错法：3 kHz 版与 2PSK 题的错法都能复算到具体数字', () => {
+  const capacity3k = ANSWER_BANK.find((problem) => problem.id === 'capacity-3k')
+  const wrong3k = capacity3k?.missteps?.map((item) => item.wrong).join(' ') ?? ''
+  assert.match(wrong3k, /14\.9/)
+  assert.match(wrong3k, /49\.8/)
+
+  const psk = ANSWER_BANK.find((problem) => problem.id === 'psk-ebn0')
+  const wrongPsk = psk?.missteps?.map((item) => item.wrong).join(' ') ?? ''
+  assert.match(wrongPsk, /4\.0/)
+  assert.match(wrongPsk, /9\.59/)
 })
