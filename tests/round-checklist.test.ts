@@ -53,8 +53,8 @@ test("收尾清单：真页检查把「脚本能管的」与「人眼要看的�
   assert.deepEqual(missing, [], `第 3 条没写清人眼要看什么：${missing.join("、")}`);
 });
 
-test("收尾清单：打完 tag 再验，且不教人推送", () => {
+test("收尾清单：打完 tag 再验，推送范围写清", () => {
   assert.ok(/打完 tag 再跑/.test(doc), "清单里没写「打完 tag 再跑」的顺序");
-  assert.ok(!/git push/.test(doc), "清单里还有 git push，和「不推送」的约定冲突");
-  assert.ok(/不 push/.test(doc), "清单里没写「不 push」这一条");
+  assert.ok(/推送到公开仓库/.test(doc), "清单里没写推送什么（main 与 tag）");
+  assert.ok(/zip、PDF 与 node_modules 不入库/.test(doc), "清单里没写什么不进仓库");
 });

@@ -2891,3 +2891,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 - 2026-12-08：`docs/评语对照.md` 的「六门课、七个课程包」改为「五门课、七个课程包」；`docs/教师视角.md` 的「七本书就是七门课」改为「七本书对应五门课：数字信号处理与信号与系统各用了两本教材」；`docs/works-intro.md` 的范围清单把「光学与图像处理」改为「数字图像处理（含光学部分）」。
 - 依据：`public/content` 实测 7 包、5 个不同 course 字段、342 屏；`npm test` 990、`check:docs` 224 条断言照过。
+
+### R536（2026-12-08 · 评语对照去伪，WorkBuddy 复核落地）
+
+- WorkBuddy 复核出五处不实：书架入口数、作者取舍的位置与节号、「没有模型问答」、推送约定；逐条回仓库核对后改 `docs/评语对照.md` 四处、`docs/tech-report.md` 的 9.2 仍写「十四屏」改为三十四屏、`docs/round-checklist.md` 第 9 条改成「推送到公开仓库，zip/PDF 不入库」。
+- `tests/round-checklist.test.ts` 原来断言「不 push」，与本仓库每轮推送 main+tag 的实际做法冲突，改为断言推送范围；990 测试、224 断言照过。
