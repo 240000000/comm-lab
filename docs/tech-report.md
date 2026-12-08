@@ -440,7 +440,7 @@ npm run dev
 表题：从空目录起到第一张图，各步实测耗时
 | 步骤 | 耗时 | 说明 |
 | --- | --- | --- |
-| `git clone` | 5 s | 全量历史，490 个 tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
+| `git clone` | 13.3 s | 全量历史，所有 annotated tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
 | `npm test` | 13.3 s | 990 条用例 |

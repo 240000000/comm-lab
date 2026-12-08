@@ -2863,3 +2863,8 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 ### R529 · 2026-12-08 · 作者取舍扩到十四屏
 - 五屏各补两条取舍（波特图 / Welch / LMS / DCT / 眼图），覆盖从九屏到十四屏；技术报告 8.3 同步改列。
 - 存档：docs/dialogues/2026-12-08-session-383.md\n- 闸门：npm test 990 / check:docs 224 条 0 不符 / lint 0 / build 正常
+
+### R530 · 2026-12-08 · 文档对齐与 README 取舍段
+- 技术报告 8.1 克隆耗时改为 13.3 s（与 README 一致），tag 数不再写死；README 补一段「作者取舍」说明。
+- 存档：`docs/dialogues/2026-12-08-session-384.md`
+- 闸门：check:docs 224 条 0 不符 / npm test 990 / lint 0 / build 正常
