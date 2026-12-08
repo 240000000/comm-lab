@@ -82,6 +82,8 @@ export type CourseView = {
   conclusion: string;
   /** 这一屏的「动手试试」提示：怎么拖、看哪条读数。 */
   handsOn?: string[];
+  /** 作者取舍：为什么这样画、换一种画法会丢掉什么。 */
+  tradeoffs?: string[];
   failed: boolean;
   /** 做题版把这一屏当一道题在问什么（「给定…求…」）。 */
   problem?: string;

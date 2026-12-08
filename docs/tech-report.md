@@ -1,4 +1,4 @@
-# 通信原理交互实验室：技术报告
+﻿# 通信原理交互实验室：技术报告
 
 这份报告记录从 2026-10-19 建骨架到本轮的过程。轮次表已搬到 `docs/rounds.md`（一个 tag 一行，与 `git tag -l` 一一对应），这里只留 12 行里程碑做索引。
 
@@ -443,7 +443,7 @@ npm run dev
 | `git clone` | 5 s | 全量历史，490 个 tag 一并取回；不要加 `--depth 1`，浅克隆只有 1 个 tag，`check:docs` 会报几百处不符 |
 | `npm ci` | 4 s | 装 28 个包（lockfile 里另有各平台二进制记录，npm 只取当前平台那一个） |
 | `npm run build` | 2 s | 46 个模块，`tsc -b` 加 vite |
-| `npm test` | 13.3 s | 988 条用例 |
+| `npm test` | 13.3 s | 990 条用例 |
 
 `npm run dev` 起在终端打印的地址（本机是 `http://localhost:5183/`），打开后进 `#/qam`，看到的就是第一张图：16QAM 的 16 个点、旁边的 4 位格雷码标签、默认 12 dB 的琥珀色点云，下面三个读数和一条 0–20 dB 的误码率曲线。
 
@@ -463,12 +463,12 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 988 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 192.61 kB、gzip 72.91 kB，`index-*.css` 71,815 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 990 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 192.92 kB、gzip 72.98 kB，`index-*.css` 71,815 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
 
-这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，124 个文件、`npm test` 报 988 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
+这台机器装依赖出过问题，vitest 一次要拉一百多个包；项目本身又是零测试依赖的。Node 24 默认开启类型擦除，`node --test` 能直接跑 `.ts`，所以 `package.json` 里只有一行 `"test": "node --test"`，测试放 `tests/*.test.ts`，124 个文件、`npm test` 报 990 条，本机热跑 `duration_ms` 1629.9，干净克隆里墙钟 13.3 s。
 
 代价说清楚：没有快照测试、没有覆盖率报告、没有并发隔离，断言只有 `node:assert`；测试文件里的 import 也必须带 `.ts` 扩展名；`grep -c "^test("` 数出来的行数会比实际用例少，因为子测试与循环生成的用例不在顶层。换来的是 `npm ci` 只装 28 个包（`package-lock.json` 里 117 条 `node_modules/` 记录，其中含 oxlint、rollup、esbuild 各平台的二进制，npm 只取当前平台那一个），整条依赖树小到可以一眼看完。
 
@@ -501,7 +501,9 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 没有通信库、没有数值库、没有绘图库——星座图、曲线、时域波形都是 canvas 手画，FFT、Viterbi、QAM 映射都在 `src/core/` 里手写。四个运行时依赖只用在「读 PDF、认字、画界面」这三件事上，一个都不进计算链路；这一条不是自证，上面三条命令就是证据。
 
-代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 988 条测试。
+代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 990 条测试。
+
+屏上还有一层不长但必须有的文字：「作者取舍」。九屏幕（dsp-fir、dsp-quant、dsp-hann、circuit-ring、circuit-maxpower、circuit-3phase、img-fourier、img-jpeg、img-morph）在「动手试试」下面挂一个折叠块，各写一到三条，每条不超过 160 字，回答同一类问题——为什么这样画、换一种画法会丢掉什么。它是 9.3 那六条长写法在端内的短版本：评委不必翻 PDF 才看到取舍。字段 `tradeoffs` 由内容包 schema 校验（1–3 条、不空、不超长），`npm test` 里有专门的拒收用例。
 
 "默认不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四个实验台各点一遍（不点答题上传），除了本地静态文件没有任何请求；`src/` 里只有答题链路那一个 `fetch`（`src/answer/provider.ts`），其余模块没有 `XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。答题上传是唯一的联网出口：你配了端点、并且主动点了上传，那一张截图才会 POST 过去。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
 

@@ -228,6 +228,7 @@ export function viewOfPoint(
   };
   // 结论里允许写 `{{读数标签}}`：同一句话在不同参数下说当前这屏的数。
   view.conclusion = fillConclusion(view.conclusion, view.readouts);
+  if (point.tradeoffs !== undefined && point.tradeoffs.length > 0) view.tradeoffs = point.tradeoffs;
   if (point.figure.labels !== undefined && point.figure.labels.length > 0) {
     const bits = Math.max(0, Math.min(8, Math.round(point.figure.bits ?? 0)));
     view.labels = point.figure.labels.map((label) => {

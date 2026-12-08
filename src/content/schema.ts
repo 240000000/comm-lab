@@ -201,6 +201,8 @@ export interface PackPoint {
   conclusion: string;
   /** 动手提示：这一屏建议怎么拖、看哪条读数（可选，最多 4 条）。 */
   handsOn?: string[];
+  /** 作者取舍：为什么这样画、换成另一种画法会丢掉什么（可选，最多 3 条）。 */
+  tradeoffs?: string[];
   /** 同一张图的第二种讲法：换一组读数与一句结论（可选，最多 4 种）。 */
   alternates?: PackAlternate[];
   /** 外来点的出处（可选）：只由导入写，作者手写的内容不填。 */
@@ -376,6 +378,16 @@ export function validatePack(pack: CoursePack): string[] {
         point.handsOn.forEach((line, index) => {
           if (!nonEmpty(line)) problems.push(`${at} 的第 ${index + 1} 条动手提示是空的`);
           else if (line.length > 120) problems.push(`${at} 的第 ${index + 1} 条动手提示超过 120 字`);
+        });
+      }
+    }
+    if (point.tradeoffs !== undefined) {
+      if (!Array.isArray(point.tradeoffs) || point.tradeoffs.length === 0 || point.tradeoffs.length > 3) {
+        problems.push(`${at} 的 tradeoffs 要是 1–3 条`);
+      } else {
+        point.tradeoffs.forEach((line, index) => {
+          if (!nonEmpty(line)) problems.push(`${at} 的第 ${index + 1} 条作者取舍是空的`);
+          else if (line.length > 160) problems.push(`${at} 的第 ${index + 1} 条作者取舍超过 160 字`);
         });
       }
     }

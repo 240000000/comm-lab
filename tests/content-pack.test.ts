@@ -424,6 +424,31 @@ test("内容包：动手提示跟着这一屏走，没写的给空数组", () =>
   ]);
 });
 
+test("内容包：作者取舍只收 1–3 条、每条不超 160 字，空串也要报", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const withTradeoffs = (tradeoffs: string[]) => {
+    const copy = JSON.parse(JSON.stringify(pack)) as CoursePack;
+    copy.points[0] = { ...copy.points[0]!, tradeoffs };
+    return validatePack(copy);
+  };
+  assert.ok(withTradeoffs([]).some((one) => one.includes("tradeoffs 要是 1–3 条")));
+  assert.ok(withTradeoffs(["一", "二", "三", "四"]).some((one) => one.includes("tradeoffs 要是 1–3 条")));
+  assert.ok(withTradeoffs(["", "二"]).some((one) => one.includes("第 1 条作者取舍是空的")));
+  assert.ok(withTradeoffs(["取舍".repeat(90)]).some((one) => one.includes("超过 160 字")));
+  assert.deepEqual(withTradeoffs(["为什么这样画：先看台阶，再推误差。"]), []);
+});
+
+test("内容包：作者取舍跟着这一屏走，没写的就不出现", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  assert.equal(viewOfPoint({ ...point, tradeoffs: undefined }).tradeoffs, undefined);
+  assert.deepEqual(viewOfPoint({ ...point, tradeoffs: ["先画台阶，不画误差曲线。"] }).tradeoffs, [
+    "先画台阶，不画误差曲线。",
+  ]);
+});
+
 test("内容包：第二种讲法要写标题、结论与读数，最多四种", () => {
   const entry = manifest.packs.find((one) => one.id === "comm")!;
   const pack = readJson<CoursePack>(entry.path);

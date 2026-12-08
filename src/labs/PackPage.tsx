@@ -1091,6 +1091,17 @@ export function PackPage() {
             </section>
           ) : null}
 
+          {(shown.tradeoffs ?? []).length > 0 ? (
+            <details className="pack-tradeoffs">
+              <summary>作者取舍：为什么这样画</summary>
+              <ul>
+                {(shown.tradeoffs ?? []).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+
           <section className={`course-conclusion${view.failed ? ' failed' : ''}`}>
             <p>{view.conclusion}</p>
             {view.failed && shown.fail ? <p className="course-evidence">{shown.fail.note}</p> : null}
