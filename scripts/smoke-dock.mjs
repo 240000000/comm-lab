@@ -180,18 +180,43 @@ const say = async (text) => {
   })()`);
 };
 const lineCount = () => evaluate(`document.querySelectorAll('.assistant-line').length`);
+// 慢网下回答可能还在路上：等行数连续 800 ms 不变再比较，避免把「晚到的一行」误判成丢上下文
+// 回答还在路上时收起/展开会把「晚到的一行」算成丢上下文：先等形象回到 idle
+const waitIdle = async (budget = 8000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < budget) {
+    const idle = await evaluate(`!!document.querySelector('.assistant-avatar.is-idle')`);
+    if (idle) return true;
+    await wait(200);
+  }
+  return false;
+};
+const settledCount = async () => {
+  let last = await lineCount();
+  for (let i = 0; i < 8; i += 1) {
+    await wait(400);
+    const now = await lineCount();
+    if (now === last) return now;
+    last = now;
+  }
+  return last;
+};
 
 const detail = await say('再说细一点');
 if (!detail || !detail.includes('第 6 章') || !detail.includes('要你回答的是')) {
   problems.push(`追问「再说细一点」没接住上一屏：${detail}`);
 }
-const before = await lineCount();
+await waitIdle();
+const before = await settledCount();
 await click('.assistant-dock-close');
 await wait(500);
 await click('.assistant-dock-toggle');
 await wait(600);
-const after = await lineCount();
-if (after !== before) problems.push(`收起再展开后对话记录变了：${before} 行 → ${after} 行`);
+const after = await settledCount();
+if (after !== before) {
+  const tail = await evaluate(`(() => { const l = [...document.querySelectorAll('.assistant-line')]; return l.length ? l[l.length - 1].textContent.trim().slice(0, 40) : ''; })()`);
+  problems.push(`收起再展开后对话记录变了：${before} 行 → ${after} 行（最后一行：${tail}）`);
+}
 const step = await say('下一个');
 if (!step || !step.includes('换一屏')) problems.push(`收起再展开后「下一个」不认上一屏：${step}`);
 console.log(`多轮：追问接住第 6 章、收起再展开 ${before} 行没丢、「下一个」→ ${step ? step.slice(0, 18) : '（空）'}…`);

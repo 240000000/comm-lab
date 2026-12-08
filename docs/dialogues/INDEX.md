@@ -2922,3 +2922,7 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 
 ### R548 手机 375 宽全屏漫游
 新增 `scripts/spot-mobile-points.mjs`：用无头 Edge 按 375×812 走首页、课程视图、路径、排课、反例索引、任务、答题、边界、七个包页与三百四十二屏，逐页量页面级 `scrollWidth` 是否超过视口。实测 357 页横向溢出 0 页，结果存 `docs/archive/R548-手机全屏漫游.json`；README 加 `npm run spot:points` 一行，技术报告 8.1 的可访问性段后补一段说明。
+
+### R549 助教链路门禁加固与文档计数修正
+
+本轮把 `smoke:dock` 的「收起再展开」检查改成先等助教形象回到 idle、行数稳定后再比较，修掉线上偶发的「5 行 → 6 行」；`lint` 改 `--deny-warnings`，删掉一个未使用的 import，使 README 的「警告也算失败」变成真的；`docs/评语对照.md` 两处九百九十二改成九百九十四。

@@ -10,7 +10,7 @@
     "content:new": "node scripts/new-point.ts",
     "content:scaffold": "node scripts/content-scaffold.ts",
     "content:batch": "node scripts/content-batch.ts",
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "test": "node --test",
     "smoke:pages": "node scripts/smoke-pages.mjs",
