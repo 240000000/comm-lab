@@ -22,6 +22,7 @@ export type Route =
   | 'solve'
   | 'limits'
   | 'path'
+  | 'calendar'
 
 /**
  * 把 location.hash 解析成路由名。纯函数，不碰 window，便于单测。
@@ -42,6 +43,7 @@ export function parseHash(hash: string): Route {
   if (path === '/solve') return 'solve'
   if (path === '/limits') return 'limits'
   if (path === '/path') return 'path'
+  if (path === '/calendar') return 'calendar'
   return 'home'
 }
 

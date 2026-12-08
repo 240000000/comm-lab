@@ -96,3 +96,7 @@ test('packHash 带 alt 往返，0 不写进地址', () => {
   assert.equal(parsePackQuery(hash).alt, 2)
   assert.equal(packHash('comm', 'comm-iq', {}, 0), '#/pack?id=comm&kp=comm-iq')
 })
+
+test("日历页有独立路由", () => {
+  assert.equal(parseHash("#/calendar"), "calendar");
+});

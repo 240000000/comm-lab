@@ -14,6 +14,7 @@ const LimitsPage = lazy(() => import('./labs/LimitsPage').then((m) => ({ default
 // 内容包页单独一块：它只读 JSON + 通用引擎，不进主包。
 const PackPage = lazy(() => import('./labs/PackPage').then((m) => ({ default: m.PackPage })))
 const PathPage = lazy(() => import('./labs/PathPage').then((m) => ({ default: m.PathPage })))
+const CalendarPage = lazy(() => import('./labs/CalendarPage').then((m) => ({ default: m.CalendarPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -330,6 +331,14 @@ export default function App() {
     )
   }
 
+  if (route === 'calendar') {
+    return (
+      <PageShell>
+        <CalendarPage />
+      </PageShell>
+    )
+  }
+
   if (route === 'qam') {
     return (
       <PageShell>
@@ -474,6 +483,9 @@ export default function App() {
             </a>
           </li>
         </ol>
+        <p className="path-more">
+          <a href="#/calendar">一学期怎么用 · 16 周排课 →</a>
+        </p>
       </section>
 
       {homeMode === 'default' ? (

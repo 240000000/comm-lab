@@ -5066,3 +5066,93 @@ video::-webkit-media-controls-overlay-play-button {
 .pack-shelf-path {
   margin-left: 0;
 }
+
+/* 一学期怎么用 */
+.path-more {
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+.path-more a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+
+.calendar-page {
+  max-width: 1040px;
+}
+
+.semester-list {
+  display: grid;
+  gap: 1px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.semester-week {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 14px;
+  background: var(--bg, #fff);
+}
+
+.week-label {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.week-topic {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.week-screens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.week-screen {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+  border-bottom: 1px dashed currentColor;
+}
+
+.week-seen {
+  color: var(--dim);
+  font-size: 11px;
+}
+
+.week-homework {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.semester-milestones {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.semester-note {
+  margin-top: 18px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .semester-week {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

@@ -2825,3 +2825,10 @@ R119：右栏跟着题设走。`src/answer/presets.ts` 新增纯函数（`channe
 - 作品介绍补「一学期怎么用（16 周）」：12 行排课表、三条里程碑、学期外两门课共用同一套手势；README 加排课段。
 - 存档：`docs/dialogues/2026-12-08-session-377.md`
 - 闸门：`npm test` 976 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
+
+### R524 · 2026-12-08 · 一学期 16 周排课进站
+
+- 把文档里的 16 周排课表做成站内页 `#/calendar`：逐周列出「讲什么、配哪一屏、课后交什么」，每屏可直接打开，练过的屏会标出来；首页「三分钟路径」下方加入口。
+- 作品介绍里提到、但仓库里从没落地的光学包，改成图像处理 `image` 包；README 能力表补一行。
+- 存档：`docs/dialogues/2026-12-08-session-378.md`
+- 闸门：`npm test` 981 / `npm run check:docs` 224 条 0 不符 / lint 0 / build 正常
