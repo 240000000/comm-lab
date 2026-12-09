@@ -1,213 +1,104 @@
-/* 小助教：88×110 的 Q 版小人，有分开的胳膊腿，会走、会眨眼、会说话。 */
+﻿/* 鍙充笅瑙掔殑灏忓姪鏁欙細ComfyUI 鍑虹殑 Q 鐗堝洓瑙嗗浘绮剧伒锛岀珯濮垮懠鍚搞€佽蛋濮垮洓甯у惊鐜€?*/
 
 .pet {
   position: fixed;
   left: 0;
-  bottom: 8px;
+  bottom: 24px;
   width: 88px;
-  height: 110px;
+  height: 112px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: grab;
-  z-index: 30;
+  z-index: 40;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.pet:active {
+.pet:active,
+.pet[data-drag='1'] {
   cursor: grabbing;
 }
 
-.pet-sprite {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transform-origin: 50% 92%;
-  animation: pet-bob 3.2s ease-in-out infinite;
+.pet:focus-visible {
+  outline: 2px solid var(--accent, #17624f);
+  outline-offset: 5px;
+  border-radius: 14px;
 }
 
-/* 朝向：整只翻过来，而不是只翻某一块 */
-.pet[data-facing="-1"] .pet-flip {
-  transform-box: view-box;
-  transform-origin: 44px 55px;
+.pet-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 44px;
+  height: 8px;
+  margin-left: -22px;
+  border-radius: 50%;
+  background: rgba(18, 56, 52, 0.14);
+  transition: transform 0.2s ease;
+}
+
+.pet[data-walk='1'] .pet-shadow {
+  transform: scaleX(0.82);
+}
+
+.pet-flip {
+  display: block;
+  width: 88px;
+  height: 112px;
+  transform-origin: center bottom;
+}
+
+.pet[data-facing='-1'] .pet-flip {
   transform: scaleX(-1);
 }
 
-.pet[data-drag="1"] .pet-sprite {
-  animation: none;
-  transform: rotate(-4deg);
+/* 绮剧伒鏉★細鍥涘抚妯帓锛屾瘡甯?88脳112锛堝師鍥?528脳168锛屾寜 352脳112 缂╂斁锛夈€?*/
+.pet-img {
+  display: block;
+  width: 88px;
+  height: 112px;
+  background-image: url('../assets/pet-strip.png');
+  background-repeat: no-repeat;
+  background-size: 352px 112px;
+  background-position: 0 0;
+  will-change: background-position, transform;
 }
 
-/* ---- 四肢的转轴：用视口坐标写死，比 fill-box 百分比稳 ---- */
-.pet-leg,
-.pet-arm {
-  transform-box: view-box;
+.pet[data-walk='1'] .pet-img {
+  animation: pet-frames 0.48s steps(4) infinite;
 }
 
-.pet-leg-l {
-  transform-origin: 37.5px 74px;
+.pet[data-walk='0'] .pet-img {
+  background-image: url('../assets/pet-idle.png');
+  background-size: 88px 112px;
+  animation: pet-breathe 3.4s ease-in-out infinite;
 }
 
-.pet-leg-r {
-  transform-origin: 50.5px 74px;
-}
-
-.pet-arm-l {
-  transform-origin: 30.7px 53px;
-}
-
-.pet-arm-r {
-  transform-origin: 57.3px 53px;
-}
-
-/* ---- 走路：迈腿、甩胳膊、身体上下颠 ---- */
-.pet[data-walk="1"] .pet-sprite {
-  animation: pet-step-bob 0.54s ease-in-out infinite;
-}
-
-.pet[data-walk="1"] .pet-leg-l {
-  animation: pet-step-a 0.54s ease-in-out infinite alternate;
-}
-
-.pet[data-walk="1"] .pet-leg-r {
-  animation: pet-step-b 0.54s ease-in-out infinite alternate;
-}
-
-.pet[data-walk="1"] .pet-arm-l {
-  animation: pet-arm-a 0.54s ease-in-out infinite alternate;
-}
-
-.pet[data-walk="1"] .pet-arm-r {
-  animation: pet-arm-b 0.54s ease-in-out infinite alternate;
-}
-
-@keyframes pet-step-a {
+@keyframes pet-frames {
   from {
-    transform: translateY(0) rotate(2deg);
+    background-position: 0 0;
   }
   to {
-    transform: translateY(-3.4px) rotate(6deg);
+    background-position: -352px 0;
   }
 }
 
-@keyframes pet-step-b {
-  from {
-    transform: translateY(-3.4px) rotate(-6deg);
-  }
-  to {
-    transform: translateY(0) rotate(-2deg);
-  }
-}
-
-@keyframes pet-arm-a {
-  from {
-    transform: rotate(-8deg);
-  }
-  to {
-    transform: rotate(10deg);
-  }
-}
-
-@keyframes pet-arm-b {
-  from {
-    transform: rotate(8deg);
-  }
-  to {
-    transform: rotate(-10deg);
-  }
-}
-
-@keyframes pet-step-bob {
+@keyframes pet-breathe {
   0%,
   100% {
-    translate: 0 0;
-  }
-  40% {
-    translate: 0 -2.4px;
-  }
-  70% {
-    translate: 0 -0.8px;
-  }
-}
-
-/* ---- 站着的时候：轻微呼吸、手臂轻摆、偶尔眨眼 ---- */
-@keyframes pet-bob {
-  0%,
-  100% {
-    translate: 0 0;
+    transform: translateY(0);
   }
   50% {
-    translate: 0 -1.8px;
-  }
-}
-
-.pet:not([data-walk="1"]) .pet-arm-l {
-  animation: pet-idle-arm 4.6s ease-in-out infinite alternate;
-}
-
-.pet:not([data-walk="1"]) .pet-arm-r {
-  animation: pet-idle-arm 4.6s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes pet-idle-arm {
-  from {
-    transform: rotate(-1.6deg);
-  }
-  to {
-    transform: rotate(1.6deg);
-  }
-}
-
-.pet-eyes {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: pet-blink 6.4s infinite;
-}
-
-@keyframes pet-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.12);
-  }
-}
-
-.pet-mouth {
-  transform-box: fill-box;
-  transform-origin: 50% 40%;
-}
-
-.pet[data-talk="1"] .pet-mouth {
-  animation: pet-talk 0.3s ease-in-out infinite alternate;
-}
-
-@keyframes pet-talk {
-  from {
-    transform: scaleY(0.5) translateY(0.4px);
-  }
-  to {
-    transform: scaleY(1.5) translateY(-0.3px);
-  }
-}
-
-@media (max-width: 640px) {
-  .pet {
-    bottom: 4px;
-    scale: 0.78;
+    transform: translateY(-2px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pet-sprite,
-  .pet-leg,
-  .pet-arm,
-  .pet-eyes,
-  .pet-mouth {
+  .pet-img,
+  .pet-shadow {
     animation: none !important;
+    transition: none !important;
   }
 }
+
