@@ -88,6 +88,16 @@ export function AssistantDock() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
+  // 桌宠点一下就把这个小窗叫出来，顺手进入倾听态。
+  useEffect(() => {
+    const onOpen = () => {
+      setOpen(true)
+      setState('listening')
+    }
+    window.addEventListener('comm-lab:open-assistant', onOpen)
+    return () => window.removeEventListener('comm-lab:open-assistant', onOpen)
+  }, [])
+
   const box = open ? OPEN_BOX : SHUT_BOX
 
   // 真正画在屏幕上的位置：没拖过就是右下角；拖过就按当前盒子与窗口再夹一次。
@@ -150,7 +160,10 @@ export function AssistantDock() {
     if (voiceOn && speechSupported()) {
       setVoiceHint(null)
       stopSpeak.current = speakText(text, {
-        onStart: () => setState('speaking'),
+        onStart: () => {
+          setState('speaking')
+          window.dispatchEvent(new CustomEvent('comm-lab:assistant-speaking'))
+        },
         onWord: (value) => setMouth(value),
         onEnd: () => {
           setMouth(0)
@@ -332,7 +345,10 @@ export function AssistantDock() {
             // 点开就立刻试一句：既确认嗓子能用，也顺手满足浏览器
             // 「必须先有一次用户手势才允许出声」的限制。
             stopSpeak.current = speakText('声音开着。听不见的话，多半是这台浏览器没装中文嗓。', {
-              onStart: () => setState('speaking'),
+              onStart: () => {
+                setState('speaking')
+                window.dispatchEvent(new CustomEvent('comm-lab:assistant-speaking'))
+              },
               onWord: (value) => setMouth(value),
               onEnd: () => {
                 setMouth(0)

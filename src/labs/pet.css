@@ -1,0 +1,186 @@
+/* 助教小人的位置、姿态与动画。尺寸固定 64×80（与 petPath.PET_WIDTH 一致）。 */
+
+.pet {
+  position: fixed;
+  left: 0;
+  bottom: 10px;
+  z-index: 30;
+  width: 64px;
+  height: 80px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  transition: filter 160ms ease;
+}
+
+.pet:hover {
+  filter: drop-shadow(0 4px 10px rgba(15, 118, 110, 0.18));
+}
+
+.pet[data-drag="1"] {
+  cursor: grabbing;
+}
+
+.pet-sprite {
+  display: block;
+  width: 64px;
+  height: 80px;
+  overflow: visible;
+  transform-origin: 50% 92%;
+  animation: pet-bob 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(24, 24, 24, 0.12));
+}
+
+/* 朝左朝右靠 scale 属性翻转，避免和 bob 的 transform 打架。 */
+.pet[data-facing="-1"] .pet-sprite {
+  scale: -1 1;
+}
+
+.pet[data-walk="1"] .pet-sprite {
+  animation: pet-step-bob 0.36s ease-in-out infinite;
+}
+
+.pet[data-drag="1"] .pet-sprite {
+  animation: none;
+  rotate: -5deg;
+  translate: 0 -3px;
+}
+
+.pet-leg,
+.pet-arm {
+  transform-box: fill-box;
+}
+
+.pet-leg-l {
+  transform-origin: 50% 4%;
+}
+
+.pet-leg-r {
+  transform-origin: 50% 4%;
+}
+
+.pet-arm-l {
+  transform-origin: 50% 6%;
+}
+
+.pet-arm-r {
+  transform-origin: 50% 6%;
+}
+
+.pet[data-walk="1"] .pet-leg-l {
+  animation: pet-swing-a 0.36s ease-in-out infinite alternate;
+}
+
+.pet[data-walk="1"] .pet-leg-r {
+  animation: pet-swing-b 0.36s ease-in-out infinite alternate;
+}
+
+.pet[data-walk="1"] .pet-arm-l {
+  animation: pet-swing-b 0.36s ease-in-out infinite alternate;
+}
+
+.pet[data-walk="1"] .pet-arm-r {
+  animation: pet-swing-a 0.36s ease-in-out infinite alternate;
+}
+
+.pet-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 6.4s steps(1, end) infinite;
+}
+
+.pet-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pet[data-talk="1"] .pet-mouth {
+  animation: pet-talk 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes pet-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes pet-step-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-2.4px) rotate(0.8deg);
+  }
+}
+
+@keyframes pet-swing-a {
+  from {
+    rotate: -16deg;
+  }
+  to {
+    rotate: 16deg;
+  }
+}
+
+@keyframes pet-swing-b {
+  from {
+    rotate: 16deg;
+  }
+  to {
+    rotate: -16deg;
+  }
+}
+
+@keyframes pet-blink {
+  0%,
+  92% {
+    scale: 1 1;
+  }
+  94%,
+  96% {
+    scale: 1 0.12;
+  }
+  98%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+@keyframes pet-talk {
+  from {
+    scale: 1 1;
+  }
+  to {
+    scale: 1.15 2.1;
+  }
+}
+
+/* 系统开了「减少动态效果」：站着不动，也不眨眼。 */
+@media (prefers-reduced-motion: reduce) {
+  .pet-sprite,
+  .pet[data-walk="1"] .pet-sprite,
+  .pet[data-walk="1"] .pet-leg-l,
+  .pet[data-walk="1"] .pet-leg-r,
+  .pet[data-walk="1"] .pet-arm-l,
+  .pet[data-walk="1"] .pet-arm-r,
+  .pet-eyes,
+  .pet[data-talk="1"] .pet-mouth {
+    animation: none;
+  }
+}
+
+/* 窄屏上小一点，别挡住按钮。 */
+@media (max-width: 640px) {
+  .pet {
+    bottom: 6px;
+    scale: 0.82;
+    transform-origin: 0 100%;
+  }
+}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import './App.css'
 import { currentRoute, type Route } from './router'
 import { AssistantDock } from "./labs/AssistantDock.tsx";
+import { Pet } from "./labs/Pet.tsx";
 // 七个页面各走各包：首页只加载壳与它自己，进哪一页才拉那一页的算法与留白。
 // 之前八个 return 全是静态 import，首屏把课程、OFDM、答题全都一起下载了。
 const QamPage = lazy(() => import('./labs/QamPage').then((m) => ({ default: m.QamPage })))
@@ -152,7 +153,12 @@ function PageShell({ children }: { children: ReactNode }) {
   return (
     <>
       <Suspense fallback={<p className="route-loading">正在装这一页…</p>}>{children}</Suspense>
-      {embed ? null : <AssistantDock />}
+      {embed ? null : (
+        <>
+          <Pet />
+          <AssistantDock />
+        </>
+      )}
     </>
   );
 }
