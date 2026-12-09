@@ -23,6 +23,7 @@ const SearchPage = lazy(() => import('./labs/SearchPage').then((m) => ({ default
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
+import { ShortFilm } from './labs/ShortFilm'
 import { bookById, nextBookId } from './course/shelf'
 import {
   clearPdf,
@@ -456,16 +457,17 @@ export default function App() {
         </aside>
       </header>
 
-      <section className="home-tour" aria-label="半分钟演示">
-        <video
-          className="home-tour-video"
-          src="tour/product-tour.mp4"
-          poster="tour/poster.png"
-          controls
-          preload="metadata"
+      <p className="home-tour">
+        <ShortFilm
+          file="product-tour.mp4"
+          poster="poster.png"
+          folder="tour"
+          seconds={50}
+          label="看一遍：拖坏一个前提、问助教一句、再搜一屏"
+          caption="旁白由本机语音合成生成，画面取自线上同一套页面。"
+          dialogLabel="站内演示"
         />
-        <p className="home-tour-note">先看半分钟：拖坏一个前提，问助教一句，再搜一屏。</p>
-      </section>
+      </p>
 
       <div className="home-modes" role="group" aria-label="首页模式">
         <button

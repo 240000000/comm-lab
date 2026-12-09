@@ -22,9 +22,25 @@ type Props = {
   poster: string
   /** 片长（秒），只用来拼按钮文案，不做播放控制。 */
   seconds: number
+  /** 视频所在子目录，默认 shorts；站内导览用 tour。 */
+  folder?: string
+  /** 自定义按钮文案；不传就用「先看 N 秒原理短片」。 */
+  label?: string
+  /** 弹层底部说明。 */
+  caption?: string
+  /** 弹层 aria-label。 */
+  dialogLabel?: string
 }
 
-export function ShortFilm({ file, poster, seconds }: Props) {
+export function ShortFilm({
+  file,
+  poster,
+  seconds,
+  folder = 'shorts',
+  label,
+  caption = '旁白由本机语音合成生成，画面数据取自仓库同一套实现。',
+  dialogLabel = '原理短片',
+}: Props) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -35,8 +51,8 @@ export function ShortFilm({ file, poster, seconds }: Props) {
   const wasOpen = useRef(false)
 
   const base = import.meta.env.BASE_URL
-  const videoUrl = shortFilmUrl(base, file)
-  const posterUrl = shortFilmUrl(base, poster)
+  const videoUrl = shortFilmUrl(base, file, folder)
+  const posterUrl = shortFilmUrl(base, poster, folder)
 
   const close = () => {
     const video = videoRef.current
@@ -97,7 +113,7 @@ export function ShortFilm({ file, poster, seconds }: Props) {
           setOpen(true)
         }}
       >
-        {shortFilmLabel(seconds)}
+          {label ?? shortFilmLabel(seconds)}
       </button>
 
       {open &&
@@ -108,7 +124,7 @@ export function ShortFilm({ file, poster, seconds }: Props) {
               if (event.target === event.currentTarget) close()
             }}
           >
-            <div className="short-film-dialog" role="dialog" aria-modal="true" aria-label="原理短片">
+            <div className="short-film-dialog" role="dialog" aria-modal="true" aria-label={dialogLabel}>
               <button
                 ref={closeRef}
                 type="button"
@@ -133,9 +149,9 @@ export function ShortFilm({ file, poster, seconds }: Props) {
                     controls
                     playsInline
                     preload="metadata"
+                    onLoadedData={() => setLoading(false)}
                     onCanPlay={() => {
                       setLoading(false)
-                      setReady(true)
                       const video = videoRef.current
                       // 暂停在 0 时部分浏览器不绘制首帧，轻推 10 ms 让画面出来；
                       // 时间轴仍显示 0:00，关闭时照旧回到 0。
@@ -158,9 +174,7 @@ export function ShortFilm({ file, poster, seconds }: Props) {
                 </div>
               )}
               {!failed && (
-                <p className="short-film-caption">
-                  旁白由本机语音合成生成，画面数据取自仓库同一套实现。
-                </p>
+                <p className="short-film-caption">{caption}</p>
               )}
             </div>
           </div>,

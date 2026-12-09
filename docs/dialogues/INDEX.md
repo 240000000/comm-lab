@@ -3006,3 +3006,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/tour/product-tour.mp4` 换成半分钟站内录屏（40.08 s、18 万字节级），另存 `tour/poster.png` 作封面。
 - 首页 hero 下新增 `home-tour` 区块：video（controls、preload=metadata）+ 一句「先看半分钟：拖坏一个前提，问助教一句，再搜一屏。」；评语页、preview、提交说明、README 的「十几秒」统一改成半分钟口径。
 - 只改前端与文档；1017 条测试、224 条断言、build 193.99 kB 全绿；首页与 `#/review` 截图确认无压叠。
+
+### R567 演示片改成小按钮，配音与节奏重做
+
+- 首页不再铺整块视频：改用 `ShortFilm` 同一个触发按钮，点开在弹层里播；组件新增 `folder` / `label` / `caption` / `dialogLabel` 四个可选 props，默认行为与三个原理短片完全一致。
+- 重录 46.8 s：每段停留拉长，结束时六段旁白分别落在对应画面上；旁白沿用主视频那套 VoxCPM2 音色（`ref-clean.wav`），不是默认合成音。
+- 弹层封面帧补在 2.0 s，加载完之前先给封面，不出现灰块；1017 条测试、224 条断言、build 196.28 kB 全绿。

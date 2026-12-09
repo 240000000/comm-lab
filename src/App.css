@@ -204,26 +204,9 @@ h1 {
   color: var(--dim);
 }
 
-/* R566：站内演示片——半分钟看到「拖坏前提 → 问助教 → 搜一屏」。 */
+/* R567：站内演示片收成一个小按钮，和原理短片同一个弹层。 */
 .home-tour {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-  margin-top: clamp(28px, 5vh, 44px);
-}
-
-.home-tour-video {
-  width: 100%;
-  max-width: 880px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #000;
-}
-
-.home-tour-note {
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--dim);
+  margin: clamp(16px, 2.6vh, 24px) 0 0;
 }
 
 @media (max-width: 900px) {
