@@ -2999,3 +2999,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 根因：R564 先推 `main` 触发了 Pages 工作流，工作流 checkout 时远端还没有 `R564` tag，`tests/commit-format.test.ts` 的「提交条数 = tag 数」少 1，构建步骤假红；代码与 tag 本身都没问题，重跑就绿。
 - README 发布顺序段补一条：推送也有顺序——先推 tag、后推 `main`；并说明这类假红的样子（提交条数 = tag 数、重推后即绿），免得下一轮再踩。
 - 只改文档：224 条断言、1017 条测试、commit-format 3 条都绿。
+
+
+### R566 首页嵌半分钟站内演示
+
+- `public/tour/product-tour.mp4` 换成半分钟站内录屏（40.08 s、18 万字节级），另存 `tour/poster.png` 作封面。
+- 首页 hero 下新增 `home-tour` 区块：video（controls、preload=metadata）+ 一句「先看半分钟：拖坏一个前提，问助教一句，再搜一屏。」；评语页、preview、提交说明、README 的「十几秒」统一改成半分钟口径。
+- 只改前端与文档；1017 条测试、224 条断言、build 193.99 kB 全绿；首页与 `#/review` 截图确认无压叠。

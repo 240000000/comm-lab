@@ -456,6 +456,17 @@ export default function App() {
         </aside>
       </header>
 
+      <section className="home-tour" aria-label="半分钟演示">
+        <video
+          className="home-tour-video"
+          src="tour/product-tour.mp4"
+          poster="tour/poster.png"
+          controls
+          preload="metadata"
+        />
+        <p className="home-tour-note">先看半分钟：拖坏一个前提，问助教一句，再搜一屏。</p>
+      </section>
+
       <div className="home-modes" role="group" aria-label="首页模式">
         <button
           type="button"

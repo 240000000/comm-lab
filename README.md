@@ -4,7 +4,7 @@
 
 不需要 MATLAB，不需要装环境，打开浏览器就行。在线地址：https://240000000.github.io/comm-lab/
 
-**作品介绍：** [docs/preview.md](docs/preview.md)　**演示视频脚本：** [docs/video-script.md` 与 [`docs/教师视角.md`](docs/教师视角.md)](docs/video-script.md)
+**作品介绍：** [docs/preview.md](docs/preview.md)　**演示视频脚本：** [docs/video-script.md](docs/video-script.md)　**教师视角：** [docs/教师视角.md](docs/教师视角.md)
 
 ---
 
@@ -122,7 +122,7 @@
 
 模板在 [`.env.example`](.env.example)。**当前一个都不用填**：`npm ci && npm run dev` 就能跑全部功能，不建 `.env` 也一样。答题链路的模型端点写在 [`public/answer-config.json`](public/answer-config.json)：仓库里填的是一个公开的转发地址（示例部署用），换自己的端点就在这个文件里改；本地调试也可以用 `.env.local` 里的 `VITE_ANSWER_ENDPOINT` 临时覆盖（`src/answer/provider.ts` 会读它）。密钥放在服务端转发层、不在仓库里；这个文件留空，答题模式退回内置三题。注意 Vite 只把 `VITE_` 开头的变量注入浏览器端，这类变量不能放密钥。
 
-演示视频：[BV1RFsg6JEjT](https://www.bilibili.com/video/BV1RFsg6JEjT/)，除功能演示外含 2 分 05 秒的 AI 协同过程复现。
+演示视频：[BV1RFsg6JEjT](https://www.bilibili.com/video/BV1RFsg6JEjT/)，除功能演示外含 2 分 05 秒的 AI 协同过程复现。另有一段半分钟的站内导览（首页直接播）：`tour/product-tour.mp4`。
 
 ## 五、目录结构
 
