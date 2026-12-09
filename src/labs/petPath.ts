@@ -4,7 +4,7 @@
  * 独立成模块是为了能在 node 里直接测，不必起浏览器。
  */
 
-export const PET_WIDTH = 64;
+export const PET_WIDTH = 88;
 
 /** 把目标位置夹在可视区里，两边各留 12 px，底座贴底。 */
 export function clampX(x: number, viewportWidth: number): number {

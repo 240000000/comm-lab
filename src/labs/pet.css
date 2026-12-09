@@ -1,186 +1,213 @@
-/* 助教小人的位置、姿态与动画。尺寸固定 64×80（与 petPath.PET_WIDTH 一致）。 */
+/* 小助教：88×110 的 Q 版小人，有分开的胳膊腿，会走、会眨眼、会说话。 */
 
 .pet {
   position: fixed;
   left: 0;
-  bottom: 10px;
-  z-index: 30;
-  width: 64px;
-  height: 80px;
+  bottom: 8px;
+  width: 88px;
+  height: 110px;
   padding: 0;
   border: 0;
-  background: none;
+  background: transparent;
   cursor: grab;
+  z-index: 30;
   touch-action: none;
-  transition: filter 160ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.pet:hover {
-  filter: drop-shadow(0 4px 10px rgba(15, 118, 110, 0.18));
-}
-
-.pet[data-drag="1"] {
+.pet:active {
   cursor: grabbing;
 }
 
 .pet-sprite {
   display: block;
-  width: 64px;
-  height: 80px;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   transform-origin: 50% 92%;
-  animation: pet-bob 2.8s ease-in-out infinite;
-  filter: drop-shadow(0 6px 8px rgba(24, 24, 24, 0.12));
+  animation: pet-bob 3.2s ease-in-out infinite;
 }
 
-/* 朝左朝右靠 scale 属性翻转，避免和 bob 的 transform 打架。 */
-.pet[data-facing="-1"] .pet-sprite {
-  scale: -1 1;
-}
-
-.pet[data-walk="1"] .pet-sprite {
-  animation: pet-step-bob 0.36s ease-in-out infinite;
+/* 朝向：整只翻过来，而不是只翻某一块 */
+.pet[data-facing="-1"] .pet-flip {
+  transform-box: view-box;
+  transform-origin: 44px 55px;
+  transform: scaleX(-1);
 }
 
 .pet[data-drag="1"] .pet-sprite {
   animation: none;
-  rotate: -5deg;
-  translate: 0 -3px;
+  transform: rotate(-4deg);
 }
 
+/* ---- 四肢的转轴：用视口坐标写死，比 fill-box 百分比稳 ---- */
 .pet-leg,
 .pet-arm {
-  transform-box: fill-box;
+  transform-box: view-box;
 }
 
 .pet-leg-l {
-  transform-origin: 50% 4%;
+  transform-origin: 37.5px 74px;
 }
 
 .pet-leg-r {
-  transform-origin: 50% 4%;
+  transform-origin: 50.5px 74px;
 }
 
 .pet-arm-l {
-  transform-origin: 50% 6%;
+  transform-origin: 30.7px 53px;
 }
 
 .pet-arm-r {
-  transform-origin: 50% 6%;
+  transform-origin: 57.3px 53px;
+}
+
+/* ---- 走路：迈腿、甩胳膊、身体上下颠 ---- */
+.pet[data-walk="1"] .pet-sprite {
+  animation: pet-step-bob 0.54s ease-in-out infinite;
 }
 
 .pet[data-walk="1"] .pet-leg-l {
-  animation: pet-swing-a 0.36s ease-in-out infinite alternate;
+  animation: pet-step-a 0.54s ease-in-out infinite alternate;
 }
 
 .pet[data-walk="1"] .pet-leg-r {
-  animation: pet-swing-b 0.36s ease-in-out infinite alternate;
+  animation: pet-step-b 0.54s ease-in-out infinite alternate;
 }
 
 .pet[data-walk="1"] .pet-arm-l {
-  animation: pet-swing-b 0.36s ease-in-out infinite alternate;
+  animation: pet-arm-a 0.54s ease-in-out infinite alternate;
 }
 
 .pet[data-walk="1"] .pet-arm-r {
-  animation: pet-swing-a 0.36s ease-in-out infinite alternate;
+  animation: pet-arm-b 0.54s ease-in-out infinite alternate;
 }
 
-.pet-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pet-blink 6.4s steps(1, end) infinite;
-}
-
-.pet-mouth {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.pet[data-talk="1"] .pet-mouth {
-  animation: pet-talk 0.26s ease-in-out infinite alternate;
-}
-
-@keyframes pet-bob {
-  0%,
-  100% {
-    transform: translateY(0);
+@keyframes pet-step-a {
+  from {
+    transform: translateY(0) rotate(2deg);
   }
-  50% {
-    transform: translateY(-1.6px);
+  to {
+    transform: translateY(-3.4px) rotate(6deg);
+  }
+}
+
+@keyframes pet-step-b {
+  from {
+    transform: translateY(-3.4px) rotate(-6deg);
+  }
+  to {
+    transform: translateY(0) rotate(-2deg);
+  }
+}
+
+@keyframes pet-arm-a {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes pet-arm-b {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(-10deg);
   }
 }
 
 @keyframes pet-step-bob {
   0%,
   100% {
-    transform: translateY(0) rotate(-0.8deg);
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -2.4px;
+  }
+  70% {
+    translate: 0 -0.8px;
+  }
+}
+
+/* ---- 站着的时候：轻微呼吸、手臂轻摆、偶尔眨眼 ---- */
+@keyframes pet-bob {
+  0%,
+  100% {
+    translate: 0 0;
   }
   50% {
-    transform: translateY(-2.4px) rotate(0.8deg);
+    translate: 0 -1.8px;
   }
 }
 
-@keyframes pet-swing-a {
+.pet:not([data-walk="1"]) .pet-arm-l {
+  animation: pet-idle-arm 4.6s ease-in-out infinite alternate;
+}
+
+.pet:not([data-walk="1"]) .pet-arm-r {
+  animation: pet-idle-arm 4.6s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes pet-idle-arm {
   from {
-    rotate: -16deg;
+    transform: rotate(-1.6deg);
   }
   to {
-    rotate: 16deg;
+    transform: rotate(1.6deg);
   }
 }
 
-@keyframes pet-swing-b {
-  from {
-    rotate: 16deg;
-  }
-  to {
-    rotate: -16deg;
-  }
+.pet-eyes {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pet-blink 6.4s infinite;
 }
 
 @keyframes pet-blink {
   0%,
-  92% {
-    scale: 1 1;
-  }
-  94%,
-  96% {
-    scale: 1 0.12;
-  }
-  98%,
+  92%,
   100% {
-    scale: 1 1;
+    transform: scaleY(1);
   }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+.pet-mouth {
+  transform-box: fill-box;
+  transform-origin: 50% 40%;
+}
+
+.pet[data-talk="1"] .pet-mouth {
+  animation: pet-talk 0.3s ease-in-out infinite alternate;
 }
 
 @keyframes pet-talk {
   from {
-    scale: 1 1;
+    transform: scaleY(0.5) translateY(0.4px);
   }
   to {
-    scale: 1.15 2.1;
+    transform: scaleY(1.5) translateY(-0.3px);
   }
 }
 
-/* 系统开了「减少动态效果」：站着不动，也不眨眼。 */
-@media (prefers-reduced-motion: reduce) {
-  .pet-sprite,
-  .pet[data-walk="1"] .pet-sprite,
-  .pet[data-walk="1"] .pet-leg-l,
-  .pet[data-walk="1"] .pet-leg-r,
-  .pet[data-walk="1"] .pet-arm-l,
-  .pet[data-walk="1"] .pet-arm-r,
-  .pet-eyes,
-  .pet[data-talk="1"] .pet-mouth {
-    animation: none;
-  }
-}
-
-/* 窄屏上小一点，别挡住按钮。 */
 @media (max-width: 640px) {
   .pet {
-    bottom: 6px;
-    scale: 0.82;
-    transform-origin: 0 100%;
+    bottom: 4px;
+    scale: 0.78;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-sprite,
+  .pet-leg,
+  .pet-arm,
+  .pet-eyes,
+  .pet-mouth {
+    animation: none !important;
   }
 }
