@@ -22,6 +22,8 @@ type Props = {
   poster: string
   /** 片长（秒），只用来拼按钮文案，不做播放控制。 */
   seconds: number
+  /** 打开时停住的位置（秒）；缺省 0.01，录屏类素材可用它跳过开头空白 */
+  previewAt?: number
   /** 视频所在子目录，默认 shorts；站内导览用 tour。 */
   folder?: string
   /** 自定义按钮文案；不传就用「先看 N 秒原理短片」。 */
@@ -36,6 +38,7 @@ export function ShortFilm({
   file,
   poster,
   seconds,
+  previewAt = 0.01,
   folder = 'shorts',
   label,
   caption = '旁白由本机语音合成生成，画面数据取自仓库同一套实现。',
@@ -155,7 +158,7 @@ export function ShortFilm({
                       const video = videoRef.current
                       // 暂停在 0 时部分浏览器不绘制首帧，轻推 10 ms 让画面出来；
                       // 时间轴仍显示 0:00，关闭时照旧回到 0。
-                      if (video && video.currentTime === 0) video.currentTime = 0.01
+      if (video && video.currentTime === 0) video.currentTime = previewAt
                     }}
                     onPlaying={() => {
                       setLoading(false)

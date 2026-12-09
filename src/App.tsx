@@ -462,7 +462,8 @@ export default function App() {
           file="product-tour.mp4"
           poster="poster.png"
           folder="tour"
-          seconds={50}
+                  seconds={50}
+                  previewAt={17}
           label="看一遍：拖坏一个前提、问助教一句、再搜一屏"
           caption="旁白由本机语音合成生成，画面取自线上同一套页面。"
           dialogLabel="站内演示"
