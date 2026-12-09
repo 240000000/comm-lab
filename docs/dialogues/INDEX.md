@@ -3046,3 +3046,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 右栏不再让课程视图自报高度、把整屏铺成一条长条（页面滚动条在 sticky 面板外，看着像拖不动）。
 - iframe 固定占满栏高，内容由 iframe 自己滚；栏上补 `overflow-y: auto` 与 `scrollbar-width: thin` 兜底。
 - `src/labs/SolvePage.tsx` 删掉 `frameHeight` 状态与 `comm-lab:embed-height` 监听，`src/labs/solve-page.css` 补两条规则。
+
+### R574 右栏课程视图恢复整块
+
+- 用户复测「现在可以滑动了，但却是这种情况」：右栏只剩顶部标题和说明，课程视图被挤成 150 px 的一条。
+- 根因：`.solve-right` 声明两行栅格，实际有三个子元素（标题、说明、iframe），iframe 落进隐式 auto 行，`height:100%` 退化成 iframe 默认高度。
+- 改成三行 `auto auto minmax(0, 1fr)`；实测 1536×960 下 iframe 高 690 px、右栏无溢出。

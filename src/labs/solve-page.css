@@ -213,7 +213,9 @@
   position: sticky;
   top: 12px;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  /* 三行：标题、说明、课程视图。漏掉第三行时 iframe 落进隐式 auto 行，
+     height:100% 退化成默认 150 px，右栏只剩一条窄条。 */
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   height: calc(100vh - 120px);
