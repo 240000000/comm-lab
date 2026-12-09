@@ -29,7 +29,16 @@ export type SpeakHandlers = {
   onWord?: (open: number) => void
   /** 念完，或者被取消。 */
   onEnd?: () => void
+  /** 引擎迟迟不开口、直接报错：这台设备大概是没装中文嗓，或者被浏览器拦了。 */
+  onUnavailable?: () => void
 }
+
+/** 引擎报不出嗓、也不给开口事件时，最多等这么久就交回上层。 */
+const WATCHDOG_MS = 2600
+/** 首次 `getVoices()` 常是空数组，等 `voiceschanged` 最多等这么久。 */
+const VOICES_WAIT_MS = 1200
+/** Chrome 在同一拍里 cancel 再 speak 会吞掉新的一句，隔一小段再开口。 */
+const RESTART_GAP_MS = 60
 
 /**
  * 把一段话念出来，返回「立刻闭嘴」的函数。
@@ -37,6 +46,10 @@ export type SpeakHandlers = {
  * `onWord` 是用 `boundary` 事件推出来的：每到一个词就吐一个随时间衰减的幅度，
  * 于是口型跟着字走，而不是整段匀速开合。没有 `boundary` 事件的嗓子（部分平台
  * 只给 start/end）就按字数估一个时长自己打拍子。
+ *
+ * 两个已知坑在这层兜住：一是首帧 `getVoices()` 为空、紧接着 `speak()` 会被
+ * 引擎忽略，所以先等一次 `voiceschanged`；二是「上一句刚停就念下一句」时
+ * Chrome 会把新语音吞掉，所以 cancel 与 speak 之间留一帧。
  */
 export function speakText(text: string, handlers: SpeakHandlers = {}): () => void {
   if (!speechSupported() || !text.trim()) {
@@ -44,18 +57,18 @@ export function speakText(text: string, handlers: SpeakHandlers = {}): () => voi
     return () => {}
   }
   const synth = window.speechSynthesis
-  synth.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
-  const voice = pickVoice(synth.getVoices())
-  // 挑中文嗓是在语速之前：有些系统只在设了 lang 之后才把中文嗓列出来。
-  utterance.lang = voice?.lang ?? 'zh-CN'
-  if (voice) utterance.voice = voice as SpeechSynthesisVoice
+  utterance.volume = 1
   utterance.rate = 1.04
   utterance.pitch = 1
 
   let cancelled = false
   let started = false
   let beat: number | null = null
+  let watchdog: number | null = null
+  let pending: number | null = null
+  let voiceTimer: number | null = null
+
   const stopBeat = () => {
     if (beat !== null) {
       window.clearInterval(beat)
@@ -82,27 +95,78 @@ export function speakText(text: string, handlers: SpeakHandlers = {}): () => voi
   }
   const finish = () => {
     if (cancelled) return
-    window.clearTimeout(watchdog)
+    if (watchdog !== null) window.clearTimeout(watchdog)
     stopBeat()
     handlers.onEnd?.()
   }
   utterance.onend = finish
-  utterance.onerror = finish
+  utterance.onerror = () => {
+    if (cancelled) return
+    if (!started) handlers.onUnavailable?.()
+    finish()
+  }
 
-  synth.speak(utterance)
-  // 有些平台（无头浏览器、没装中文嗓的机器）既不给 onstart 也不报错，
-  // 干等着会一直卡在「正在说」。700 ms 还没开口就当作说不出声，交回上层。
-  const watchdog = window.setTimeout(() => {
-    if (cancelled || started) return
-    cancelled = true
-    stopBeat()
-    synth.cancel()
-    handlers.onEnd?.()
-  }, 700)
+  const armWatchdog = () => {
+    if (watchdog !== null) window.clearTimeout(watchdog)
+    watchdog = window.setTimeout(() => {
+      if (cancelled || started) return
+      // 等了两秒半还没开口：多半是这台设备没有中文嗓，或者被浏览器拦了。
+      // 这里要 cancel，否则引擎会一直占着「正在说」，后面的请求排不上。
+      cancelled = true
+      stopBeat()
+      synth.cancel()
+      handlers.onUnavailable?.()
+      handlers.onEnd?.()
+    }, WATCHDOG_MS)
+  }
+
+  const start = () => {
+    if (cancelled) return
+    // 挑嗓放在真正要开口之前：有些系统要等引擎热起来才把中文嗓列出来。
+    const voice = pickVoice(synth.getVoices())
+    utterance.lang = voice?.lang ?? 'zh-CN'
+    if (voice) utterance.voice = voice as SpeechSynthesisVoice
+    const busy = synth.speaking || synth.pending
+    if (busy) synth.cancel()
+    pending = window.setTimeout(() => {
+      pending = null
+      if (cancelled) return
+      try {
+        synth.resume()
+      } catch {
+        // 少数平台没有 resume，忽略即可。
+      }
+      synth.speak(utterance)
+      armWatchdog()
+    }, busy ? RESTART_GAP_MS : 0)
+  }
+
+  const onVoices = () => {
+    synth.removeEventListener('voiceschanged', onVoices)
+    if (voiceTimer !== null) {
+      window.clearTimeout(voiceTimer)
+      voiceTimer = null
+    }
+    start()
+  }
+
+  if (synth.getVoices().length > 0) {
+    start()
+  } else {
+    synth.addEventListener('voiceschanged', onVoices)
+    voiceTimer = window.setTimeout(() => {
+      voiceTimer = null
+      synth.removeEventListener('voiceschanged', onVoices)
+      start()
+    }, VOICES_WAIT_MS)
+  }
+
   return () => {
     if (cancelled) return
     cancelled = true
-    window.clearTimeout(watchdog)
+    if (pending !== null) window.clearTimeout(pending)
+    if (voiceTimer !== null) window.clearTimeout(voiceTimer)
+    if (watchdog !== null) window.clearTimeout(watchdog)
     stopBeat()
     synth.cancel()
     handlers.onEnd?.()

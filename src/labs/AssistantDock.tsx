@@ -60,6 +60,8 @@ export function AssistantDock() {
   const [view, setView] = useState(() => viewport())
   // 声音默认开着；关掉只影响之后说的，已经在念的会立刻停。
   const [voiceOn, setVoiceOn] = useState(true)
+  // 引擎开不了口时把原因写在标题下面，省得用户以为是开关坏了。
+  const [voiceHint, setVoiceHint] = useState<string | null>(null)
   const [mouth, setMouth] = useState(0)
   // 识图是一次网络请求，按钮要显式忙起来，免得连点堆一屏重复回话。
   const [imageBusy, setImageBusy] = useState(false)
@@ -146,6 +148,7 @@ export function AssistantDock() {
 
   const speak = (text: string, done: () => void) => {
     if (voiceOn && speechSupported()) {
+      setVoiceHint(null)
       stopSpeak.current = speakText(text, {
         onStart: () => setState('speaking'),
         onWord: (value) => setMouth(value),
@@ -153,6 +156,9 @@ export function AssistantDock() {
           setMouth(0)
           done()
         },
+        // 引擎两秒多还没开口：这台浏览器大概没装中文嗓，把原因写在标题下面，
+        // 别让用户以为是开关坏了。
+        onUnavailable: () => setVoiceHint('这台浏览器没出声：可能没装中文嗓'),
       })
       return
     }
@@ -295,9 +301,10 @@ export function AssistantDock() {
         <div>
           <strong>通信原理助教</strong>
           <span className="assistant-dock-sub">
-            {state === 'offline'
-              ? `离线：只答 ${KNOWLEDGE_TOTAL} 个知识点`
-              : '本地检索 · 拖着头能挪地方'}
+            {voiceHint ??
+              (state === 'offline'
+                ? `离线：只答 ${KNOWLEDGE_TOTAL} 个知识点`
+                : '本地检索 · 拖着头能挪地方')}
           </span>
         </div>
         <button
@@ -312,7 +319,24 @@ export function AssistantDock() {
               stopSpeak.current()
               setMouth(0)
               setState('idle')
+              return
             }
+            setVoiceHint(null)
+            if (!speechSupported()) {
+              setVoiceHint('这台设备没有语音合成，只能看字')
+              return
+            }
+            // 点开就立刻试一句：既确认嗓子能用，也顺手满足浏览器
+            // 「必须先有一次用户手势才允许出声」的限制。
+            stopSpeak.current = speakText('声音开着。听不见的话，多半是这台浏览器没装中文嗓。', {
+              onStart: () => setState('speaking'),
+              onWord: (value) => setMouth(value),
+              onEnd: () => {
+                setMouth(0)
+                setState('idle')
+              },
+              onUnavailable: () => setVoiceHint('这台浏览器没出声：可能没装中文嗓'),
+            })
           }}
         >
           {voiceOn ? '声音 开' : '声音 关'}
