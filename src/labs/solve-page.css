@@ -117,8 +117,9 @@
   padding: 10px 12px;
   max-height: 200px;
   overflow: auto;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--scope);
+  background: var(--bg);
   color: var(--ink);
   font-size: 13px;
   line-height: 1.75;
