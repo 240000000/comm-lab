@@ -158,7 +158,7 @@ comm-lab/
 - 核心算法自写（QAM、信道、BER 统计、卷积码、Viterbi、64 点 DFT），不引通信库；界面与注释用中文。
 - 测试只用 Node 内置的 `node --test` 与 `assert`，不引测试框架。
 
-发布顺序固定：commit → `git tag -a R轮次` → `npm run check:docs`。`check:docs` 里有「轮次表行数 = `git tag -l` 行数」的断言，所以顺序反过来会假绿——R29 就因为先校验后打 tag 绿过一回。仓库公开在 GitHub（`240000000/comm-lab`），`main` 与 tag 一并推送；评审想看某一轮的代码与文档，`git show <tag>` 或按 `docs/rounds.md` 的对照表取即可。
+发布顺序固定：commit → `git tag -a R轮次` → `npm run check:docs`。`check:docs` 里有「轮次表行数 = `git tag -l` 行数」的断言，所以顺序反过来会假绿——R29 就因为先校验后打 tag 绿过一回。仓库公开在 GitHub（`240000000/comm-lab`），推送也有顺序：**先推 tag、后推 `main`**——Pages 工作流在 `main` 推送时才会 checkout 全部 tag，tag 还没到远端，`tests/commit-format.test.ts` 的「提交条数 = tag 数」会假红（有一轮踩过一次，代码本身没问题，重推 tag 后再跑就绿）；评审想看某一轮的代码与文档，`git show <tag>` 或按 `docs/rounds.md` 的对照表取即可。
 
 ## 七、已知限制
 
