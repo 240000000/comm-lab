@@ -87,7 +87,7 @@ export function ParamSlider({
     const el = rangeRef.current
     if (!el) return value
     const rect = el.getBoundingClientRect()
-    const thumb = 22
+    const thumb = 26
     const usable = Math.max(1, rect.width - thumb)
     const ratio = (clientX - rect.left - thumb / 2) / usable
     return clampSnap(min + ratio * (max - min))

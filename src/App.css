@@ -532,11 +532,55 @@ a.card {
 .control input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
-  /* 滑块要一眼看出能拖：手形光标 + 22 px 命中区；触摸时交给浏览器，
-     不让页面滚动手势把拖动抢走 */
-  height: 22px;
+  /* 滑块要一眼看出能拖：手形光标 + 44 px 命中区；触摸时交给浏览器，
+     不让页面滚动手势把拖动抢走。
+     命中区按 44 px 做（不是只有那根 8 px 的轨道），拇指 26 px，
+     指偏一两个像素也能按中——反馈过「拖不动」多半是按在了轨道外。 */
+  appearance: none;
+  -webkit-appearance: none;
+  height: 44px;
+  background: transparent;
   cursor: pointer;
   touch-action: none;
+}
+
+.control input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.control input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -9px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow-1);
+}
+
+.control input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.control input[type="range"]::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--shadow-1);
+}
+
+.control input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 999px;
 }
 
 .control input[type="range"]:active {
