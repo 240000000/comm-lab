@@ -138,7 +138,9 @@ export function Pet() {
     >
             <span className="pet-shadow" aria-hidden="true" />
       <span className="pet-flip">
-        <span className="pet-img" />
+        <span className="pet-bob">
+          <span className="pet-img" />
+        </span>
       </span>
     </button>
   );

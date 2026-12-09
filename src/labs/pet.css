@@ -1,4 +1,4 @@
-﻿/* 鍙充笅瑙掔殑灏忓姪鏁欙細ComfyUI 鍑虹殑 Q 鐗堝洓瑙嗗浘绮剧伒锛岀珯濮垮懠鍚搞€佽蛋濮垮洓甯у惊鐜€?*/
+/* 右下角的小助教：ComfyUI 出的 Q 版四帧精灵，站姿呼吸、走姿四帧循环。 */
 
 .pet {
   position: fixed;
@@ -40,6 +40,7 @@
 
 .pet[data-walk='1'] .pet-shadow {
   transform: scaleX(0.82);
+  background: rgba(18, 56, 52, 0.1);
 }
 
 .pet-flip {
@@ -53,7 +54,22 @@
   transform: scaleX(-1);
 }
 
-/* 绮剧伒鏉★細鍥涘抚妯帓锛屾瘡甯?88脳112锛堝師鍥?528脳168锛屾寜 352脳112 缂╂斁锛夈€?*/
+.pet[data-walk='1'] .pet-flip {
+  animation: none;
+}
+
+.pet-bob {
+  display: block;
+  width: 88px;
+  height: 112px;
+  transform-origin: center bottom;
+}
+
+.pet[data-walk='1'] .pet-bob {
+  animation: pet-hop 0.42s ease-in-out infinite;
+}
+
+/* 精灵条：四帧横排，每帧 88×112（原图 528×168，按 352×112 缩放）。 */
 .pet-img {
   display: block;
   width: 88px;
@@ -62,11 +78,12 @@
   background-repeat: no-repeat;
   background-size: 352px 112px;
   background-position: 0 0;
-  will-change: background-position, transform;
+  filter: drop-shadow(0 5px 6px rgba(20, 40, 34, 0.16));
+  will-change: background-position;
 }
 
 .pet[data-walk='1'] .pet-img {
-  animation: pet-frames 0.48s steps(4) infinite;
+  animation: pet-frames 0.42s steps(4) infinite;
 }
 
 .pet[data-walk='0'] .pet-img {
@@ -94,11 +111,21 @@
   }
 }
 
+@keyframes pet-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pet-img,
+  .pet-flip,
   .pet-shadow {
     animation: none !important;
     transition: none !important;
   }
 }
-
