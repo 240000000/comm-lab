@@ -9,12 +9,44 @@
 /** 只用到 lang 与 name 两个字段，测试里直接塞普通对象就行。 */
 export type VoiceLike = { lang: string; name: string }
 
-/** 挑嗓顺序：简体中文 → 中文 → 没有。 */
+/**
+ * 嗓子里越靠前越「年轻」：角色是个学生样的助教，系统默认的女声（慧慧）偏中年，
+ * 听感对不上。优先挑偏年轻的嗓子，没有就用系统给的第一个中文嗓。
+ */
+const YOUNG_VOICES = ['xiaoxiao', 'xiaoyi', 'xiaohan', 'xiaomo', 'xiaobei', 'yaoyao', 'huihui']
+
+/** 挑嗓顺序：年轻一点的简体中文 → 简体中文 → 中文 → 没有。 */
 export function pickVoice(voices: readonly VoiceLike[]): VoiceLike | null {
-  const zhCn = voices.find((voice) => voice.lang?.replace('_', '-').toLowerCase().startsWith('zh-cn'))
-  if (zhCn) return zhCn
-  const zh = voices.find((voice) => voice.lang?.toLowerCase().startsWith('zh'))
+  const normalized = (voice: VoiceLike) => voice.lang?.replace('_', '-').toLowerCase() ?? ''
+  const zhCn = voices.filter((voice) => normalized(voice).startsWith('zh-cn'))
+  for (const wanted of YOUNG_VOICES) {
+    const hit = zhCn.find((voice) => voice.name.toLowerCase().includes(wanted))
+    if (hit) return hit
+  }
+  if (zhCn.length > 0) return zhCn[0]
+  const zh = voices.find((voice) => normalized(voice).startsWith('zh'))
   return zh ?? null
+}
+
+/** 把系统嗓音名换成好看的中文称呼，界面上用来交代「现在是哪个声音」。 */
+export function voiceLabel(voice: VoiceLike | null): string | null {
+  if (!voice) return null
+  const name = voice.name.toLowerCase()
+  const known: ReadonlyArray<[string, string]> = [
+    ['xiaoxiao', '晓晓'],
+    ['xiaoyi', '晓伊'],
+    ['xiaohan', '晓涵'],
+    ['xiaomo', '晓墨'],
+    ['xiaobei', '晓北'],
+    ['yaoyao', '瑶瑶'],
+    ['huihui', '慧慧'],
+    ['kangkang', '康康'],
+    ['yunxi', '云希'],
+    ['yunyang', '云扬'],
+    ['yunjian', '云健'],
+  ]
+  for (const [key, label] of known) if (name.includes(key)) return label
+  return null
 }
 
 /** 浏览器里到底有没有这套接口。 */
@@ -31,6 +63,8 @@ export type SpeakHandlers = {
   onEnd?: () => void
   /** 引擎迟迟不开口、直接报错：这台设备大概是没装中文嗓，或者被浏览器拦了。 */
   onUnavailable?: () => void
+  /** 挑到了哪副嗓子：界面上写「声音：瑶瑶」，用户能判断是不是自己想要的。 */
+  onVoice?: (label: string) => void
 }
 
 /** 引擎报不出嗓、也不给开口事件时，最多等这么久就交回上层。 */
@@ -59,8 +93,9 @@ export function speakText(text: string, handlers: SpeakHandlers = {}): () => voi
   const synth = window.speechSynthesis
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.volume = 1
-  utterance.rate = 1.04
-  utterance.pitch = 1
+  utterance.rate = 1.05
+  // 音调抬一点：系统那几个女声都是成年人，抬 0.25 个八度后更像学生助教。
+  utterance.pitch = 1.15
 
   let cancelled = false
   let started = false
@@ -126,6 +161,8 @@ export function speakText(text: string, handlers: SpeakHandlers = {}): () => voi
     const voice = pickVoice(synth.getVoices())
     utterance.lang = voice?.lang ?? 'zh-CN'
     if (voice) utterance.voice = voice as SpeechSynthesisVoice
+    const label = voiceLabel(voice)
+    if (label) handlers.onVoice?.(label)
     const busy = synth.speaking || synth.pending
     if (busy) synth.cancel()
     pending = window.setTimeout(() => {

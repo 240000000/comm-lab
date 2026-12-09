@@ -159,6 +159,8 @@ export function AssistantDock() {
         // 引擎两秒多还没开口：这台浏览器大概没装中文嗓，把原因写在标题下面，
         // 别让用户以为是开关坏了。
         onUnavailable: () => setVoiceHint('这台浏览器没出声：可能没装中文嗓'),
+        // 写清楚现在是哪副嗓子，方便自己对一下「声音和形象配不配」。
+        onVoice: (label) => setVoiceHint(`声音：${label}`),
       })
       return
     }
@@ -319,6 +321,7 @@ export function AssistantDock() {
               stopSpeak.current()
               setMouth(0)
               setState('idle')
+              setVoiceHint(null)
               return
             }
             setVoiceHint(null)
@@ -336,6 +339,7 @@ export function AssistantDock() {
                 setState('idle')
               },
               onUnavailable: () => setVoiceHint('这台浏览器没出声：可能没装中文嗓'),
+              onVoice: (label) => setVoiceHint(`声音：${label}`),
             })
           }}
         >

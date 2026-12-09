@@ -12,6 +12,14 @@ test('优先挑简体中文的嗓子', () => {
   assert.equal(pickVoice(voices)?.name, 'Xiaoxiao')
 })
 
+test('同一批嗓子里，优先挑年轻一点的', () => {
+  const voices = [
+    { lang: 'zh-CN', name: 'Microsoft Huihui' },
+    { lang: 'zh-CN', name: 'Microsoft Yaoyao' },
+  ]
+  assert.equal(pickVoice(voices)?.name, 'Microsoft Yaoyao')
+})
+
 test('只有繁体也要，别退成英文腔', () => {
   const voices = [
     { lang: 'en-GB', name: 'Libby' },
