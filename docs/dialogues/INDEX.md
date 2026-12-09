@@ -3040,3 +3040,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户反馈「拖半天拖不动」；线上实测原生路径可拖，但命中区只有 22 px、轨道 4 px、拇指 16 px。
 - 改法：`input[type="range"]` 命中区 44 px、自绘 8 px 轨道与 26 px 拇指；`ParamSlider` 的 thumb 换算常量同步 22 → 26。
 - 结果：按在轨道上方 14 px 也能拖动（0 → 194）；测试 1017、断言 224。
+
+### R573 右栏改成 iframe 内滚
+
+- 右栏不再让课程视图自报高度、把整屏铺成一条长条（页面滚动条在 sticky 面板外，看着像拖不动）。
+- iframe 固定占满栏高，内容由 iframe 自己滚；栏上补 `overflow-y: auto` 与 `scrollbar-width: thin` 兜底。
+- `src/labs/SolvePage.tsx` 删掉 `frameHeight` 状态与 `comm-lab:embed-height` 监听，`src/labs/solve-page.css` 补两条规则。

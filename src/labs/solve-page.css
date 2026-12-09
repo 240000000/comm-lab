@@ -218,6 +218,9 @@
   min-width: 0;
   height: calc(100vh - 120px);
   min-height: 420px;
+  /* 课程视图按内容涨到一两千像素，右栏自己滚：靠页面滚动条拖，整栏是 sticky 的，看不出在动。 */
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .solve-frame-head h2 {
