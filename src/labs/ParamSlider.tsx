@@ -80,6 +80,27 @@ export function ParamSlider({
     return Number(snapped.toFixed(Math.max(6, decimals ?? 6)))
   }
 
+  // 自己算「指针位置 → 数值」：原生 range 的拖动在个别浏览器/嵌在 iframe 里时
+  // 会只走一小段就停住（表现为「只能拖一点点」）。这里按下就接管，
+  // 指针移到哪，thumb 跟到哪，不再依赖原生拖动。
+  const valueAtClientX = (clientX: number): number => {
+    const el = rangeRef.current
+    if (!el) return value
+    const rect = el.getBoundingClientRect()
+    const thumb = 22
+    const usable = Math.max(1, rect.width - thumb)
+    const ratio = (clientX - rect.left - thumb / 2) / usable
+    return clampSnap(min + ratio * (max - min))
+  }
+
+  const applyPointerValue = (clientX: number) => {
+    const el = rangeRef.current
+    if (!el) return
+    const next = valueAtClientX(clientX)
+    if (el.value !== String(next)) el.value = String(next)
+    pushRaf(next)
+  }
+
   const commitDraft = () => {
     const text = draft.trim()
     const parsed = text === '' ? Number.NaN : Number(text)
@@ -166,10 +187,19 @@ export function ParamSlider({
             } catch {
               // 老浏览器没有指针捕获时退回原行为即可
             }
+            // 接管拖动：不让原生 range 的半截拖动再插一脚。
+            event.preventDefault()
             draggingRef.current = true
             onDragStart?.()
+            applyPointerValue(event.clientX)
+          }}
+          onPointerMove={(event) => {
+            if (!draggingRef.current) return
+            applyPointerValue(event.clientX)
           }}
           onChange={(event) => {
+            // 键盘方向键、自绘拖动都会走到这里；拖动中已由 applyPointerValue 写过，
+            // 这里再推一次同值不会有害。
             pushRaf(Number(event.target.value))
           }}
           onPointerUp={releaseDrag}

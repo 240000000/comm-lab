@@ -3029,3 +3029,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 
 - 用户报「右侧那个滑动条是死的」。逐层排查（参数无锁定、预设不置灰、外层无遮罩）后，在线上站点用同一视口复现：点击与拖动都能改值，说明不是事件没接上，而是**看不出能拖**——原生 range 不带手形光标、命中区只有 16 px、触摸时滚动手势还可能抢先。
 - `.control input[type="range"]` 加 `height: 22px`、`cursor: pointer`、`touch-action: none`，按住时 `cursor: grabbing`；`ParamSlider` 在 `pointerdown` 里 `setPointerCapture`，拖出滑槽或拖出 iframe 再松手也能正常收尾。
+
+### R571 滑块自己接管指针
+
+- 原生 `input[type=range]` 的拖动在部分环境里只走一小段就停（用户反馈「只能拖一点点」）；自动化在 Edge/Chrome 的鼠标、快速、触屏、越界松手四条路径上都正常，无法复现，于是不再依赖原生拖动。
+- `ParamSlider` 在 `pointerdown` 里接管：`preventDefault` 停掉原生半截拖动，`setPointerCapture` 抓指针，指针移到哪就把值算到哪（按轨道宽度与 22 px 拇指换算），`pointermove` 逐点提交。
+- 键盘与数字框行为不变；点击轨道任意位置也立刻生效（50% 处 126、右端 252）。
