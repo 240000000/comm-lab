@@ -3052,3 +3052,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户复测「现在可以滑动了，但却是这种情况」：右栏只剩顶部标题和说明，课程视图被挤成 150 px 的一条。
 - 根因：`.solve-right` 声明两行栅格，实际有三个子元素（标题、说明、iframe），iframe 落进隐式 auto 行，`height:100%` 退化成 iframe 默认高度。
 - 改成三行 `auto auto minmax(0, 1fr)`；实测 1536×960 下 iframe 高 690 px、右栏无溢出。
+### R575 答题模式只留一个助教
+
+- 症状：`#/solve` 右栏的课程视图里又挂了一个助教，和外框那个并排。
+- 根因：iframe 地址的 `embed=1` 在 hash 里，`App.isEmbed()` 只看 `location.search`，判定失败；`CoursePage` 换档/点知识点重写 hash 时也把 `embed=1` 丢了。
+- 修法：两处都按 hash 参数判断，重写 hash 时带上 `embed=1`。

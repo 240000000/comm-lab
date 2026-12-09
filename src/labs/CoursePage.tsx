@@ -155,7 +155,7 @@ function tierParams(
 
 /** 点档位按钮时把地址里的 preset 换掉，但不触发 hashchange（页面已经自己改好参数了）。 */
 function writeTierToHash(no: number, tier: CoursePresetId) {
-  const next = `#/course?no=${no}&preset=${tier}`;
+  const next = `#/course?no=${no}&preset=${tier}${embedQuery()}`;
   if (window.location.hash === next) return;
   window.history.replaceState(null, "", next);
 }
@@ -163,6 +163,14 @@ function writeTierToHash(no: number, tier: CoursePresetId) {
 function isEmbed(): boolean {
   const query = window.location.hash.split("?")[1] ?? "";
   return new URLSearchParams(query).get("embed") === "1";
+}
+
+/**
+ * 改地址时要把 `embed=1` 带上：iframe 里换档位或点知识点后若丢掉它，
+ * 页面会退回带 hero 的完整形态，还会把助教挂回来（答题页那个已经在了）。
+ */
+function embedQuery(): string {
+  return isEmbed() ? "&embed=1" : "";
 }
 
 /**
@@ -180,7 +188,7 @@ function initialPoint(no: number): KnowledgePoint | null {
 
 /** 点知识点时把地址换成 `kp=` 形态；不写 preset，档位高亮回到 a。 */
 function writePointToHash(no: number, id: string) {
-  const next = `#/course?no=${no}&kp=${id}`;
+  const next = `#/course?no=${no}&kp=${id}${embedQuery()}`;
   if (window.location.hash === next) return;
   window.history.replaceState(null, "", next);
 }

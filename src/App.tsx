@@ -129,8 +129,15 @@ const modules = [
   },
 ]
 
-/** 地址里带 ?embed=1 是答题模式右栏的 iframe：那种形态不挂助教，免得挡住一屏实验。 */
+/**
+ * 地址里带 ?embed=1 是答题模式右栏的 iframe：那种形态不挂助教，免得挡住一屏实验。
+ *
+ * 参数在 hash 里（`#/course?no=12&embed=1`），`location.search` 永远是空的——
+ * 只看 search 会让 iframe 里也挂出一个助教，和答题页自己的那个并排出现。
+ */
 function isEmbed(): boolean {
+  const query = window.location.hash.split("?")[1] ?? "";
+  if (new URLSearchParams(query).get("embed") === "1") return true;
   return new URLSearchParams(window.location.search).get("embed") === "1";
 }
 
