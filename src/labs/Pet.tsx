@@ -178,9 +178,13 @@ export function Pet() {
         <g className="pet-torso">
           <path d="M23.6 47.4 H40.4 L42.8 57.6 Q43 60.4 40.2 60.4 H25.8 Q23 60.4 23.2 57.6 Z" fill="#2f5d57" />
           <path d="M23 40.8 Q23 34.6 28.8 33.6 H35.2 Q41 34.6 41 40.8 V49.2 Q41 51 39.2 51 H24.8 Q23 51 23 49.2 Z" fill="#f8f2e7" stroke="#e5dac8" strokeWidth="0.8" />
-          <path d="M26.4 33.9 L32 40.6 L37.6 33.9 Q34.8 32.9 32 32.9 Q29.2 32.9 26.4 33.9 Z" fill="#dcebf6" stroke="#c3d7e6" strokeWidth="0.6" />
-          <path d="M32 41.8 l-1.5 2.2 l1.5 3.2 l1.5 -3.2 Z" fill="#e4604b" />
-          <path d="M37.4 44.8 h3" stroke="#e5dac8" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M27 34 Q32 38.4 37 34" stroke="#e5dac8" strokeWidth="0.9" fill="none" strokeLinecap="round" />
+          <path d="M32 37.4 V48.6" stroke="#ece2d2" strokeWidth="0.6" />
+          <g fill="#d9c9b4" stroke="#cbbaa4" strokeWidth="0.3">
+            <circle cx="32" cy="38.8" r="0.8" />
+            <circle cx="32" cy="42.2" r="0.8" />
+            <circle cx="32" cy="45.6" r="0.8" />
+          </g>
         </g>
         <g className="pet-arm pet-arm-l">
           <rect x="18.2" y="39.6" width="5" height="12.4" rx="2.5" fill="#f8f2e7" stroke="#e5dac8" strokeWidth="0.7" />
