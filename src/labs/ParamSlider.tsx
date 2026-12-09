@@ -158,7 +158,14 @@ export function ParamSlider({
           ref={rangeRef}
           defaultValue={value}
           aria-label={`${label} 的滑块`}
-          onPointerDown={() => {
+          onPointerDown={(event) => {
+            // 抓住指针：拖出滑槽、拖出 iframe 再松手，事件也回到这里，
+            // 不会停在 draggingRef = true 的状态上。
+            try {
+              event.currentTarget.setPointerCapture(event.pointerId)
+            } catch {
+              // 老浏览器没有指针捕获时退回原行为即可
+            }
             draggingRef.current = true
             onDragStart?.()
           }}

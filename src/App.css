@@ -532,6 +532,15 @@ a.card {
 .control input[type="range"] {
   width: 100%;
   accent-color: var(--accent);
+  /* 滑块要一眼看出能拖：手形光标 + 22 px 命中区；触摸时交给浏览器，
+     不让页面滚动手势把拖动抢走 */
+  height: 22px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.control input[type="range"]:active {
+  cursor: grabbing;
 }
 
 .control input[type="number"] {
