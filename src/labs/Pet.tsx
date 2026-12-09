@@ -22,21 +22,35 @@ function prefersReducedMotion(): boolean {
 
 export function Pet() {
   // 默认站在左下角：右下角是助教小窗自己的位置，两个人别叠在一起。
-  const [x, setX] = useState(() => (typeof window === "undefined" ? 0 : clampX(24, window.innerWidth)));
+  // 上次被拖到哪也在这里读：写在 effect 里会被 lint 判成「同步 setState」。
+  const [x, setX] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    try {
+      const saved = Number(window.localStorage.getItem(STORE_KEY));
+      if (Number.isFinite(saved) && saved > 0) return clampX(saved, window.innerWidth);
+    } catch {
+      // 读不出来就用默认位置。
+    }
+    return clampX(24, window.innerWidth);
+  });
   const [facing, setFacing] = useState<1 | -1>(1);
   const [walking, setWalking] = useState(false);
   const [talking, setTalking] = useState(false);
   const [dragging, setDragging] = useState(false);
 
+  // ref 只在事件与动画帧里写，不在渲染期写（lint 的 refs 规则会拦）。
   const xRef = useRef(x);
-  xRef.current = x;
   const targetRef = useRef<number | null>(null);
   const restTimer = useRef<number | null>(null);
   const dragMoved = useRef(false);
 
   // 窗口变窄时把人拉回可视区。
   useEffect(() => {
-    const onResize = () => setX((value) => clampX(value, window.innerWidth));
+    const onResize = () => {
+      const next = clampX(xRef.current, window.innerWidth);
+      xRef.current = next;
+      setX(next);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -78,6 +92,7 @@ export function Pet() {
       if (target !== null && !dragging && !document.hidden) {
         const next = stepToward(xRef.current, target, WALK_SPEED * dt);
         if (next.x !== xRef.current) {
+          xRef.current = next.x;
           setX(next.x);
           setFacing(target > next.x ? 1 : -1);
         }
@@ -110,6 +125,7 @@ export function Pet() {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const next = clampX(event.clientX - PET_WIDTH / 2, window.innerWidth);
     if (Math.abs(next - xRef.current) > 3) dragMoved.current = true;
+    xRef.current = next;
     setX(next);
   };
 
@@ -129,16 +145,6 @@ export function Pet() {
     if (dragMoved.current) return; // 拖完松手不算点击
     window.dispatchEvent(new CustomEvent("comm-lab:open-assistant"));
   };
-
-  // 记住上次被拖到哪，刷新后不再跳回右边。
-  useEffect(() => {
-    try {
-      const saved = Number(window.localStorage.getItem(STORE_KEY));
-      if (Number.isFinite(saved) && saved > 0) setX(clampX(saved, window.innerWidth));
-    } catch {
-      // ignore
-    }
-  }, []);
 
   return (
     <button
