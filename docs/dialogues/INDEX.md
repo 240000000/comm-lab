@@ -3125,3 +3125,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 问题：闭眼/困眼版本右镜片留一块偏白填充，88 px 下像翻白眼。
 - 做法：统一镜片底色 (252,226,212)，重画 ∩ 弧与横线，惊讶瞳孔补高光。
 - 四态对照图 `E:\work\rec\eyes5.png`，测试与断言不变。
+
+### R589 修复卡住部署的 Lint 问题
+- 症状：Pages 连续两次部署失败，线上 bundle 停在 R586（`index-DN6qxXL2.js`）。
+- 根因：R587 的 `const lastTalk = useRef(Date.now())` 被 oxlint 判「render 里调用不纯函数」，部署工作流在 Lint 步失败，Test/Build/Deploy 全部跳过。
+- 修法：ref 初始化为 0，挂载后 `useEffect` 里补 `Date.now()`；本地门禁加上 `npm run lint`。

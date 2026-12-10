@@ -46,7 +46,7 @@ export function Pet() {
   const dragMoved = useRef(false);
   const moodTimer = useRef<number | null>(null);
   const actTimer = useRef<number | null>(null);
-  const lastTalk = useRef(Date.now());
+  const lastTalk = useRef(0);
   const moodRef = useRef<Mood>("idle");
 
   const setMoodNow = (next: Mood) => {
@@ -70,6 +70,7 @@ export function Pet() {
   };
 
   useEffect(() => {
+    if (!lastTalk.current) lastTalk.current = Date.now();
     const id = window.setInterval(() => {
       if (document.hidden || dragging || act) return;
       if (Date.now() - lastTalk.current <= DOZE_AFTER) return;
