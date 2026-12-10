@@ -92,6 +92,61 @@
   animation: pet-breathe 3.4s ease-in-out infinite;
 }
 
+/* 表情：只在站着时换脸，走路帧优先。 */
+.pet[data-walk='0'][data-mood='happy'] .pet-img {
+  background-image: url('../assets/pet-happy.png');
+  animation: pet-breathe 1.6s ease-in-out infinite;
+}
+
+.pet[data-walk='0'][data-mood='surprised'] .pet-img {
+  background-image: url('../assets/pet-surprised.png');
+  animation: none;
+}
+
+.pet[data-walk='0'][data-mood='sleepy'] .pet-img {
+  background-image: url('../assets/pet-sleepy.png');
+  animation: pet-doze 4.2s ease-in-out infinite;
+}
+
+/* 情绪气泡：一个小圆牌，压在头顶。 */
+.pet-bubble {
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  transform: translateX(-50%);
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+
+.pet[data-mood='happy'] .pet-bubble,
+.pet[data-mood='surprised'] .pet-bubble,
+.pet[data-mood='sleepy'] .pet-bubble {
+  opacity: 1;
+}
+
+.pet[data-mood='happy'] .pet-bubble {
+  color: var(--accent);
+}
+
+/* 动作：点一下跳，双击转一圈。 */
+.pet[data-act='jump'] .pet-img {
+  animation: pet-jump 0.54s ease;
+}
+
+.pet[data-act='spin'] .pet-img {
+  animation: pet-spin 0.72s ease;
+}
+
 @keyframes pet-frames {
   from {
     background-position: 0 0;
@@ -149,11 +204,52 @@
   }
 }
 
+@keyframes pet-jump {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(-10px) scale(0.98, 1.04);
+  }
+  55% {
+    transform: translateY(-2px) scale(1, 1);
+  }
+  75% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes pet-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes pet-doze {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(2px) rotate(2deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pet-img,
   .pet-bob,
   .pet-flip,
-  .pet-shadow {
+  .pet-shadow,
+  .pet-bubble {
     animation: none !important;
     transition: none !important;
   }
