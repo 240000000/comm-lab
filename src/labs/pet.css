@@ -143,8 +143,9 @@
 }
 
 /* 动作：点一下跳，双击转一圈。 */
-.pet[data-act='jump'] .pet-img {
-  animation: pet-jump 0.54s ease;
+.pet[data-act='jump'] .pet-shadow {
+  /* 只让影子做一下收放：不移动贴图本身，避免一次性 transform 动画把整只小人变成不重绘的合成层。 */
+  animation: pet-pop 0.5s ease-out;
 }
 
 .pet[data-act='spin'] .pet-img {
@@ -231,6 +232,21 @@
   }
   100% {
     transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes pet-pop {
+  0% {
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.35, 1.3);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1, 1);
+    opacity: 1;
   }
 }
 
