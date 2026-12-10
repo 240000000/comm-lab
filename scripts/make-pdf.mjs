@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const CSS = [
   "@page { size: A4; margin: 18mm 16mm; }",
-  'body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.5pt; line-height: 1.65; color: #1a202c; margin: 0; }',
+  'body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.5pt; line-height: 1.6; color: #1a202c; margin: 0; }',
   "h1 { font-size: 20pt; margin: 0 0 6mm; }",
   "h2 { font-size: 14pt; margin: 7mm 0 3mm; page-break-after: avoid; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5mm; }",
   "h3 { font-size: 11.5pt; margin: 5mm 0 2mm; page-break-after: avoid; }",
