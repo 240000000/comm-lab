@@ -16,8 +16,8 @@ const CSS = [
   "h2 { font-size: 14pt; margin: 7mm 0 3mm; page-break-after: avoid; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5mm; }",
   "h3 { font-size: 11.5pt; margin: 5mm 0 2mm; page-break-after: avoid; }",
   "p, ul, ol { orphans: 3; widows: 3; }",
-  "table { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 3mm 0; page-break-inside: avoid; }",
-  "th, td { border: 1px solid #cbd5e0; padding: 1.2mm 2mm; text-align: left; vertical-align: top; }",
+  "table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 2mm 0; page-break-inside: auto; }",
+  "th, td { border: 1px solid #cbd5e0; padding: 0.8mm 1.8mm; text-align: left; vertical-align: top; }",
   "th { background: #f7fafc; }",
   "code { font-family: Consolas, monospace; font-size: 9pt; background: #f7fafc; }",
   "pre { background: #f7fafc; padding: 2mm 3mm; font-size: 8.6pt; white-space: pre-wrap; page-break-inside: avoid; }",
@@ -87,7 +87,7 @@ function main() {
   const tag = opts.tag || execFileSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" }).trim();
   const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + " · https://240000000.github.io/comm-lab/" + "</p>";
-  const styled = html.replace("</head>", "<style>" + CSS + "</style></head>");
+  const styled = html.replace(/<p>表题：/g, '<p class="caption">表题：').replace("</head>", "<style>" + CSS + "</style></head>");
   writeFileSync(htmlPath, styled.replace(/(<body[^>]*>)/, "$1" + stamp));
 
   execFileSync(EDGE, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer",

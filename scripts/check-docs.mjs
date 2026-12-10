@@ -625,7 +625,10 @@ let captionLine = '';
   }
   for (const at of tables) {
     const prev = at > 0 ? reportLines[at - 1] : '';
-    if (prev.startsWith('表题：')) continue;
+    // pandoc 的 gfm 表格必须与上一段之间隔一个空行，否则整块会被当成一段文字；
+    // 所以「表题：」与表格之间允许（并要求）恰好一个空行，直贴的旧写法也照旧放行。
+    const prev2 = at > 1 ? reportLines[at - 2] : '';
+    if (prev.startsWith('表题：') || (prev === '' && prev2.startsWith('表题：'))) continue;
     failures.push({
       file: 'docs/tech-report.md',
       line: at + 1,
