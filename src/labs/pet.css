@@ -95,16 +95,19 @@
 /* 表情：只在站着时换脸，走路帧优先。 */
 .pet[data-walk='0'][data-mood='happy'] .pet-img {
   background-image: url('../assets/pet-happy.png');
+  background-size: 88px 112px;
   animation: pet-breathe 1.6s ease-in-out infinite;
 }
 
 .pet[data-walk='0'][data-mood='surprised'] .pet-img {
   background-image: url('../assets/pet-surprised.png');
+  background-size: 88px 112px;
   animation: none;
 }
 
 .pet[data-walk='0'][data-mood='sleepy'] .pet-img {
   background-image: url('../assets/pet-sleepy.png');
+  background-size: 88px 112px;
   animation: pet-doze 4.2s ease-in-out infinite;
 }
 

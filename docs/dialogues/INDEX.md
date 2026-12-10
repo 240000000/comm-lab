@@ -3130,3 +3130,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 症状：Pages 连续两次部署失败，线上 bundle 停在 R586（`index-DN6qxXL2.js`）。
 - 根因：R587 的 `const lastTalk = useRef(Date.now())` 被 oxlint 判「render 里调用不纯函数」，部署工作流在 Lint 步失败，Test/Build/Deploy 全部跳过。
 - 修法：ref 初始化为 0，挂载后 `useEffect` 里补 `Date.now()`；本地门禁加上 `npm run lint`。
+
+### R590 表情贴图裁切修复
+- 症状：线上点一下桌宠只出现一个影子，笑脸不见了。
+- 根因：基类 `.pet-img` 的 `background-size: 352px 112px` 是给四帧走动条用的，三条表情规则只换了 `background-image`，没改尺寸，88px 窗口只截到贴图左上一条。
+- 修法：`pet.css` 里 happy / surprised / sleepy 三条规则各补 `background-size: 88px 112px`；本地四态截图确认闭眼笑、横线困眼、大瞳孔都完整。
+- 证据：1023 测试、lint 0 警告、build 202.24 kB / gzip 76.13 kB / css 79,310 B，224 条断言。
