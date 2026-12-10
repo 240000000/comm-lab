@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const CSS = [
   "@page { size: A4; margin: 18mm 16mm; }",
-  'body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.5pt; line-height: 1.6; color: #1a202c; margin: 0; }',
+  'body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.5pt; line-height: 1.57; color: #1a202c; margin: 0; }',
   "h1 { font-size: 20pt; margin: 0 0 6mm; }",
   "h2 { font-size: 14pt; margin: 7mm 0 3mm; page-break-after: avoid; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.5mm; }",
   "h3 { font-size: 11.5pt; margin: 5mm 0 2mm; page-break-after: avoid; }",
@@ -78,7 +78,7 @@ function main() {
   const work = mkdtempSync(join(tmpdir(), "make-pdf-"));
   const htmlPath = join(work, "doc.html");
   const args = [docPath, "-f", "gfm", "-t", "html5", "--standalone", "--embed-resources",
-    "--resource-path=" + baseDir, "--metadata", "title=" + title, "-o", htmlPath];
+    "--resource-path=" + baseDir, "--metadata", "pagetitle=" + title, "-o", htmlPath];
   execFileSync("pandoc", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const html = readFileSync(htmlPath, "utf8");
   const imgTags = (html.match(/<img/g) || []).length;
@@ -86,7 +86,7 @@ function main() {
   if (imgTags !== embedded) throw new Error("有图没内联进 HTML：" + imgTags + " 个 <img>，只有 " + embedded + " 个 data:image");
   const tag = opts.tag || execFileSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" }).trim();
   const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
-  const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + "</p>";
+  const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + " · https://240000000.github.io/comm-lab/" + "</p>";
   const styled = html.replace("</head>", "<style>" + CSS + "</style></head>");
   writeFileSync(htmlPath, styled.replace(/(<body[^>]*>)/, "$1" + stamp));
 
@@ -94,6 +94,23 @@ function main() {
     "--user-data-dir=" + join(work, "edge"), "--print-to-pdf=" + outPath, "file:///" + htmlPath.split("\\").join("/")],
     { stdio: "ignore" });
   if (!existsSync(outPath)) throw new Error("Edge 没写出 PDF：" + outPath);
+  // 页码：Edge 关掉了页眉页脚，这里用 PyMuPDF 在每页底部居中补「n / N」。
+  const py = [
+    "import sys",
+    "try:",
+    "    import pymupdf as fitz",
+    "except ImportError:",
+    "    import fitz",
+    "doc = fitz.open(sys.argv[1])",
+    "n = doc.page_count",
+    "for page in doc:",
+    "    r = page.rect",
+    "    t = f'{page.number + 1} / {n}'",
+    "    page.insert_text((r.width / 2 - len(t) * 2.2, r.height - 16), t, fontsize=8, fontname='helv', color=(0.42, 0.45, 0.5))",
+    "doc.saveIncr()",
+    "doc.close()",
+  ].join("\n");
+  execFileSync("python", ["-c", py, outPath], { stdio: "inherit" });
   const pages = pdfPages(outPath);
   if (pages < 2) throw new Error("PDF 只有 " + pages + " 页，多半是渲染失败：" + outPath);
   const bytes = statSync(outPath).size;

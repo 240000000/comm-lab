@@ -35,6 +35,7 @@ const PLACEHOLDERS = [
     '{{PAGES_REPORT}}',
     '{{PAGES_INTRO}}',
     '{{FILES}}',
+    '{{CORE_FILES}}',
 ];
 
 function parseArgs(argv) {
@@ -216,6 +217,7 @@ function main() {
         '{{PAGES_REPORT}}': String(pagesReport),
         '{{PAGES_INTRO}}': String(pagesIntro),
         '{{FILES}}': String(totalFiles),
+        '{{CORE_FILES}}': String(sourceFiles),
     };
 
     // 3. 提交说明：把占位符换成当场算出来的值，写到包根。

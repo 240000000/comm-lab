@@ -937,10 +937,11 @@ let noteLine = '';
     '{{PAGES_REPORT}}',
     '{{PAGES_INTRO}}',
     '{{FILES}}',
+    '{{CORE_FILES}}',
   ];
   const lines = readFileSync(join(ROOT, noteFile), 'utf8').split(/\r?\n/);
   for (const holder of PLACEHOLDERS) {
-    // 六个占位符各算一条：缺哪个就报哪个，打包时会当场替换成实数。
+    // 七个占位符各算一条：缺哪个就报哪个，打包时会当场替换成实数。
     checked += 1;
     perFile.set(noteFile, (perFile.get(noteFile) ?? 0) + 1);
     if (!lines.some((line) => line.includes(holder))) {

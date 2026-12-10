@@ -1,5 +1,5 @@
 # 轮次与 tag 对照（全量）
-这张表从 `docs/tech-report.md` 搬出来，一字未改；技术报告里只留 12 行里程碑。表里有多少行，`git tag -l` 就有多少个 tag，`npm run check:docs` 会数这两边。要看某一轮具体动了什么，`git show <tag>` 即可。
+这张表从 `docs/tech-report.md` 搬出来，一字未改；技术报告里只留九条里程碑；哪些节点进索引，看技术报告 1.2 的开头。表里有多少行，`git tag -l` 就有多少个 tag，`npm run check:docs` 会数这两边。要看某一轮具体动了什么，`git show <tag>` 即可。
 表题：轮次与那一轮做了什么。tag 名就是轮次名，commit 用 `git show <tag>` 看，表里不再逐行抄哈希。
 这一列只写一句话：要细节（存档路径、坑、下一步）看 `docs/dialogues/INDEX.md` 里同一轮的分节。
 | 轮次 | 这一轮做了什么 |
@@ -593,3 +593,4 @@
 | R593 | 点击桌宠时不放移动画：只让影子收放一下，贴图保持静止，避免一次性 transform 动画期间整只透明 | src/labs/pet.css、docs/tech-report.md | 1023 测试、224 条断言、lint 0 警告，build 202.37 kB |                                                                                                                                                         
 | R594 | 桌宠支持全屏拖动：位置改存 {x,y}，纵向提升量按视口夹住，刷新后仍在原处 | src/labs/Pet.tsx、docs/tech-report.md | 1023 测试、224 条断言、lint 0 警告，build 202.78 kB |                                                                                                                                                                              
 | R595 | 技术报告压回 30 页红线：正文行距改 1.6、末段并段，31 页降到 29 页 | scripts/make-pdf.mjs、docs/tech-report.md | 1023 测试、224 条断言、lint 0 警告，报告 29 页、介绍 9 页 |                                                                                                                                                                         
+| R596 | 联审后正文对齐：指令面板五条、QAM 四档选择器、哈希与行号重算，PDF 加页码与线上地址 | docs/tech-report.md、scripts/make-pdf.mjs、docs/提交说明.md、scripts/pack.mjs、scripts/check-docs.mjs | 1023 测试、225 条断言、lint 0 警告，报告 29 页、介绍 9 页 |                                                                                            
