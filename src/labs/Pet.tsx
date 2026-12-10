@@ -17,23 +17,28 @@ const BUBBLE: Record<Exclude<Mood, "idle">, string> = {
   sleepy: "Zzz",
 };
 
-/** 位子存在本机：第二次进站它就在上次停的地方。 */
-function readStoredX(): number | null {
+const PET_HEIGHT = 112;
+const BASE_BOTTOM = 24;
+const MAX_LIFT = () => Math.max(0, window.innerHeight - BASE_BOTTOM - PET_HEIGHT);
+
+/** 位子存在本机：第二次进站它就在上次停的地方（x 越界回夹，y 是老格式就回到默认高）。 */
+function readStoredPos(): { x: number | null; y: number } {
   try {
     const raw = window.localStorage.getItem(STORE_KEY);
-    if (!raw) return null;
-    const value = Number(raw);
-    return Number.isFinite(value) ? value : null;
+    if (!raw) return { x: null, y: 0 };
+    const value = JSON.parse(raw) as { x?: number; y?: number };
+    const x = Number.isFinite(value.x) ? Number(value.x) : null;
+    const y = Number.isFinite(value.y) ? Number(value.y) : 0;
+    return { x, y: Math.min(Math.max(0, y), MAX_LIFT()) };
   } catch {
-    return null;
+    return { x: null, y: 0 };
   }
 }
 
 export function Pet() {
-  const [x, setX] = useState(() => {
-    const stored = readStoredX();
-    return clampX(stored ?? 24, window.innerWidth);
-  });
+  const [stored] = useState(() => readStoredPos());
+  const [x, setX] = useState(() => clampX(stored.x ?? 24, window.innerWidth));
+  const [y, setY] = useState(() => stored.y);
   const [facing, setFacing] = useState<1 | -1>(1);
   const [walking, setWalking] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -41,6 +46,7 @@ export function Pet() {
   const [act, setAct] = useState<Act | null>(null);
 
   const xRef = useRef(x);
+  const yRef = useRef(y);
   const targetRef = useRef<number | null>(null);
   const restTimer = useRef<number | null>(null);
   const dragMoved = useRef(false);
@@ -163,9 +169,15 @@ export function Pet() {
   const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const next = clampX(event.clientX - PET_WIDTH / 2, window.innerWidth);
-    if (Math.abs(next - xRef.current) > 3) dragMoved.current = true;
+    const top = Math.min(Math.max(0, event.clientY - PET_HEIGHT / 2), window.innerHeight - PET_HEIGHT);
+    const lift = Math.min(Math.max(0, MAX_LIFT() - top), MAX_LIFT());
+    if (Math.abs(next - xRef.current) > 3 || Math.abs(lift - yRef.current) > 3) {
+      dragMoved.current = true;
+    }
     xRef.current = next;
+    yRef.current = lift;
     setX(next);
+    setY(lift);
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -174,7 +186,7 @@ export function Pet() {
     }
     setDragging(false);
     try {
-      window.localStorage.setItem(STORE_KEY, String(xRef.current));
+      window.localStorage.setItem(STORE_KEY, JSON.stringify({ x: xRef.current, y: yRef.current }));
     } catch {
       // 存不了就算了，位置只是锦上添花。
     }
@@ -204,7 +216,7 @@ export function Pet() {
     <button
       type="button"
       className="pet"
-      style={{ transform: `translateX(${x}px)` }}
+      style={{ transform: `translate(${x}px, ${-y}px)` }}
       data-walk={walking ? "1" : "0"}
       data-drag={dragging ? "1" : "0"}
       data-facing={facing === 1 ? "1" : "-1"}
