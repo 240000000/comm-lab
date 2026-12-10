@@ -600,3 +600,5 @@
 | R600 | 作品介绍加运行时全景图：报告实测插图破 30 页红线故不放图 | docs/works-intro.md、docs/images/runtime-map.png、docs/tech-report.md、tests/image-inventory.test.ts、scripts/check-docs.mjs | 1023 测试、225 断言、lint 0；介绍 9 页、报告 30 页                                                                                                       |
 | R601 | 答题卡图片识别加 20 秒硬上限：worker 起不来或识别卡住时，界面不再停在「本机识别题面」，超时给出可读原因并退回重试；补 5 条 ocrImage 测试 | src/course/ocrImage.ts、tests/ocrImage.test.ts、README.md、docs/preview.md、docs/tech-report.md、docs/works-intro.md | 1028 测试、225 条断言、lint 0 警告，build 202.78 kB                              |
 | R602 | 两稿封面补作者与单位（胡绍群 · 平顶山学院），技术报告封面并列线上地址；报告与介绍页数不变 | docs/tech-report.md、docs/works-intro.md | 1028 测试、225 条断言、lint 0 警告；报告 30 页、介绍 9 页                                                                                                                                                   |
+
+| R603 | 作品介绍 PDF 加目录页码：两遍生成，目录标题首字后插零宽空格把目录行与正文标题分开；页码 1/2/3/4/5/6/6/7/8/9 与正文逐页核对一致 | scripts/make-pdf.mjs | 1028 测试、225 条断言、lint 0 警告，介绍 9 页 |                                                                                                                                             

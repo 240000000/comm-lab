@@ -26,16 +26,62 @@ const CSS = [
   "figcaption, .caption { font-size: 8.8pt; color: #4a5568; text-align: center; }",
   "blockquote { margin: 2mm 0; padding-left: 3mm; border-left: 2px solid #cbd5e0; color: #4a5568; }",
   ".pdf-stamp { font-size: 9pt; color: #4a5568; margin: 0 0 4mm; }",
+  ".pdf-toc { margin: 4mm 0 6mm; page-break-inside: avoid; }",
+  ".pdf-toc-title { font-size: 11pt; font-weight: 600; margin: 0 0 2mm; }",
+  ".pdf-toc ul { list-style: none; margin: 0; padding: 0; }",
+  ".pdf-toc li { display: flex; justify-content: space-between; gap: 6mm; font-size: 10pt; border-bottom: 1px dotted #cbd5e0; padding: 1.4mm 0; }",
 ].join("\n");
 
+export function tocHtml(entries, pages) {
+  const rows = entries
+    .map((text, index) => {
+      const label = text.length > 1 ? text[0] + "\u200b" + text.slice(1) : text;
+      return "<li><span>" + label + "</span><span>" + (pages[index] || "") + "</span></li>";
+    })
+    .join("");
+  return '<div class="pdf-toc"><div class="pdf-toc-title">· 目录 ·</div><ul>' + rows + "</ul></div>";
+}
+
+function headingPages(file, entries, skipPages = 0) {
+  const script = [
+    "import sys, json",
+    "try:",
+    "    import pymupdf as fitz",
+    "except ImportError:",
+    "    import fitz",
+    "doc = fitz.open(sys.argv[1])",
+    "entries = json.loads(sys.argv[2])",
+    "skip_pages = int(sys.argv[3])",
+    "texts = [''.join(page.get_text().split()) for page in doc]",
+    "pages = []",
+    "start = 0",
+    "for entry in entries:",
+    "    key = ''.join(entry.split())",
+    "    hit = -1",
+    "    for index in range(start, len(texts)):",
+    "        if index < skip_pages:",
+    "            continue",
+    "        if key and key in texts[index]:",
+    "            hit = index",
+    "            break",
+    "    pages.append(hit + 1)",
+    "    if hit >= 0:",
+    "        start = hit",
+    "print(json.dumps(pages))",
+  ].join("\n");
+  const raw = execFileSync("python", ["-c", script, file, JSON.stringify(entries), String(skipPages)], { encoding: "utf8" });
+  return JSON.parse(raw.trim());
+}
+
 function parseArgs(argv) {
-  const opts = { doc: "", out: "", tag: "", keep: false };
+  const opts = { doc: "", out: "", tag: "", keep: false, toc: false };
   for (let i = 0; i < argv.length; i += 1) {
     const one = argv[i];
     if (one === "--doc") { opts.doc = argv[i + 1]; i += 1; }
     else if (one === "--out") { opts.out = argv[i + 1]; i += 1; }
     else if (one === "--tag") { opts.tag = argv[i + 1]; i += 1; }
     else if (one === "--keep") opts.keep = true;
+    else if (one === "--toc") opts.toc = true;
     else if (one.startsWith("--")) throw new Error("不认识的参数：" + one);
   }
   return opts;
@@ -88,12 +134,36 @@ function main() {
   const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + " · https://240000000.github.io/comm-lab/" + "</p>";
   const styled = html.replace(/<p>表题：/g, '<p class="caption">表题：').replace("</head>", "<style>" + CSS + "</style></head>");
-  writeFileSync(htmlPath, styled.replace(/(<body[^>]*>)/, "$1" + stamp));
+  const withStamp = styled.replace(/(<body[^>]*>)/, "$1" + stamp);
+  const compose = (toc) => (toc ? withStamp.replace(/(<h2\b)/, toc + "$1") : withStamp);
+  const printTo = (pageHtml, target) => {
+    writeFileSync(htmlPath, pageHtml);
+    execFileSync(EDGE, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+      "--user-data-dir=" + join(work, "edge"), "--print-to-pdf=" + target, "file:///" + htmlPath.split("\\").join("/")],
+      { stdio: "ignore" });
+    if (!existsSync(target)) throw new Error("Edge 没写出 PDF：" + target);
+  };
 
-  execFileSync(EDGE, ["--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-    "--user-data-dir=" + join(work, "edge"), "--print-to-pdf=" + outPath, "file:///" + htmlPath.split("\\").join("/")],
-    { stdio: "ignore" });
-  if (!existsSync(outPath)) throw new Error("Edge 没写出 PDF：" + outPath);
+  const tocEntries = opts.toc
+    ? [...readFileSync(docPath, "utf8").matchAll(/^##\s+(.+)$/gm)].map((match) => match[1].trim())
+    : [];
+  if (tocEntries.length > 0) {
+    const probePath = join(work, "toc-probe.pdf");
+    printTo(compose(""), probePath);
+    let pages = headingPages(probePath, tocEntries);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      printTo(compose(tocHtml(tocEntries, pages)), probePath);
+      const measured = headingPages(probePath, tocEntries);
+      if (measured.includes(0)) break;
+      const stable = measured.join() === pages.join();
+      pages = measured;
+      if (stable) break;
+    }
+    printTo(compose(tocHtml(tocEntries, pages)), outPath);
+    console.log(" 目录：" + tocEntries.length + " 条，页码 " + pages.join(" / "));
+  } else {
+    printTo(compose(""), outPath);
+  }
   // 页码：Edge 关掉了页眉页脚，这里用 PyMuPDF 在每页底部居中补「n / N」。
   const py = [
     "import sys",
