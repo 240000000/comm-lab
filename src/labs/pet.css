@@ -79,10 +79,11 @@
   background-size: 352px 112px;
   background-position: 0 0;
   filter: drop-shadow(0 5px 6px rgba(20, 40, 34, 0.16));
-  will-change: background-position;
 }
 
 .pet[data-walk='1'] .pet-img {
+  /* 只为走路的逐帧动画提层；站立态绝不能带 will-change——独立合成层在无重绘时会整只透明。 */
+  will-change: background-position;
   animation: pet-frames 0.5s steps(4) infinite;
 }
 

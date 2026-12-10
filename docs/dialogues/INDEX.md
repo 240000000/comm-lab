@@ -3143,3 +3143,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 拖动中：`data-drag="1"` → 贴图 `rotate(-5deg) translateY(1px)`，松手复位数。
 - 坐姿未做：没有坐姿贴图，硬挤压会像「陷下去」。
 - 证据：1023 测试、lint 0 警告、build 202.37 kB / gzip 76.2 kB / css 79,672 B、224 断言。
+
+### R592 桌宠站立态透明修复
+- 症状：线上点一下桌宠，气泡和影子在，小人整只不见。
+- 根因：`.pet-img` 常驻 `will-change: background-position` 被提成合成层，站立时没有重绘触发，这一层不栅格化；走路有逐帧动画才看得见。
+- 修法：`will-change` 从基类移到 `.pet[data-walk='1'] .pet-img`，站立/表情态不再提层。
+- 证据：1023 测试、224 条断言、lint 0 警告；build 202.37 kB / gzip 76.19 kB / css 79,672 B。
