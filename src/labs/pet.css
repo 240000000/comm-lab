@@ -40,7 +40,7 @@
 
 .pet[data-walk='1'] .pet-shadow {
   background: rgba(18, 56, 52, 0.1);
-  animation: pet-shadow-step 0.42s ease-in-out infinite;
+  animation: pet-shadow-step 0.5s ease-in-out infinite;
 }
 
 .pet-flip {
@@ -66,7 +66,7 @@
 }
 
 .pet[data-walk='1'] .pet-bob {
-  animation: pet-stride 0.42s ease-in-out infinite;
+  animation: pet-stride 0.5s ease-in-out infinite;
 }
 
 /* 精灵条：四帧横排，每帧 88×112（原图 528×168，按 352×112 缩放）。 */
@@ -83,7 +83,7 @@
 }
 
 .pet[data-walk='1'] .pet-img {
-  animation: pet-frames 0.42s steps(4) infinite;
+  animation: pet-frames 0.5s steps(4) infinite;
 }
 
 .pet[data-walk='0'] .pet-img {
@@ -114,22 +114,25 @@
 /* 走起来：前倾 + 抬身 + 落地压扁，配合 steps(4) 的换腿帧。 */
 @keyframes pet-stride {
   0% {
-    transform: translateY(0) rotate(0deg) scale(1, 1);
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
   }
-  18% {
-    transform: translateY(-3px) rotate(4deg) scale(0.99, 1.03);
+  12% {
+    transform: translate(-0.5px, -2px) rotate(3deg) scale(0.995, 1.02);
   }
-  44% {
-    transform: translateY(-4px) rotate(5.5deg) scale(0.98, 1.04);
+  40% {
+    transform: translate(-1px, -4.5px) rotate(6deg) scale(0.975, 1.045);
   }
   62% {
-    transform: translateY(0) rotate(4.5deg) scale(1.03, 0.95);
+    transform: translate(0.5px, 0.5px) rotate(4.5deg) scale(1.04, 0.94);
   }
-  82% {
-    transform: translateY(-1px) rotate(2deg) scale(1, 1.01);
+  70% {
+    transform: translate(0.5px, 0) rotate(3.6deg) scale(1.015, 0.975);
+  }
+  86% {
+    transform: translate(0.2px, -1px) rotate(1.6deg) scale(1, 1.005);
   }
   100% {
-    transform: translateY(0) rotate(0deg) scale(1, 1);
+    transform: translate(0, 0) rotate(0deg) scale(1, 1);
   }
 }
 
