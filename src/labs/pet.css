@@ -150,6 +150,14 @@
   animation: pet-spin 0.72s ease;
 }
 
+.pet[data-act='wave'] .pet-img {
+  animation: pet-wave 0.5s ease-in-out 3;
+}
+
+.pet[data-drag='1'] .pet-img {
+  transform: rotate(-5deg) translateY(1px);
+}
+
 @keyframes pet-frames {
   from {
     background-position: 0 0;
@@ -234,6 +242,25 @@
   }
   100% {
     transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes pet-wave {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  20% {
+    transform: rotate(-7deg) translateY(-1px);
+  }
+  40% {
+    transform: rotate(6deg) translateY(0);
+  }
+  60% {
+    transform: rotate(-5deg) translateY(-1px);
+  }
+  80% {
+    transform: rotate(4deg) translateY(0);
   }
 }
 

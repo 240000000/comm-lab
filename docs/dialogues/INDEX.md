@@ -3136,3 +3136,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 根因：基类 `.pet-img` 的 `background-size: 352px 112px` 是给四帧走动条用的，三条表情规则只换了 `background-image`，没改尺寸，88px 窗口只截到贴图左上一条。
 - 修法：`pet.css` 里 happy / surprised / sleepy 三条规则各补 `background-size: 88px 112px`；本地四态截图确认闭眼笑、横线困眼、大瞳孔都完整。
 - 证据：1023 测试、lint 0 警告、build 202.24 kB / gzip 76.13 kB / css 79,310 B，224 条断言。
+
+### R591 桌宠加挥手与拖拽微倾
+
+- 右键桌宠：`burst("wave", 1500)` + `bump("happy", 1500)`，`pet-wave` 0.5s × 3（±7° 摆动）。
+- 拖动中：`data-drag="1"` → 贴图 `rotate(-5deg) translateY(1px)`，松手复位数。
+- 坐姿未做：没有坐姿贴图，硬挤压会像「陷下去」。
+- 证据：1023 测试、lint 0 警告、build 202.37 kB / gzip 76.2 kB / css 79,672 B、224 断言。

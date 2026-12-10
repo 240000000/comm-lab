@@ -9,7 +9,7 @@ const FIRST_STRIDE = 2200;
 const DOZE_AFTER = 30000;
 
 type Mood = "idle" | "happy" | "surprised" | "sleepy";
-type Act = "jump" | "spin";
+type Act = "jump" | "spin" | "wave";
 
 const BUBBLE: Record<Exclude<Mood, "idle">, string> = {
   happy: "♪",
@@ -193,6 +193,13 @@ export function Pet() {
     bump("happy", 900);
   };
 
+  const onContextMenu = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    if (dragMoved.current) return;
+    burst("wave", 1500);
+    bump("happy", 1500);
+  };
+
   return (
     <button
       type="button"
@@ -204,13 +211,14 @@ export function Pet() {
       data-mood={mood}
       data-act={act ?? "none"}
       title="点一下问助教，双击看它转一圈，按住可以把它拖走"
-      aria-label="小助教，点一下打开问答"
+      aria-label="小助教：单击打开问答，双击转一圈，右键挥手，拖动换位置"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
     >
       <span className="pet-bubble" aria-hidden="true">
         {mood === "idle" ? "" : BUBBLE[mood]}
