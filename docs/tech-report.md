@@ -466,7 +466,7 @@ npm run dev
 
 如果四步里任何一步失败，README 的常见问题表列了三种：`npm ci` 失败先删 `node_modules` 改用 `npm install`；页面空白先看控制台，通常是 Node 低于 24；只有线上 404 是 `base` 路径问题，本地不会复现。
 
-不开浏览器也能验一半：`npm test` 会告诉你 1023 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 202.23 kB、gzip 76.13 kB，`index-*.css` 79,229 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
+不开浏览器也能验一半：`npm test` 会告诉你 1023 条过没过；`npm run build` 会告诉你产物有多大（本轮 `dist/assets/index-*.js` 202.23 kB、gzip 76.12 kB，`index-*.css` 79,229 B，哈希随内容变）。剩下的一半只能打开看——点云、曲线、标签位置这些没有断言。
 
 
 ### 8.2 测试用 node 自带的 runner
