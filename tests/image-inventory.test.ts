@@ -8,18 +8,18 @@ const read = (rel) => readFileSync(new URL(rel, root), "utf8");
 const imgs = readdirSync(new URL("docs/images/", root)).filter((f) => f.endsWith(".png")).sort();
 const countBy = (prefix) => imgs.filter((f) => f.startsWith(prefix)).length;
 
-test("技术报告里那句「十张：QAM 四张…」与 docs/images 的实际文件一致", () => {
-  const cn = (n) => (n === 2 ? "两" : "零一二三四五六七八九十"[n] ?? String(n));
+test("技术报告里那句「十一张：QAM 四张…」与 docs/images 的实际文件一致", () => {
+  const cn = (n) => ({ 0: "零", 1: "一", 2: "两", 3: "三", 4: "四", 5: "五", 6: "六", 7: "七", 8: "八", 9: "九", 10: "十", 11: "十一" }[n] ?? String(n));
   const phrase =
     `（那里现在有${cn(imgs.length)}张：QAM ${cn(countBy("qam-"))}张、` +
     `卷积码${cn(countBy("conv-"))}张、首页${cn(countBy("home-"))}张、` +
-    `课程视图${cn(countBy("course-"))}张）`;
+    `课程视图${cn(countBy("course-"))}张、运行时${cn(countBy("runtime-"))}张）`;
 
   assert.ok(
     read("docs/tech-report.md").includes(phrase),
     `技术报告第 163 行那句括注与磁盘对不上，按现在的文件应该写：${phrase}`,
   );
-  assert.equal(imgs.length, countBy("qam-") + countBy("conv-") + countBy("home-") + countBy("course-"), "有图不属于这四个前缀，分组数加起来对不上总数");
+  assert.equal(imgs.length, countBy("qam-") + countBy("conv-") + countBy("home-") + countBy("course-") + countBy("runtime-"), "有图不属于这五个前缀，分组数加起来对不上总数");
 });
 
 test("文档里引用的每一张图都真在 docs/images 里", () => {

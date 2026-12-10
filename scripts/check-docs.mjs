@@ -389,15 +389,15 @@ add('docs/tech-report.md', '三条短片的字节合计', /三条合计 ([\d,]+)
 const imageProblems = [];
 
 // ── 3.10 docs/images 的图数：一页里写「十张：QAM 四张…」，多一张少一张整段就假了 ──
-const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
-const cnNum = (n) => (n === 2 ? '两' : n >= 0 && n <= 10 ? CN_NUM[n] : String(n));
+const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一'];
+const cnNum = (n) => (n === 2 ? '两' : n >= 0 && n <= 11 ? CN_NUM[n] : String(n));
 const imageDir = join(ROOT, 'docs/images');
 const imageFiles = readdirSync(imageDir).filter((f) => f.endsWith('.png')).sort();
 const countBy = (prefix) => imageFiles.filter((f) => f.startsWith(prefix)).length;
-const inventory = { total: imageFiles.length, qam: countBy('qam-'), conv: countBy('conv-'), home: countBy('home-'), course: countBy('course-') };
+const inventory = { total: imageFiles.length, qam: countBy('qam-'), conv: countBy('conv-'), home: countBy('home-'), course: countBy('course-'), runtime: countBy('runtime-') };
 const inventoryPhrase =
   '（那里现在有' + cnNum(inventory.total) + '张：QAM ' + cnNum(inventory.qam) + '张、' +
-  '卷积码' + cnNum(inventory.conv) + '张、首页' + cnNum(inventory.home) + '张、课程视图' + cnNum(inventory.course) + '张）';
+  '卷积码' + cnNum(inventory.conv) + '张、首页' + cnNum(inventory.home) + '张、课程视图' + cnNum(inventory.course) + '张、运行时' + cnNum(inventory.runtime) + '张）';
 const techLines = readFileSync(join(ROOT, 'docs/tech-report.md'), 'utf8').split(/\r?\n/);
 const inventoryAt = techLines.findIndex((line) => line.includes('那里现在有'));
 if (inventoryAt < 0) {
@@ -439,7 +439,7 @@ for (const miss of missingImages) {
     actual: 'docs/images/ 里没有这个文件',
   });
 }
-const imageLine = '  docs/images 里 ' + inventory.total + ' 张（QAM ' + inventory.qam + ' / 卷积码 ' + inventory.conv + ' / 首页 ' + inventory.home + ' / 课程视图 ' + inventory.course + '），文档引用的都真在磁盘上。';
+const imageLine = '  docs/images 里 ' + inventory.total + ' 张（QAM ' + inventory.qam + ' / 卷积码 ' + inventory.conv + ' / 首页 ' + inventory.home + ' / 课程视图 ' + inventory.course + ' / 运行时 ' + inventory.runtime + '），文档引用的都真在磁盘上。';
 
 // ── 4. 逐行比对 ────────────────────────────────────────────────────────────
 const failures = [];
@@ -853,9 +853,10 @@ let selfRefLine = '';
   selfRefLine = `  正文里没有跟着 tag 走的自指硬数（${SELF_REF.length} 种写法逐个扫，命中 ${hits} 处）。`;
 }
 
-// 作品介绍是一次性快照：版本锚点冻结在某个 tag，不跟着仓库往前走。
+// 作品介绍是一次性快照：版本锚点要么写死一个真实存在的 tag，要么指向 PDF 首页右下角
+// 印着的提交号与 tag（每发一版 PDF 都会换，写死就会像 R489 那样过期）。
 // 所以这里不校「tag 数相等」——那个数一发新版就该变，冻不住；
-// 只校两件事：写的 tag 真的存在；不写「一共 N 个 tag」这种会漂的数。
+// 只校两件事：锚点句式恰好一种且写得对；不写「一共 N 个 tag」这种会漂的数。
 let introLine = '';
 {
   const introFile = 'docs/works-intro.md';
@@ -874,21 +875,26 @@ let introLine = '';
     anchors += 1;
     anchorTag = m[1];
   });
-  if (anchors !== 1) {
+  const dynamicAnchor = lines.filter((line) => line.includes('首页右下角印着提交号与 tag')).length;
+  if (anchors === 1) {
+    if (!tagSet.has(anchorTag)) {
+      failures.push({
+        file: introFile,
+        line: 3,
+        label: `版本锚点写了 ${anchorTag}，但 git tag -l 里没有这个 tag`,
+        written: anchorTag,
+        actual: 'git tag -l 里没有',
+      });
+    }
+  } else if (anchors === 0 && dynamicAnchor === 1) {
+    // 用「首页右下角印着提交号与 tag」代替写死的 tag：每版 PDF 都跟着换，不会过期。
+  } else {
     failures.push({
       file: introFile,
       line: 3,
       label: '版本锚点句式',
-      written: `${anchors} 处版本锚点句`,
-      actual: '恰好 1 处',
-    });
-  } else if (!tagSet.has(anchorTag)) {
-    failures.push({
-      file: introFile,
-      line: 3,
-      label: `版本锚点写了 ${anchorTag}，但 git tag -l 里没有这个 tag`,
-      written: anchorTag,
-      actual: 'git tag -l 里没有',
+      written: `${anchors} 处写死的 tag、${dynamicAnchor} 处指向首页右下角`,
+      actual: '二选一，恰好一处',
     });
   }
 
