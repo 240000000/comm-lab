@@ -6157,6 +6157,786 @@
         "when": "N <= 8",
         "note": "N=8 时块长过短，偶延拓的边界优势被离散化掩盖，需要更大块长才能体现能量集中。"
       }
+    },
+    {
+      "no": 81,
+      "id": "dsp-ar2",
+      "title": "二阶 AR 谱：极点半径和角度怎样决定谱峰多高多宽？",
+      "question": "AR(2) 模型 H(z)=1/(1−2r cos(2πf0) z⁻¹+r² z⁻²) 的极点位置 r、f0 怎样决定功率谱的峰高和峰宽？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.5,
+          "max": 0.98,
+          "step": 0.02,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "f0",
+          "label": "极点角度 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "周期/样点",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/样点）",
+        "yLabel": "|H(f)| (dB)",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "二阶 AR 幅度响应 |H(f)|",
+            "expr": "10*log10(1/max(1+pow(2*r*cos(2*pi*f0),2)+pow(r,2)-2*(2*r*cos(2*pi*f0))*(1+pow(r,2))*cos(2*pi*x)+2*pow(r,2)*cos(4*pi*x),1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点模长 |p|",
+          "expr": "r",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "共振峰频率",
+          "expr": "f0",
+          "unit": "周期/样点",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "极点角度 θ=2πf0 对应共振峰；r 越接近 1 峰越尖",
+            "when": "r > 0.5"
+          }
+        },
+        {
+          "label": "共振峰幅度（线性）",
+          "expr": "1/sqrt(max(1+pow(2*r*cos(2*pi*f0),2)+pow(r,2)-2*(2*r*cos(2*pi*f0))*(1+pow(r,2))*cos(2*pi*f0)+2*pow(r,2)*cos(4*pi*f0),1e-9))",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 0.5,
+          "f0": 0.25
+        },
+        "when": "r <= 0.5",
+        "note": "r 太小时共振峰几乎消失，AR(2) 谱退化成宽带低通。"
+      },
+      "conclusion": "AR(2) 极点 z=r e^{±j2πf0} 在 f0 附近产生共振峰：r 越接近 1 峰越高越窄，f0 决定峰的位置；谱峰高度约为 1/（1−r）。"
+    },
+    {
+      "no": 82,
+      "id": "dsp-blackman-tukey",
+      "title": "Blackman-Tukey 谱估计：截断长度 M 怎样权衡分辨率与方差？",
+      "question": "自相关估计截断到 M 个滞后并加窗后，谱估计的频率分辨率约 1/M、相对方差约 √(M/N)，M 该怎么选？",
+      "params": [
+        {
+          "key": "M",
+          "label": "滞后截断长度 M",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "观测数据长度 N（样点）",
+        "yLabel": "相对量",
+        "from": "64",
+        "to": "1024",
+        "count": 193,
+        "curves": [
+          {
+            "label": "频率分辨率 Δf≈1/M",
+            "expr": "1/M",
+            "color": "#2563eb"
+          },
+          {
+            "label": "相对标准差 √(M/N)",
+            "expr": "sqrt(M/x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "截断泄漏 1/√M",
+            "expr": "1/sqrt(M)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "截断长度 M",
+          "expr": "M",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "频率分辨率 Δf",
+          "expr": "1/M",
+          "unit": "周期/样点",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Δf≈1/M：M 越大谱峰越窄，但相对方差 ∝√(M/N) 也越大",
+            "when": "M > 0"
+          }
+        },
+        {
+          "label": "分辨率改善（相对 M=8）",
+          "expr": "M/8",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 8
+        },
+        "when": "M <= 8",
+        "note": "M 太小时谱峰被严重展宽，邻近频率成分分不开，分辨率不够。"
+      },
+      "conclusion": "Blackman-Tukey 用自相关截断 M 点加窗估谱：Δf≈1/M（M 大分辨率高），相对标准差≈√(M/N)（M 大方差大）；在 N 固定时要在这对矛盾里折中。"
+    },
+    {
+      "no": 83,
+      "id": "dsp-compand",
+      "title": "μ-law 压扩：弱信号的信噪比为什么被拉高？",
+      "question": "μ-law 压缩器 y=ln(1+μ|x|)/ln(1+μ) 把弱信号的小斜率放大，为什么等效于给小信号更高的量化精度？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "μ-law 参数 μ",
+          "min": 10,
+          "max": 255,
+          "step": 5,
+          "unit": "",
+          "default": 255
+        },
+        {
+          "key": "B",
+          "label": "量化位数 B",
+          "min": 6,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化输入幅度 |x|",
+        "yLabel": "压缩输出 |y|",
+        "from": "0",
+        "to": "1",
+        "count": 101,
+        "curves": [
+          {
+            "label": "μ-law 压缩曲线 y=ln(1+μx)/ln(1+μ)",
+            "expr": "ln(1+mu*x)/ln(1+mu)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "未压扩直线 y=x",
+            "expr": "x",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "量化台阶 Δ=2/2^B",
+            "expr": "2/pow(2,B)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "零点斜率（弱信号增益）",
+          "expr": "mu/ln(1+mu)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "dy/dx|_{x=0}=μ/ln(1+μ)，弱信号被放大得比强信号多",
+            "when": "mu > 1"
+          }
+        },
+        {
+          "label": "量化台阶 Δ",
+          "expr": "2/pow(2,B)",
+          "unit": "满度",
+          "digits": 5
+        },
+        {
+          "label": "压扩增益（dB）",
+          "expr": "20*log10(mu/ln(1+mu))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 10,
+          "B": 12
+        },
+        "when": "mu <= 10",
+        "note": "μ 太小时 ln(1+μx) 接近线性，弱信号几乎得不到额外精度，压扩退化成均匀量化。"
+      },
+      "conclusion": "μ-law 压缩在小信号处斜率 μ/ln(1+μ) 最大、大信号处趋平；同样的均匀量化台阶被小信号“放大”，等效信噪比更高；μ 越大动态范围越宽。"
+    },
+    {
+      "no": 84,
+      "id": "dsp-costas",
+      "title": "Costas 环：频率偏差和环路增益怎样决定稳态相位误差？",
+      "question": "BPSK 的 Costas 鉴相器输出 sin(2θe)，一阶环路 VCO 频率校正量为 K sin(2θe)，频偏 Δω 与增益 K 怎样决定锁定和稳态相位误差？",
+      "params": [
+        {
+          "key": "K",
+          "label": "环路增益 K",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "df",
+          "label": "载波频偏 Δω",
+          "min": 0,
+          "max": 8,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "相位误差（度）",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "瞬态相位误差 θe(t)",
+            "expr": "0.5*asin(min(1,df/K))*(1-exp(-4*K*x))*180/pi",
+            "color": "#2563eb"
+          },
+          {
+            "label": "稳态相位误差 θe",
+            "expr": "0.5*asin(min(1,df/K))*180/pi",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "锁定条件（Δω ≤ K）",
+          "expr": "K",
+          "unit": "rad/s",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "稳态时 VCO 频率校正量 K sin(2θe) 必须等于频偏 Δω，故 |Δω|≤K 才能锁定",
+            "when": "df <= K"
+          }
+        },
+        {
+          "label": "稳态相位误差",
+          "expr": "0.5*asin(min(1,df/K))*180/pi",
+          "unit": "°",
+          "digits": 2
+        },
+        {
+          "label": "时间常数 τ≈1/(4K)",
+          "expr": "1/(4*K)",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "K": 1,
+          "df": 4
+        },
+        "when": "df > K",
+        "note": "频偏超过环路增益 K 时 sin(2θe) 打到上限 1，相位误差无法收敛，环失锁。"
+      },
+      "conclusion": "Costas 环的抓带条件为 |Δω|≤K；频偏在范围内时稳态相位误差 θe=½·asin(Δω/K)，环路增益 K 越大误差越小且收敛越快（τ≈1/(4K)）。"
+    },
+    {
+      "no": 85,
+      "id": "dsp-dcblocker",
+      "title": "直流阻断器（DC blocker）：极点 α 和采样率怎样决定截止频率？",
+      "question": "一阶直流阻断器 H(z)=(1−z⁻¹)/(1−αz⁻¹) 在直流处增益为 0，极点 α 越接近 1 为什么截止频率越低？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "极点 α",
+          "min": 0.95,
+          "max": 0.999,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.99
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 8000,
+          "max": 48000,
+          "step": 1000,
+          "unit": "Hz",
+          "default": 48000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "|H(f)|",
+        "from": "0",
+        "to": "24000",
+        "count": 241,
+        "curves": [
+          {
+            "label": "|H(f)| 幅度响应",
+            "expr": "2*abs(sin(pi*x/fs))/sqrt(max(1+pow(alpha,2)-2*alpha*cos(2*pi*x/fs),1e-9))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "−3 dB 线 0.707",
+            "expr": "0.707",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "截止频率 f_c",
+          "expr": "(1-alpha)*fs/(2*pi)",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "极点 α 越接近 1，零点与极点越靠近直流，f_c≈(1−α)fs/(2π)",
+            "when": "alpha > 0.9"
+          }
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "1/max(1-alpha,1e-4)",
+          "unit": "样点",
+          "digits": 0
+        },
+        {
+          "label": "奈奎斯特处增益",
+          "expr": "2/(1+alpha)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "alpha": 0.95,
+          "fs": 48000
+        },
+        "when": "alpha <= 0.95",
+        "note": "α 太小极点离单位圆太远，截止频率过高，连低频有用信号也被削掉。"
+      },
+      "conclusion": "DC blocker 的零点在 z=1（直流增益 0）、极点在 z=α；f_c≈(1−α)fs/(2π)，α 越接近 1 截止越低、时间常数 1/(1−α) 越长。"
+    },
+    {
+      "no": 86,
+      "id": "dsp-hilbert",
+      "title": "希尔伯特变换：解析信号的虚部和包络怎么算？",
+      "question": "实正弦 x(t)=A cos(2πfct) 的希尔伯特变换是 A sin(2πfct)，解析信号 x+jH{x} 的包络为什么恒为 A？",
+      "params": [
+        {
+          "key": "A",
+          "label": "载波幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "fc",
+          "label": "归一化频率 fc",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "周期/样点",
+          "default": 0.15
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "32",
+        "count": 161,
+        "curves": [
+          {
+            "label": "实信号 x=A cos(2πfc n)",
+            "expr": "A*cos(2*pi*fc*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "希尔伯特变换 H{x}=A sin(2πfc n)",
+            "expr": "A*sin(2*pi*fc*x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "解析信号包络 |x+jH{x}|=A",
+            "expr": "A",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络幅度 |x_a|",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "解析信号 x_a=x+jH{x}，|x_a|=√(x²+(Hx)²)=A",
+            "when": "A > 0"
+          }
+        },
+        {
+          "label": "瞬时相位斜率",
+          "expr": "2*pi*fc",
+          "unit": "rad/样点",
+          "digits": 3
+        },
+        {
+          "label": "希尔伯特移相",
+          "expr": "-90",
+          "unit": "°",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "fc": 0.45
+        },
+        "when": "fc > 0.4",
+        "note": "频率接近奈奎斯特时离散希尔伯特变换器近似变差，需要更多抽头或避开边缘频带。"
+      },
+      "conclusion": "希尔伯特变换把每个正频率分量移相 −90°、幅度不变；x(t)=A cos(2πfct) 与 H{x}=A sin(2πfct) 构成解析信号，包络恒为 A，瞬时相位为 2πfct。"
+    },
+    {
+      "no": 87,
+      "id": "dsp-kalman",
+      "title": "卡尔曼增益：Q 和 R 谁大，滤波器更信谁？",
+      "question": "一维卡尔曼滤波器预测误差方差 P⁻=(√(Q²+4RQ)+Q)/2、增益 K=P⁻/(P⁻+R)，Q 和 R 怎样决定 K？",
+      "params": [
+        {
+          "key": "Q",
+          "label": "过程噪声方差 Q",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "R",
+          "label": "测量噪声方差 R",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/样点）",
+        "yLabel": "|H(f)|",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "卡尔曼滤波器的频率响应 |H(f)|",
+            "expr": "((sqrt(Q*Q+4*R*Q)+Q)/2)/((sqrt(Q*Q+4*R*Q)+Q)/2+R)/sqrt(max(1+pow(1-(((sqrt(Q*Q+4*R*Q)+Q)/2)/((sqrt(Q*Q+4*R*Q)+Q)/2+R)),2)-2*(1-(((sqrt(Q*Q+4*R*Q)+Q)/2)/((sqrt(Q*Q+4*R*Q)+Q)/2+R)))*cos(2*pi*x),1e-9))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "直接用测量 |H|=1",
+            "expr": "1",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "预测误差方差 P⁻",
+          "expr": "(sqrt(Q*Q+4*R*Q)+Q)/2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "稳态卡尔曼增益 K",
+          "expr": "((sqrt(Q*Q+4*R*Q)+Q)/2)/((sqrt(Q*Q+4*R*Q)+Q)/2+R)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "P⁻=(√(Q²+4RQ)+Q)/2，K=P⁻/(P⁻+R)；Q≫R 时更信测量，K→1",
+            "when": "Q > 0"
+          }
+        },
+        {
+          "label": "后验误差方差 P⁺",
+          "expr": "(sqrt(Q*Q+4*R*Q)-Q)/2",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "Q": 0.01,
+          "R": 1
+        },
+        "when": "R > 10*Q",
+        "note": "测量噪声远大于过程噪声时 K≈Q/R 很小，滤波器几乎不更新，只靠预测，响应会滞后。"
+      },
+      "conclusion": "一维稳态卡尔曼增益 K 由 Q、R 的比值决定：Q 大（系统变化快）→ K 增大、更信测量；R 大（测量噪声大）→ K 减小、更信预测。"
+    },
+    {
+      "no": 88,
+      "id": "dsp-lattice",
+      "title": "格型滤波器：反射系数 k1、k2 怎样决定零极点？",
+      "question": "二阶格型合成滤波器 H(z)=1/(1+k1(1+k2)z⁻¹+k2z⁻²) 的反射系数满足什么条件才稳定？",
+      "params": [
+        {
+          "key": "k1",
+          "label": "反射系数 k1",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "k2",
+          "label": "反射系数 k2",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": -0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/样点）",
+        "yLabel": "|H(f)| (dB)",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "格型滤波器 |H(f)|",
+            "expr": "10*log10(1/max(1+pow(k1*(1+k2),2)+pow(k2,2)+2*k1*(1+k2)*(1+k2)*cos(2*pi*x)+2*k2*cos(4*pi*x),1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最大反射系数模",
+          "expr": "max(abs(k1),abs(k2))",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "格型滤波器稳定的充要条件是每个反射系数 |k_m|<1",
+            "when": "k2 < 0.9"
+          }
+        },
+        {
+          "label": "直流增益 |H(0)|",
+          "expr": "10*log10(1/max(1+pow(k1*(1+k2),2)+pow(k2,2)+2*k1*(1+k2)*(1+k2)*cos(2*pi*0)+2*k2*cos(4*pi*0),1e-9))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "k2=0 时退化一阶",
+          "expr": "k1",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "k1": 0.5,
+          "k2": 0.9
+        },
+        "when": "k2 >= 0.9",
+        "note": "反射系数逼近 ±1 时极点贴近单位圆，系统临界稳定甚至振荡，系数量化还可能把极点推出去。"
+      },
+      "conclusion": "格型滤波器每级一个反射系数，稳定条件逐级 |k_m|<1；二阶分母系数由 k1、k2 耦合产生 1+k1(1+k2)z⁻¹+k2z⁻²。"
+    },
+    {
+      "no": 89,
+      "id": "dsp-nlms",
+      "title": "归一化 LMS：输入功率变 10 倍，为什么收敛速度几乎不变？",
+      "question": "NLMS 把步长除以输入功率估计 ||x||²，为什么它的一阶收敛时间常数近似 1/(2μ) 与输入功率无关？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入功率 P",
+        "yLabel": "时间常数（样点）",
+        "from": "0.1",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "LMS 时间常数 ≈1/(2μP)",
+            "expr": "1/(2*mu*x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "NLMS 时间常数 ≈1/(2μ)",
+            "expr": "1/(2*mu)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "NLMS 时间常数 τ",
+          "expr": "1/(2*mu)",
+          "unit": "样点",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "步长被 ||x||² 归一化后，等效步长不再随输入功率变：τ≈1/(2μ)",
+            "when": "mu > 0"
+          }
+        },
+        {
+          "label": "稳态失调 μ/(2−μ)",
+          "expr": "mu/(2-mu)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "步长上限",
+          "expr": "2",
+          "unit": "",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 0.5
+        },
+        "when": "mu >= 0.5",
+        "note": "NLMS 收敛要求 0<μ<2；μ 太大时失调增加甚至发散，实际常取 0<μ<1。"
+      },
+      "conclusion": "LMS 的有效步长 ∝ μ·P，输入功率变大会失稳；NLMS 用 ||x||² 归一化步长，收敛时间常数 ≈1/(2μ) 几乎与输入功率无关，代价是要估输入功率并加小量 δ。"
+    },
+    {
+      "no": 90,
+      "id": "dsp-overlap-add",
+      "title": "重叠相加法：长信号分块 FFT 卷积，重叠部分怎么拼？",
+      "question": "重叠相加法把每块 N 点信号与 L 点滤波器卷积成 N+L−1 点，为什么要把后一块的前 L−1 点与当前块重叠处相加？",
+      "params": [
+        {
+          "key": "N",
+          "label": "输入块长度 N",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        },
+        {
+          "key": "L",
+          "label": "滤波器长度 L",
+          "min": 4,
+          "max": 32,
+          "step": 4,
+          "unit": "点",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "样点索引 n",
+        "yLabel": "卷积输出幅度",
+        "from": "0",
+        "to": "96",
+        "count": 193,
+        "curves": [
+          {
+            "label": "块 1 卷积结果（N+L−1 点）",
+            "expr": "min(x+1,N,L,N+L-1-x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "块 2 平移 N 后的卷积结果",
+            "expr": "max(0,min(x-N+1,N,L,2*N+L-1-x))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "重叠相加后的拼接输出",
+            "expr": "min(x+1,N,L,N+L-1-x)+max(0,min(x-N+1,N,L,2*N+L-1-x))",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每块卷积长度",
+          "expr": "N+L-1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "重叠区长度",
+          "expr": "L-1",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "每块输出 N+L−1 点，相邻块重叠 L−1 点，相加后正好拼回 N 点新样点",
+            "when": "L > 0"
+          }
+        },
+        {
+          "label": "FFT 至少需要补到",
+          "expr": "N+L-1",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 8,
+          "L": 16
+        },
+        "when": "L > N",
+        "note": "块长短于滤波器长度时，单个输入块产生的输出会跨过多个后续块，重叠段要加不止一次。"
+      },
+      "conclusion": "重叠相加法把长信号切成 N 点块，每块与 L 点滤波器卷积得到 N+L−1 点输出，相邻输出在 L−1 点重叠区相加；FFT 至少补到 N+L−1 点。"
     }
   ]
 }

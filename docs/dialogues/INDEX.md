@@ -3421,3 +3421,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/signals/course.json` 新增 10 个知识点（no 81–90）：`sig-impulse-invariance`、`sig-bilinear-warp`、`sig-bandpass-sample`、`sig-nyquist-pulse`、`sig-chirp`、`sig-duality`、`sig-state-eigen`、`sig-fvt`、`sig-iq`、`sig-dct`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（657 条全合格：650 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 信号与系统行 80→90 并补 R635 判据附录；README 三处、works-intro:87（647→657 / 640→650）、App lede 与 hero-note、LimitsPage、home-copy 改 657 / 信号与系统 90；tech-report 体积句按 build 清单更新。
 - 排错：10 份草稿一次通过五项检查，无需修改。
+
+### R636 数字信号处理扩充 10 点
+
+- 存档：`docs/dialogues/session-481.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 81–90）：`dsp-overlap-add`、`dsp-compand`、`dsp-ar2`、`dsp-kalman`、`dsp-lattice`、`dsp-blackman-tukey`、`dsp-hilbert`、`dsp-nlms`、`dsp-costas`、`dsp-dcblocker`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（667 条全合格：660 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理行 80→90 并补 R636 判据附录；README 三处、works-intro:87（667 屏 / 660 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 667 / 数字信号处理（程佩青）90；tech-report 体积句按 build 清单更新。
+- 排错：dcblocker 的时间常数 τ=1/(1−α) 在探针 α=1 处除零，改为 `1/max(1-alpha,1e-4)` 后 10/10 通过五项检查。
