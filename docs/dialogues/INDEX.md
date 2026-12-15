@@ -3330,3 +3330,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/image/course.json` 新增 10 个知识点（no 51–60）：`img-harris`、`img-dog`、`img-phase-shift`、`img-adaptive-thresh`、`img-template-ncc`、`img-wiener`、`img-rle`、`img-illumination`、`img-fft-conv`、`img-distance`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（527 条全合格：520 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字图像处理行 50→60 并补 R622 判据附录；README 三处、works-intro:87（527 屏 / 520 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 527 / 数字图像处理 60；tech-report 体积句按 build 清单更新。
 - 排错：首轮 7 份 question 未以「？」结尾、img-59 figure.count=7 少于 8；统一改写 question 末尾句号并把 count 调 8 后 10/10 五项全过。
+
+### R623 信号与系统扩充 10 点
+
+- 存档：`docs/dialogues/session-468.md`
+- `public/content/signals/course.json` 新增 10 个知识点（no 61–70）：`sig-hilbert`、`sig-bandpass`、`sig-stft`、`sig-matched`、`sig-ivt`、`sig-distortionless`、`sig-impulse-train`、`sig-uncertainty`、`sig-hann-window`、`sig-sigma-delta`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（537 条全合格：530 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 信号与系统行 60→70 并补 R623 判据附录；README 三处、works-intro:87（537 屏 / 530 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 537 / 信号与系统 70；tech-report 体积句按 build 清单更新。
+- 排错：figure.from/to 需写成字符串表达式（数字会被当成空表达式），10 份草稿一次通过五项检查。

@@ -4702,6 +4702,808 @@
         "when": "2*pi*f*1000*tj*1e-9>=0.001",
         "note": "100 kHz 下 10 ns 抖动把 SNR 压到约 44 dB，12 位 ADC 的 74 dB 根本用不上。"
       }
+    },
+    {
+      "no": 61,
+      "id": "sig-bandpass",
+      "title": "带通采样：fs 选在什么范围，带通信号才不会混叠？",
+      "question": "中心频率 f0、带宽 B 的带通信号，采样频率 fs 怎么选才能把带内频谱搬到基带而不自相重叠？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "中心频率 f0",
+          "min": 40,
+          "max": 100,
+          "step": 5,
+          "unit": "MHz",
+          "default": 70
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 10,
+          "max": 80,
+          "step": 5,
+          "unit": "MHz",
+          "default": 25
+        },
+        {
+          "key": "B",
+          "label": "信号带宽 B",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "MHz",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "候选采样率 fs（MHz）",
+        "yLabel": "频率（MHz）",
+        "from": "10",
+        "to": "80",
+        "count": 71,
+        "curves": [
+          {
+            "label": "混叠中心 |f0−floor(f0/fs+0.5)·fs|",
+            "expr": "abs(f0-floor(f0/max(x,1e-9)+0.5)*x)"
+          },
+          {
+            "label": "当前 fs 下的混叠中心",
+            "expr": "abs(f0-floor(f0/max(fs,1e-9)+0.5)*fs)",
+            "dashed": true
+          },
+          {
+            "label": "带宽 B",
+            "expr": "B"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "混叠中心频率 f_alias",
+          "expr": "abs(f0-floor(f0/max(fs,1e-9)+0.5)*fs)",
+          "digits": 2,
+          "unit": "MHz",
+          "answer": true,
+          "hint": {
+            "formula": "f_alias=|f0−floor(f0/fs+0.5)·fs|，落在 0..fs/2",
+            "when": "fs >= 2*B"
+          }
+        },
+        {
+          "label": "带通采样下限 2B",
+          "expr": "2*B",
+          "digits": 1,
+          "unit": "MHz"
+        },
+        {
+          "label": "奈奎斯特区边界 fs/2",
+          "expr": "fs/2",
+          "digits": 2,
+          "unit": "MHz"
+        }
+      ],
+      "conclusion": "冲激串采样会把带通频谱以 fs 为周期复制；折叠后的中心频率为 |f0−k·fs|（k=round(f0/fs)）。只要 fs≥2B，就可以选择一个折叠副本落在基带而不让相邻副本重叠——这就是带通采样。",
+      "fail": {
+        "params": {
+          "fs": 10,
+          "B": 8
+        },
+        "when": "fs < 2*B",
+        "note": "fs=10 MHz、B=8 MHz 时 fs<2B=16 MHz，带内副本会互相重叠，混叠发生。"
+      }
+    },
+    {
+      "no": 62,
+      "id": "sig-distortionless",
+      "title": "无失真传输：幅度平坦加上相位线性，群时延才是常数",
+      "question": "无失真传输要求 |H(ω)| 恒定、相位 φ(ω)=−ωτd 线性；增益 A 和时延 τd 一动，群时延怎么变？",
+      "params": [
+        {
+          "key": "a",
+          "label": "增益 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "td",
+          "label": "时延 τd",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "ms",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "幅度 / 相位（rad）/ 群时延（ms）",
+        "from": "0",
+        "to": "10",
+        "count": 51,
+        "curves": [
+          {
+            "label": "幅度 |H|=A",
+            "expr": "a"
+          },
+          {
+            "label": "相位 −2π f τd",
+            "expr": "-2*pi*x*td"
+          },
+          {
+            "label": "群时延 τg=τd",
+            "expr": "td",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "幅度响应 |H|",
+          "expr": "a",
+          "digits": 2
+        },
+        {
+          "label": "群时延 τg",
+          "expr": "td",
+          "digits": 1,
+          "unit": "ms",
+          "answer": true,
+          "hint": {
+            "formula": "τg=−dφ/dω=τd（相位线性时恒定）",
+            "when": "td >= 1"
+          }
+        },
+        {
+          "label": "相位斜率 dφ/df",
+          "expr": "-2*pi*td",
+          "digits": 2,
+          "unit": "rad/kHz"
+        }
+      ],
+      "conclusion": "无失真传输只要求幅度 A 不随频率变、相位与频率成线性 φ=−2π f τd；这样所有频率成分延迟同一个 τd（群时延 −dφ/dω=τd），波形形状不变。相位只要不是直线（或幅度不平），就会色散/拖尾。",
+      "fail": {
+        "params": {
+          "td": 1
+        },
+        "when": "td <= 1",
+        "note": "时延很短（1 ms）时相位斜率也小，群时延读数仍为常数——不要误以为“没有延迟”就是无失真。"
+      }
+    },
+    {
+      "no": 63,
+      "id": "sig-hann-window",
+      "title": "汉宁窗与矩形窗：主瓣宽度和旁瓣抑制怎么选？",
+      "question": "窗长 N 固定时，矩形窗和汉宁窗的归一幅度谱在主瓣宽度与第一旁瓣上差多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "窗长 N",
+          "min": 8,
+          "max": 128,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（cycles/sample）",
+        "yLabel": "归一幅度",
+        "from": "0.005",
+        "to": "0.5",
+        "count": 250,
+        "curves": [
+          {
+            "label": "矩形窗 |W_R(f)|",
+            "expr": "abs(sin(pi*x*N)/(N*sin(pi*x)+1e-9))"
+          },
+          {
+            "label": "汉宁窗 |W_H(f)|",
+            "expr": "abs(0.5*sin(pi*x*N)/(N*sin(pi*x)+1e-9)+0.25*sin(pi*(x-1/max(N,1e-9))*N)/(N*sin(pi*(x-1/max(N,1e-9)))+1e-9)+0.25*sin(pi*(x+1/max(N,1e-9))*N)/(N*sin(pi*(x+1/max(N,1e-9)))+1e-9))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "矩形窗主瓣宽度",
+          "expr": "2/max(N,1e-9)",
+          "digits": 4,
+          "unit": "cycles/sample",
+          "answer": true,
+          "hint": {
+            "formula": "矩形窗主瓣零点宽 2/N；汉宁窗 4/N",
+            "when": "N >= 8"
+          }
+        },
+        {
+          "label": "汉宁窗主瓣宽度",
+          "expr": "4/max(N,1e-9)",
+          "digits": 4,
+          "unit": "cycles/sample"
+        },
+        {
+          "label": "矩形窗第一旁瓣",
+          "expr": "-13.3",
+          "digits": 1,
+          "unit": "dB"
+        },
+        {
+          "label": "汉宁窗第一旁瓣",
+          "expr": "-31.5",
+          "digits": 1,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "汉宁窗旁瓣压到 −31.5 dB（矩形窗只到 −13.3 dB），代价是主瓣零点宽从 2/N 变 4/N；两者主瓣都随 N 增大按 1/N 变窄。要旁瓣低选汉宁，要窄主瓣选矩形。",
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N <= 8",
+        "note": "N=8 点时汉宁窗主瓣宽达 0.5 cycles/sample，两条相邻谱线会糊成一片。"
+      }
+    },
+    {
+      "no": 64,
+      "id": "sig-hilbert",
+      "title": "希尔伯特变换与解析信号：90° 移相怎样构造包络？",
+      "question": "希尔伯特变换把 cos 变成 sin，解析信号的包络为什么是 √(1+m²+2m cosθ)？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        }
+      ],
+      "figure": {
+        "xLabel": "调制相位 θ（rad）",
+        "yLabel": "解析包络 A(θ)",
+        "from": "0",
+        "to": "6.2832",
+        "count": 64,
+        "curves": [
+          {
+            "label": "包络 |1+m·e^{jθ}|",
+            "expr": "sqrt(1+pow(m,2)+2*m*cos(x))"
+          },
+          {
+            "label": "上界 1+m",
+            "expr": "1+m",
+            "dashed": true
+          },
+          {
+            "label": "下界 1−m",
+            "expr": "1-m",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "解析包络最大值",
+          "expr": "1+m",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "A_max=1+m（m 为调制度）",
+            "when": "m >= 0"
+          }
+        },
+        {
+          "label": "解析包络最小值",
+          "expr": "1-m",
+          "digits": 2
+        },
+        {
+          "label": "希尔伯特移相（正频率）",
+          "expr": "-90",
+          "digits": 0,
+          "unit": "°"
+        }
+      ],
+      "conclusion": "希尔伯特变换对正频率移相 −90°、对负频率 +90°；与原信号合成解析信号 z(t)=x(t)+jx̂(t)，AM 包络为 |1+m·e^{jθ}|=√(1+m²+2m cosθ)。m 越大包络起伏越大，m=1 时触及零点（100% 调制）。",
+      "fail": {
+        "params": {
+          "m": 1
+        },
+        "when": "m >= 1",
+        "note": "m=1 时包络触零，再大就是过调制；本模型把 m 限制在 0..1。"
+      }
+    },
+    {
+      "no": 65,
+      "id": "sig-impulse-train",
+      "title": "冲激串采样：频谱为什么按 fs 周期复制？",
+      "question": "x(t) 乘以周期冲激串后，为什么频谱变成 X(f) 以采样率 fs 为周期的复制？半带宽 B 与 fs 满足什么条件才不混叠？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 0.2,
+          "max": 1.2,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 0.5
+        },
+        {
+          "key": "B",
+          "label": "信号半带宽 B",
+          "min": 0.05,
+          "max": 0.3,
+          "step": 0.05,
+          "unit": "kHz",
+          "default": 0.15
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "频谱幅度（归一）",
+        "from": "-1.2",
+        "to": "1.2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "原频谱 sinc(f/B)",
+            "expr": "sin(pi*x/max(B,1e-9)+1e-9)/(pi*x/max(B,1e-9)+1e-9)"
+          },
+          {
+            "label": "采样后复制谱（k=0,±1）",
+            "expr": "sin(pi*x/max(B,1e-9)+1e-9)/(pi*x/max(B,1e-9)+1e-9)+sin(pi*(x-fs)/max(B,1e-9)+1e-9)/(pi*(x-fs)/max(B,1e-9)+1e-9)+sin(pi*(x+fs)/max(B,1e-9)+1e-9)/(pi*(x+fs)/max(B,1e-9)+1e-9)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频谱复制周期",
+          "expr": "fs",
+          "digits": 2,
+          "unit": "kHz",
+          "answer": true,
+          "hint": {
+            "formula": "X_s(f)=fs·Σ X(f−k·fs)，周期 fs",
+            "when": "fs >= 2*B"
+          }
+        },
+        {
+          "label": "奈奎斯特区边界 fs/2",
+          "expr": "fs/2",
+          "digits": 2,
+          "unit": "kHz"
+        },
+        {
+          "label": "无混叠条件 fs≥2B",
+          "expr": "2*B",
+          "digits": 2,
+          "unit": "kHz"
+        },
+        {
+          "label": "信号半带宽 B",
+          "expr": "B",
+          "digits": 2,
+          "unit": "kHz"
+        }
+      ],
+      "conclusion": "理想冲激串采样后频谱是原频谱以 fs 为周期的复制（幅度还要乘 1/Ts=fs）。若半带宽 B>fs/2，相邻复制副本会重叠，混叠发生；满足 fs≥2B 时每个周期内只保留一个无重叠副本。",
+      "fail": {
+        "params": {
+          "fs": 0.2,
+          "B": 0.15
+        },
+        "when": "fs < 2*B",
+        "note": "fs=0.2 kHz、B=0.15 kHz 时 fs<2B=0.3 kHz，相邻复制谱带重叠，已无法无失真恢复。"
+      }
+    },
+    {
+      "no": 66,
+      "id": "sig-ivt",
+      "title": "拉普拉斯初值定理：sF(s) 在 s→∞ 的极限就是 f(0+)？",
+      "question": "一阶系统冲激响应 h(t)=(A/τ)e^{−t/τ}u(t) 的初值 h(0+)，怎样用 sH(s) 的 s→∞ 极限读出来？",
+      "params": [
+        {
+          "key": "T",
+          "label": "时间常数 τ",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "ms",
+          "default": 5
+        },
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "冲激响应 h(t)",
+        "from": "0",
+        "to": "40",
+        "count": 81,
+        "curves": [
+          {
+            "label": "h(t)=A/τ·e^{−t/τ}",
+            "expr": "A/max(T,1e-9)*exp(-x/max(T,1e-9))"
+          },
+          {
+            "label": "sH(s) 无穷远极限 A/τ",
+            "expr": "A/max(T,1e-9)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "初值 h(0+)",
+          "expr": "A/max(T,1e-9)",
+          "digits": 2,
+          "unit": "1/ms",
+          "answer": true,
+          "hint": {
+            "formula": "h(0+)=lim_{s→∞} sH(s)=A/τ",
+            "when": "T >= 1"
+          }
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "T",
+          "digits": 1,
+          "unit": "ms"
+        },
+        {
+          "label": "sH(s) 无穷远极限",
+          "expr": "A/max(T,1e-9)",
+          "digits": 2,
+          "unit": "1/ms"
+        }
+      ],
+      "conclusion": "初值定理：f(0+)=lim_{s→∞} sF(s)（要求 f 在 t=0 连续/不含 δ）。这里 H(s)=A/(1+sτ)，sH(s)=As/(1+sτ)→A/τ；所以冲激响应在 t=0+ 从 A/τ 开始按 τ 衰减。",
+      "fail": {
+        "params": {
+          "T": 1
+        },
+        "when": "T <= 1",
+        "note": "τ 极小（1 ms）时脉冲宽度几乎为 0、初值 A/τ 很大；τ→0 会逼近冲激，初值定理的连续条件被破坏。"
+      }
+    },
+    {
+      "no": 67,
+      "id": "sig-matched",
+      "title": "匹配滤波器：为什么脉冲越宽，峰值信噪比越高？",
+      "question": "矩形脉冲持续 T、噪声功率谱 N0 时，匹配滤波器在什么时刻出峰？峰值信噪比为什么与 T 成正比？",
+      "params": [
+        {
+          "key": "T",
+          "label": "脉冲宽度 T",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "ms",
+          "default": 5
+        },
+        {
+          "key": "N0",
+          "label": "噪声功率谱 N0",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "W/Hz",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "归一输出 / 峰值 SNR（dB）",
+        "from": "0",
+        "to": "40",
+        "count": 81,
+        "markerX": "T",
+        "markerLabel": "峰值 t=T",
+        "curves": [
+          {
+            "label": "匹配滤波输出 max(0,1−|t−T|/T)",
+            "expr": "max(0,1-abs(x-T)/max(T,1e-9))"
+          },
+          {
+            "label": "峰值信噪比（dB）",
+            "expr": "10*log10(2*T/max(N0,1e-9))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值时刻",
+          "expr": "T",
+          "digits": 1,
+          "unit": "ms",
+          "answer": true,
+          "hint": {
+            "formula": "匹配滤波器峰值出现在 t=T（脉冲结束时刻）",
+            "when": "T >= 1"
+          }
+        },
+        {
+          "label": "峰值信噪比",
+          "expr": "10*log10(2*T/max(N0,1e-9))",
+          "digits": 2,
+          "unit": "dB"
+        },
+        {
+          "label": "总能量 E（A=1 归一）",
+          "expr": "T/1000",
+          "digits": 4,
+          "unit": "J"
+        }
+      ],
+      "conclusion": "匹配滤波器在 t=T 时刻对齐整个脉冲，输出峰值正比于脉冲能量 E∝T，噪声功率谱固定为 N0；峰值信噪比 2E/N0，因此脉冲越宽、能量越大，峰值 SNR 越高（脉冲宽度翻倍时 10log10(2)=3.01 dB）。",
+      "fail": {
+        "params": {
+          "T": 1,
+          "N0": 2
+        },
+        "when": "T <= 1",
+        "note": "脉冲只有 1 ms 且噪声谱 N0=2 时，匹配滤波增益很低，峰值 SNR 已接近本底。"
+      }
+    },
+    {
+      "no": 68,
+      "id": "sig-sigma-delta",
+      "title": "一阶 Sigma-Delta：过采样率翻倍，带内量化噪声掉多少 dB？",
+      "question": "一阶 Sigma-Delta 的噪声传递函数为 |1−z⁻¹|=2sin(πf)，带内噪声按 OSR 怎么下降？OSR 翻倍换来多少 dB？",
+      "params": [
+        {
+          "key": "OSR",
+          "label": "过采样率 OSR",
+          "min": 4,
+          "max": 64,
+          "step": 4,
+          "unit": "",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "噪声幅度",
+        "from": "0",
+        "to": "0.5",
+        "count": 101,
+        "markerX": "1/(2*OSR)",
+        "markerLabel": "信号带边 1/(2·OSR)",
+        "curves": [
+          {
+            "label": "一阶整形 NTF 2sin(πf)",
+            "expr": "2*sin(pi*x)"
+          },
+          {
+            "label": "带内噪声相对 1/OSR^{3/2}",
+            "expr": "1/pow(OSR,1.5)",
+            "dashed": true
+          },
+          {
+            "label": "未整形过采样噪底 1/√OSR",
+            "expr": "1/sqrt(OSR)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "一阶整形带内噪声（相对）",
+          "expr": "1/pow(OSR,1.5)",
+          "digits": 4
+        },
+        {
+          "label": "OSR 翻倍带内噪声下降",
+          "expr": "30*log10(2)",
+          "digits": 2,
+          "unit": "dB",
+          "answer": true,
+          "hint": {
+            "formula": "带内噪声 ∝ OSR^{-3/2}，2 倍 OSR 降 20log10(2^{3/2})=9.03 dB（1.5 bit）",
+            "when": "OSR >= 4"
+          }
+        },
+        {
+          "label": "相对 OSR=1 的 SNR 提升",
+          "expr": "30*log10(max(OSR,1e-9))",
+          "digits": 1,
+          "unit": "dB"
+        },
+        {
+          "label": "未整形过采样 SNR 提升",
+          "expr": "10*log10(max(OSR,1e-9))",
+          "digits": 1,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "一阶 Sigma-Delta 把量化噪声用 NTF=1−z⁻¹ 推到高频：带内噪声 ∝ ∫0^{1/2OSR} |2sinπf|² df ∝ OSR^{−3}，噪声均方根 ∝ OSR^{−3/2}。OSR 每翻一倍，带内噪声掉 9.03 dB，相当于多 1.5 位；普通过采样只有 3.01 dB/octave（0.5 bit/octave）。",
+      "fail": {
+        "params": {
+          "OSR": 4
+        },
+        "when": "OSR <= 4",
+        "note": "OSR=4 时信号带只到 1/8 fs，整形噪声在高频刚起步，9 dB/octave 的渐近结论还没有完全建立。"
+      }
+    },
+    {
+      "no": 69,
+      "id": "sig-stft",
+      "title": "短时傅里叶变换：窗拉长，频率越准、时间越糊？",
+      "question": "短时傅里叶变换的窗长 T 一拉长，频率分辨率 Δf 与时间分辨率 Δt 分别怎么走？",
+      "params": [
+        {
+          "key": "T",
+          "label": "窗长 T",
+          "min": 1,
+          "max": 40,
+          "step": 1,
+          "unit": "ms",
+          "default": 10
+        },
+        {
+          "key": "k",
+          "label": "窗形主瓣系数 k",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "窗长 T（ms）",
+        "yLabel": "分辨率（Hz 或 ms）",
+        "from": "1",
+        "to": "40",
+        "count": 40,
+        "curves": [
+          {
+            "label": "频率分辨率 k/T（Hz）",
+            "expr": "k*1000/max(x,1e-9)"
+          },
+          {
+            "label": "时间分辨率 T/k（ms）",
+            "expr": "x/max(k,1e-9)"
+          },
+          {
+            "label": "当前 T 的频率分辨率",
+            "expr": "k*1000/max(T,1e-9)",
+            "dashed": true
+          },
+          {
+            "label": "当前 T 的时间分辨率",
+            "expr": "T/max(k,1e-9)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率 k/T",
+          "expr": "k*1000/max(T,1e-9)",
+          "digits": 1,
+          "unit": "Hz",
+          "answer": true,
+          "hint": {
+            "formula": "Δf≈k/T；T 以 ms 计时乘 1000",
+            "when": "T >= 1"
+          }
+        },
+        {
+          "label": "时间分辨率 T/k",
+          "expr": "T/max(k,1e-9)",
+          "digits": 2,
+          "unit": "ms"
+        },
+        {
+          "label": "时宽带宽积近似",
+          "expr": "k",
+          "digits": 1
+        }
+      ],
+      "conclusion": "窗越长，主瓣越窄，Δf≈k/T 越小（频率越准），但时间分辨率 T/k 越差；乘积 k 基本不随 T 变——这就是 STFT 的时频分辨率折中。矩形窗 k=1，汉宁窗 k=2。",
+      "fail": {
+        "params": {
+          "T": 40,
+          "k": 4
+        },
+        "when": "T >= 40",
+        "note": "窗长 40 ms 时频率分辨率只剩 100 Hz 量级，但短脉冲在时间上已糊成一片；k=4 只是让主瓣更宽。"
+      }
+    },
+    {
+      "no": 70,
+      "id": "sig-uncertainty",
+      "title": "时宽带宽积：高斯脉冲为什么把 σt·σf 压到下限 1/(2π)？",
+      "question": "高斯脉冲 g(t)=A e^{−t²/(2σt²)} 的时间标准差 σt 与带宽标准差 σf 为什么满足 σt·σf=1/(2π)，不能再同时缩小？",
+      "params": [
+        {
+          "key": "sigma_t",
+          "label": "时间标准差 σt",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "ms",
+          "default": 0.5
+        },
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "高斯脉冲 g(t)",
+        "from": "-4",
+        "to": "4",
+        "count": 81,
+        "curves": [
+          {
+            "label": "g(t)=A·e^{−t²/(2σt²)}",
+            "expr": "A*exp(-pow(x,2)/(2*pow(sigma_t,2)+1e-9))"
+          },
+          {
+            "label": "半高宽 2.355σt",
+            "expr": "2.355*sigma_t",
+            "dashed": true
+          },
+          {
+            "label": "频谱峰值 A·σt·√(2π)",
+            "expr": "A*sigma_t*sqrt(2*pi)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间标准差 σt",
+          "expr": "sigma_t",
+          "digits": 2,
+          "unit": "ms"
+        },
+        {
+          "label": "时宽带宽积 σt·σf",
+          "expr": "1/(2*pi)",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "高斯脉冲 σt·σf=1/(2π)（角频率域为 1/2）",
+            "when": "sigma_t > 0"
+          }
+        },
+        {
+          "label": "带宽标准差 σf",
+          "expr": "0.5/(pi*max(sigma_t,1e-9))",
+          "digits": 3,
+          "unit": "kHz"
+        }
+      ],
+      "conclusion": "高斯脉冲的傅里叶变换仍是高斯，σf=1/(2πσt)，因此 σt·σf=1/(2π) 恰好达到时宽带宽积下限（角频率域为 σt·σω=1/2）。时间压得越窄，频谱必然越宽。",
+      "fail": {
+        "params": {
+          "sigma_t": 0.1
+        },
+        "when": "sigma_t <= 0.1",
+        "note": "σt 只有 0.1 ms 时带宽标准差展宽到 kHz 量级，时频不能同时小。"
+      }
     }
   ]
 }
