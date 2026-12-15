@@ -3256,3 +3256,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp/course.json` 新增 10 个知识点（no 41–50）：`dsp-iq-imbalance`、`dsp-cordic`、`dsp-nco-spur`、`dsp-coef-quant`、`dsp-limit-cycle`、`dsp-fft-guard`、`dsp-cic-bitgrowth`、`dsp-differentiator`、`dsp-fractional-delay`、`dsp-decim-order`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（417 条全合格）。
 - 文档联动：R267 数字信号处理（程佩青）40→50 并补 R611 判据附录；README 三处、works-intro:87（417 屏 / 410 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 417/50；tech-report 体积句保持 207.39 kB / 77.81 kB / 84,951 B。
 - 排错：10 个草稿首轮五检全过，无 schema/反例失败。
+
+### R612 Think DSP 扩充 10 点
+- 存档：`docs/dialogues/session-457.md`
+- `public/content/dsp-downey/course.json` 新增 10 个知识点（no 41–50）：`td-gauss`、`td-rectpulse`、`td-allpass`、`td-preemph`、`td-oversample`、`td-dcblock`、`td-chirp-compress`、`td-linphase`、`td-highshelf`、`td-resonator`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（427 条全合格）。
+- 文档联动：R267 Think DSP 行 40→50 并补 R612 判据附录；README 三处、works-intro:87（427 屏 / 420 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 427/50；tech-report 体积句按 build 清单更新。
+- 排错：td-allpass 在默认探针（全参数=1）下除法分母为 0（NaN/Infinity），曲线与读数补 +1e-9 与 max(1−a,1e-9) 后五检通过。

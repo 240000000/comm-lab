@@ -450,7 +450,7 @@ export default function App() {
         <div className="hero-copy">
           <p className="eyebrow">七本教材 · 交互实验室</p>
           <h1>把公式拖成能看见的波形</h1>
-          <p className="lede">七本教材、五门课、417 个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
+          <p className="lede">七本教材、五门课、427 个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
           <div className="cta">
             <a className="cta-main" href="#/course">
               进课程视图
@@ -464,7 +464,7 @@ export default function App() {
         <aside className="hero-note">
           <p className="hero-note-title">有依据，也有边界</p>
           <p className="hero-note-body">
-             通信原理做得最全（13 章、167 个知识点）；信号与系统 40 个、数字信号处理（程佩青）50 个、数字信号处理（换教材）40 个，电路分析四十个点、数字图像处理四十个点，MIT 6.003 四十个点，都能拖。换一门课在下面的卡片里；换教材只识别目录，不保证每章都有实验。
+             通信原理做得最全（13 章、167 个知识点）；信号与系统 40 个、数字信号处理（程佩青）50 个、数字信号处理（换教材）50 个，电路分析四十个点、数字图像处理四十个点，MIT 6.003 四十个点，都能拖。换一门课在下面的卡片里；换教材只识别目录，不保证每章都有实验。
           </p>
           <a className="hero-note-link" href="#/limits">
             看看现在能做什么 →

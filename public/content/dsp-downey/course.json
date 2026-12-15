@@ -3209,6 +3209,746 @@
         "note": "截止频率拉到 100 Hz，噪声带宽跟着变宽，输出噪声涨到 12.5 V"
       },
       "no": 40
+    },
+    {
+      "no": 41,
+      "id": "td-allpass",
+      "title": "全通滤波器不改幅度，群延迟怎么变？",
+      "question": "一阶全通滤波器 H(z)=(z⁻¹−a)/(1−a z⁻¹) 的群延迟最高是多少？a=0.5 时低频延迟几拍？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点半径 a",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "f0",
+          "label": "观察频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "cycle/sample",
+          "default": 0.25
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f (cycle/sample)",
+        "yLabel": "群延迟 (采样)",
+        "from": "0",
+        "to": "0.5",
+        "count": 251,
+        "curves": [
+          {
+            "label": "τg(f)=(1−a²)/(1−2a·cos2πf+a²)",
+            "expr": "(1-pow(a,2))/(1 - 2*a*cos(2*pi*x) + pow(a,2) + 1e-9)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "f0",
+        "markerLabel": "观察频率 f0"
+      },
+      "readouts": [
+        {
+          "label": "直流群延迟",
+          "expr": "(1+a)/max(1-a, 1e-9)",
+          "unit": "采样",
+          "digits": 2,
+          "answer": true,
+          "hint": "ω=0 时 cosω=1，τg=(1−a²)/(1−2a+a²)=(1+a)/(1−a)"
+        },
+        {
+          "label": "f0 处群延迟",
+          "expr": "(1-pow(a,2))/(1 - 2*a*cos(2*pi*f0) + pow(a,2) + 1e-9)",
+          "unit": "采样",
+          "digits": 2,
+          "warnWhen": "a >= 0.9"
+        },
+        {
+          "label": "最大/最小群延迟比",
+          "expr": "pow((1+a)/max(1-a, 1e-9), 2)",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.9,
+          "f0": 0.1
+        },
+        "when": "a >= 0.9",
+        "note": "a=0.9 时极点贴近单位圆，直流群延迟 19 拍，相位随频率急剧翻转"
+      },
+      "conclusion": "全通滤波器幅度恒为 1，只改相位；一阶全通的群延迟在直流处最大 (1+a)/(1−a)，a 越接近 1 延迟越极端。"
+    },
+    {
+      "no": 42,
+      "id": "td-chirp-compress",
+      "title": "线性调频脉冲压缩：BT 积决定压缩比",
+      "question": "线性调频信号带宽 B、脉宽 T，匹配滤波后的时宽带宽积与压缩比是多少？",
+      "params": [
+        {
+          "key": "B",
+          "label": "调频带宽 B",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "Hz",
+          "default": 40
+        },
+        {
+          "key": "T",
+          "label": "脉冲宽度 T",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化时间 t/T",
+        "yLabel": "压缩脉冲包络",
+        "from": "-0.5",
+        "to": "0.5",
+        "count": 501,
+        "curves": [
+          {
+            "label": "|sinc(B·T·t/T)|",
+            "expr": "abs(sin(pi*B*T*x + 1e-9)/(pi*B*T*x + 1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时宽带宽积 BT",
+          "expr": "B*T",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": "线性调频信号匹配滤波后脉冲宽度约 1/B，原脉宽 T，压缩比等于 BT",
+          "warnWhen": "B*T < 10"
+        },
+        {
+          "label": "压缩比",
+          "expr": "B*T",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "压缩后主瓣宽度（约）",
+          "expr": "1/B",
+          "unit": "ms",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 10,
+          "T": 0.5
+        },
+        "when": "B*T < 10",
+        "note": "BT 积只有 5，压缩后主瓣仍有 0.1 s，和原脉宽差别不大"
+      },
+      "conclusion": "线性调频脉冲通过匹配滤波把长脉冲压成窄脉冲，压缩比约等于时宽带宽积 BT，主瓣宽度约 1/B。"
+    },
+    {
+      "no": 43,
+      "id": "td-dcblock",
+      "title": "去直流滤波器：极点越靠近单位圆，低频切得越低？",
+      "question": "一阶去直流滤波器 H(z)=(1−z⁻¹)/(1−a z⁻¹)，极点 a 决定截止频率，a=0.95、fs=8 kHz 时截止频率是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点半径 a",
+          "min": 0.9,
+          "max": 0.99,
+          "step": 0.005,
+          "unit": "",
+          "default": 0.95
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 4000,
+          "max": 16000,
+          "step": 1000,
+          "unit": "Hz",
+          "default": 8000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度响应",
+        "from": "0",
+        "to": "2000",
+        "count": 251,
+        "curves": [
+          {
+            "label": "|H(e^{j2πf/fs})|",
+            "expr": "2*abs(sin(pi*x/fs))/(sqrt(1 + pow(a,2) - 2*a*cos(2*pi*x/fs)) + 1e-9)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "50 Hz 处增益",
+          "expr": "2*abs(sin(pi*50/fs))/(sqrt(1 + pow(a,2) - 2*a*cos(2*pi*50/fs)) + 1e-9)",
+          "unit": "倍",
+          "digits": 3,
+          "warnWhen": "2*abs(sin(pi*50/fs))/(sqrt(1 + pow(a,2) - 2*a*cos(2*pi*50/fs)) + 1e-9) < 0.5"
+        },
+        {
+          "label": "近似 −3 dB 截止频率",
+          "expr": "(1-a)*fs/(2*pi)",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "低频展开 1−az⁻¹ 在 z=e^{jω} 的幅度：fc≈(1−a)fs/(2π)"
+        },
+        {
+          "label": "直流增益",
+          "expr": "0",
+          "unit": "倍",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.92,
+          "fs": 8000
+        },
+        "when": "a <= 0.92",
+        "note": "a 降到 0.92，50 Hz 只剩下 0.44 倍，音乐的低音会被滤掉"
+      },
+      "conclusion": "去直流滤波器在 z=1 放一个零点强制直流增益为 0；极点 a 越靠近 1，截止频率越低，但低频衰减也会变多。"
+    },
+    {
+      "no": 44,
+      "id": "td-gauss",
+      "title": "高斯脉冲越窄，频谱反而越宽？",
+      "question": "高斯脉冲 A·exp(−t²/τ²) 的脉冲宽度与频谱宽度是什么关系？τ 取 0.2 ms 时带宽有多宽？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "高斯时间参数 τ",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "ms",
+          "default": 0.2
+        },
+        {
+          "key": "A",
+          "label": "峰值幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (ms)",
+        "yLabel": "幅度 (V)",
+        "from": "-1",
+        "to": "1",
+        "count": 401,
+        "curves": [
+          {
+            "label": "A·exp(−t²/τ²)",
+            "expr": "A*exp(-pow(x/tau, 2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "半高全宽 FWHM",
+          "expr": "1.665*tau",
+          "unit": "ms",
+          "digits": 3,
+          "answer": true,
+          "hint": "exp(−t²/τ²) 在 t=τ√(ln2) 时降到一半，所以全宽 FWHM=2τ√(ln2)≈1.665τ"
+        },
+        {
+          "label": "频谱半高全宽",
+          "expr": "0.530/tau",
+          "unit": "kHz",
+          "digits": 3,
+          "warnWhen": "0.530/tau < 1.4"
+        },
+        {
+          "label": "时宽带宽积",
+          "expr": "1.665*0.530",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "峰值幅度",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 0.4,
+          "A": 1
+        },
+        "when": "tau >= 0.4",
+        "note": "τ 拉长到 0.4 ms，频谱半高宽只剩约 1.3 kHz，快变化被抹平"
+      },
+      "conclusion": "高斯脉冲的时宽与带宽成反比：时域展宽 τ 倍，频域就收窄 τ 倍，二者的半高全宽乘积约 0.88。"
+    },
+    {
+      "no": 45,
+      "id": "td-highshelf",
+      "title": "高架滤波：高频提升 6 dB，转折点该放哪？",
+      "question": "一阶高架滤波 |H|²=(1+A²(f/fc)²)/(1+(f/fc)²)，A=10^(G/20)；G=6 dB 时 10 kHz 被抬高多少？",
+      "params": [
+        {
+          "key": "Gdb",
+          "label": "高频提升量 G",
+          "min": 3,
+          "max": 18,
+          "step": 1,
+          "unit": "dB",
+          "default": 6
+        },
+        {
+          "key": "fc",
+          "label": "转折频率 fc",
+          "min": 200,
+          "max": 4000,
+          "step": 200,
+          "unit": "Hz",
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度 (dB)",
+        "from": "20",
+        "to": "20000",
+        "count": 300,
+        "curves": [
+          {
+            "label": "高架幅度响应",
+            "expr": "10*log10((1 + pow(10,Gdb/10)*pow(x/fc,2))/(1 + pow(x/fc,2)))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "高频极限提升",
+          "expr": "Gdb",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "f≫fc 时 |H|²→A²=10^(G/10)，所以高频提升正好是 G dB"
+        },
+        {
+          "label": "fc 处提升",
+          "expr": "10*log10((1 + pow(10,Gdb/10))/2)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "10 kHz 处提升",
+          "expr": "10*log10((1 + pow(10,Gdb/10)*pow(10000/fc,2))/(1 + pow(10000/fc,2)))",
+          "unit": "dB",
+          "digits": 2,
+          "warnWhen": "10*log10((1 + pow(10,Gdb/10)*pow(10000/fc,2))/(1 + pow(10000/fc,2))) > 12"
+        }
+      ],
+      "fail": {
+        "params": {
+          "Gdb": 18,
+          "fc": 1000
+        },
+        "when": "Gdb >= 15",
+        "note": "18 dB 高频提升太猛，10 kHz 处已提升约 18 dB，齿音和底噪一起冒出来"
+      },
+      "conclusion": "高架滤波器只改变高频段的增益：转折频率 fc 决定从哪里开始抬，G 决定高频最终抬多少；fc 越低，抬升越早。"
+    },
+    {
+      "no": 46,
+      "id": "td-linphase",
+      "title": "对称 FIR 的群延迟，为什么恒为 (M−1)/2？",
+      "question": "M 抽头对称 FIR 的相位是直线，群延迟是多少？M=9 时相位斜率有多陡？",
+      "params": [
+        {
+          "key": "M",
+          "label": "抽头数 M",
+          "min": 3,
+          "max": 21,
+          "step": 2,
+          "unit": "抽头",
+          "default": 9
+        },
+        {
+          "key": "f0",
+          "label": "观察频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "cycle/sample",
+          "default": 0.25
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f (cycle/sample)",
+        "yLabel": "相位 (rad)",
+        "from": "0",
+        "to": "0.5",
+        "count": 251,
+        "curves": [
+          {
+            "label": "φ(f)=−π(M−1)f",
+            "expr": "-pi*(M-1)*x",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "f0",
+        "markerLabel": "观察频率 f0"
+      },
+      "readouts": [
+        {
+          "label": "群延迟",
+          "expr": "(M-1)/2",
+          "unit": "采样",
+          "digits": 1,
+          "answer": true,
+          "hint": "对称 FIR 的相位 φ=−π(M−1)f，群延迟 −dφ/dω=(M−1)/2 个采样",
+          "warnWhen": "(M-1)/2 > 8"
+        },
+        {
+          "label": "f0 处相位",
+          "expr": "-180*(M-1)*f0",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "对应时间延迟（fs=8 kHz）",
+          "expr": "(M-1)/(2*8000)*1000",
+          "unit": "ms",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 19,
+          "f0": 0.25
+        },
+        "when": "M >= 19",
+        "note": "19 抽头时群延迟 9 个采样，8 kHz 下是 1.125 ms，实时控制环里不能忽略"
+      },
+      "conclusion": "系数对称的 FIR 具有严格线性相位，群延迟恒定 (M−1)/2 个采样；阶数越高，延迟越大。"
+    },
+    {
+      "no": 47,
+      "id": "td-oversample",
+      "title": "过采样 16 倍，信噪比能多拿多少 dB？",
+      "question": "B 位量化器配合 M 倍过采样和数字滤波，量化信噪比 SNR≈6.02B+1.76+10log10(M) 怎么读？",
+      "params": [
+        {
+          "key": "B",
+          "label": "量化位数 B",
+          "min": 8,
+          "max": 16,
+          "step": 1,
+          "unit": "bit",
+          "default": 12
+        },
+        {
+          "key": "M",
+          "label": "过采样比 M",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "unit": "×",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "过采样比 M",
+        "yLabel": "量化信噪比 (dB)",
+        "from": "1",
+        "to": "64",
+        "count": 64,
+        "curves": [
+          {
+            "label": "6.02B+1.76+10log10(M)",
+            "expr": "6.02*B + 1.76 + 10*log10(x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "M",
+        "markerLabel": "过采样比 M"
+      },
+      "readouts": [
+        {
+          "label": "量化信噪比",
+          "expr": "6.02*B + 1.76 + 10*log10(M)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "满幅正弦量化信噪比 = 6.02B+1.76 dB；过采样 M 倍再滤掉带外噪声，带内噪声再降 10log10(M) dB",
+          "warnWhen": "6.02*B + 1.76 + 10*log10(M) < 70"
+        },
+        {
+          "label": "过采样带来的改善",
+          "expr": "10*log10(M)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "每多 1 bit 的提升",
+          "expr": "6.02",
+          "unit": "dB/bit",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 8,
+          "M": 1
+        },
+        "when": "B <= 9",
+        "note": "8 位、不过采样时信噪比只有 50 dB，语音够用，音乐细节不够"
+      },
+      "conclusion": "量化噪声总量固定，过采样把噪声摊到更宽的频带；数字低通滤掉带外部分后，带内信噪比按 10log10(M) 提升。"
+    },
+    {
+      "no": 48,
+      "id": "td-preemph",
+      "title": "预加重 τ 选大一点，高频被抬高多少？",
+      "question": "一阶预加重 H(f)=1+j2πfτ，τ=50 µs 时 5 kHz 被抬高多少 dB？转折频率是多少？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "预加重时间常数 τ",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "µs",
+          "default": 50
+        },
+        {
+          "key": "f_m",
+          "label": "观察频率 f_m",
+          "min": 500,
+          "max": 15000,
+          "step": 500,
+          "unit": "Hz",
+          "default": 5000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "预加重增益 (dB)",
+        "from": "20",
+        "to": "20000",
+        "count": 300,
+        "curves": [
+          {
+            "label": "10log10(1+(2πfτ)²)",
+            "expr": "10*log10(1 + pow(2*pi*x*tau*1e-6, 2))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "f_m",
+        "markerLabel": "观察频率 f_m"
+      },
+      "readouts": [
+        {
+          "label": "f_m 处预加重增益",
+          "expr": "10*log10(1 + pow(2*pi*f_m*tau*1e-6, 2))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "一阶预加重 |H(f)|=√(1+(2πfτ)²)，换成 dB 就是 10log10(1+(2πfτ)²)",
+          "warnWhen": "10*log10(1 + pow(2*pi*f_m*tau*1e-6, 2)) > 15"
+        },
+        {
+          "label": "−3 dB 转折频率",
+          "expr": "1/(2*pi*tau*1e-6)",
+          "unit": "Hz",
+          "digits": 0
+        },
+        {
+          "label": "f_m 处幅度倍数",
+          "expr": "sqrt(1 + pow(2*pi*f_m*tau*1e-6, 2))",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 90,
+          "f_m": 12000
+        },
+        "when": "tau >= 90",
+        "note": "τ=90 µs 时 12 kHz 被抬到 16.7 dB，高频噪声和齿音会一起冒出来"
+      },
+      "conclusion": "预加重就是一阶高通：转折频率 1/(2πτ)，过了转折点每倍频程抬 6 dB；τ 越大，高频抬得越多。"
+    },
+    {
+      "no": 49,
+      "id": "td-rectpulse",
+      "title": "矩形脉冲越窄，第一零点跑多远？",
+      "question": "幅度 A、脉宽 T 的矩形脉冲，频谱第一零点与主瓣宽度分别是多少？",
+      "params": [
+        {
+          "key": "T",
+          "label": "脉宽 T",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "ms",
+          "default": 2
+        },
+        {
+          "key": "A",
+          "label": "脉冲幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "幅度谱 |X(f)|",
+        "from": "0.01",
+        "to": "5",
+        "count": 500,
+        "curves": [
+          {
+            "label": "|A·T·sinc(fT)|",
+            "expr": "A*T*abs(sin(pi*x*T)/(pi*x*T + 1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点",
+          "expr": "1/T",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "sinc(fT)=sin(πfT)/(πfT) 的第一零点在 fT=1，即 f=1/T",
+          "warnWhen": "1/T < 0.3"
+        },
+        {
+          "label": "主瓣宽度（零点到零点）",
+          "expr": "2/T",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "直流面积 A·T",
+          "expr": "A*T",
+          "unit": "V·ms",
+          "digits": 2
+        },
+        {
+          "label": "脉宽×第一零点",
+          "expr": "T*(1/T)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "T": 4,
+          "A": 1
+        },
+        "when": "T >= 3.5",
+        "note": "T=4 ms 时第一零点只有 0.25 kHz，能量挤在低频，快速边沿被抹掉"
+      },
+      "conclusion": "矩形脉冲的频谱包络是 sinc：第一零点在 1/T，主瓣宽度 2/T；时宽与带宽成反比。"
+    },
+    {
+      "no": 50,
+      "id": "td-resonator",
+      "title": "高 Q 谐振器：峰越尖，振铃越久？",
+      "question": "品质因数 Q 的谐振器，−3 dB 带宽和振铃衰减时间常数是多少？f0=1 kHz、Q=20 时带宽多少？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "谐振频率 f0",
+          "min": 500,
+          "max": 2000,
+          "step": 100,
+          "unit": "Hz",
+          "default": 1000
+        },
+        {
+          "key": "Q",
+          "label": "品质因数 Q",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "归一化谐振幅度",
+        "from": "0",
+        "to": "3000",
+        "count": 301,
+        "curves": [
+          {
+            "label": "1/√(1+(2Q(f−f0)/f0)²)",
+            "expr": "1/sqrt(1 + pow(2*Q*(x-f0)/f0, 2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "3 dB 带宽",
+          "expr": "f0/Q",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "高 Q 谐振器的 −3 dB 带宽 Δf≈f0/Q，Q 越高带宽越窄",
+          "warnWhen": "f0/Q < 25"
+        },
+        {
+          "label": "包络衰减时间常数",
+          "expr": "Q/(pi*f0)*1000",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "谐振峰值增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "Q": 50,
+          "f0": 1000
+        },
+        "when": "Q >= 45",
+        "note": "Q=50 时带宽只有 20 Hz，冲激响应要振铃约 16 ms"
+      },
+      "conclusion": "品质因数 Q 把谐振频率、带宽和振铃时间绑在一起：Q 越高，峰越尖（带宽 f0/Q），振铃衰减时间常数 Q/(πf0) 越长。"
     }
   ]
 }
