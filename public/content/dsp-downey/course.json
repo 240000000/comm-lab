@@ -5547,6 +5547,911 @@
         "when": "lam <= 0.02",
         "note": "λ→0 时维纳滤波退化成逆滤波，零点附近仍会猛烈放大噪声。"
       }
+    },
+    {
+      "no": 71,
+      "id": "dspd-cepstrum",
+      "title": "实倒谱：回声延迟为什么在倒谱里成一根峰？",
+      "question": "信号 x(n)=s(n)+g·s(n−D) 的倒谱里，为什么在 n=D 处出现一根代表回声延迟的峰？",
+      "params": [
+        {
+          "key": "D",
+          "label": "回声延迟",
+          "min": 4,
+          "max": 64,
+          "step": 4,
+          "unit": "样点",
+          "default": 16
+        },
+        {
+          "key": "g",
+          "label": "回声幅度",
+          "min": 0.1,
+          "max": 0.8,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "倒谱样点 n",
+        "yLabel": "倒谱幅度（示意）",
+        "from": "0",
+        "to": "64",
+        "count": 65,
+        "curves": [
+          {
+            "label": "倒谱峰位置 = D",
+            "expr": "1/(1+pow(x-D,2)/(1+pow(g,2)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "回声强度 ≈ g",
+            "expr": "g",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "倒谱峰位置（样点）",
+          "expr": "D",
+          "unit": "样点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "倒谱峰在延迟 D 处",
+            "when": "D <= 64"
+          },
+          "warnWhen": "g >= 0.8"
+        },
+        {
+          "label": "回声幅度 g",
+          "expr": "g",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "倒谱峰相对高度（示意）",
+          "expr": "g/(1+g)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "实倒谱把乘性/卷积关系变成加性：回声项 log(1+g·e^{-jωD}) 的倒谱在 D 处给出峰，峰位直接读出回声延迟。",
+      "fail": {
+        "params": {
+          "D": 64,
+          "g": 0.8
+        },
+        "when": "g >= 0.8",
+        "note": "回声幅度接近 1 时，一阶对数展开近似变差，倒谱峰会混入谐波伪峰。"
+      }
+    },
+    {
+      "no": 72,
+      "id": "dspd-chirp-z",
+      "title": "Chirp-z 变换：为什么能在任意弧段上做细栅格 DFT？",
+      "question": "Chirp-z 变换把 DFT 的等间隔样点换成任意螺旋线；输出点数 M 和输入长度 N 怎样决定频率栅格？",
+      "params": [
+        {
+          "key": "M",
+          "label": "输出点数",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 128
+        },
+        {
+          "key": "N",
+          "label": "输入长度",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "span",
+          "label": "频率跨度",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "fs",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "输出点序号 k",
+        "yLabel": "频率 / 栅格",
+        "from": "0",
+        "to": "63",
+        "count": 64,
+        "curves": [
+          {
+            "label": "Chirp-z 频率扫描 k·span/M",
+            "expr": "span*x/max(M,1)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "DFT 频率格点 k·N/M（示意）",
+            "expr": "x*N/max(M,1)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "栅格倍率 M/N",
+            "expr": "M/max(N,1)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出点数 M",
+          "expr": "M",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "栅格倍率 M/N",
+          "expr": "M/max(N,1)",
+          "unit": "×",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "Chirp-z 可在弧段取 M 点，等效栅格 M/N",
+            "when": "M > N"
+          },
+          "warnWhen": "M <= N"
+        },
+        {
+          "label": "频率分辨率 Δf/fs ≈ span/M",
+          "expr": "span/M",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "conclusion": "Chirp-z 用卷积实现沿任意弧段取 M 个频点；M 越大栅格越细，span 越宽总扫描频带越宽，M/N 表示相对 N 点 DFT 的加密倍数。",
+      "fail": {
+        "params": {
+          "M": 16,
+          "N": 256,
+          "span": 0.5
+        },
+        "when": "M <= N",
+        "note": "输出点数不大于输入长度时没有加密，选点比 N 点 DFT 还稀疏。"
+      }
+    },
+    {
+      "no": 73,
+      "id": "dspd-cic",
+      "title": "CIC 抽取滤波器：为什么不用乘法器也能做低通？",
+      "question": "CIC 只用加法器、积分器和梳状器就完成抽取滤波；级数 N 和抽取因子 R 怎么决定频谱和位宽增长？",
+      "params": [
+        {
+          "key": "R",
+          "label": "抽取因子",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        },
+        {
+          "key": "N",
+          "label": "级数",
+          "min": 1,
+          "max": 6,
+          "step": 1,
+          "unit": "级",
+          "default": 3
+        },
+        {
+          "key": "M",
+          "label": "差分延迟",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "样点",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "幅度 / 主瓣 / 位宽",
+        "from": "0",
+        "to": "0.5",
+        "count": 51,
+        "curves": [
+          {
+            "label": "CIC 幅度（归一化）",
+            "expr": "pow(max(abs(sin(pi*M*R*x)/max(M*R*sin(pi*x),1e-3)),1e-6),N)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "主瓣宽度 ≈ 1/(M·R)",
+            "expr": "1/(M*R)",
+            "color": "#059669"
+          },
+          {
+            "label": "寄存器位宽增长 ≈ N·log2(M·R)",
+            "expr": "N*log10(M*R)/log10(2)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "抽取因子 R",
+          "expr": "R",
+          "unit": "倍",
+          "digits": 0
+        },
+        {
+          "label": "级数 N",
+          "expr": "N",
+          "unit": "级",
+          "digits": 0
+        },
+        {
+          "label": "寄存器位宽增长 ≈ N·log2(MR)",
+          "expr": "N*log10(M*R)/log10(2)",
+          "unit": "bit",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "位宽增长≈N·log2(MR)",
+            "when": "M*R > 1"
+          },
+          "warnWhen": "N >= 6"
+        }
+      ],
+      "conclusion": "CIC 由 N 级积分器、R 倍抽取和 N 级梳状器组成，只用加减法器；R·M 越大主瓣越窄，同时内部位宽约增长 N·log2(MR) 位。",
+      "fail": {
+        "params": {
+          "R": 16,
+          "N": 6,
+          "M": 4
+        },
+        "when": "N >= 6",
+        "note": "级数太多时寄存器位宽增长到 N·log2(MR) 位，溢出风险大，需要做缩放或分段。"
+      }
+    },
+    {
+      "no": 74,
+      "id": "dspd-goertzel",
+      "title": "Goertzel 单频检测：为什么只算一个频点比整段 FFT 省？",
+      "question": "Goertzel 只用一条二阶递归就能测一个频点；它和全段 FFT 的计算量差在哪里？",
+      "params": [
+        {
+          "key": "N",
+          "label": "Goertzel 序列点数",
+          "min": 64,
+          "max": 4096,
+          "step": 64,
+          "unit": "点",
+          "default": 1024
+        },
+        {
+          "key": "k",
+          "label": "目标频点编号",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "unit": "bin",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 长度 M（点）",
+        "yLabel": "乘法次数",
+        "from": "128",
+        "to": "4096",
+        "count": 64,
+        "curves": [
+          {
+            "label": "Goertzel 乘法数 ≈ N",
+            "expr": "N",
+            "color": "#dc2626"
+          },
+          {
+            "label": "FFT 复数乘 ≈ (M/2)·log2 M",
+            "expr": "(x/2)*log10(x)/log10(2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "每频点摊还 FFT 乘 ≈ log2 M / k",
+            "expr": "log10(x)/log10(2)/max(k,1)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Goertzel 乘法数（≈）",
+          "expr": "N",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "Goertzel 递推 ≈ N 次实数乘法/加法",
+            "when": "N >= 64"
+          },
+          "warnWhen": "k >= 64"
+        },
+        {
+          "label": "全 FFT 复数乘（M=1024）",
+          "expr": "(1024/2)*log10(1024)/log10(2)",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "Goertzel/全 FFT 计算量比",
+          "expr": "N/((1024/2)*log10(1024)/log10(2))",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "Goertzel 每频点只需 O(N) 递推，适合检测少数已知频率；全段 FFT 是 O(M log M)，频点很多时才划算。",
+      "fail": {
+        "params": {
+          "N": 64,
+          "k": 64
+        },
+        "when": "k >= 64",
+        "note": "目标频点编号很高时，单频优势不明显，应该直接做整段 FFT。"
+      }
+    },
+    {
+      "no": 75,
+      "id": "dspd-hilbert",
+      "title": "解析信号与希尔伯特变换：包络和瞬时频率怎么读？",
+      "question": "实信号 x=A·cos(2πft+φ) 配上希尔伯特变换变成解析信号后，包络和瞬时频率分别从哪里读出来？",
+      "params": [
+        {
+          "key": "f",
+          "label": "信号频率",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 5
+        },
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "phi",
+          "label": "初相",
+          "min": 0,
+          "max": 360,
+          "step": 30,
+          "unit": "°",
+          "default": 90
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "幅度 / 相位",
+        "from": "0",
+        "to": "10",
+        "count": 101,
+        "curves": [
+          {
+            "label": "实信号 x=A·cos(2πft+φ)",
+            "expr": "A*cos(2*pi*f*x+phi*pi/180)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "解析信号包络 = A",
+            "expr": "A",
+            "color": "#2563eb"
+          },
+          {
+            "label": "瞬时相位 2πft+φ（rad）",
+            "expr": "phi*pi/180+2*pi*f*x",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络峰值 A",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "解析信号包络=|x+jH[x]|=A",
+            "when": "A > 0"
+          },
+          "warnWhen": "f > 15"
+        },
+        {
+          "label": "瞬时频率（周期/ms）",
+          "expr": "f",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "初相（度）",
+          "expr": "phi",
+          "unit": "°",
+          "digits": 0
+        }
+      ],
+      "conclusion": "解析信号 z=x+jH{x} 去掉负频率；包络 |z|=A，瞬时相位 arg z=2πft+φ，对相位求导得到瞬时频率 f。",
+      "fail": {
+        "params": {
+          "f": 20,
+          "A": 5,
+          "phi": 90
+        },
+        "when": "f > 15",
+        "note": "频率接近 FFT/离散希尔伯特近似的边缘时，数值包络会出现纹波，读数不再干净。"
+      }
+    },
+    {
+      "no": 76,
+      "id": "dspd-kaiser",
+      "title": "Kaiser 窗：β 参数怎么调主瓣和旁瓣？",
+      "question": "Kaiser 窗用 β 一个旋钮就同时调主瓣宽度与旁瓣衰减；β 变大时这两项各往哪边走？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "形状参数 β",
+          "min": 0,
+          "max": 14,
+          "step": 0.5,
+          "unit": "",
+          "default": 6
+        },
+        {
+          "key": "N",
+          "label": "窗长",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "fc",
+          "label": "归一化截止",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "β（形状参数）",
+        "yLabel": "衰减 / 过渡带",
+        "from": "0",
+        "to": "14",
+        "count": 57,
+        "curves": [
+          {
+            "label": "旁瓣衰减近似 −20log10(1+β)",
+            "expr": "-20*log10(max(1+beta,1e-3))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "主瓣宽度因子 β/π",
+            "expr": "(beta)/(pi)",
+            "color": "#059669"
+          },
+          {
+            "label": "过渡带 ≈ (β+1)·fc/(Nπ)",
+            "expr": "(beta+1)*fc/(N*pi)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "旁瓣衰减近似（dB）",
+          "expr": "-20*log10(max(1+beta,1e-3))",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "β 越大旁瓣越低（更负）",
+            "when": "beta >= 0"
+          },
+          "warnWhen": "beta <= 0"
+        },
+        {
+          "label": "过渡带宽度 ≈ (β+1)/(Nπ)",
+          "expr": "(beta+1)/(N*pi)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "通带截止 fc",
+          "expr": "fc",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "Kaiser 窗 β 越大旁瓣衰减越低，但主瓣和过渡带越宽；β=0 退化为矩形窗，选择 β 就是旁瓣与过渡带的折中。",
+      "fail": {
+        "params": {
+          "beta": 0,
+          "N": 16,
+          "fc": 0.05
+        },
+        "when": "beta <= 0",
+        "note": "β=0 时退化为矩形窗，旁瓣只约 −13 dB，不适合高阻带衰减场合。"
+      }
+    },
+    {
+      "no": 77,
+      "id": "dspd-lms",
+      "title": "LMS 自适应滤波：步长 μ 太大为什么会发散？",
+      "question": "LMS 的权值更新 ×μ·e(n)·x(n)；μ 超过 2/(N·σ²) 后误差为什么会越滚越大？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.001,
+          "max": 0.1,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.01
+        },
+        {
+          "key": "N",
+          "label": "滤波器阶数",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "阶",
+          "default": 8
+        },
+        {
+          "key": "sig",
+          "label": "输入 RMS σ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "滤波器阶数 N（阶）",
+        "yLabel": "收敛边界 / 速率",
+        "from": "2",
+        "to": "32",
+        "count": 16,
+        "curves": [
+          {
+            "label": "稳定上界 μ_max = 2/(N·σ²)",
+            "expr": "2/(x*pow(sig,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 μ 是否稳定（1=稳定）",
+            "expr": "max(0,min(1,(2/(N*pow(sig,2))-mu)*1000))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "收敛速率 ≈ 1−μNσ²",
+            "expr": "1-mu*N*pow(sig,2)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳定上界 μ_max",
+          "expr": "2/(N*pow(sig,2))",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "μ_max=2/(Nσ²)",
+            "when": "mu < 2/(N*pow(sig,2))"
+          },
+          "warnWhen": "mu >= 2/(N*pow(sig,2))"
+        },
+        {
+          "label": "收敛速率近似 1−μNσ²",
+          "expr": "1-mu*N*pow(sig,2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "稳态失调近似",
+          "expr": "mu*N*pow(sig,2)/max(2-mu*N*pow(sig,2),1e-3)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "LMS 稳定要求 0<μ<2/(Nσ²)：μ 越大收敛越快但稳态失调越大；为了稳态误差小，要减小 μ 或阶数/功率。",
+      "fail": {
+        "params": {
+          "mu": 0.1,
+          "N": 32,
+          "sig": 2
+        },
+        "when": "mu >= 2/(N*pow(sig,2))",
+        "note": "步长超过 2/(Nσ²) 时权值更新会把误差能量越放越大，滤波器发散。"
+      }
+    },
+    {
+      "no": 78,
+      "id": "dspd-ols",
+      "title": "重叠保留法：FFT 分块卷积怎样不丢样本？",
+      "question": "重叠保留法每块先保留末尾 M−1 个输入样本，为什么这样块卷积就没有样本丢失？",
+      "params": [
+        {
+          "key": "N",
+          "label": "FFT 长度",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "M",
+          "label": "滤波器长度",
+          "min": 4,
+          "max": 64,
+          "step": 4,
+          "unit": "点",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 长度 N（点）",
+        "yLabel": "样本数",
+        "from": "16",
+        "to": "256",
+        "count": 61,
+        "curves": [
+          {
+            "label": "每块有效输出 = N−M+1",
+            "expr": "max(N-M+1,1)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "每块需重叠保留 M−1",
+            "expr": "M-1",
+            "color": "#059669"
+          },
+          {
+            "label": "扫描 FFT 长度 x",
+            "expr": "x",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每块新输出样本数",
+          "expr": "max(N-M+1,1)",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "N−M+1 个新样本有效",
+            "when": "N > M"
+          },
+          "warnWhen": "N <= M"
+        },
+        {
+          "label": "每块重叠保留样本数",
+          "expr": "M-1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "每块输入长度 = N",
+          "expr": "N",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "重叠保留法每块输入 N 点、只输出 N−M+1 个有效点；重叠 M−1 点把循环卷积的混叠段隔离在丢弃区，所以不会丢样本。",
+      "fail": {
+        "params": {
+          "N": 16,
+          "M": 16
+        },
+        "when": "N <= M",
+        "note": "FFT 长度不大于滤波器长度时，有效输出会变成 0 或负数，必须让 N>M。"
+      }
+    },
+    {
+      "no": 79,
+      "id": "dspd-polyphase",
+      "title": "多相分解：插值/抽取为什么能省掉大部分乘法？",
+      "question": "把滤波器按抽取因子 M 拆成多相分支后，每个输出为什么只算约 N/M 个乘法？",
+      "params": [
+        {
+          "key": "N",
+          "label": "原型滤波器长度",
+          "min": 8,
+          "max": 128,
+          "step": 4,
+          "unit": "点",
+          "default": 32
+        },
+        {
+          "key": "M",
+          "label": "抽取因子",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "原型滤波器长度 N（点）",
+        "yLabel": "每输出乘法数",
+        "from": "8",
+        "to": "128",
+        "count": 25,
+        "curves": [
+          {
+            "label": "直接实现每输出 ≈ N",
+            "expr": "x",
+            "color": "#dc2626"
+          },
+          {
+            "label": "多相每支路长度 ≈ ceil(N/M)",
+            "expr": "ceil(x/M)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "多相每输出总乘 ≈ ceil(N/M)",
+            "expr": "ceil(N/M)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每相支路阶数 ceil(N/M)",
+          "expr": "ceil(N/M)",
+          "unit": "阶",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "多相分解每支路长度≈N/M",
+            "when": "N >= M"
+          },
+          "warnWhen": "N < M"
+        },
+        {
+          "label": "省掉的乘法比例",
+          "expr": "(1-1/M)*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "原型滤波器长度 N",
+          "expr": "N",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "抽取前先按 M 相拆分，计算量从每输出约 N 次乘降到约 N/M 次；M 越大，多相结构省得越多（但支路数也越多）。",
+      "fail": {
+        "params": {
+          "N": 8,
+          "M": 16
+        },
+        "when": "N < M",
+        "note": "支路数 M 超过原型长度 N 时，多相分解只剩大量空支路，没有实际节省。"
+      }
+    },
+    {
+      "no": 80,
+      "id": "dspd-spectral-flux",
+      "title": "谱通量/谱质心：帧间能量变化怎么用来做端点检测？",
+      "question": "语音端点检测用谱通量和谱质心；帧长、帧移和谱峰位置变化时，它们各自怎么反应？",
+      "params": [
+        {
+          "key": "N",
+          "label": "帧长",
+          "min": 128,
+          "max": 2048,
+          "step": 128,
+          "unit": "点",
+          "default": 512
+        },
+        {
+          "key": "hop",
+          "label": "帧移",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "unit": "点",
+          "default": 256
+        },
+        {
+          "key": "k",
+          "label": "谱峰 bin",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "unit": "bin",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "帧序号",
+        "yLabel": "谱通量 / 谱质心",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "谱通量示意（帧间变化）",
+            "expr": "abs(sin(x*0.7))*N/max(hop,1)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "谱质心 bin ≈ k+2sin(x/3)",
+            "expr": "k+2*sin(x/3)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "帧重叠率 = 1−hop/N",
+            "expr": "(1-hop/max(N,1))*100",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "帧重叠率（%）",
+          "expr": "(1-hop/max(N,1))*100",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "重叠率=1−hop/N",
+            "when": "hop < N"
+          },
+          "warnWhen": "hop >= N"
+        },
+        {
+          "label": "每帧 DFT 点数",
+          "expr": "N",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "谱质心（bin）",
+          "expr": "k",
+          "unit": "bin",
+          "digits": 0
+        }
+      ],
+      "conclusion": "谱通量看相邻帧幅度谱差、谱质心看能量集中的频率位置；帧重叠越大谱通量越平滑，帧移≥帧长时相邻帧不重叠、端点抖动变大。",
+      "fail": {
+        "params": {
+          "N": 128,
+          "hop": 1024
+        },
+        "when": "hop >= N",
+        "note": "帧移大于等于帧长时相邻帧没有重叠，谱通量在帧间跳变，端点检测会漏掉短音。"
+      }
     }
   ]
 }

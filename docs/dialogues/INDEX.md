@@ -3386,3 +3386,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp/course.json` 新增 10 个知识点（no 71–80）：`dsp-iir-direct2`、`dsp-fir-symmetry`、`dsp-real-fft`、`dsp-wiener-filter`、`dsp-savgol`、`dsp-cross-correlation`、`dsp-ar1`、`dsp-freq-sampling`、`dsp-qformat`、`dsp-dct`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（607 条全合格：600 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字信号处理（程佩青）行 70→80 并补 R630 判据附录；README 三处、works-intro:87（607 屏 / 600 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 607 / 数字信号处理（程佩青）80；tech-report 体积句按 build 清单更新。
 - 排错：首轮 10 份 question 缺「？」且 dsp-77 探针 a=1 除零；二轮 dsp-71 反例参数与 when 不符、dsp-75 参数 M 未入图且缺 warnWhen；修正后 10/10 通过。
+
+### R631 数字信号处理（换教材）扩充 10 点
+
+- 存档：`docs/dialogues/session-476.md`
+- `public/content/dsp-downey/course.json` 新增 10 个知识点（no 71–80）：`dspd-goertzel`、`dspd-ols`、`dspd-polyphase`、`dspd-lms`、`dspd-cepstrum`、`dspd-hilbert`、`dspd-cic`、`dspd-kaiser`、`dspd-spectral-flux`、`dspd-chirp-z`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（617 条全合格：610 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理（换教材）行 70→80 并补 R631 判据附录；README 三处、works-intro:87（617 屏 / 610 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 617 / 数字信号处理（换教材）80；tech-report 体积句按 build 清单更新。
+- 排错：首轮 9/10，Chirp-z 默认 M=N 使反例条件 M<=N 在正例就为真，把默认 M 改 128 后 10/10 通过五项检查。
