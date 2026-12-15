@@ -5504,6 +5504,763 @@
         "when": "sigma_t <= 0.1",
         "note": "σt 只有 0.1 ms 时带宽标准差展宽到 kHz 量级，时频不能同时小。"
       }
+    },
+    {
+      "id": "sig-sinc-recon",
+      "title": "理想 sinc 重建：样点之间为什么不是直线连接？",
+      "question": "采样率 fs 与信号截止频率 fc 固定时，用时域 sinc 插值和直线连接还原样点之间，哪一个才是理想带限重建？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率",
+          "min": 1,
+          "max": 6,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 2
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "归一化重建值",
+        "from": "-2",
+        "to": "2",
+        "count": 129,
+        "curves": [
+          {
+            "label": "理想 sinc 重建",
+            "expr": "2*fc*sin(2*pi*fc*x)/(2*pi*fc*x+1e-4)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "线性插值（近似）",
+            "expr": "max(0,1-abs(x)*fs)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "线性插值过零间隔",
+          "expr": "1/fs",
+          "unit": "ms",
+          "digits": 3
+        },
+        {
+          "label": "sinc 第一旁瓣",
+          "expr": "0.217",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "允许最高信号频率",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "奈奎斯特频率 = fs/2",
+            "when": "fs >= 2*fc"
+          },
+          "warnWhen": "fs < 2*fc"
+        }
+      ],
+      "conclusion": "采样率满足 fs ≥ 2fc 时，sinc 插值是无失真的带限重建；直线连接只是近似，频谱会跟着滚降。",
+      "fail": {
+        "params": {
+          "fs": 4,
+          "fc": 4
+        },
+        "when": "fs < 2*fc",
+        "note": "fs < 2fc 时已经混叠，sinc 也重建不出原来的带限信号，必须先提高采样率。"
+      },
+      "no": 71
+    },
+    {
+      "id": "sig-gain-margin",
+      "title": "增益裕度：相位 −180° 处开环增益再大多少倍就起振？",
+      "question": "相位穿越频率处开环增益为 A，反馈系数 β 给定时，增益裕度 GM=1/(Aβ) 说明离单位环路增益还有多少 dB？",
+      "params": [
+        {
+          "key": "A",
+          "label": "相位 −180° 处开环增益",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.2,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "反馈系数 β",
+        "yLabel": "增益裕度 GM（dB）",
+        "from": "0.05",
+        "to": "0.5",
+        "count": 46,
+        "curves": [
+          {
+            "label": "GM（dB）",
+            "expr": "20*log10(max(1/(A*x),1e-6))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "0 dB 振荡边界",
+            "expr": "0",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "GM（β=0.2）",
+          "expr": "1/(A*0.2)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "GM dB（β=0.2）",
+          "expr": "20*log10(max(1/(A*0.2),1e-6))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "GM = 1/(A·β)，β 固定 0.2",
+            "when": "A*0.2 < 1"
+          },
+          "warnWhen": "A*0.2 >= 1"
+        },
+        {
+          "label": "临界 β",
+          "expr": "1/A",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "增益裕度 GM = 1/(A·β)；β 越大或 A 越大环路越接近 0 dB，越容易振荡。",
+      "fail": {
+        "params": {
+          "A": 5
+        },
+        "when": "A*0.2 >= 1",
+        "note": "A·β = 1 时环路增益为 1 且相位差 180°，已在振荡边界，增益裕度 0 dB。"
+      },
+      "no": 72
+    },
+    {
+      "id": "sig-causal",
+      "title": "因果系统：冲激响应为什么在 t<0 必须为零？",
+      "question": "因果系统的冲激响应 h(t)=e^{-at}u(t) 在 t<0 为什么必须为 0？时间常数 τ=1/a 怎样影响拖尾？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减速率",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "s^-1",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "4",
+        "count": 80,
+        "curves": [
+          {
+            "label": "因果冲激响应 e^{-at}",
+            "expr": "exp(-a*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "非因果 e^{-a|t|}（对照）",
+            "expr": "exp(-a*abs(x))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 τ",
+          "expr": "1/a",
+          "unit": "s",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "τ = 1/a（e^{-at} 降到 1/e）",
+            "when": "a > 0.5"
+          },
+          "warnWhen": "a <= 0.5"
+        },
+        {
+          "label": "h(0+)",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "4τ 后剩余",
+          "expr": "exp(-4)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "conclusion": "因果性要求 h(t)=0（t<0）：输出不能先于输入；一阶系统的拖尾由 τ=1/a 决定，a 越小记得越久。",
+      "fail": {
+        "params": {
+          "a": 0.5
+        },
+        "when": "a <= 0.5",
+        "note": "a 太小时 τ=2 s，观察窗 4 s 内冲激响应还没衰减完，拖尾很长；因果性不变，但系统记忆很长。"
+      },
+      "no": 73
+    },
+    {
+      "id": "sig-allpass-phase",
+      "title": "一阶全通：幅度一直为 1，相位为什么能从 0 转到 −180°？",
+      "question": "一阶全通 H(jω)=(a−jω)/(a+jω) 的幅度恒为 1，相位却随频率从 0 变到 −180°，拐点在哪里？",
+      "params": [
+        {
+          "key": "a",
+          "label": "转折频率",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "幅度 / 相位（度）",
+        "from": "0.1",
+        "to": "5",
+        "count": 80,
+        "curves": [
+          {
+            "label": "幅频 |H|",
+            "expr": "1",
+            "color": "#059669"
+          },
+          {
+            "label": "相频（度）",
+            "expr": "-2*atan(x/a)*180/pi",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流相位",
+          "expr": "0",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "−90° 频率",
+          "expr": "a",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "−2·arctan(f/a)=−90° ⇒ f=a",
+            "when": "a < 4"
+          },
+          "warnWhen": "a >= 4"
+        },
+        {
+          "label": "高频相位",
+          "expr": "-180",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "conclusion": "全通只改相位不改幅度；−90° 正好在 f=a，a 越小相位翻转越快，可在不改变幅度的情况下做相位校正。",
+      "fail": {
+        "params": {
+          "a": 4
+        },
+        "when": "a >= 4",
+        "note": "a 很大时极零点远离原点，相位变化被压到很高频段，全通近似常数增益 1，失去相位校正作用。"
+      },
+      "no": 74
+    },
+    {
+      "id": "sig-dft-bin",
+      "title": "DFT 谱线刻度：第 k 条谱线频率是 k·fs/N，采样率与点数各管什么？",
+      "question": "N 点 DFT 的第 k 条谱线频率为 k·fs/N；采样率 fs 和点数 N 分别决定谱线间隔与最高频率吗？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "kHz",
+          "default": 4
+        },
+        {
+          "key": "N",
+          "label": "DFT 点数",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "谱线编号 k",
+        "yLabel": "频率（kHz）",
+        "from": "0",
+        "to": "7",
+        "count": 8,
+        "curves": [
+          {
+            "label": "谱线频率 k·fs/N",
+            "expr": "x*fs/N",
+            "color": "#2563eb"
+          },
+          {
+            "label": "间隔 fs/N（水平）",
+            "expr": "fs/N",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谱线间隔 Δf",
+          "expr": "fs/N",
+          "unit": "kHz",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Δf = fs/N = 1/T",
+            "when": "N > 8"
+          },
+          "warnWhen": "N <= 8"
+        },
+        {
+          "label": "最高正频率",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "k=3 谱线频率",
+          "expr": "3*fs/N",
+          "unit": "kHz",
+          "digits": 3
+        }
+      ],
+      "conclusion": "谱线间隔由 fs/N 决定（也等于 1/T），最高可分辨频率由 fs/2 决定；想加密谱线要增加采样时间或点数。",
+      "fail": {
+        "params": {
+          "N": 8,
+          "fs": 4
+        },
+        "when": "N <= 8",
+        "note": "8 点 DFT 只有 0..7 八条谱线，最高正频率在 k=4=fs/2，再往上是负频率镜像，不能当成新的正频率。"
+      },
+      "no": 75
+    },
+    {
+      "id": "sig-bibo",
+      "title": "BIBO 稳定：一阶系统极点必须在哪半边？",
+      "question": "一阶系统 H(s)=1/(s+a) 的极点实部为 −a；a 取负值时冲激响应为什么会发散？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减系数",
+          "min": -2,
+          "max": 2,
+          "step": 0.5,
+          "unit": "s^-1",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω（rad/s）",
+        "yLabel": "|H(jω)|",
+        "from": "0.1",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "一阶低通 |H|",
+            "expr": "1/sqrt(a*a+x*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "直流增益（水平）",
+            "expr": "1/abs(a+1e-9)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "DC 增益 |H(0)|",
+          "expr": "1/abs(a+1e-9)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "3 dB 带宽",
+          "expr": "abs(a)+1e-9",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "极点实部",
+          "expr": "-a",
+          "unit": "s^-1",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "极点 s=−a；稳定要求 a>0",
+            "when": "a > 0"
+          },
+          "warnWhen": "a <= 0"
+        }
+      ],
+      "conclusion": "极点必须在左半平面（a>0）才能 BIBO 稳定；a<0 时冲激响应 e^{-at}=e^{|a|t} 随时间发散。",
+      "fail": {
+        "params": {
+          "a": -1
+        },
+        "when": "a <= 0",
+        "note": "a<0 时极点落在右半平面，冲激响应按 e^{|a|t} 增长，系统不稳定。"
+      },
+      "no": 76
+    },
+    {
+      "id": "sig-energy-power",
+      "title": "能量信号与功率信号：周期信号的能量为什么无穷大？",
+      "question": "正弦 x(t)=A sin(2πft) 的瞬时功率在 0 与 A² 之间摆动，平均功率却是 A²/2；为什么它属于功率信号而不是能量信号？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "f",
+          "label": "频率",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "瞬时功率（W）",
+        "from": "0",
+        "to": "2",
+        "count": 201,
+        "curves": [
+          {
+            "label": "x²(t)=A²sin²(2πft)",
+            "expr": "A*A*pow(sin(2*pi*f*x),2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "平均功率 A²/2",
+            "expr": "A*A/2",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均功率",
+          "expr": "A*A/2",
+          "unit": "W",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "平均功率 = A²/2",
+            "when": "f > 0.5"
+          },
+          "warnWhen": "f <= 0.5"
+        },
+        {
+          "label": "10 s 累计能量",
+          "expr": "A*A*10/2",
+          "unit": "J",
+          "digits": 1
+        },
+        {
+          "label": "周期 T",
+          "expr": "1/f",
+          "unit": "ms",
+          "digits": 3
+        }
+      ],
+      "conclusion": "周期信号的平均功率有限而观测时间可无限延长，所以总能量 ∞、平均功率有限，是功率信号。",
+      "fail": {
+        "params": {
+          "f": 0.5
+        },
+        "when": "f <= 0.5",
+        "note": "周期信号无论频率多低，平均功率都是 A²/2，观测越久能量线性增长，不是有限能量信号。"
+      },
+      "no": 77
+    },
+    {
+      "id": "sig-phasor",
+      "title": "相量法：正弦稳态为什么能写成复数？",
+      "question": "正弦稳态 A cos(2πft) 可以用相量 A∠0° 表示；为什么复数的实部和虚部分别对应余弦和正弦？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅值",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "f",
+          "label": "频率",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "瞬时值（V）",
+        "from": "0",
+        "to": "4",
+        "count": 161,
+        "curves": [
+          {
+            "label": "实部 A cos(2πft)",
+            "expr": "A*cos(2*pi*f*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "虚部 A sin(2πft)",
+            "expr": "A*sin(2*pi*f*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相量幅值 A",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "有效值",
+          "expr": "A/sqrt(2)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "有效值 = A/√2",
+            "when": "A > 0.5"
+          },
+          "warnWhen": "A <= 0.5"
+        },
+        {
+          "label": "角频率",
+          "expr": "2*pi*f*1000",
+          "unit": "rad/s",
+          "digits": 1
+        }
+      ],
+      "conclusion": "同频正弦是线性系统的特征函数，cos 与 sin 刚好是旋转相量的实部和虚部；有效值 = A/√2。",
+      "fail": {
+        "params": {
+          "A": 0.5
+        },
+        "when": "A <= 0.5",
+        "note": "幅值太小时相量长度趋于 0，相位方向失去意义；相量法只适合同频正弦稳态。"
+      },
+      "no": 78
+    },
+    {
+      "id": "sig-notch-zero",
+      "title": "数字陷波器：单位圆上的一对零点怎样只削掉一个频率？",
+      "question": "一对单位圆上的共轭零点 z=e^{±j2πf0/fs}，怎样让幅频在 f0 处为零，而在其他频率保持接近 1？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "陷波频率",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "min": 8,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "归一化幅频",
+        "from": "0",
+        "to": "4",
+        "count": 401,
+        "curves": [
+          {
+            "label": "陷波器幅频",
+            "expr": "abs(sin(pi*(x-f0)/fs))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "无陷波（参考）",
+            "expr": "1",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "陷波频率 f0",
+          "expr": "f0",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "零点在 z=e^{±j2πf0/fs}，f=f0 处幅频为 0",
+            "when": "f0 < fs/2"
+          },
+          "warnWhen": "f0 >= fs/2"
+        },
+        {
+          "label": "−3 dB 半宽",
+          "expr": "fs/4",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "零点角频率",
+          "expr": "2*pi*f0/fs",
+          "unit": "rad",
+          "digits": 3
+        }
+      ],
+      "conclusion": "单位圆上的零点使该频率被完全削掉；共轭对称保证实系数，但单零点陷波较宽，多零点级联才能做窄。",
+      "fail": {
+        "params": {
+          "f0": 4,
+          "fs": 8
+        },
+        "when": "f0 >= fs/2",
+        "note": "f0 到 fs/2 时零点落在 z=−1 的奈奎斯特边界；超过 fs/2 只是镜像折叠，不是新的正频率。"
+      },
+      "no": 79
+    },
+    {
+      "id": "sig-inverse-ft",
+      "title": "逆傅里叶变换：幅度谱和相位谱为什么缺一不可？",
+      "question": "同一个幅度谱，相位全为 0 和带线性相位 −2πf·t0 时，逆傅里叶变换会得到什么不同的波形？",
+      "params": [
+        {
+          "key": "f",
+          "label": "频率",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "phi",
+          "label": "相位偏移",
+          "min": 0,
+          "max": 3,
+          "step": 0.5,
+          "unit": "rad",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ms）",
+        "yLabel": "重建波形（归一化）",
+        "from": "-2",
+        "to": "2",
+        "count": 161,
+        "curves": [
+          {
+            "label": "完整逆变换 cos(2πft+φ)",
+            "expr": "cos(2*pi*f*x+phi)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "丢掉相位（φ=0）",
+            "expr": "cos(2*pi*f*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时移 Δt=φ/(2πf)",
+          "expr": "phi/(2*pi*f)",
+          "unit": "ms",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "相位 φ 对应时移 Δt=φ/(2πf)",
+            "when": "phi > 0"
+          },
+          "warnWhen": "phi <= 0"
+        },
+        {
+          "label": "相位 φ",
+          "expr": "phi",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "角频率",
+          "expr": "2*pi*f*1000",
+          "unit": "rad/s",
+          "digits": 1
+        }
+      ],
+      "conclusion": "幅度谱决定各频率分量大小，相位谱决定它们对齐的位置；相位全为 0 只得到偶对称波形，丢掉的是时间定位。",
+      "fail": {
+        "params": {
+          "phi": 0
+        },
+        "when": "phi <= 0",
+        "note": "相位谱全为 0 时逆变换只剩偶对称分量，时移信息被丢掉了；幅度谱相同不代表波形相同。"
+      },
+      "no": 80
     }
   ]
 }
