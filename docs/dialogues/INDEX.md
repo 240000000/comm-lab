@@ -3465,3 +3465,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/image/course.json 新增 10 个知识点（no 81–90）：接缝裁剪、SLIC 超像素、RANSAC 直线、SIFT、各向异性扩散、链码、Hu 矩、颜色迁移、色调映射、超分辨；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（727 条全合格，720 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line120 数字图像处理 80→90 并追加 R642 附录；README、works-intro:87（727 屏/720 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 7/10，img-slic、img-hu-moments、img-superres 的参数只进读数没进图，补依赖参数的曲线后 10/10 通过。
+
+### R643 数字信号处理（换教材）90→100（全站 737）
+- 存档：docs/dialogues/session-488.md
+- public/content/dsp-downey/course.json 新增 10 个知识点（no 91–100）：MVDR、ESPRIT、ICA、DTW、Viterbi 均衡、AR(2) 偏相关、相位噪声 EVM、Mel 滤波器组、谱减法、自适应陷波；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（737 条全合格，730 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line118 数字信号处理（换教材）90→100 并追加 R643 附录；README、works-intro:87（737 屏/730 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 6/10，dspd-esprit 反例 f2=0.25 不在档位；dspd-dtw 的 w、dspd-mfcc 的 nfft、dspd-spectral-sub 的 beta 只进读数没进图，修复后 10/10 通过。

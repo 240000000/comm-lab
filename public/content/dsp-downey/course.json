@@ -7286,6 +7286,966 @@
         "note": "高抽取因子、五级 CIC 会把字长推到 35 位，超出 32 位定点字长"
       },
       "conclusion": "CIC 的每级积分器会累积 R 倍增益，N 级总增长约 N log2 R 位；设计时要按最坏情况预留字长，或在梳状级之间分配位宽。"
+    },
+    {
+      "no": 91,
+      "id": "dspd-anc-notch",
+      "title": "自适应陷波：步长与带宽怎样权衡收敛与选择性？",
+      "question": "LMS 自适应陷波的步长 μ、中心频率 f0 和带宽 bw 如何影响收敛时间与泄漏？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.001,
+          "max": 0.02,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.005
+        },
+        {
+          "key": "f0",
+          "label": "中心频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "bw",
+          "label": "带宽 bw",
+          "min": 0.005,
+          "max": 0.05,
+          "step": 0.005,
+          "unit": "",
+          "default": 0.015
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "响应 / 收敛曲线",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "陷波幅度",
+            "expr": "1/(1+pow((x-f0)/max(bw,0.001),2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "收敛曲线",
+            "expr": "1-exp(-mu*x/max(bw,0.001))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "收敛时间常数",
+          "expr": "1/max(2*mu,0.0001)",
+          "unit": "样本",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "τ ≈ 1/(2μ)",
+            "when": "LMS 特征值展开"
+          }
+        },
+        {
+          "label": "陷波中心 f0",
+          "expr": "f0",
+          "unit": "归一化",
+          "digits": 2
+        },
+        {
+          "label": "陷波带宽",
+          "expr": "bw",
+          "unit": "归一化",
+          "digits": 3
+        },
+        {
+          "label": "残余泄漏",
+          "expr": "1/max(bw,0.001)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 0.02,
+          "f0": 0.3,
+          "bw": 0.005
+        },
+        "when": "bw < 0.01",
+        "note": "带宽过窄时对频偏敏感且收敛慢"
+      },
+      "conclusion": "LMS 自适应陷波用步长 μ 控制收敛速度，带宽 bw 决定频率选择性；两者需要折中，过窄会放慢收敛并增加泄漏。"
+    },
+    {
+      "no": 92,
+      "id": "dspd-mvdr",
+      "title": "MVDR 空间谱：阵元数与干扰角怎样改变谱峰？",
+      "question": "滑动阵元数 K 和干扰方向 θ，问 Capon 谱峰位置、主瓣宽度与干扰抑制各是多少？",
+      "params": [
+        {
+          "key": "K",
+          "label": "阵元数 K",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "阵元",
+          "default": 8
+        },
+        {
+          "key": "theta",
+          "label": "干扰角 θ",
+          "min": 10,
+          "max": 40,
+          "step": 2,
+          "unit": "°",
+          "default": 20
+        },
+        {
+          "key": "snr",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "dB",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "角度 x (°)",
+        "yLabel": "归一化谱 / 阵列因子",
+        "from": "0",
+        "to": "120",
+        "count": 241,
+        "curves": [
+          {
+            "label": "Capon 谱",
+            "expr": "1/(1+pow(K,2)*pow(sin(pi*(x-theta)/180),2)+pow(10,-snr/10))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "阵列因子",
+            "expr": "pow(abs(sin(pi*K*x/180)/max(sin(pi*x/180),1e-3)),2)/pow(K,2)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谱峰位置",
+          "expr": "theta",
+          "unit": "°",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "θ 干扰方向",
+            "when": "MVDR 在干扰方向形成零陷"
+          }
+        },
+        {
+          "label": "主瓣零点宽度",
+          "expr": "180/K",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "干扰抑制",
+          "expr": "20*log10(K)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "噪声抬升底",
+          "expr": "10*log10(1+pow(10,-snr/10))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "K": 4,
+          "theta": 20,
+          "snr": 0
+        },
+        "when": "K < 6",
+        "note": "阵元数少时主瓣变宽、抑制变差"
+      },
+      "conclusion": "MVDR/Capon 用协方差矩阵求逆在干扰方向形成零陷；阵元数越多、主瓣越窄，抗干扰能力越强。"
+    },
+    {
+      "no": 93,
+      "id": "dspd-esprit",
+      "title": "ESPRIT 频率估计：两谱线间距能否被分辨？",
+      "question": "两个正弦频率 f1、f2 与阵元数 M 满足什么条件时，ESPRIT 能分辨它们？",
+      "params": [
+        {
+          "key": "f1",
+          "label": "频率 f1",
+          "min": 0.05,
+          "max": 0.25,
+          "step": 0.01,
+          "unit": "Hz",
+          "default": 0.1
+        },
+        {
+          "key": "f2",
+          "label": "频率 f2",
+          "min": 0.3,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "Hz",
+          "default": 0.35
+        },
+        {
+          "key": "M",
+          "label": "阵元数 M",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "阵元",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "归一化谱",
+        "from": "0",
+        "to": "0.5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "谱峰 f1",
+            "expr": "pow(abs(sin(pi*M*(x-f1))/max(sin(pi*(x-f1)),1e-4)),2)/pow(M,2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "谱峰 f2",
+            "expr": "pow(abs(sin(pi*M*(x-f2))/max(sin(pi*(x-f2)),1e-4)),2)/pow(M,2)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率差 Δf",
+          "expr": "f2-f1",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "Δf = f2 − f1",
+            "when": "ESPRIT 利用旋转不变性直接求差"
+          }
+        },
+        {
+          "label": "瑞利极限 1/M",
+          "expr": "1/M",
+          "unit": "Hz",
+          "digits": 3
+        },
+        {
+          "label": "分辨倍率 Δf·M",
+          "expr": "(f2-f1)*M",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "两频率之和",
+          "expr": "f1+f2",
+          "unit": "Hz",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "f1": 0.2,
+          "f2": 0.31,
+          "M": 8
+        },
+        "when": "(f2-f1)*M < 1",
+        "note": "间距小于 1/M 时两谱峰合并成单峰"
+      },
+      "conclusion": "ESPRIT 通过信号子空间的旋转不变性估计频率，两谱线间隔超过瑞利限 1/M 时才可分辨。"
+    },
+    {
+      "no": 94,
+      "id": "dspd-ica",
+      "title": "独立分量分析：混合矩阵何时可以解混？",
+      "question": "两路正弦源按 2×2 矩阵混合，行列式 det 会怎样随混合系数变化？",
+      "params": [
+        {
+          "key": "a",
+          "label": "混合系数 a",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.4
+        },
+        {
+          "key": "b",
+          "label": "混合系数 b",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "f1",
+          "label": "源频率 f1",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "Hz",
+          "default": 2
+        },
+        {
+          "key": "f2",
+          "label": "源频率 f2",
+          "min": 2,
+          "max": 7,
+          "step": 0.5,
+          "unit": "Hz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "1",
+        "count": 241,
+        "curves": [
+          {
+            "label": "观测 x1",
+            "expr": "sin(2*pi*f1*x)+a*cos(2*pi*f2*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "观测 x2",
+            "expr": "b*sin(2*pi*f1*x)+cos(2*pi*f2*x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "恢复源 s1",
+            "expr": "sin(2*pi*f1*x)",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "混合矩阵行列式",
+          "expr": "1-a*b",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "det = 1 − ab",
+            "when": "当 |ab| < 1 时可逆"
+          }
+        },
+        {
+          "label": "观测 x1 方差",
+          "expr": "(1+pow(a,2))/2",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "观测 x2 方差",
+          "expr": "(pow(b,2)+1)/2",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "观测 x1 峰峰值",
+          "expr": "2*(1+abs(a))",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 1,
+          "b": 1,
+          "f1": 2,
+          "f2": 3
+        },
+        "when": "a*b >= 1",
+        "note": "混合矩阵奇异时无法回解源信号"
+      },
+      "conclusion": "ICA 通过非高斯性和独立性寻找解混矩阵；演示中混合矩阵行列式为 1−ab，奇异时解混失败。"
+    },
+    {
+      "no": 95,
+      "id": "dspd-dtw",
+      "title": "DTW 动态时间规整：拉伸与窗口如何影响对齐代价？",
+      "question": "把序列 y 拉伸 r 倍并在窗口 w 内允许弯曲，端点偏移和窗口宽度分别是多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "序列长度 n",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "样本",
+          "default": 16
+        },
+        {
+          "key": "r",
+          "label": "拉伸比 r",
+          "min": 0.8,
+          "max": 1.4,
+          "step": 0.02,
+          "unit": "",
+          "default": 1.1
+        },
+        {
+          "key": "w",
+          "label": "弯曲窗口 w",
+          "min": 0,
+          "max": 0.4,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "样本索引",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "40",
+        "count": 201,
+        "curves": [
+          {
+            "label": "序列 x",
+            "expr": "sin(2*pi*x/max(n,4))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "序列 y（拉伸 r）",
+            "expr": "sin(2*pi*x/max(n*r,2))*max(0,1-abs(x-n/2)/(max(w*n,1)+2))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "端点偏移",
+          "expr": "n*abs(1-r)",
+          "unit": "样本",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "n·|1−r|",
+            "when": "r=1 时端点对齐"
+          }
+        },
+        {
+          "label": "弯曲窗口宽度",
+          "expr": "w*n",
+          "unit": "样本",
+          "digits": 1
+        },
+        {
+          "label": "归一化周期",
+          "expr": "2*n",
+          "unit": "样本",
+          "digits": 0
+        },
+        {
+          "label": "窗口占比",
+          "expr": "w*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "n": 16,
+          "r": 1.4,
+          "w": 0
+        },
+        "when": "w < 0.1",
+        "note": "窗口太窄时无法吸收时间拉伸"
+      },
+      "conclusion": "DTW 通过允许时间轴非线性弯曲来对齐不同速度的序列；约束窗口 w 在效率和防止病态弯曲之间取得平衡。"
+    },
+    {
+      "no": 96,
+      "id": "dspd-viterbi",
+      "title": "Viterbi 均衡：记忆长度与通道抽头怎样影响误码率？",
+      "question": "给定约束长度 L、通道 ISI 系数 h 与回溯深度，Viterbi 的 10 dB 误比特率和故障条件是什么？",
+      "params": [
+        {
+          "key": "L",
+          "label": "记忆长度 L",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "比特",
+          "default": 4
+        },
+        {
+          "key": "h",
+          "label": "ISI 系数 h",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "depth",
+          "label": "回溯深度",
+          "min": 4,
+          "max": 10,
+          "step": 1,
+          "unit": "符号",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "信噪比 SNR (dB)",
+        "yLabel": "误比特率",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "curves": [
+          {
+            "label": "Viterbi 误比特率",
+            "expr": "0.5*exp(-pow(10,x/10)*pow(L,2)*pow(1-h,2)/4)*depth/(depth+2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "未均衡 BPSK",
+            "expr": "0.5*exp(-pow(10,x/10)/2)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效分集阶数",
+          "expr": "L*(1-pow(h,2))",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "L(1−|h|²)",
+            "when": "Viterbi 利用 L 个比特约束"
+          }
+        },
+        {
+          "label": "回溯深度延迟",
+          "expr": "depth",
+          "unit": "符号",
+          "digits": 0
+        },
+        {
+          "label": "10 dB 误比特率",
+          "expr": "0.5*exp(-10*pow(L,2)*pow(1-h,2)/4)*depth/(depth+2)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "无 ISI 极限",
+          "expr": "0.5*exp(-5)*6/8",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "L": 2,
+          "h": 0.9,
+          "depth": 6
+        },
+        "when": "L < 4 || h > 0.8",
+        "note": "通道 ISI 严重时要增加约束长度与回溯深度"
+      },
+      "conclusion": "Viterbi 均衡把最大似然序列检测转化为网格上的最短路径搜索；约束长度 L 覆盖 ISI，回溯深度影响判决延迟。"
+    },
+    {
+      "no": 97,
+      "id": "dspd-parcor",
+      "title": "AR(2) 的偏相关：自回归系数如何决定谱峰？",
+      "question": "在 AR(2) 模型中，系数 a1、a2 与噪声方差 σ² 如何影响功率谱和偏相关？",
+      "params": [
+        {
+          "key": "a1",
+          "label": "系数 a1",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "a2",
+          "label": "系数 a2",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        },
+        {
+          "key": "sigma2",
+          "label": "噪声方差 σ²",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 ω (rad)",
+        "yLabel": "功率谱",
+        "from": "0",
+        "to": "3.1416",
+        "count": 201,
+        "curves": [
+          {
+            "label": "AR(2) 功率谱",
+            "expr": "sigma2/max(1+pow(a1,2)+pow(a2,2)-2*a1*(1-a2)*cos(x)+2*a2*cos(2*x),0.05)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "白噪声底",
+            "expr": "sigma2",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "偏相关 φ11",
+          "expr": "a1/max(1-a2,0.05)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "φ11 = a1/(1−a2)",
+            "when": "Yule-Walker 方程"
+          }
+        },
+        {
+          "label": "偏相关 φ22",
+          "expr": "a2",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "直流增益",
+          "expr": "sigma2/max(1+pow(a1,2)+pow(a2,2)-2*a1*(1-a2)+2*a2,0.05)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "谱峰/噪声比",
+          "expr": "1/max(1+pow(a1,2)+pow(a2,2)-2*a1*(1-a2)+2*a2,0.05)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a1": 1,
+          "a2": 0,
+          "sigma2": 1
+        },
+        "when": "a1 >= 1 || abs(a2) >= 1",
+        "note": "AR(2) 稳定要求系数位于单位圆内"
+      },
+      "conclusion": "AR(2) 的功率谱由系数决定，分母接近零时出现尖峰；偏相关 φ11 由 a1/(1−a2) 给出。"
+    },
+    {
+      "no": 98,
+      "id": "dspd-phase-noise",
+      "title": "相位误差与调制阶数：EVM 和误符号率怎样变化？",
+      "question": "相位偏差 φ 与每符号比特数 b 同时增大时，EVM 与误符号率怎样变化？",
+      "params": [
+        {
+          "key": "phi",
+          "label": "相位偏差 φ",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.02,
+          "unit": "rad",
+          "default": 0.1
+        },
+        {
+          "key": "bits",
+          "label": "每符号比特数 b",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "bit",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "信噪比 SNR (dB)",
+        "yLabel": "误符号率",
+        "from": "0",
+        "to": "20",
+        "count": 201,
+        "curves": [
+          {
+            "label": "含相位误差 SER",
+            "expr": "0.5*exp(-pow(10,x/10)*pow(cos(phi),2)/(pow(2,bits)-1))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "无相位误差 SER",
+            "expr": "0.5*exp(-pow(10,x/10)/(pow(2,bits)-1))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位误差 EVM",
+          "expr": "2*sin(phi/2)",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "EVM ≈ 2sin(φ/2)",
+            "when": "小相位误差近似"
+          }
+        },
+        {
+          "label": "星座点数",
+          "expr": "pow(2,bits)",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "SNR=10 dB 的 SER",
+          "expr": "0.5*exp(-10*pow(cos(phi),2)/(pow(2,bits)-1))",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "相位损失因子",
+          "expr": "pow(cos(phi),2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "phi": 0.5,
+          "bits": 4
+        },
+        "when": "phi > 0.35",
+        "note": "相位误差超过约 20° 时高阶调制显著恶化"
+      },
+      "conclusion": "相位噪声使星座旋转，EVM 约等于 2sin(φ/2)；高阶调制对相位误差和噪声更敏感。"
+    },
+    {
+      "no": 99,
+      "id": "dspd-mfcc",
+      "title": "Mel 滤波器组：中心频率、带宽与 FFT 分辨率怎样配合？",
+      "question": "给定中心频率 f0、带宽 bw 和 FFT 点数 nfft，Mel 刻度与频率分辨率分别是多少？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "中心频率 f0",
+          "min": 100,
+          "max": 500,
+          "step": 50,
+          "unit": "Hz",
+          "default": 200
+        },
+        {
+          "key": "bw",
+          "label": "带宽 bw",
+          "min": 100,
+          "max": 1000,
+          "step": 100,
+          "unit": "Hz",
+          "default": 500
+        },
+        {
+          "key": "nfft",
+          "label": "FFT 点数",
+          "min": 256,
+          "max": 1024,
+          "step": 128,
+          "unit": "点",
+          "default": 512
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "三角滤波器响应",
+        "from": "0",
+        "to": "4000",
+        "count": 201,
+        "curves": [
+          {
+            "label": "三角滤波器",
+            "expr": "max(0,1-abs(x-f0)/max(bw,50))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "邻近滤波器",
+            "expr": "max(0,1-abs(x-2500)/max(bw,50))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "FFT 桶相位",
+            "expr": "cos(2*pi*x*max(nfft,1)/8000)",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Mel(f0)",
+          "expr": "2595*log10(1+f0/700)",
+          "unit": "Mel",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "m = 2595·log10(1+f/700)",
+            "when": "Mel 刻度低频近似线性"
+          }
+        },
+        {
+          "label": "FFT 频率分辨率",
+          "expr": "8000/nfft",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "滤波器带宽桶数",
+          "expr": "bw*nfft/8000",
+          "unit": "桶",
+          "digits": 2
+        },
+        {
+          "label": "中心频率桶",
+          "expr": "round(f0*nfft/8000)",
+          "unit": "桶",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "f0": 500,
+          "bw": 100,
+          "nfft": 256
+        },
+        "when": "bw < 200",
+        "note": "带宽小于频率分辨率时三角滤波器失真"
+      },
+      "conclusion": "Mel 刻度模仿人耳对低频更敏感的特性；滤波器带宽应至少覆盖多个 FFT 频率桶。"
+    },
+    {
+      "no": 100,
+      "id": "dspd-spectral-sub",
+      "title": "谱减法：过减因子与谱底怎样抑制音乐噪声？",
+      "question": "带噪谱经过减谱后，过减因子 α、谱底 β 和输入 SNR 怎样决定增益下限？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "过减因子 α",
+          "min": 0.5,
+          "max": 2.5,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "beta",
+          "label": "谱底 β",
+          "min": 0.005,
+          "max": 0.1,
+          "step": 0.005,
+          "unit": "",
+          "default": 0.02
+        },
+        {
+          "key": "snr",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "dB",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率桶 x",
+        "yLabel": "归一化谱 / 增益",
+        "from": "0",
+        "to": "64",
+        "count": 129,
+        "curves": [
+          {
+            "label": "带噪谱",
+            "expr": "1+1/pow(10,snr/10)+0.5*exp(-pow((x-20)/8,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "谱减增益",
+            "expr": "beta+(1-beta)*max(0,1-alpha*(1/pow(10,snr/10))/max(1+1/pow(10,snr/10),0.01))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "噪声谱估计功率",
+          "expr": "1/pow(10,snr/10)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "P_n = 10^(−SNR/10)",
+            "when": "噪声段平均"
+          }
+        },
+        {
+          "label": "过减因子 α",
+          "expr": "alpha",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "谱底 β",
+          "expr": "beta",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "最大衰减",
+          "expr": "20*log10(max(beta,1e-3))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "alpha": 2.5,
+          "beta": 0.005,
+          "snr": 20
+        },
+        "when": "beta < 0.01",
+        "note": "谱底过低会产生音乐噪声"
+      },
+      "conclusion": "谱减法用噪声功率谱的估计值作阈值；过减因子抑制残留噪声，谱底 β 限制最大衰减以减少音乐噪声。"
     }
   ]
 }
