@@ -3212,3 +3212,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 文档数字联动：R267 课程分布表 signals 25→35 并补 10 个 id 行；R298 反例体检重生成（352 条全合格）；R516 交换包演示重录（25→35 点）。
 - 文案与断言：README 三处、works-intro:87（352 屏 / 345 屏真红）、App 首页 lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 均改到 352 / 35。
 - 排错：新点 `sig-poles-response` 的 h(t) 在 zeta=1 时 sqrt(0) 被判 NaN，改 `sqrt(max(1 - zeta*zeta, 0.01))`；node -e 里 import 路径相对位置错，改用临时 .mjs 文件后通过。
+
+### R605 数字信号处理（程佩青）扩充 10 点
+- 存档：`docs/dialogues/session-450.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 31–40）：`dsp-comb`、`dsp-sigma-delta`、`dsp-cheb`、`dsp-imp-inv`、`dsp-matched`、`dsp-group-delay`、`dsp-notch`、`dsp-jitter`、`dsp-sinc-interp`、`dsp-enbw`；用 `scripts/content-batch.ts` 体检并写盘，`public/content/index.json` 同步。
+- 文档数字联动：R267 课程分布表 dsp 30→40 并补 10 个点名与 R605 判据表；R298 反例体检重生成；R516 交换包演示重录。
+- 文案与断言：README 三处、works-intro:87（362 屏 / 355 屏真红）、App 首页 lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 均改到 362 / 40。
+- 排错：`dsp-notch` 在探针 r=w0=x=1 时分母为 0 → NaN，改极点距离乘积并用 `min(r,0.98)` 夹住；w0 默认改 1.6 对齐档位。

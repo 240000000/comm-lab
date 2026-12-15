@@ -2243,6 +2243,728 @@
         "pointId": "dsp-coherent",
         "at": "2026-12-07T17:23:20.185Z"
       }
+    },
+    {
+      "id": "dsp-comb",
+      "title": "延迟一个样本做差，频谱上会少掉哪些频率",
+      "question": "H(z)=1−z⁻ᴺ 在 f_s=8 kHz、N=4 时零点落在哪些频率？直流增益和奈奎斯特频率处的增益是多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "延迟拍数 N",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "拍",
+          "default": 4
+        },
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 4000,
+          "max": 16000,
+          "step": 1000,
+          "unit": "Hz",
+          "default": 8000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度 |H(f)|",
+        "from": "0",
+        "to": "fs/2",
+        "count": 401,
+        "curves": [
+          {
+            "label": "梳状滤波器 |1−e^{−j2πfN/fs}|",
+            "expr": "2*abs(sin(pi*x*N/fs))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "零点间隔 参考 1",
+            "expr": "1",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一个零点",
+          "expr": "fs/N",
+          "unit": "Hz",
+          "digits": 0,
+          "answer": true,
+          "hint": "1−z⁻ᴺ 的零点在 ω=2πk/N，即 f=k·fs/N（k=1…N−1）；N 拍延迟把零点排成梳子"
+        },
+        {
+          "label": "直流增益",
+          "expr": "0",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "奈奎斯特频率处增益",
+          "expr": "abs(2*sin(pi*N/2))",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "延迟 N 拍做差的系统 H(z)=1−z⁻ᴺ，零点等间隔排在 f=k·fs/N（k=1…N−1）：直流被完全压掉，N 为偶数时奈奎斯特频率也被压掉，增益在 0 与 2 之间来回梳动。",
+      "fail": {
+        "params": {
+          "N": 16,
+          "fs": 4000
+        },
+        "when": "fs/N < 300",
+        "note": "零点间隔只剩 250 Hz，增益在峰与零之间来回切，对频率偏差非常敏感，实际要用可调的极点把坑挖窄"
+      },
+      "no": 31
+    },
+    {
+      "id": "dsp-sigma-delta",
+      "title": "把量化噪声推高再滤掉，ΣΔ 为什么能多出几位",
+      "question": "一阶 ΣΔ、OSR=64 时，带内量化噪声比不整形低多少 dB？相对奈奎斯特采样，整个 SNR 又提高多少 dB？",
+      "params": [
+        {
+          "key": "OSR",
+          "label": "过采样比 OSR",
+          "min": 8,
+          "max": 256,
+          "step": 8,
+          "unit": "倍",
+          "default": 64
+        },
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "MHz",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (MHz)",
+        "yLabel": "噪声传递函数幅度 |NTF|",
+        "from": "0",
+        "to": "fs/2",
+        "count": 401,
+        "markerX": "fs/(2*OSR)",
+        "markerLabel": "信号带边 f_B",
+        "curves": [
+          {
+            "label": "一阶 NTF |1−e^{−jω}|",
+            "expr": "2*abs(sin(pi*x/fs))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "信号带边 参考",
+            "expr": "2",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "带内噪声降低（相对无整形）",
+          "expr": "20*log10(OSR) - 5.17",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "一阶噪声整形把带内噪声压成 π²/(3·OSR²) 倍：20log₁₀OSR−5.17 dB；OSR 翻倍再低 6 dB"
+        },
+        {
+          "label": "SNR 相对奈奎斯特提高",
+          "expr": "30*log10(OSR) - 5.17",
+          "unit": "dB",
+          "digits": 1,
+          "warnWhen": "30*log10(OSR) - 5.17 < 25"
+        },
+        {
+          "label": "信号带宽",
+          "expr": "fs/(2*OSR)",
+          "unit": "MHz",
+          "digits": 3
+        }
+      ],
+      "conclusion": "ΣΔ 把量化器放进反馈环：对信号直通，对量化噪声是 NTF=1−e^{−jω} 的高通；过采样先把噪声摊开，再被 NTF 推出信号带，带内噪声按 1/OSR³ 下降（一阶），每翻倍 OSR 带内噪声低约 6 dB、SNR 涨约 9 dB。",
+      "fail": {
+        "params": {
+          "OSR": 8
+        },
+        "when": "OSR <= 8",
+        "note": "OSR=8 时一阶整形的 SNR 增益只有约 21.9 dB，带内噪声仍很高；要再压噪就得加 OSR 或提高整形阶数"
+      },
+      "no": 32
+    },
+    {
+      "id": "dsp-cheb",
+      "title": "切比雪夫滤波器为什么通带会起伏",
+      "question": "4 阶切比雪夫 I 型、ε=0.5 时，通带波纹是多少 dB？通带内最小增益是多少倍？",
+      "params": [
+        {
+          "key": "n",
+          "label": "阶数 n",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "阶",
+          "default": 4
+        },
+        {
+          "key": "eps",
+          "label": "波纹参数 ε",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 ω/ω_c",
+        "yLabel": "幅度 |H|",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "切比雪夫 I 型 |H|",
+            "expr": "1/sqrt(1 + eps*eps*pow(cos(n*acos(x)), 2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "通带波纹",
+          "expr": "10*log10(1 + eps*eps)",
+          "unit": "dB",
+          "digits": 3,
+          "answer": true,
+          "hint": "切比雪夫 I 型 |H|²=1/(1+ε²Tₙ²(ω/ωc))：通带在 1 与 1/√(1+ε²) 之间等波纹，纹波 10log₁₀(1+ε²) dB，与阶数无关",
+          "warnWhen": "10*log10(1 + eps*eps) > 2.5"
+        },
+        {
+          "label": "阶数 n",
+          "expr": "n",
+          "unit": "阶",
+          "digits": 0
+        },
+        {
+          "label": "通带内最小增益",
+          "expr": "1/sqrt(1 + eps*eps)",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "conclusion": "切比雪夫 I 型用通带等波纹换陡峭过渡带：|H|²=1/(1+ε²Tₙ²)，纹波 10log₁₀(1+ε²) dB 只由 ε 决定；阶数 n 决定的是波纹次数和过渡带陡度，不是纹波大小。",
+      "fail": {
+        "params": {
+          "eps": 1
+        },
+        "when": "eps >= 1",
+        "note": "ε=1 时通带起伏 3 dB，等于把 3 dB 带宽定义都吃掉，通带里弱信号幅度掉一半"
+      },
+      "no": 33
+    },
+    {
+      "id": "dsp-imp-inv",
+      "title": "冲激不变法做 IIR，为什么高频总会拖进来一块东西",
+      "question": "H(s)=1/(s+a) 用冲激不变法、T=0.5 s 离散化后，Ω=π/T 处数字幅度是模拟幅度的几倍？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点 a",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "T",
+          "label": "采样周期 T",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "模拟频率 Ω (rad/s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "pi/T",
+        "count": 401,
+        "curves": [
+          {
+            "label": "模拟 |H(jΩ)|",
+            "expr": "1/sqrt(a*a + x*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "数字 |H_d|（冲激不变）",
+            "expr": "T/sqrt(1 - 2*exp(-a*T)*cos(x*T) + exp(-2*a*T))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "π/T 处数字/模拟幅度比",
+          "expr": "(T/sqrt(1 - 2*exp(-a*T)*cos(pi) + exp(-2*a*T))) / (1/sqrt(a*a + pow(pi/T, 2)))",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "冲激不变法的数字频响是模拟频响按 1/T 周期搬移后叠加：H_d(e^{jΩT})=ΣH_a(j(Ω+2πk/T))；高频别名叠进来，π/T 附近偏差最大",
+          "warnWhen": "a*T > 3"
+        },
+        {
+          "label": "直流增益比",
+          "expr": "(T/(1 - exp(-a*T))) / (1/a)",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "奈奎斯特频率",
+          "expr": "pi/T",
+          "unit": "rad/s",
+          "digits": 2
+        }
+      ],
+      "conclusion": "冲激不变法保持冲激响应形状（h[n]=T·h_a(nT)），但频域是模拟频响按 1/T 周期搬移后的叠加：高频别名会叠进来，aT 越大越明显；要剪掉高频得把带宽限制在 π/T 以内或改用双线性变换。",
+      "fail": {
+        "params": {
+          "a": 5,
+          "T": 1
+        },
+        "when": "a*T > 3",
+        "note": "aT=5 时冲激响应衰减很快，但 π/T 处的数字幅度比模拟大 3 倍多：高频段被别名叠抬，冲激不变法不再适用"
+      },
+      "no": 34
+    },
+    {
+      "id": "dsp-matched",
+      "title": "匹配滤波器为什么中间高两边低",
+      "question": "白噪声里一个长度为 N=8 的矩形脉冲经过匹配滤波器，峰值出现在第几个样本？峰值相对单样本增益多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "脉冲长度 N",
+          "min": 2,
+          "max": 32,
+          "step": 1,
+          "unit": "样本",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "输出样本偏移 n",
+        "yLabel": "匹配滤波器输出",
+        "from": "-(N-1)",
+        "to": "N-1",
+        "count": "2*N-1",
+        "bars": true,
+        "curves": [
+          {
+            "label": "输出 h_s",
+            "expr": "N - abs(x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值时刻",
+          "expr": "N - 1",
+          "unit": "样本",
+          "digits": 0,
+          "answer": true,
+          "hint": "匹配滤波器冲激响应是信号的时间反转：h[n]=s[N−1−n]；与 s 卷积后在恰好 N−1 个样本处对齐累加出峰值 N"
+        },
+        {
+          "label": "峰值相对增益",
+          "expr": "N",
+          "unit": "倍",
+          "digits": 0,
+          "warnWhen": "N < 3"
+        },
+        {
+          "label": "主瓣零点间宽度",
+          "expr": "2*N",
+          "unit": "样本",
+          "digits": 0
+        }
+      ],
+      "conclusion": "匹配滤波器把信号时间反转再卷积，输出是信号自相关：矩形脉冲变成三角形，在 N−1 样本处峰值 N，零点间宽 2N；峰值与噪声标准差之比与 √N 成正比，所以它最大化白噪声下的输出信噪比。",
+      "fail": {
+        "params": {
+          "N": 2
+        },
+        "when": "N <= 2",
+        "note": "N=2 时匹配滤波器只剩两个抽头，峰值增益只有 2 倍，噪声里几乎看不出峰"
+      },
+      "no": 35
+    },
+    {
+      "id": "dsp-group-delay",
+      "title": "相位是直线就够了吗，相位延迟和群时延差在哪",
+      "question": "一阶低通 H(s)=1/(1+s/ω_c)、ω_c=2 rad/s 时，ω=2 rad/s 处相位延迟是多少秒？群时延又是多少秒？",
+      "params": [
+        {
+          "key": "wc",
+          "label": "截止角频率 ω_c",
+          "min": 0.5,
+          "max": 8,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "w0",
+          "label": "观测频率 ω0",
+          "min": 0.1,
+          "max": 8,
+          "step": 0.1,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω (rad/s)",
+        "yLabel": "延迟 (s)",
+        "from": "0.05",
+        "to": "10",
+        "count": 301,
+        "markerX": "w0",
+        "markerLabel": "ω0",
+        "curves": [
+          {
+            "label": "相位延迟 −φ/ω",
+            "expr": "atan(x/wc)/x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "群时延 −dφ/dω",
+            "expr": "wc/(wc*wc + x*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位延迟 τp(ω0)",
+          "expr": "atan(w0/wc)/w0",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": "相位延迟 τ_p=−φ(ω)/ω 是单个频率的相移换算成时间；群时延 τ_g=−dφ/dω 是相位曲线的斜率，两者只在相位是直线时相等"
+        },
+        {
+          "label": "群时延 τg(ω0)",
+          "expr": "wc/(wc*wc + w0*w0)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "直流群时延",
+          "expr": "1/wc",
+          "unit": "s",
+          "digits": 3,
+          "warnWhen": "1/wc > 1.5"
+        }
+      ],
+      "conclusion": "相位延迟把 −φ 除以频率，群时延取 −φ 对频率的导数：一阶低通里两者不相等（ωc=ω0=2 时 0.393 s 对 0.25 s），只有相位是过原点的直线（理想时延）时它们才对所有频率一致。",
+      "fail": {
+        "params": {
+          "wc": 0.5
+        },
+        "when": "1/wc > 1.5",
+        "note": "ωc 低于 1 rad/s 时群时延峰值超过 1.5 s，窄带低通相位在截止附近变化剧烈，延迟随频率明显变化，不同频率的包络不再对齐"
+      },
+      "no": 36
+    },
+    {
+      "id": "dsp-notch",
+      "title": "陷波器越窄越好吗，宽度由什么决定",
+      "question": "二阶陷波器（r=0.9、ω0=1.6 rad/样本、f_s=8 kHz）的 −3 dB 带宽大约多少 Hz？带宽随 r 怎么变？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.5,
+          "max": 0.98,
+          "step": 0.02,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "w0",
+          "label": "陷波中心 ω0",
+          "min": 0.5,
+          "max": 2.5,
+          "step": 0.1,
+          "unit": "rad/样本",
+          "default": 1.6
+        }
+      ],
+      "figure": {
+        "xLabel": "数字频率 ω (rad)",
+        "yLabel": "幅度 |H(e^{jω})|",
+        "from": "0",
+        "to": "3.1416",
+        "count": 201,
+        "markerX": "w0",
+        "markerLabel": "ω0",
+        "curves": [
+          {
+            "label": "二阶陷波器 |H|",
+            "expr": "2*abs(cos(x) - cos(w0)) / (sqrt(1 - 2*min(r,0.98)*cos(x - w0) + min(r,0.98)*min(r,0.98)) * sqrt(1 - 2*min(r,0.98)*cos(x + w0) + min(r,0.98)*min(r,0.98)))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "−3 dB 带宽（估）",
+          "expr": "2*(1 - r)*8000/(2*pi)",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "陷波器极点 r e^{±jω0} 越靠近单位圆坑越窄：−3 dB 带宽≈2(1−r) rad/样本；f_s=8 kHz 时 1 rad/样本=8 kHz/(2π)=1273 Hz",
+          "warnWhen": "2*(1 - r)*8000/(2*pi) > 1000"
+        },
+        {
+          "label": "极点半径 r",
+          "expr": "r",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "中心频率",
+          "expr": "w0*8000/(2*pi)",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "二阶陷波器的极点半径 r 决定坑的宽窄：H(z)=(1−2cosω0 z⁻¹+z⁻²)/(1−2r cosω0 z⁻¹+r²z⁻²) 在 ω0 处分子为零、增益恰为 0，−3 dB 带宽≈2(1−r) rad/样本；r 越接近 1 越窄，但陷掉的频率范围之外也保留得更完整。",
+      "fail": {
+        "params": {
+          "r": 0.5
+        },
+        "when": "r <= 0.5",
+        "note": "r=0.5 时 −3 dB 带宽约 1273 Hz，陷波太宽会把想留的邻近频率一起削掉"
+      },
+      "no": 37
+    },
+    {
+      "id": "dsp-jitter",
+      "title": "采样时钟抖一抖，ADC 的位数还够用吗",
+      "question": "输入 1 kHz 正弦、RMS 抖动 σ_t=100 ps 时，抖动限制的 SNR 是多少 dB？12 位量化上限又是多少？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "RMS 抖动 σ_t",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "ps",
+          "default": 100
+        },
+        {
+          "key": "B",
+          "label": "量化位数 B",
+          "min": 8,
+          "max": 16,
+          "step": 1,
+          "unit": "位",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f (Hz)",
+        "yLabel": "SNR (dB)",
+        "from": "100",
+        "to": "20000",
+        "count": 301,
+        "curves": [
+          {
+            "label": "抖动 SNR = −20log₁₀(2πfσ_t)",
+            "expr": "-20*log10(2*pi*x*sigma*1e-12)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "B 位量化上限",
+            "expr": "6.02*B + 1.76",
+            "color": "#2563eb",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "1 kHz 抖动 SNR",
+          "expr": "-20*log10(2*pi*1000*sigma*1e-12)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "时钟抖动 SNR_j=−20log₁₀(2πfσ_t)：随输入频率每十倍恶化 20 dB，与 ADC 位数无关；与量化上限 6.02B+1.76 取低者"
+        },
+        {
+          "label": "B 位量化上限",
+          "expr": "6.02*B + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "warnWhen": "-20*log10(2*pi*20000*sigma*1e-12) < 6.02*B + 1.76"
+        },
+        {
+          "label": "抖动与量化等高的频率",
+          "expr": "pow(10, -(6.02*B + 1.76)/20)/(2*pi*sigma*1e-12)",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "采样时刻的随机误差 σ_t 对满幅正弦的 SNR 封顶为 −20log₁₀(2πfσ_t)：输入频率每升 10 倍恶化 20 dB；它和量化上限 6.02B+1.76 dB 谁低谁说了算，高频或快速 ADC 里抖动常常先到顶。",
+      "fail": {
+        "params": {
+          "sigma": 500,
+          "B": 16
+        },
+        "when": "sigma >= 500",
+        "note": "抖动 500 ps 时 20 kHz 处抖动 SNR 只有约 84 dB，16 位的 98 dB 量化上限被抖动画成天花板"
+      },
+      "no": 38
+    },
+    {
+      "id": "dsp-sinc-interp",
+      "title": "理想插值的 sinc 尾巴为什么总被截断",
+      "question": "截止归一化 c=0.5 的 sinc 插值核，第一零点在几个样本处？n=10 处的包络还有多大？",
+      "params": [
+        {
+          "key": "c",
+          "label": "归一化截止 c",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "样本偏移 n",
+        "yLabel": "h[n]",
+        "from": "-15.5",
+        "to": "15.5",
+        "count": 400,
+        "curves": [
+          {
+            "label": "sinc 核 sin(πcn)/(πcn)",
+            "expr": "sin(pi*c*x)/(pi*c*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一零点",
+          "expr": "1/c",
+          "unit": "样本",
+          "digits": 2,
+          "answer": true,
+          "hint": "sinc 插值核 h[n]=sin(πcn)/(πcn) 的第一零点在 n=±1/c；c 越大零点越密、插值越接近直通"
+        },
+        {
+          "label": "n=10 处包络",
+          "expr": "1/(pi*c*10)",
+          "unit": "倍",
+          "digits": 4,
+          "warnWhen": "1/(pi*c*10) > 0.1"
+        },
+        {
+          "label": "尾巴降到 0.01 的样本数",
+          "expr": "1/(pi*c*0.01)",
+          "unit": "样本",
+          "digits": 0
+        }
+      ],
+      "conclusion": "理想低通插值核 h[n]=sin(πcn)/(πcn) 不是有限长的：它按 1/(πcn) 缓慢衰减，c=0.5 时 n=10 处还有 0.064、要到 64 个样本才降到 0.01；实际只取几十点并加窗，代价就是截断振铃。",
+      "fail": {
+        "params": {
+          "c": 0.2
+        },
+        "when": "c <= 0.2",
+        "note": "c=0.2 时第一零点在 5 样本外，n=10 处包络仍有 0.16，截断到几十点会明显振铃"
+      },
+      "no": 39
+    },
+    {
+      "id": "dsp-enbw",
+      "title": "加窗的谱峰变钝，噪底又被抬高了多少",
+      "question": "广义余弦窗 w(n)=a−(1−a)cos(2πn/N) 取 a=0.5（汉宁窗），等效噪声带宽是多少 bin？a=0.54（汉明窗）呢？",
+      "params": [
+        {
+          "key": "a",
+          "label": "窗形参数 a",
+          "min": 0.3,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "窗形参数 a",
+        "yLabel": "ENBW (bin)",
+        "from": "0.3",
+        "to": "1",
+        "count": 141,
+        "markerX": "a",
+        "markerLabel": "a",
+        "curves": [
+          {
+            "label": "ENBW = 1+((1−a)/a)²/2",
+            "expr": "1 + pow((1 - x)/x, 2)/2",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效噪声带宽 ENBW",
+          "expr": "1 + pow((1 - a)/a, 2)/2",
+          "unit": "bin",
+          "digits": 3,
+          "answer": true,
+          "hint": "窗的等效噪声带宽 ENBW≈(Σw²)/(Σw)²·N，广义余弦窗下 ENBW≈1+((1−a)/a)²/2 个 bin：矩形 1、汉明 1.36、汉宁 1.5",
+          "warnWhen": "1 + pow((1-a)/a, 2)/2 > 3"
+        },
+        {
+          "label": "相对矩形窗噪底抬高",
+          "expr": "10*log10(1 + pow((1 - a)/a, 2)/2)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "窗的均值（直流增益）",
+          "expr": "a",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "窗函数的代价分两半：主瓣变宽（分辨率下降）和等效噪声带宽 ENBW 变大（噪底抬高）。广义余弦窗 ENBW≈1+((1−a)/a)²/2 个 bin：矩形 1、汉明 1.36（+1.3 dB）、汉宁 1.5（+1.8 dB）。",
+      "fail": {
+        "params": {
+          "a": 0.3
+        },
+        "when": "a <= 0.3",
+        "note": "a=0.3 时 ENBW 3.72 bin，噪底抬高约 5.7 dB，弱信号被窗自身带进的噪声盖过"
+      },
+      "no": 40
     }
   ]
 }
