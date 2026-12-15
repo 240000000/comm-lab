@@ -3656,6 +3656,791 @@
         "when": "d > 2*r + 1",
         "note": "结构元直径 3 对 8 像素的暗孔，盖不住，只能填掉一小部分。"
       }
+    },
+    {
+      "no": 51,
+      "id": "img-harris",
+      "title": "Harris 角点：k 和两个特征值比怎样决定 R 的正负？",
+      "question": "Harris 响应 R=det(M)−k·trace(M)²。把第二特征值比 r=λ2/λ1 固定，改变 k，R/λ1² 的曲线和角点判据怎么变？",
+      "params": [
+        {
+          "key": "r",
+          "label": "第二/第一特征值比 r",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5
+        },
+        {
+          "key": "k",
+          "label": "Harris 常数 k",
+          "min": 0.02,
+          "max": 0.1,
+          "step": 0.01,
+          "default": 0.04
+        }
+      ],
+      "figure": {
+        "xLabel": "k（Harris 常数）",
+        "yLabel": "R/λ1²",
+        "from": "0.02",
+        "to": "0.10",
+        "count": 9,
+        "curves": [
+          {
+            "label": "R/λ1² = r − k(1+r)²",
+            "expr": "r-k*pow(1+x,2)"
+          },
+          {
+            "label": "R=0 临界 k = r/(1+r)²",
+            "expr": "r/pow(1+r,2)"
+          },
+          {
+            "label": "当前滑块 k 下 R/λ1²",
+            "expr": "r-k*pow(1+r,2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "R/λ1²（当前）",
+          "expr": "r-k*pow(1+r,2)",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "R=λ1λ2−k(λ1+λ2)²；除以 λ1² 得 r−k(1+r)²",
+            "when": "r > 0.1"
+          }
+        },
+        {
+          "label": "临界 k",
+          "expr": "r/pow(1+r,2)",
+          "digits": 4
+        },
+        {
+          "label": "临界 k − k（>0 是角点）",
+          "expr": "r/pow(1+r,2)-k",
+          "digits": 4
+        }
+      ],
+      "conclusion": "R=λ1λ2−k(λ1+λ2)²。固定 r 时 k 越大 R 越小；k 超过 r/(1+r)² 就变负，角点会被判成边或平坦区。",
+      "fail": {
+        "params": {
+          "r": 0.05,
+          "k": 0.1
+        },
+        "when": "r <= 0.1",
+        "note": "r 只有 0.05 时临界 k≈0.045，k=0.10 让 R 变负，角点被误判成边。"
+      }
+    },
+    {
+      "no": 52,
+      "id": "img-dog",
+      "title": "高斯差分 DoG：两个尺度相减，带通峰跑到哪？",
+      "question": "DoG = G(σ1)−G(σ2)。固定频率轴，比较两个高斯低通和它们的差；峰值频率 f* 随尺度比怎么变？",
+      "params": [
+        {
+          "key": "a1",
+          "label": "细尺度 σ1",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "default": 1
+        },
+        {
+          "key": "a2",
+          "label": "粗尺度 σ2",
+          "min": 1,
+          "max": 6,
+          "step": 0.5,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（周期/像素）",
+        "yLabel": "幅频响应",
+        "from": "0.01",
+        "to": "1",
+        "count": 20,
+        "curves": [
+          {
+            "label": "DoG = |G(σ1)−G(σ2)|",
+            "expr": "abs(exp(-19.7392088*pow(a1,2)*pow(x,2))-exp(-19.7392088*pow(a2,2)*pow(x,2)))"
+          },
+          {
+            "label": "σ1 高斯低通",
+            "expr": "exp(-19.7392088*pow(a1,2)*pow(x,2))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "尺度比 σ2/σ1",
+          "expr": "a2/a1",
+          "digits": 2
+        },
+        {
+          "label": "DoG 峰值频率 f*",
+          "expr": "sqrt(ln(max(pow(a2/a1,2),1.0001))/(39.4784176*max(pow(a2,2)-pow(a1,2),1e-6)))",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "f*=√(ln(σ2²/σ1²)/(4π²(σ2²−σ1²)))",
+            "when": "a2 > a1"
+          }
+        },
+        {
+          "label": "f=0.25 处 DoG 幅度",
+          "expr": "abs(exp(-19.7392088*pow(a1,2)*0.0625)-exp(-19.7392088*pow(a2,2)*0.0625))",
+          "digits": 4
+        }
+      ],
+      "conclusion": "DoG 是两个高斯的差，只保留中间频段；尺度比越大带通峰越靠低频，同尺度时 DoG 全零。",
+      "fail": {
+        "params": {
+          "a1": 1,
+          "a2": 1
+        },
+        "when": "a1 >= a2",
+        "note": "两个尺度相同，G(σ1)−G(σ2) 恒为零，没有带通峰。"
+      }
+    },
+    {
+      "no": 53,
+      "id": "img-phase-shift",
+      "title": "图像平移一像素，频谱相位怎么变成斜线？",
+      "question": "傅里叶位移定理：平移 Δx 只改相位 Δφ(u)=−2πuΔx。频率越高，相位转得越快？",
+      "params": [
+        {
+          "key": "dx",
+          "label": "平移像素 Δx",
+          "min": 0,
+          "max": 8,
+          "step": 1,
+          "unit": "px",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 u（周期/像素）",
+        "yLabel": "相位（rad）",
+        "from": "0",
+        "to": "0.5",
+        "count": 11,
+        "curves": [
+          {
+            "label": "相位 Δφ(u)=−2πuΔx",
+            "expr": "-2*3.14159265*dx*x"
+          },
+          {
+            "label": "相位斜率 −2πΔx",
+            "expr": "-2*3.14159265*dx"
+          },
+          {
+            "label": "群时延 Δx（样点）",
+            "expr": "dx"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位斜率",
+          "expr": "-2*3.14159265*dx",
+          "unit": "rad/周期",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Δφ(u)=−2πuΔx，对 u 的斜率是 −2πΔx",
+            "when": "dx > 0"
+          }
+        },
+        {
+          "label": "等效平移",
+          "expr": "dx",
+          "unit": "px",
+          "digits": 1
+        },
+        {
+          "label": "u=0.5 处相位",
+          "expr": "-2*3.14159265*0.5*dx",
+          "unit": "rad",
+          "digits": 2
+        }
+      ],
+      "conclusion": "平移不改变幅度谱，只给每条频率加线性相位；斜率 −2πΔx，平移越多相位斜线越陡。",
+      "fail": {
+        "params": {
+          "dx": 0
+        },
+        "when": "dx <= 0",
+        "note": "没有平移，相位斜率为 0，频谱上只剩平直相位。"
+      }
+    },
+    {
+      "no": 54,
+      "id": "img-adaptive-thresh",
+      "title": "自适应阈值：窗口和偏移 C 怎样决定小目标会不会被吞？",
+      "question": "局部阈值 T=μ_w−C。窗口 w 越大，小目标对局部均值的抬升 AΔI/w² 越小；抬升低于 C 就会被判成背景？",
+      "params": [
+        {
+          "key": "w",
+          "label": "局部窗口边长 w",
+          "min": 3,
+          "max": 15,
+          "step": 2,
+          "unit": "px",
+          "default": 7
+        },
+        {
+          "key": "c",
+          "label": "偏移常数 C",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "灰度",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "局部灰度均值 μ",
+        "yLabel": "阈值 / 平均权重",
+        "from": "0",
+        "to": "240",
+        "count": 13,
+        "curves": [
+          {
+            "label": "自适应阈值 T=μ−C",
+            "expr": "x-c"
+          },
+          {
+            "label": "全局阈值 128",
+            "expr": "128"
+          },
+          {
+            "label": "窗口平均权重 255/w",
+            "expr": "255/w"
+          },
+          {
+            "label": "小目标抬升 900/w²",
+            "expr": "900/pow(w,2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "目标像素占比 A/w²",
+          "expr": "9/pow(w,2)",
+          "digits": 3
+        },
+        {
+          "label": "自适应阈值（μ=120）",
+          "expr": "120-c",
+          "unit": "灰度",
+          "digits": 1
+        },
+        {
+          "label": "判定余量 900/w²−C",
+          "expr": "900/pow(w,2)-c",
+          "unit": "灰度",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "目标面积 A=9、对比度 ΔI=100 时局部均值抬升 AΔI/w²，要大于 C",
+            "when": "900/pow(w,2) >= c"
+          }
+        }
+      ],
+      "conclusion": "自适应阈值看局部均值；窗口越大局部均值越平滑，小目标抬升不足 C 时会被整片判成背景。",
+      "fail": {
+        "params": {
+          "w": 15,
+          "c": 20
+        },
+        "when": "900/pow(w,2) < c",
+        "note": "窗口太大，小目标对局部均值的贡献 4 低于偏移 C=20，被当成背景吞掉。"
+      }
+    },
+    {
+      "no": 55,
+      "id": "img-template-ncc",
+      "title": "模板匹配 NCC：图大一点、模板小一点，搜索量怎么变？",
+      "question": "在 I×I 图上用 T×T 模板做归一化互相关：匹配位置 (I−T+1)²，每个位置 T² 次乘加？",
+      "params": [
+        {
+          "key": "i",
+          "label": "搜索图像边长 I",
+          "min": 16,
+          "max": 64,
+          "step": 8,
+          "unit": "px",
+          "default": 48
+        },
+        {
+          "key": "t",
+          "label": "模板边长 T",
+          "min": 5,
+          "max": 25,
+          "step": 2,
+          "unit": "px",
+          "default": 11
+        }
+      ],
+      "figure": {
+        "xLabel": "模板边长 T（像素）",
+        "yLabel": "匹配位置 / 乘加量",
+        "from": "5",
+        "to": "25",
+        "count": 11,
+        "curves": [
+          {
+            "label": "匹配位置 (I−T+1)²",
+            "expr": "pow(i-x+1,2)"
+          },
+          {
+            "label": "总乘加 (I−T+1)²·T² /1e6",
+            "expr": "pow(i-x+1,2)*pow(x,2)/1e6"
+          },
+          {
+            "label": "当前模板面积 T²",
+            "expr": "pow(t,2)"
+          },
+          {
+            "label": "当前匹配位置数",
+            "expr": "pow(i-t+1,2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "匹配位置数",
+          "expr": "pow(i-t+1,2)",
+          "digits": 0
+        },
+        {
+          "label": "总乘加（百万）",
+          "expr": "pow(i-t+1,2)*pow(t,2)/1e6",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "(I−T+1)² 个位置，每个位置 T² 次乘加",
+            "when": "t < i"
+          }
+        },
+        {
+          "label": "模板占图面积比",
+          "expr": "pow(t,2)/pow(i,2)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "模板匹配是滑动窗口穷举；图越大位置越多，模板越大单次越贵，NCC 还要再除归一化项。",
+      "fail": {
+        "params": {
+          "i": 16,
+          "t": 25
+        },
+        "when": "t >= i",
+        "note": "模板比搜索图还大，匹配窗口数变负，无法做 NCC。"
+      }
+    },
+    {
+      "no": 56,
+      "id": "img-wiener",
+      "title": "维纳反卷积：正则 K 一大，高频恢复立刻变软？",
+      "question": "模糊通道 H(f) 与噪声比 K。逆滤波是 1/H，维纳滤波是 H/(H²+K)；K 越大高频越被压住？",
+      "params": [
+        {
+          "key": "k",
+          "label": "噪声/信号比 K",
+          "min": 0.001,
+          "max": 0.1,
+          "step": 0.001,
+          "default": 0.01
+        },
+        {
+          "key": "sig",
+          "label": "模糊 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "px",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/像素）",
+        "yLabel": "幅度响应",
+        "from": "0",
+        "to": "0.5",
+        "count": 11,
+        "curves": [
+          {
+            "label": "模糊通道 H(f)",
+            "expr": "exp(-19.7392088*pow(sig,2)*pow(x,2))"
+          },
+          {
+            "label": "逆滤波 1/H（截到 50）",
+            "expr": "min(exp(19.7392088*pow(sig,2)*pow(x,2)),50)"
+          },
+          {
+            "label": "维纳增益 H/(H²+K)",
+            "expr": "exp(-19.7392088*pow(sig,2)*pow(x,2))/(pow(exp(-19.7392088*pow(sig,2)*pow(x,2)),2)+k)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "H(0.5)",
+          "expr": "exp(-19.7392088*pow(sig,2)*0.25)",
+          "digits": 5
+        },
+        {
+          "label": "维纳增益 f=0.5",
+          "expr": "exp(-19.7392088*pow(sig,2)*0.25)/(pow(exp(-19.7392088*pow(sig,2)*0.25),2)+k)",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "H/(H²+K)，K 是噪声/信号功率比",
+            "when": "k > 0.001"
+          }
+        },
+        {
+          "label": "H(0.25)",
+          "expr": "exp(-19.7392088*pow(sig,2)*0.0625)",
+          "digits": 4
+        }
+      ],
+      "conclusion": "逆滤波把高频放大到爆噪声；维纳滤波在分母加 K 做权衡，K 越大越保守，边缘恢复更软但更稳。",
+      "fail": {
+        "params": {
+          "k": 0.1,
+          "sig": 3
+        },
+        "when": "k > 0.05",
+        "note": "K 太大把高频也压平，边缘恢复变软。"
+      }
+    },
+    {
+      "no": 57,
+      "id": "img-rle",
+      "title": "行程编码 RLE：翻转概率一大，压缩比为什么跌破 1？",
+      "question": "二值行每个游程记 2 字节，原图 1 bit/像素。期望游程数 1+(N−1)p，翻转概率 p 越大越难压？",
+      "params": [
+        {
+          "key": "n",
+          "label": "行像素数 N",
+          "min": 64,
+          "max": 512,
+          "step": 64,
+          "unit": "px",
+          "default": 256
+        },
+        {
+          "key": "p",
+          "label": "翻转概率 p",
+          "min": 0.005,
+          "max": 0.1,
+          "step": 0.005,
+          "default": 0.02
+        }
+      ],
+      "figure": {
+        "xLabel": "翻转概率 p",
+        "yLabel": "期望游程 / 字节",
+        "from": "0.005",
+        "to": "0.1",
+        "count": 11,
+        "curves": [
+          {
+            "label": "期望游程 1+(N−1)p",
+            "expr": "1+(n-1)*x"
+          },
+          {
+            "label": "RLE 字节 2×游程",
+            "expr": "2*(1+(n-1)*x)"
+          },
+          {
+            "label": "原图字节 N/8",
+            "expr": "n/8"
+          },
+          {
+            "label": "当前 p 的期望游程",
+            "expr": "1+(n-1)*p"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "期望游程数",
+          "expr": "1+(n-1)*p",
+          "digits": 1
+        },
+        {
+          "label": "原图字节",
+          "expr": "n/8",
+          "unit": "B",
+          "digits": 1
+        },
+        {
+          "label": "压缩比（原图/RLE）",
+          "expr": "(n/8)/(2*(1+(n-1)*p))",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "原图 N/8 字节，RLE=2[1+(N−1)p] 字节",
+            "when": "p < 0.08"
+          }
+        }
+      ],
+      "conclusion": "RLE 只压缩长游程；翻转太频繁时每个游程太短，2 字节的游程码本身就成了负担。",
+      "fail": {
+        "params": {
+          "n": 64,
+          "p": 0.1
+        },
+        "when": "p >= 0.08",
+        "note": "翻转太频繁或行太短，2 字节/游程的 RLE 反而比原图大。"
+      }
+    },
+    {
+      "no": 58,
+      "id": "img-illumination",
+      "title": "暗角和平场校正：边缘灰度和噪声怎么被一起放大？",
+      "question": "暗角模型 g(r)=1−v·r²。观测 I=G·g，平场校正 I_corr=I/g；r=1 处放大倍数 1/(1−v)？",
+      "params": [
+        {
+          "key": "v",
+          "label": "暗角强度 v",
+          "min": 0,
+          "max": 0.8,
+          "step": 0.05,
+          "default": 0.4
+        },
+        {
+          "key": "g",
+          "label": "目标灰度 G",
+          "min": 50,
+          "max": 200,
+          "step": 10,
+          "unit": "灰度",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化半径 r",
+        "yLabel": "增益 / 灰度",
+        "from": "0",
+        "to": "1",
+        "count": 11,
+        "curves": [
+          {
+            "label": "暗角增益 g(r)=1−v·r²",
+            "expr": "1-v*pow(x,2)"
+          },
+          {
+            "label": "观测灰度 G·g(r)",
+            "expr": "g*(1-v*pow(x,2))"
+          },
+          {
+            "label": "校正后灰度 G/g(r)",
+            "expr": "g/max(1-v*pow(x,2),0.05)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "边缘暗角增益（r=1）",
+          "expr": "1-v",
+          "digits": 2
+        },
+        {
+          "label": "边缘放大倍数 1/g",
+          "expr": "1/max(1-v,0.05)",
+          "digits": 2
+        },
+        {
+          "label": "校正后边缘灰度",
+          "expr": "g/max(1-v,0.05)",
+          "unit": "灰度",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "I_corr=I/g；I=G·g，所以理想校正后回到 G",
+            "when": "v < 0.75"
+          }
+        }
+      ],
+      "conclusion": "平场校正把暗角除掉，边缘被放大 1/(1−v)；暗角越重，边缘噪声也被放得越大。",
+      "fail": {
+        "params": {
+          "v": 0.8,
+          "g": 50
+        },
+        "when": "v >= 0.75",
+        "note": "暗角太重，边缘信噪比被放大，噪声也被抬起来。"
+      }
+    },
+    {
+      "no": 59,
+      "id": "img-fft-conv",
+      "title": "频域卷积：512×512 图配 9×9 核，FFT 比直接卷积快多少？",
+      "question": "直接卷积乘加 N²K²；FFT 卷积需要 3 次 N² 变换（正变换、乘、逆变换），量级 3N²log₂N²？",
+      "params": [
+        {
+          "key": "n",
+          "label": "图像边长 N",
+          "min": 64,
+          "max": 512,
+          "step": 64,
+          "unit": "px",
+          "default": 256
+        },
+        {
+          "key": "k",
+          "label": "卷积核边长 K",
+          "min": 3,
+          "max": 15,
+          "step": 2,
+          "unit": "px",
+          "default": 9
+        }
+      ],
+      "figure": {
+        "xLabel": "卷积核边长 K（像素）",
+        "yLabel": "乘加量（百万）",
+        "from": "3",
+        "to": "15",
+        "count": 8,
+        "curves": [
+          {
+            "label": "直接卷积 N²K² /1e6",
+            "expr": "pow(n,2)*pow(x,2)/1e6"
+          },
+          {
+            "label": "FFT 卷积 3N²log₂N² /1e6",
+            "expr": "3*pow(n,2)*max(ln(pow(n,2))/ln(2),1e-3)/1e6"
+          },
+          {
+            "label": "当前 K 下直接卷积 /1e6",
+            "expr": "pow(n,2)*pow(k,2)/1e6"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直接卷积（百万）",
+          "expr": "pow(n,2)*pow(k,2)/1e6",
+          "digits": 1
+        },
+        {
+          "label": "FFT 卷积（百万）",
+          "expr": "3*pow(n,2)*max(ln(pow(n,2))/ln(2),1e-3)/1e6",
+          "digits": 1
+        },
+        {
+          "label": "加速比（直接/FFT）",
+          "expr": "(pow(n,2)*pow(k,2))/(3*pow(n,2)*max(ln(pow(n,2))/ln(2),1e-3))",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "直接 O(N²K²)，FFT 卷积 O(N² log₂ N²)",
+            "when": "k > 3"
+          }
+        }
+      ],
+      "conclusion": "小核时直接卷积更省；核变大后 FFT 卷积的 log 因子让它反超，但 N 小时 FFT 的常数开销可能不划算。",
+      "fail": {
+        "params": {
+          "n": 64,
+          "k": 3
+        },
+        "when": "k <= 3",
+        "note": "核只有 3×3 时，FFT 的开销比直接卷积还大。"
+      }
+    },
+    {
+      "no": 60,
+      "id": "img-distance",
+      "title": "距离变换：阈值 T 一高，小目标为什么被整片剪掉？",
+      "question": "二值图距离变换给每个前景点它到最近背景点的距离；圆形目标中心最大距离=R。阈值 T 以下视为背景或剪掉？",
+      "params": [
+        {
+          "key": "r",
+          "label": "目标半径 R",
+          "min": 2,
+          "max": 20,
+          "step": 1,
+          "unit": "px",
+          "default": 8
+        },
+        {
+          "key": "t",
+          "label": "距离阈值 T",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "px",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "目标半径 R（像素）",
+        "yLabel": "距离 / 保留面积",
+        "from": "2",
+        "to": "20",
+        "count": 10,
+        "curves": [
+          {
+            "label": "最大距离值 = R",
+            "expr": "x"
+          },
+          {
+            "label": "距离阈值 T",
+            "expr": "t"
+          },
+          {
+            "label": "保留面积 max(R−T+1,0)²",
+            "expr": "pow(max(x-t+1,0),2)"
+          },
+          {
+            "label": "当前 R 的保留面积",
+            "expr": "pow(max(r-t+1,0),2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最大距离值",
+          "expr": "r",
+          "unit": "px",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "圆形目标中心到边界的距离变换最大值为 R",
+            "when": "t < r"
+          }
+        },
+        {
+          "label": "阈值 T 的保留半径",
+          "expr": "max(r-t+1,0)",
+          "unit": "px",
+          "digits": 1
+        },
+        {
+          "label": "保留面积",
+          "expr": "pow(max(r-t+1,0),2)",
+          "unit": "px²",
+          "digits": 0
+        }
+      ],
+      "conclusion": "距离变换把形状变距离；阈值 T 太高会把半径 <T 的小目标当噪声删掉，保留面积随 (R−T+1)² 缩小。",
+      "fail": {
+        "params": {
+          "r": 2,
+          "t": 8
+        },
+        "when": "r < t",
+        "note": "目标半径比距离阈值还小，距离变换撑不过 T，会被当噪声删掉。"
+      }
     }
   ]
 }
