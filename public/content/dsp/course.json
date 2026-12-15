@@ -3673,6 +3673,829 @@
         "note": "8 阶时 0.5fs 只压 15.5 dB，抽取后的混叠分量只被压掉约 1/6，噪声会直接折回通带"
       },
       "conclusion": "抽取前抗混叠的难点是过渡带太窄：0.4fs→0.5fs 只有 0.1fs，巴特沃斯约 31 阶才能到 60 dB；实际抽取链常用多级半带+CIC 分担，而不是一个高阶级滤波器。"
+    },
+    {
+      "no": 51,
+      "id": "dsp-dither",
+      "title": "抖动 dither：量化前加噪声，台阶噪声会变白吗",
+      "question": "给量化器加一点零均值抖动，量化台阶噪声怎么变？总噪声会不会更高？",
+      "params": [
+        {
+          "key": "B",
+          "label": "量化位数",
+          "min": 2,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        },
+        {
+          "key": "sigma",
+          "label": "抖动标准差 σ",
+          "min": 0,
+          "max": 2,
+          "step": 0.1,
+          "unit": "LSB",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "量化位数 B（位）",
+        "yLabel": "噪声 RMS（满度归一）",
+        "from": "2",
+        "to": "12",
+        "count": 11,
+        "markerX": "B",
+        "markerLabel": "当前 B",
+        "curves": [
+          {
+            "label": "量化噪底 Δ/√12 = 1/(2^B·√12)",
+            "expr": "1/(pow(2,x)*sqrt(12))"
+          },
+          {
+            "label": "加抖动后总噪声 √(1/12+σ²)/2^B",
+            "expr": "sqrt(1/12+pow(sigma,2))/pow(2,x)"
+          },
+          {
+            "label": "当前 B 的量化噪底",
+            "expr": "1/(pow(2,B)*sqrt(12))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化台阶 Δ（满度）",
+          "expr": "1/pow(2,B)",
+          "unit": "满度",
+          "digits": 6
+        },
+        {
+          "label": "量化噪底 RMS（满度）",
+          "expr": "1/pow(2,B)/sqrt(12)",
+          "unit": "满度",
+          "digits": 6
+        },
+        {
+          "label": "加抖动后总噪声 RMS",
+          "expr": "sqrt(1/12+pow(sigma,2))/pow(2,B)",
+          "unit": "满度",
+          "digits": 6,
+          "answer": true,
+          "hint": {
+            "formula": "√(1/12+σ²)/2^B（σ 以 LSB 计）",
+            "when": "sigma>=0"
+          }
+        }
+      ],
+      "conclusion": "理想量化噪底是 Δ/√12；抖动把与信号相关的量化失真打散成白噪声，但总噪声变成 √(Δ²/12+σ_d²)，抖动本身不会降低总噪声。",
+      "fail": {
+        "params": {
+          "B": 2
+        },
+        "when": "B <= 2",
+        "note": "只给 2 位量化时台阶太粗，抖动也救不回有效位数。"
+      }
+    },
+    {
+      "no": 52,
+      "id": "dsp-overlap-save",
+      "title": "重叠保留法：FFT 块长和滤波器长度怎么配",
+      "question": "长序列分段做 FFT 卷积，块长 N、滤波器长 L，每块真正有效的输出有多少？代价怎么变？",
+      "params": [
+        {
+          "key": "N",
+          "label": "FFT 块长 N",
+          "min": 32,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "L",
+          "label": "滤波器长度 L",
+          "min": 4,
+          "max": 32,
+          "step": 4,
+          "unit": "点",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 点数 N（点）",
+        "yLabel": "每输出样本的复乘代价",
+        "from": "32",
+        "to": "256",
+        "count": 29,
+        "curves": [
+          {
+            "label": "每块有效输出 N−L+1",
+            "expr": "x-L+1"
+          },
+          {
+            "label": "每输出 FFT 代价 N·log₂N/(N−L+1)",
+            "expr": "x*log2(x)/max(x-L+1,1)"
+          },
+          {
+            "label": "当前块长有效输出 N−L+1",
+            "expr": "N-L+1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每块有效输出样本",
+          "expr": "N-L+1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "重叠比例 (L−1)/N",
+          "expr": "(L-1)/N*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "FFT 代价/输出样本",
+          "expr": "N*log2(N)/max(N-L+1,1)",
+          "unit": "次复乘",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "N·log2(N)/(N−L+1)",
+            "when": "N>L-1"
+          }
+        }
+      ],
+      "conclusion": "重叠保留法把输入块后 L−1 个样本带进下一块，每块 N 点 FFT 只保留 N−L+1 个有效输出；L 越接近 N，重叠浪费越大。",
+      "fail": {
+        "params": {
+          "N": 32,
+          "L": 32
+        },
+        "when": "L >= N",
+        "note": "L 追平 N 时每块只剩 1 个有效样本，重叠保留法退化成逐点处理。"
+      }
+    },
+    {
+      "no": 53,
+      "id": "dsp-stft",
+      "title": "STFT 窗长：时间分辨率和频率分辨率只能二选一",
+      "question": "短时傅里叶变换的窗长 N 拉长或缩短，时间分辨率和频率分辨率各怎么变？",
+      "params": [
+        {
+          "key": "N",
+          "label": "窗长 N",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "窗长 N（点）",
+        "yLabel": "时间分辨率（ms）",
+        "from": "16",
+        "to": "256",
+        "count": 25,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "时间分辨率 T=N/fs",
+            "expr": "x/fs"
+          },
+          {
+            "label": "当前窗长 T",
+            "expr": "N/fs",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间分辨率 T",
+          "expr": "N/fs",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "频率分辨率 Δf",
+          "expr": "fs*1000/N",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "时间带宽积 T·Δf",
+          "expr": "(N/fs)*(fs*1000/N)/1000",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "T·Δf=1",
+            "when": "N>0"
+          }
+        }
+      ],
+      "conclusion": "窗长 N 越长，时间分辨率 N/fs 越差、频率分辨率 fs/N 越好，二者乘积恒为 1（Gabor 极限）；没有免费的午餐。",
+      "fail": {
+        "params": {
+          "N": 16
+        },
+        "when": "N <= 16",
+        "note": "窗只开 16 点：频率分辨率掉到 500 Hz，时间定位好但窄带分量糊成一片。"
+      }
+    },
+    {
+      "no": 54,
+      "id": "dsp-rational",
+      "title": "L/M 有理数重采样：中间滤波截止取哪边",
+      "question": "上采样 L 倍再下采样 M 倍，输出采样率和抗混叠截止频率怎么定？",
+      "params": [
+        {
+          "key": "L",
+          "label": "上采样倍数 L",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 2
+        },
+        {
+          "key": "M",
+          "label": "下采样倍数 M",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 3
+        },
+        {
+          "key": "fs",
+          "label": "输入采样率 fs",
+          "min": 8,
+          "max": 96,
+          "step": 8,
+          "unit": "kHz",
+          "default": 48
+        }
+      ],
+      "figure": {
+        "xLabel": "上采样倍数 L",
+        "yLabel": "输出采样率（kHz）",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "markerX": "L",
+        "markerLabel": "当前 L",
+        "curves": [
+          {
+            "label": "输出采样率 fs·L/M",
+            "expr": "fs*x/M"
+          },
+          {
+            "label": "当前 L 的输出采样率",
+            "expr": "fs*L/M",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出采样率 fs·L/M",
+          "expr": "fs*L/M",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "抗混叠截止频率",
+          "expr": "fs/2*min(1,L/M)",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "截止频率相对 Nyquist 的比例",
+          "expr": "min(1,L/M)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "min(1,L/M)",
+            "when": "L>0"
+          }
+        }
+      ],
+      "conclusion": "有理数重采样的滤波器要同时防镜像和混叠：总截止取 min(fs/2, fs·L/(2M))，也就是 fs/2·min(1,L/M)；下采样倍数越大，通带被压得越窄。",
+      "fail": {
+        "params": {
+          "L": 1,
+          "M": 8
+        },
+        "when": "M >= 8*L",
+        "note": "下采样 8 倍而上采样 1 倍，截止频率掉到 3 kHz，通带只剩原来的 1/8。"
+      }
+    },
+    {
+      "no": 55,
+      "id": "dsp-zoom-fft",
+      "title": "Zoom FFT：只看一小段频带能细多少",
+      "question": "只关心宽度 B 的一小段频带，用 N 点 Zoom FFT 比全带 FFT 分辨率细多少？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "全带采样率 fs",
+          "min": 8,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        },
+        {
+          "key": "B",
+          "label": "选带宽度 B",
+          "min": 0.25,
+          "max": 8,
+          "step": 0.25,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "N",
+          "label": "Zoom 点数 N",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "unit": "点",
+          "default": 256
+        }
+      ],
+      "figure": {
+        "xLabel": "Zoom 点数 N",
+        "yLabel": "频率分辨率（Hz）",
+        "from": "64",
+        "to": "1024",
+        "count": 16,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "选带 B/N",
+            "expr": "B*1000/x"
+          },
+          {
+            "label": "全带 fs/N",
+            "expr": "fs*1000/x"
+          },
+          {
+            "label": "当前 N 的选带分辨率",
+            "expr": "B*1000/N",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "选带分辨率 B/N",
+          "expr": "B*1000/N",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "全带分辨率 fs/N",
+          "expr": "fs*1000/N",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "分辨率细化倍数 fs/B",
+          "expr": "fs/B",
+          "unit": "倍",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "fs/B",
+            "when": "B>0"
+          }
+        }
+      ],
+      "conclusion": "Zoom FFT 先用带通+抽取把感兴趣的宽度 B 搬到基带，再作 N 点 FFT；分辨率变成 B/N，相对全带 FFT 的 fs/N 细了 fs/B 倍，代价是只能看这一段。",
+      "fail": {
+        "params": {
+          "fs": 8,
+          "B": 8
+        },
+        "when": "B >= fs",
+        "note": "选带宽度等于整个采样带宽时，Zoom 退化成全带 FFT，细化倍数只有 1。"
+      }
+    },
+    {
+      "no": 56,
+      "id": "dsp-peak-interp",
+      "title": "谱峰抛物线插值：读数落在两根谱线中间能纠回多少",
+      "question": "真实频率落在两根 DFT 谱线中间时，用相邻三根谱线幅度做抛物线插值，估计偏移准确吗？",
+      "params": [
+        {
+          "key": "delta",
+          "label": "真实谱峰偏移 δ",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "bin",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "真实偏移 δ（bin）",
+        "yLabel": "归一化偏移（bin）",
+        "from": "-0.5",
+        "to": "0.5",
+        "count": 41,
+        "markerX": "delta",
+        "markerLabel": "当前 δ",
+        "curves": [
+          {
+            "label": "理想 δ",
+            "expr": "x",
+            "dashed": true
+          },
+          {
+            "label": "三点抛物线估计 δ̂",
+            "expr": "(0.5*(abs(sin(3.141592653589793*((-1-(x)))))/max(abs(3.141592653589793*((-1-(x)))),1e-9)-abs(sin(3.141592653589793*((1-(x)))))/max(abs(3.141592653589793*((1-(x)))),1e-9))/(abs(sin(3.141592653589793*((-1-(x)))))/max(abs(3.141592653589793*((-1-(x)))),1e-9)-2*abs(sin(3.141592653589793*((0-(x)))))/max(abs(3.141592653589793*((0-(x)))),1e-9)+abs(sin(3.141592653589793*((1-(x)))))/max(abs(3.141592653589793*((1-(x)))),1e-9)-1e-9))"
+          },
+          {
+            "label": "当前档估计",
+            "expr": "(0.5*(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9))/(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-2*abs(sin(3.141592653589793*((0-(delta)))))/max(abs(3.141592653589793*((0-(delta)))),1e-9)+abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9)-1e-9))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "真实偏移 δ（bin）",
+          "expr": "delta",
+          "unit": "bin",
+          "digits": 2
+        },
+        {
+          "label": "抛物线插值估计 δ̂",
+          "expr": "(0.5*(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9))/(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-2*abs(sin(3.141592653589793*((0-(delta)))))/max(abs(3.141592653589793*((0-(delta)))),1e-9)+abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9)-1e-9))",
+          "unit": "bin",
+          "digits": 2
+        },
+        {
+          "label": "插值误差 |δ̂−δ|",
+          "expr": "abs((0.5*(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9))/(abs(sin(3.141592653589793*((-1-(delta)))))/max(abs(3.141592653589793*((-1-(delta)))),1e-9)-2*abs(sin(3.141592653589793*((0-(delta)))))/max(abs(3.141592653589793*((0-(delta)))),1e-9)+abs(sin(3.141592653589793*((1-(delta)))))/max(abs(3.141592653589793*((1-(delta)))),1e-9)-1e-9))-delta)",
+          "unit": "bin",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "δ̂=½·(A₋₁−A₁)/(A₋₁−2A₀+A₁)",
+            "when": "abs(delta)<=0.5"
+          }
+        }
+      ],
+      "conclusion": "矩形窗的三点抛物线插值在真实峰偏移 δ 较小时有用，但在 δ 接近半格时误差明显；想减少栅栏误差可以加窗、补零或做更多谱线的插值。",
+      "fail": {
+        "params": {
+          "delta": -0.5
+        },
+        "when": "abs(delta) >= 0.5",
+        "note": "真实谱峰正好落在两根谱线中间（半格）时，矩形窗三点插值误差最大。"
+      }
+    },
+    {
+      "no": 57,
+      "id": "dsp-rls",
+      "title": "RLS 遗忘因子：记得越久，跟得越慢",
+      "question": "递归最小二乘（RLS）的遗忘因子 λ 越接近 1，有效记忆有多长？自适应跟踪又变快还是变慢？",
+      "params": [
+        {
+          "key": "lambda",
+          "label": "遗忘因子 λ",
+          "min": 0.9,
+          "max": 0.999,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.98
+        }
+      ],
+      "figure": {
+        "xLabel": "遗忘因子 λ",
+        "yLabel": "有效记忆长度（样本）",
+        "from": "0.9",
+        "to": "0.999",
+        "count": 40,
+        "markerX": "lambda",
+        "markerLabel": "当前 λ",
+        "curves": [
+          {
+            "label": "有效记忆长度 1/(1−λ)",
+            "expr": "1/max(1-x,0.001)"
+          },
+          {
+            "label": "当前 λ 的记忆长度",
+            "expr": "1/max(1-lambda,0.001)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "有效记忆长度 1/(1−λ)",
+          "expr": "1/max(1-lambda,0.001)",
+          "unit": "样本",
+          "digits": 0
+        },
+        {
+          "label": "权重衰减到 1/e 所需样本",
+          "expr": "-0.4342944819032518/log10(min(lambda,0.999999))",
+          "unit": "样本",
+          "digits": 0
+        },
+        {
+          "label": "权重衰减到 1% 所需样本",
+          "expr": "log10(0.01)/log10(min(lambda,0.999999))",
+          "unit": "样本",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "ln(0.01)/ln(λ)",
+            "when": "lambda>0"
+          }
+        }
+      ],
+      "conclusion": "RLS 的 λ 越接近 1，有效记忆约 1/(1−λ) 样本，跟踪非平稳信号越慢但稳态噪声越小；λ 小则跟得快、误差方差大，需在跟踪速度和稳态性能间取舍。",
+      "fail": {
+        "params": {
+          "lambda": 0.9
+        },
+        "when": "lambda <= 0.9",
+        "note": "λ 低到 0.9 时有效记忆只剩约 10 个样本，跟踪快但稳态失调明显。"
+      }
+    },
+    {
+      "no": 58,
+      "id": "dsp-halfband",
+      "title": "半带滤波器：为什么能少一半乘法",
+      "question": "半带 FIR 的冲激响应有一半抽头是 0，N 个抽头里实际只有几个非零？群时延和节省的乘法各是多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "总抽头数 N",
+          "min": 21,
+          "max": 101,
+          "step": 2,
+          "unit": "点",
+          "default": 31
+        }
+      ],
+      "figure": {
+        "xLabel": "总抽头数 N",
+        "yLabel": "抽头数（点）",
+        "from": "21",
+        "to": "101",
+        "count": 21,
+        "curves": [
+          {
+            "label": "总抽头 N",
+            "expr": "x"
+          },
+          {
+            "label": "非零抽头 (N+1)/2",
+            "expr": "(x+1)/2"
+          },
+          {
+            "label": "当前 N 的非零抽头",
+            "expr": "(N+1)/2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "非零抽头数",
+          "expr": "(N+1)/2",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "可节省乘法比例",
+          "expr": "(1-(N+1)/(2*N))*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "线性相位群时延",
+          "expr": "(N-1)/2",
+          "unit": "样本",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "(N−1)/2",
+            "when": "N>0"
+          }
+        }
+      ],
+      "conclusion": "半带滤波器把一半抽头置零（中心抽头除外），非零抽头约为 (N+1)/2；同样的通带/阻带指标下乘法量减半，但过渡带较宽，适合做 2 倍抽取/插值的固定级。",
+      "fail": {
+        "params": {
+          "N": 21
+        },
+        "when": "N <= 21",
+        "note": "只有 21 抽头时过渡带很宽，半带只能做最粗的 2 倍抽取。"
+      }
+    },
+    {
+      "no": 59,
+      "id": "dsp-sos",
+      "title": "高阶 IIR 拆二阶节：系数误差会把极点推多远",
+      "question": "把高阶 IIR 拆成二阶节（SOS），极点半径 r、极点角 θ 对分母系数误差的灵敏度怎么算？为什么直接型高阶 IIR 容易不稳定？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.7,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "theta",
+          "label": "极点角 θ",
+          "min": 0.1,
+          "max": 1.4,
+          "step": 0.05,
+          "unit": "rad",
+          "default": 0.6
+        },
+        {
+          "key": "delta",
+          "label": "系数误差 δa",
+          "min": 0.001,
+          "max": 0.05,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.01
+        }
+      ],
+      "figure": {
+        "xLabel": "极点角 θ（rad）",
+        "yLabel": "半径漂移（每单位系数误差）",
+        "from": "0.1",
+        "to": "1.4",
+        "count": 27,
+        "markerX": "theta",
+        "markerLabel": "当前 θ",
+        "curves": [
+          {
+            "label": "a₂ 误差灵敏度 1/(2r·sinθ)",
+            "expr": "1/(2*r*sin(x))"
+          },
+          {
+            "label": "δa₂ 引起半径漂移 δ/(2r·sinθ)",
+            "expr": "delta/(2*r*sin(x))"
+          },
+          {
+            "label": "当前 θ 的半径漂移",
+            "expr": "delta/(2*r*sin(theta))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "a₂ 误差灵敏度",
+          "expr": "1/(2*r*sin(theta))",
+          "unit": "半径/系数",
+          "digits": 2
+        },
+        {
+          "label": "系数误差 δa 引起半径漂移",
+          "expr": "delta/(2*r*sin(theta))",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "|Δr|≈Δa₂/(2r·sinθ)",
+            "when": "theta>0"
+          }
+        },
+        {
+          "label": "极点半径 r",
+          "expr": "r",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "二阶节分母 a1=−2r·cosθ、a2=r²；θ→0 或 r 很小时，极点对系数误差极敏感。高阶 IIR 直接型把多个二阶节合在一起，系数误差会被放大，所以工程上常拆成 SOS 级联/并联结构。",
+      "fail": {
+        "params": {
+          "theta": 0.1
+        },
+        "when": "theta <= 0.1",
+        "note": "极点贴近实轴时 sinθ→0，系数误差对极点半径的扰动被显著放大。"
+      }
+    },
+    {
+      "no": 60,
+      "id": "dsp-kaiser",
+      "title": "Kaiser 窗：阻带衰减定 β，过渡带宽定阶数",
+      "question": "给定阻带衰减 A 和采样率 fs，Kaiser 窗的 β 和过渡带宽度怎么估？窗长 N 又起什么作用？",
+      "params": [
+        {
+          "key": "A",
+          "label": "阻带衰减 A",
+          "min": 40,
+          "max": 100,
+          "step": 5,
+          "unit": "dB",
+          "default": 60
+        },
+        {
+          "key": "N",
+          "label": "滤波器长度 N",
+          "min": 21,
+          "max": 201,
+          "step": 10,
+          "unit": "点",
+          "default": 101
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "滤波器长度 N（点）",
+        "yLabel": "过渡带宽度（kHz）",
+        "from": "21",
+        "to": "201",
+        "count": 37,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "过渡带 Δf=(A−8)·fs/(2.285·2π·N)",
+            "expr": "(A-8)*fs/(2.285*2*3.141592653589793*x)"
+          },
+          {
+            "label": "当前 N 的过渡带",
+            "expr": "(A-8)*fs/(2.285*2*3.141592653589793*N)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Kaiser β",
+          "expr": "0.1102*(A-8.7)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "过渡带宽度 Δf",
+          "expr": "(A-8)*fs*1000/(2.285*2*3.141592653589793*N)",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "过渡带归一化 Δω",
+          "expr": "(A-8)/(2.285*N)",
+          "unit": "rad/样本",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "β≈0.1102(A−8.7)，Δω≈(A−8)/(2.285N)",
+            "when": "N>0"
+          }
+        }
+      ],
+      "conclusion": "Kaiser 窗的旁瓣衰减由 β 控制（β≈0.1102(A−8.7) 当 A>50 dB），过渡带宽度 Δω≈(A−8)/(2.285N) 与窗长 N 成反比；A 越大或 N 越短，过渡带越宽。",
+      "fail": {
+        "params": {
+          "A": 40
+        },
+        "when": "A <= 40",
+        "note": "A=40 dB 低于 Kaiser 经验公式常用的 A>50 dB 区间，β 估计仅作近似参考。"
+      }
     }
   ]
 }

@@ -3290,3 +3290,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/image/course.json` 新增 10 个知识点（no 41–50）：`img-avg-frames`、`img-median-detail`、`img-canny`、`img-ycbcr`、`img-skeleton`、`img-tophat`、`img-rotate-bbox`、`img-hough`、`img-ssim`、`img-close`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（467 条全合格：460 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字图像处理行 40→50 并补 R616 判据附录；README 三处、works-intro:87（467 屏 / 460 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 467 / 数字图像处理 50；tech-report 体积句按 build 清单更新。
 - 排错：初版 8 点参数没进画布（validator 滑块体检拦住），补 figure 曲线后 10/10 通过。
+### R617 数字信号处理扩充 10 点
+
+- 存档：`docs/dialogues/session-462.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 51–60）：`dsp-dither`、`dsp-overlap-save`、`dsp-stft`、`dsp-rational`、`dsp-zoom-fft`、`dsp-peak-interp`、`dsp-rls`、`dsp-halfband`、`dsp-sos`、`dsp-kaiser`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（477 条全合格：470 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理行 50→60 并补 R617 判据附录；README 三处、works-intro:87（477 屏 / 470 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 477 / 数字信号处理 60；tech-report 体积句按 build 清单更新。
+- 排错：RLS 在 schema 校验（变量占位=1）下 `1/(1−λ)`/`log10(λ)` 除零，加 `max(...,0.001)`/`min(λ,0.999999)` 保护后 10/10 通过五项检查。
