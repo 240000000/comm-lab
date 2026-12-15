@@ -3269,3 +3269,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/circuit/course.json` 新增 10 个知识点（no 41–50）：`circuit-buck`、`circuit-boost`、`circuit-sallen`、`circuit-wien`、`circuit-peak`、`circuit-miller`、`circuit-gbp`、`circuit-slew`、`circuit-schmitt`、`circuit-555`；`content-batch` 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（437 条全合格）。
 - 文档联动：R267 电路分析行 40→50 并补 R613 判据附录；README 三处、works-intro:87（437 屏 / 430 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 437/50；tech-report 体积句按 build 清单更新。
 - 排错：首轮 `content-batch` 3 份未过（`warnWhen:''` 空表达式 ×2，Boost 在探针参数下 `1/(1-x)` 除零）；空字段不写、分母用 `max(1-x,1e-3)` 后 10/10 通过。
+
+### R614 信号与系统扩充 10 点
+
+- 存档：`docs/dialogues/session-459.md`
+- `public/content/signals/course.json` 新增 10 个知识点（no 41–50）：`sig-phase-margin`、`sig-comb`、`sig-enob`、`sig-two-tone`、`sig-series-rlc`、`sig-duty-rms`、`sig-triangle`、`sig-wiener-khinchin`、`sig-beat`、`sig-oversample`；`content-batch` 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（447 条全合格）。
+- 文档联动：R267 信号与系统行 40→50 并补 R614 判据附录；README 三处、works-intro:87（447 屏 / 440 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 447/50；tech-report 体积句按 build 清单更新。
+- 排错：10 份草稿一次通过五项检查，无需修改。

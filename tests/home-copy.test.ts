@@ -29,10 +29,10 @@ test("首页 hero 的计数与内容包一致", () => {
   const { books, courses, points } = totals();
   assert.equal(books, 7, "书架上的教材数变了，首页「七本教材」要跟着改");
   assert.equal(courses, 5, "课程数变了，首页「五门课」要跟着改");
-  assert.equal(points, 437, "知识点总数变了，首页「437 个知识点」要跟着改");
+  assert.equal(points, 447, "知识点总数变了，首页「447 个知识点」要跟着改");
 
   const app = readFileSync(join(process.cwd(), "src", "App.tsx"), "utf8");
-  assert.ok(app.includes("七本教材、五门课、437 个知识点"), "首页 lede 的计数与内容包不一致");
+  assert.ok(app.includes("七本教材、五门课、447 个知识点"), "首页 lede 的计数与内容包不一致");
 });
 
 test("首页 hero-note 的分项数字与内容包一致", () => {
