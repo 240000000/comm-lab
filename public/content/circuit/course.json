@@ -3914,6 +3914,804 @@
       },
       "conclusion": "Δ→Y 与 Y→Δ 是一对等效变换：R12=(RaRb+RbRc+RcRa)/Rc，其余轮换；三个臂相等时 RΔ=3RY。分子是三臂两两乘积之和，除以对角那个臂——记公式比记「除以 3」靠谱。",
       "no": 40
+    },
+    {
+      "no": 41,
+      "id": "circuit-buck",
+      "title": "Buck 变换器：占空比一动，输出和纹波怎么走？",
+      "question": "12 V 输入、500 kHz 开关频率的 Buck 降压变换器，占空比 D 从 0.1 调到 0.9，输出电压与电感电流纹波比怎样变化？",
+      "params": [
+        {
+          "key": "d",
+          "label": "占空比 D",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "r",
+          "label": "负载电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 5
+        },
+        {
+          "key": "l",
+          "label": "电感 L",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "μH",
+          "default": 40
+        }
+      ],
+      "figure": {
+        "xLabel": "占空比 D",
+        "yLabel": "归一化电压 / 纹波比",
+        "from": "0.1",
+        "to": "0.9",
+        "count": 101,
+        "curves": [
+          {
+            "label": "Vout/Vin = D",
+            "expr": "x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "ΔI/Iout = 2(1−D)R/L",
+            "expr": "2*(1-x)*r/l",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "当前 D"
+      },
+      "readouts": [
+        {
+          "label": "输出电压 Vout",
+          "expr": "12*d",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "Buck 理想输出 Vout=D·Vin：12×0.5=6 V"
+        },
+        {
+          "label": "纹波比 ΔI/Iout",
+          "expr": "2*(1-d)*r/l",
+          "unit": "",
+          "digits": 3,
+          "warnWhen": "2*(1-d)*r/l > 0.4"
+        },
+        {
+          "label": "电感电流纹波 ΔI",
+          "expr": "(24*d*(1-d))/l",
+          "unit": "A",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 0.1,
+          "r": 5,
+          "l": 10
+        },
+        "when": "2*(1-d)*r/l > 0.4",
+        "note": "D=0.1、L=10 μH 时电感电流纹波比超过 0.4，输出不再是「直流」"
+      },
+      "conclusion": "Buck 理想输出 Vout=D·Vin，电感电流纹波 ΔI=Vin·D(1−D)/(Lf)：占空比越高输出越高，但纹波比 ΔI/Iout 在 D=0.5 附近最大。"
+    },
+    {
+      "no": 42,
+      "id": "circuit-boost",
+      "title": "Boost 升压：占空比推到 0.9 还剩什么？",
+      "question": "12 V 输入、500 kHz 的 Boost 升压变换器，占空比 D 增大时，输出电压和电感电流纹波比怎样变化？",
+      "params": [
+        {
+          "key": "d",
+          "label": "占空比 D",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "r",
+          "label": "负载电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 5
+        },
+        {
+          "key": "l",
+          "label": "电感 L",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "μH",
+          "default": 40
+        }
+      ],
+      "figure": {
+        "xLabel": "占空比 D",
+        "yLabel": "归一化电压 / 纹波比",
+        "from": "0.1",
+        "to": "0.9",
+        "count": 101,
+        "curves": [
+          {
+            "label": "Vout/Vin = 1/(1−D)",
+            "expr": "1/max(1-x, 1e-3)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "ΔI/Iout = 2D(1−D)R/L",
+            "expr": "2*x*(1-x)*r/l",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "当前 D"
+      },
+      "readouts": [
+        {
+          "label": "输出电压 Vout",
+          "expr": "12/max(1-d, 1e-3)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "Boost 理想输出 Vout=Vin/(1−D)：12/(1−0.5)=24 V"
+        },
+        {
+          "label": "电压增益 Vout/Vin",
+          "expr": "1/max(1-d, 1e-3)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "纹波比 ΔI/Iout",
+          "expr": "2*d*(1-d)*r/l",
+          "unit": "",
+          "digits": 3,
+          "warnWhen": "2*d*(1-d)*r/l > 0.4"
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 0.5,
+          "r": 10,
+          "l": 10
+        },
+        "when": "2*d*(1-d)*r/l > 0.4",
+        "note": "R=10 Ω、L=10 μH 时电感电流纹波比超过 0.4，升压变换器进入连续/断续边界附近"
+      },
+      "conclusion": "Boost 理想输出 Vout=Vin/(1−D)，D→1 时增益趋于无穷；纹波比 ΔI/Iout=2D(1−D)R/L，最大也在 D=0.5。"
+    },
+    {
+      "no": 43,
+      "id": "circuit-sallen",
+      "title": "Sallen-Key 有源低通：增益 K 靠近 3 会怎样？",
+      "question": "等值 R、C 的 Sallen-Key 二阶低通，特征频率 f0=1/(2πRC)。把增益 K 从 1 调到 2.9，Q 值和 f0 处峰值怎样变化？",
+      "params": [
+        {
+          "key": "r",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "c",
+          "label": "电容 C",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "nF",
+          "default": 100
+        },
+        {
+          "key": "k",
+          "label": "同相增益 K",
+          "min": 1,
+          "max": 2.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度增益 |H(f)|",
+        "from": "10",
+        "to": "10000",
+        "count": 501,
+        "curves": [
+          {
+            "label": "|H(f)| = K / √((1−(f/f0)²)² + ((3−K)f/f0)²)",
+            "expr": "k/sqrt(pow(1 - pow(x/(159155/(r*c)),2),2) + pow((3-k)*(x/(159155/(r*c))),2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "特征频率 f0",
+          "expr": "159155/(r*c)",
+          "unit": "Hz",
+          "digits": 0,
+          "answer": true,
+          "hint": "f0=1/(2πRC)；R 用 kΩ、C 用 nF 时 f0=159155/(R·C)"
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "1/(3-k)",
+          "unit": "",
+          "digits": 2,
+          "warnWhen": "1/(3-k) > 3"
+        },
+        {
+          "label": "f0 处增益",
+          "expr": "k/(3-k)",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 2.9
+        },
+        "when": "1/(3-k) > 3",
+        "note": "K=2.9 时 Q=10、f0 处增益 29 倍，二阶低通在截止频率附近严重隆起，K→3 就会自激"
+      },
+      "conclusion": "等值 Sallen-Key 低通的 Q=1/(3−K)、f0 处增益=K/(3−K)：K 越大 Q 越大，K 接近 3 时滤波器从「平滑」变成「尖峰」。"
+    },
+    {
+      "no": 44,
+      "id": "circuit-wien",
+      "title": "文氏电桥：R、C 决定振荡频率，增益门槛是多少？",
+      "question": "文氏电桥选频网络由 R、C 组成，f0=1/(2πRC)。R、C 取多大？放大器增益至少多少才能起振？",
+      "params": [
+        {
+          "key": "r",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "c",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "电阻 R (kΩ)",
+        "yLabel": "振荡频率 f0 (Hz)",
+        "from": "1",
+        "to": "100",
+        "count": 301,
+        "curves": [
+          {
+            "label": "f0 = 1/(2πRC)",
+            "expr": "159155/(x*c)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "r",
+        "markerLabel": "当前 R"
+      },
+      "readouts": [
+        {
+          "label": "振荡频率 f0",
+          "expr": "159155/(r*c)",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "f0=1/(2πRC)；R 用 kΩ、C 用 nF 时 f0=159155/(R·C)",
+          "warnWhen": "159155/(r*c) < 100"
+        },
+        {
+          "label": "起振所需最小放大器增益",
+          "expr": "3",
+          "unit": "倍",
+          "digits": 0
+        },
+        {
+          "label": "反馈系数 β",
+          "expr": "1/3",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 100,
+          "c": 100
+        },
+        "when": "159155/(r*c) < 100",
+        "note": "R=C=100 时振荡频率只有 15.9 Hz，选频网络阻抗太高，泄漏与负载会把振荡拖垮"
+      },
+      "conclusion": "文氏电桥在 f0=1/(2πRC) 处反馈系数 β=1/3、相移 0；放大器增益至少 3 倍（起振更大）才能满足巴克豪森条件。"
+    },
+    {
+      "no": 45,
+      "id": "circuit-peak",
+      "title": "峰值检波器：负载放电越快，纹波越大？",
+      "question": "输入 5 V 峰值正弦，二极管峰值检波给负载 R、电容 C 供电。频率 f 从 10 kHz 到 100 kHz，输出纹波比怎样变化？",
+      "params": [
+        {
+          "key": "f",
+          "label": "输入频率 f",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "kHz",
+          "default": 50
+        },
+        {
+          "key": "r",
+          "label": "负载电阻 R",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "c",
+          "label": "滤波电容 C",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "nF",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f (kHz)",
+        "yLabel": "纹波比 ΔV/Vpk",
+        "from": "10",
+        "to": "100",
+        "count": 181,
+        "curves": [
+          {
+            "label": "ΔV/Vpk = 1−exp(−T/(RC))",
+            "expr": "1-exp(-1000/(x*r*c))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "f",
+        "markerLabel": "当前 f"
+      },
+      "readouts": [
+        {
+          "label": "输出电压纹波比",
+          "expr": "1-exp(-1000/(f*r*c))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "每次充电到峰值，两个峰值间隔 T=1/f，电容经 R 放电 ΔV/Vpk≈1−exp(−T/(RC))=1−exp(−1000/(f·R·C))（f 用 kHz、R 用 kΩ、C 用 nF）",
+          "warnWhen": "1-exp(-1000/(f*r*c)) > 0.2"
+        },
+        {
+          "label": "纹波电压 ΔV（Vpk=5V）",
+          "expr": "5*(1-exp(-1000/(f*r*c)))",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "谷值电压 Vmin",
+          "expr": "5*exp(-1000/(f*r*c))",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "f": 10,
+          "r": 1,
+          "c": 10
+        },
+        "when": "1-exp(-1000/(f*r*c)) > 0.2",
+        "note": "f=10 kHz、R=1 kΩ、C=10 nF 时 RC 太小，电容在每个周期几乎放光，输出接近锯齿"
+      },
+      "conclusion": "峰值检波在峰值间按 T/RC 放电，纹波比≈1−exp(−T/(RC))；频率越高、R 或 C 越小，纹波越大，谷值越低。"
+    },
+    {
+      "no": 46,
+      "id": "circuit-miller",
+      "title": "密勒效应：反相放大器把 1 pF 放大成多大输入电容？",
+      "question": "反相放大器电压增益 |Av| 从 1 倍增到 100 倍，跨接在输入输出之间的电容 Cgd 折合到输入端会变成多大？",
+      "params": [
+        {
+          "key": "gain",
+          "label": "反相增益 |Av|",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "倍",
+          "default": 10
+        },
+        {
+          "key": "cgd",
+          "label": "跨接电容 C_f",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "pF",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "增益 |Av|",
+        "yLabel": "等效输入电容 Cin (pF)",
+        "from": "1",
+        "to": "100",
+        "count": 301,
+        "curves": [
+          {
+            "label": "Cin = C(1+|Av|)",
+            "expr": "cgd*(1+x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "gain",
+        "markerLabel": "当前增益"
+      },
+      "readouts": [
+        {
+          "label": "等效输入电容 Cin",
+          "expr": "cgd*(1+gain)",
+          "unit": "pF",
+          "digits": 2,
+          "answer": true,
+          "hint": "密勒定理：Cin=C(1+|Av|)，放大器输出反相 ≈−|Av|·Vin，跨接电容两端电压被放大",
+          "warnWhen": "cgd*(1+gain) > 50"
+        },
+        {
+          "label": "Miller 电容倍增系数",
+          "expr": "1+gain",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "极点频率（Rs=1kΩ）",
+          "expr": "159.155/(cgd*(1+gain))",
+          "unit": "MHz",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "gain": 100,
+          "cgd": 1
+        },
+        "when": "cgd*(1+gain) > 50",
+        "note": "增益 100 倍时 1 pF 折合 101 pF，前级源电阻 1 kΩ 时极点被压到约 1.6 MHz"
+      },
+      "conclusion": "密勒效应把跨接电容放大 1+|Av| 倍：高增益放大器输入电容可上百 pF，带宽因此大幅下降。"
+    },
+    {
+      "no": 47,
+      "id": "circuit-gbp",
+      "title": "增益带宽积：放大倍数越高，带宽越窄？",
+      "question": "运放增益带宽积 GBW 固定，闭环增益从 1 调到 1000，闭环 −3 dB 带宽会掉到多少？",
+      "params": [
+        {
+          "key": "gbw",
+          "label": "增益带宽积 GBW",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        },
+        {
+          "key": "gain",
+          "label": "闭环增益 G",
+          "min": 1,
+          "max": 1000,
+          "step": 1,
+          "unit": "倍",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "闭环增益 G",
+        "yLabel": "闭环带宽 (kHz)",
+        "from": "1",
+        "to": "1000",
+        "count": 501,
+        "curves": [
+          {
+            "label": "f−3dB = GBW/G",
+            "expr": "gbw*1000/x",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "gain",
+        "markerLabel": "当前增益"
+      },
+      "readouts": [
+        {
+          "label": "闭环带宽 f−3dB",
+          "expr": "gbw*1000/gain",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "单极点运放 GBW=G·f−3dB 为常数，所以 f−3dB=GBW/G",
+          "warnWhen": "gbw*1000/gain < 10"
+        },
+        {
+          "label": "要求 20 kHz 时的最小 GBW",
+          "expr": "gain*20/1000",
+          "unit": "MHz",
+          "digits": 2
+        },
+        {
+          "label": "闭环增益 1 时带宽极限",
+          "expr": "gbw*1000",
+          "unit": "kHz",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "gbw": 1,
+          "gain": 1000
+        },
+        "when": "gbw*1000/gain < 10",
+        "note": "1 MHz 的运放放大 1000 倍，带宽只剩 1 kHz，20 kHz 音频被全部切掉"
+      },
+      "conclusion": "单极点运放的增益带宽积为常数：闭环增益每提高 10 倍，可用带宽就压缩 10 倍。"
+    },
+    {
+      "no": 48,
+      "id": "circuit-slew",
+      "title": "压摆率不够：大信号为什么一升频就失真？",
+      "question": "运放压摆率 SR 固定、输出正弦峰值 Vpk，最大不失真频率 fmax=SR/(2πVpk)。SR=1 V/μs、Vpk=2 V 时 fmax 是多少？",
+      "params": [
+        {
+          "key": "sr",
+          "label": "压摆率 SR",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "V/μs",
+          "default": 1
+        },
+        {
+          "key": "vpk",
+          "label": "输出正弦峰值 Vpk",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "输出峰值 Vpk (V)",
+        "yLabel": "最大不失真频率 fmax (kHz)",
+        "from": "0.5",
+        "to": "10",
+        "count": 191,
+        "curves": [
+          {
+            "label": "fmax = SR/(2πVpk)",
+            "expr": "sr*1000/(2*pi*x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "vpk",
+        "markerLabel": "当前峰值"
+      },
+      "readouts": [
+        {
+          "label": "最大不失真频率 fmax",
+          "expr": "sr*1000/(2*pi*vpk)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "正弦最大斜率 = 2πfVpk，必须不超过压摆率 SR；SR 用 V/μs 时 fmax(kHz)=SR×1000/(2πVpk)",
+          "warnWhen": "sr*1000/(2*pi*vpk) < 20"
+        },
+        {
+          "label": "20 kHz 输出所需 SR",
+          "expr": "2*pi*20*vpk/1000",
+          "unit": "V/μs",
+          "digits": 3
+        },
+        {
+          "label": "fmax 处的电压变化率",
+          "expr": "sr",
+          "unit": "V/μs",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "sr": 0.1,
+          "vpk": 10
+        },
+        "when": "sr*1000/(2*pi*vpk) < 20",
+        "note": "0.1 V/μs 的压摆率推动 10 V 峰值正弦，到 20 kHz 需要约 1.26 V/μs，波形会被削成三角波"
+      },
+      "conclusion": "压摆率限制大信号高频输出：Vpk 越大、频率越高，需要的斜率 2πfVpk 越大，超过 SR 就产生非线性失真。"
+    },
+    {
+      "no": 49,
+      "id": "circuit-schmitt",
+      "title": "施密特触发器：回差窗口太窄会怎样？",
+      "question": "反相施密特触发器由 ±12 V 输出经 R1、R2 分压反馈，回差窗口 ΔV=24R1/(R1+R2)。R1 变小、R2 变大时回差怎样变？",
+      "params": [
+        {
+          "key": "r1",
+          "label": "反馈电阻 R1",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "r2",
+          "label": "分压电阻 R2",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "分压电阻 R2 (kΩ)",
+        "yLabel": "回差窗口 ΔV (V)",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "ΔV = 24R1/(R1+R2)",
+            "expr": "24*r1/(r1+x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "r2",
+        "markerLabel": "当前 R2"
+      },
+      "readouts": [
+        {
+          "label": "回差电压 ΔV",
+          "expr": "24*r1/(r1+r2)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "输出 ±12 V 经 R1/(R1+R2) 反馈，上门限 +12R1/(R1+R2)、下门限 −12R1/(R1+R2)，窗口 24R1/(R1+R2)",
+          "warnWhen": "24*r1/(r1+r2) < 0.5"
+        },
+        {
+          "label": "上阈值 VTH+",
+          "expr": "12*r1/(r1+r2)",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "下阈值 VTH−",
+          "expr": "-12*r1/(r1+r2)",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r1": 1,
+          "r2": 100
+        },
+        "when": "24*r1/(r1+r2) < 0.5",
+        "note": "回差只剩 0.24 V，噪声一抖就反复翻转，施密特触发器失去抗噪作用"
+      },
+      "conclusion": "施密特触发器的回差窗口由正反馈分压决定：ΔV=24R1/(R1+R2)（输出 ±12 V 时），窗口越宽抗噪越强、翻转阈值越不对称。"
+    },
+    {
+      "no": 50,
+      "id": "circuit-555",
+      "title": "555 多谐振荡器：R2 与 C 怎么定频率和占空比？",
+      "question": "555 接成无稳态多谐振荡器，充电经 R1+R2、放电只经 R2，C 从 1/3Vcc 充到 2/3Vcc 循环。频率和占空比怎么随 R2、C 变？",
+      "params": [
+        {
+          "key": "r1",
+          "label": "电阻 R1",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "r2",
+          "label": "电阻 R2",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "c",
+          "label": "定时电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "电阻 R2 (kΩ)",
+        "yLabel": "振荡频率 f (kHz)",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "f = 1.44/((R1+2R2)C)",
+            "expr": "1440/((r1+2*x)*c)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "r2",
+        "markerLabel": "当前 R2"
+      },
+      "readouts": [
+        {
+          "label": "振荡频率 f",
+          "expr": "1440/((r1+2*r2)*c)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": "555 无稳态：f=1.44/((R1+2R2)C)，R 用 kΩ、C 用 nF 时 f(kHz)=1440/((R1+2R2)C)",
+          "warnWhen": "1440/((r1+2*r2)*c) < 1"
+        },
+        {
+          "label": "占空比 D",
+          "expr": "100*(r1+r2)/(r1+2*r2)",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "放电时间 t_off",
+          "expr": "0.693*r2*c",
+          "unit": "μs",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "r1": 100,
+          "r2": 100,
+          "c": 100
+        },
+        "when": "1440/((r1+2*r2)*c) < 1",
+        "note": "三只 100 kΩ/100 nF 让频率掉到 48 Hz，定时电容电阻太大，上电建立也很慢"
+      },
+      "conclusion": "555 无稳态充电经 R1+R2、放电经 R2：f=1.44/((R1+2R2)C)，占空比恒大于 50%。"
     }
   ]
 }
