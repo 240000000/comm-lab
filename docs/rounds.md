@@ -618,4 +618,4 @@
 | R617 | 数字信号处理 50→60：抖动、重叠保留、STFT、有理数重采样、Zoom FFT、谱峰插值、RLS、半带、二阶节、Kaiser 十点 | public/content/dsp/course.json、index.json、R298、R267、README、works-intro、App、LimitsPage、home-copy | 五检全过写盘；1037 测试、233 断言、lint 0；477 个知识点；R298 重生 0 不合格                                                 |
 | R618 | 信号与系统 50→60：频谱泄漏、圆周卷积、欠采样折叠、RC 高通、相时延与群时延、单边指数频谱、下采样、插值上采样、线性相位 FIR 时延、时钟抖动十点 | public/content/signals/course.json、index.json、R298、R267、README、works-intro、App、LimitsPage、home-copy | 五检全过写盘；1037 测试、233 断言、lint 0；487 个知识点；R298 重生 0 不合格 |          
 | R619 | 数字信号处理（换教材）50→60：Welch 平均、带通采样、一阶 IIR 群延迟、调频带宽、漏积分器、ADC SNR、IM3、双线性预畸变、Blackman 窗、一阶 LPC 十点 | public/content/dsp-downey/course.json、index.json、R298、R267、README、works-intro、App、LimitsPage、home-copy | 五检全过写盘；1037 测试、233 断言、lint 0；497 个知识点；R298 重生 0 不合格     | 
-
+| R620 | 电路分析 50→60：共射放大器、射极跟随器、差分对、电流镜、达林顿管、双 T 陷波器、二极管钳位、升降压变换器、峰值检波器、开关电容等效电阻十点 | public/content/circuit/course.json、index.json、R298、R267、README、works-intro、App、LimitsPage、home-copy | 五检全过写盘；1037 测试、233 断言、lint 0；507 个知识点；R298 重生 0 不合格 |             

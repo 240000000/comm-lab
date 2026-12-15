@@ -4712,6 +4712,907 @@
         "note": "三只 100 kΩ/100 nF 让频率掉到 48 Hz，定时电容电阻太大，上电建立也很慢"
       },
       "conclusion": "555 无稳态充电经 R1+R2、放电经 R2：f=1.44/((R1+2R2)C)，占空比恒大于 50%。"
+    },
+    {
+      "no": 51,
+      "id": "circuit-buckboost",
+      "title": "升降压变换器：占空比一动，输出幅度和纹波怎么走？",
+      "question": "12 V 输入的反相 Buck-Boost 变换器，开关频率 100 kHz、输出电容 100 μF。占空比 D、负载 R、电感 L 如何决定 |Vout|、电感纹波和输出纹波？",
+      "params": [
+        {
+          "key": "d",
+          "label": "占空比 D",
+          "min": 0.1,
+          "max": 0.8,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "r",
+          "label": "负载电阻 R",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "Ω",
+          "default": 20
+        },
+        {
+          "key": "l",
+          "label": "电感 L",
+          "min": 20,
+          "max": 200,
+          "step": 20,
+          "unit": "μH",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "占空比 D",
+        "yLabel": "增益 / 电流纹波(A) / 电压纹波(V)",
+        "from": "0.1",
+        "to": "0.8",
+        "count": 71,
+        "curves": [
+          {
+            "label": "|Vout|/Vin = D/(1−D)",
+            "expr": "x/max(1-x,1e-3)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "ΔIL = Vin·D/(L·fs)（A）",
+            "expr": "120*x/l",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "ΔVout = |Vo|·D/(R·C·fs)（V）",
+            "expr": "12*x*x/(max(1-x,1e-3)*r*10)",
+            "color": "#059669"
+          }
+        ],
+        "markerX": "d",
+        "markerLabel": "当前 D"
+      },
+      "readouts": [
+        {
+          "label": "输出电压 |Vout|",
+          "expr": "12*d/max(1-d,1e-3)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "|Vout|/Vin = D/(1−D)，12 V 输入",
+          "warnWhen": "d > 0.75"
+        },
+        {
+          "label": "电感纹波 ΔIL",
+          "expr": "120*d/l",
+          "unit": "A",
+          "digits": 3
+        },
+        {
+          "label": "输出纹波 ΔVo",
+          "expr": "12*d*d/(max(1-d,1e-3)*r*10)",
+          "unit": "V",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 0.8,
+          "r": 20,
+          "l": 100
+        },
+        "when": "d > 0.75",
+        "note": "占空比接近 1 时 |Vout|/Vin 急剧上升，实际电路会受开关管耐压与损耗限制"
+      },
+      "conclusion": "Buck-Boost 的理想 |Vout|=Vin·D/(1−D)，D<0.5 降压、D>0.5 升压；电感纹波 ΔIL=Vin·D/(L·fs)，输出纹波随占空比和负载电流上升。"
+    },
+    {
+      "no": 52,
+      "id": "circuit-cc",
+      "title": "射极跟随器：为什么输出几乎跟着输入走？",
+      "question": "共集电极（射极跟随器）电路，rbe 取 1 kΩ，源内阻 Rs，发射极电阻 Re，电流放大倍数 β。电压增益离 1 有多近？输出电阻又有多低？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "β",
+          "min": 50,
+          "max": 300,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "re",
+          "label": "发射极电阻 Re",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "rs",
+          "label": "源内阻 Rs",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "发射极电阻 Re（kΩ）",
+        "yLabel": "Av / Rout（kΩ）",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "Av = (1+β)Re/(Rs+rbe+(1+β)Re)",
+            "expr": "(1+beta)*x/(rs+1+(1+beta)*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "Rout ≈ (rbe+Rs)/(1+β)（kΩ）",
+            "expr": "(1+rs)/(1+beta)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "re",
+        "markerLabel": "当前 Re"
+      },
+      "readouts": [
+        {
+          "label": "电压增益 Av",
+          "expr": "(1+beta)*re/(rs+1+(1+beta)*re)",
+          "unit": "V/V",
+          "digits": 3,
+          "answer": true,
+          "hint": "Av=(1+β)Re/(Rs+rbe+(1+β)Re)，从源端到射极",
+          "warnWhen": "(1+beta)*re/(rs+1+(1+beta)*re) < 0.8"
+        },
+        {
+          "label": "输入阻抗 Zin",
+          "expr": "1+(1+beta)*re",
+          "unit": "kΩ",
+          "digits": 2
+        },
+        {
+          "label": "输出电阻 Rout",
+          "expr": "(1+rs)/(1+beta)",
+          "unit": "kΩ",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "beta": 50,
+          "re": 0.1,
+          "rs": 1
+        },
+        "when": "(1+beta)*re/(rs+1+(1+beta)*re) < 0.8",
+        "note": "Re 太小且源内阻大时，射极跟随器增益掉到 0.8 以下，带负载能力变差"
+      },
+      "conclusion": "射极跟随器 Av≈(1+β)Re/(Rs+rbe+(1+β)Re) 接近 1，Rout≈(rbe+Rs)/(1+β) 很低；它不升压，但隔离前后级、增强带负载能力。"
+    },
+    {
+      "no": 53,
+      "id": "circuit-ce",
+      "title": "共射放大器：发射极电阻 Re 一动，增益和输入阻抗怎么变？",
+      "question": "一个共射放大级，rbe 取 1 kΩ、电流放大倍数 β、集电极电阻 Rc、发射极电阻 Re。增大 Re 会提高输入阻抗、稳定工作点，但电压增益会怎样下降？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "β",
+          "min": 50,
+          "max": 300,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "rc",
+          "label": "集电极电阻 Rc",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 5
+        },
+        {
+          "key": "re",
+          "label": "发射极电阻 Re",
+          "min": 0,
+          "max": 2,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "发射极电阻 Re（kΩ）",
+        "yLabel": "|Av| / Zin（kΩ）",
+        "from": "0",
+        "to": "2",
+        "count": 101,
+        "curves": [
+          {
+            "label": "|Av| = βRc/(rbe+(1+β)Re)",
+            "expr": "beta*rc/(1+(1+beta)*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "Zin = rbe+(1+β)Re（kΩ）",
+            "expr": "1+(1+beta)*x",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "re",
+        "markerLabel": "当前 Re"
+      },
+      "readouts": [
+        {
+          "label": "电压增益 |Av|",
+          "expr": "beta*rc/(1+(1+beta)*re)",
+          "unit": "V/V",
+          "digits": 2,
+          "answer": true,
+          "hint": "|Av| = βRc / (rbe+(1+β)Re)，rbe=1 kΩ",
+          "warnWhen": "beta*rc/(1+(1+beta)*re) < 1"
+        },
+        {
+          "label": "输入阻抗 Zin",
+          "expr": "1+(1+beta)*re",
+          "unit": "kΩ",
+          "digits": 2
+        },
+        {
+          "label": "输出阻抗 Rout",
+          "expr": "rc",
+          "unit": "kΩ",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "beta": 50,
+          "rc": 1,
+          "re": 2
+        },
+        "when": "beta*rc/(1+(1+beta)*re) < 1",
+        "note": "Re 太大而 Rc 太小，共射级电压增益掉到 1 以下，不再放大"
+      },
+      "conclusion": "共射级的电压增益 |Av|=βRc/(rbe+(1+β)Re)，串入 Re 负反馈后增益下降，但输入阻抗升到 rbe+(1+β)Re，换来了线性度和稳定性。"
+    },
+    {
+      "no": 54,
+      "id": "circuit-clamp",
+      "title": "二极管钳位电路：电容把波形整体抬到哪？",
+      "question": "正弦输入幅度 A、直流偏置 Vb、二极管正向压降 Vd 的钳位电路，输出被钳在 Vb+Vd 附近。输出最高点、最低点和平均值各是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "输入幅度 A",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "vb",
+          "label": "偏置电压 Vb",
+          "min": 0,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "vd",
+          "label": "二极管压降 Vd",
+          "min": 0.2,
+          "max": 0.8,
+          "step": 0.05,
+          "unit": "V",
+          "default": 0.7
+        }
+      ],
+      "figure": {
+        "xLabel": "输入幅度 A（V）",
+        "yLabel": "输出电压（V）",
+        "from": "1",
+        "to": "10",
+        "count": 181,
+        "curves": [
+          {
+            "label": "输出最高点 Vb+Vd",
+            "expr": "vb+vd",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出最低点 Vb+Vd−2A",
+            "expr": "vb+vd-2*x",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "平均值 Vb+Vd−A",
+            "expr": "vb+vd-x",
+            "color": "#059669"
+          }
+        ],
+        "markerX": "a",
+        "markerLabel": "当前 A"
+      },
+      "readouts": [
+        {
+          "label": "输出最高点",
+          "expr": "vb+vd",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "输出最低点",
+          "expr": "vb+vd-2*a",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "输出平均值",
+          "expr": "vb+vd-a",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "钳位把波形整体平移，使最高点=Vb+Vd；平均值再低一个 A",
+          "warnWhen": "a < vb+vd"
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 1,
+          "vb": 5,
+          "vd": 0.7
+        },
+        "when": "a < vb+vd",
+        "note": "输入幅度小于钳位电平，二极管根本不导通，输出不会被钳位"
+      },
+      "conclusion": "钳位电路把输出最高点定在 Vb+Vd，因此最低点为 Vb+Vd−2A、平均值为 Vb+Vd−A；输入幅度必须大于钳位电平，二极管才导通。"
+    },
+    {
+      "no": 55,
+      "id": "circuit-darlington",
+      "title": "达林顿管：两只管子复合后输入阻抗能有多高？",
+      "question": "两只 BJT 组成达林顿射极跟随器，电流放大倍数 β1、β2，发射极电阻 Re。复合电流增益约 β1β2，输入电阻约 β1β2Re；β 小、Re 小时还够高吗？",
+      "params": [
+        {
+          "key": "beta1",
+          "label": "β1",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "beta2",
+          "label": "β2",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "ree",
+          "label": "发射极电阻 Re",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "发射极电阻 Re（kΩ）",
+        "yLabel": "复合 β / 输入电阻 Rin（kΩ）",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "复合电流增益 β≈β1β2",
+            "expr": "beta1*beta2",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输入电阻 Rin≈β1β2Re",
+            "expr": "beta1*beta2*x",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "ree",
+        "markerLabel": "当前 Re"
+      },
+      "readouts": [
+        {
+          "label": "复合电流增益 β",
+          "expr": "beta1*beta2",
+          "unit": "",
+          "digits": 0,
+          "answer": true,
+          "hint": "达林顿管复合电流增益 β≈β1·β2",
+          "warnWhen": "beta1*beta2*ree < 1000"
+        },
+        {
+          "label": "输入电阻 Rin",
+          "expr": "beta1*beta2*ree",
+          "unit": "kΩ",
+          "digits": 0
+        },
+        {
+          "label": "导通压降 VBE(on)",
+          "expr": "1.4",
+          "unit": "V",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "beta1": 20,
+          "beta2": 20,
+          "ree": 0.1
+        },
+        "when": "beta1*beta2*ree < 1000",
+        "note": "两只管子 β 都小、Re 也小，复合输入电阻只有几十 kΩ，达林顿的高输入阻抗优势消失"
+      },
+      "conclusion": "达林顿管 β≈β1β2、输入电阻≈β1β2Re，输入阻抗极高、驱动电流极小；代价是导通压降约 1.4 V，且输出电阻不够低。"
+    },
+    {
+      "no": 56,
+      "id": "circuit-diffpair",
+      "title": "差分对：尾电流和尾电阻怎样决定共模抑制比？",
+      "question": "BJT 差分对，尾电流 Iee、集电极电阻 Rc、尾电阻 Ree。差模增益 Ad=gmRc，共模增益约 Rc/(2Ree)；调大 Iee 或 Ree，共模抑制比怎么变？",
+      "params": [
+        {
+          "key": "iee",
+          "label": "尾电流 Iee",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "mA",
+          "default": 2
+        },
+        {
+          "key": "rc",
+          "label": "集电极电阻 Rc",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 5
+        },
+        {
+          "key": "ree",
+          "label": "尾电阻 Ree",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "kΩ",
+          "default": 50
+        }
+      ],
+      "figure": {
+        "xLabel": "尾电流 Iee（mA）",
+        "yLabel": "差模增益 Ad / 共模增益 |Acm|",
+        "from": "0.5",
+        "to": "5",
+        "count": 91,
+        "curves": [
+          {
+            "label": "Ad = gmRc = 20IeeRc",
+            "expr": "20*x*rc",
+            "color": "#2563eb"
+          },
+          {
+            "label": "|Acm| = Rc/(2Ree)",
+            "expr": "rc/(2*ree)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "iee",
+        "markerLabel": "当前 Iee"
+      },
+      "readouts": [
+        {
+          "label": "差模增益 Ad",
+          "expr": "20*iee*rc",
+          "unit": "V/V",
+          "digits": 1,
+          "answer": true,
+          "hint": "gm=Iee/(2VT)=20·Iee(mA) mS，Ad=gmRc",
+          "warnWhen": "40*iee*ree < 316"
+        },
+        {
+          "label": "共模增益 |Acm|",
+          "expr": "rc/(2*ree)",
+          "unit": "V/V",
+          "digits": 4
+        },
+        {
+          "label": "共模抑制比 CMRR",
+          "expr": "20*log10(40*iee*ree)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "iee": 0.5,
+          "rc": 5,
+          "ree": 10
+        },
+        "when": "40*iee*ree < 316",
+        "note": "尾电流太小或尾电阻太小，CMRR 掉到 50 dB 以下，共模干扰压不住"
+      },
+      "conclusion": "差分对 Ad=gmRc、Acm≈Rc/(2Ree)，CMRR≈2gmRee=40·Iee·Ree（Iee 单位 mA、Ree 单位 kΩ）。增大尾电流或尾电阻都能把 CMRR 往上推。"
+    },
+    {
+      "no": 57,
+      "id": "circuit-mirror",
+      "title": "电流镜：有限 β 和 Early 电压会把镜像电流拉偏多少？",
+      "question": "基本 BJT 电流镜，参考电流 Iref、输出管 Vce=5 V、β 与 Early 电压 VA。理想 Iout=Iref，实际要乘上 (1+2/β) 和 (1+Vce/VA) 的修正，误差有多大？",
+      "params": [
+        {
+          "key": "iref",
+          "label": "参考电流 Iref",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "mA",
+          "default": 0.5
+        },
+        {
+          "key": "beta",
+          "label": "β",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "va",
+          "label": "Early 电压 VA",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "unit": "V",
+          "default": 50
+        }
+      ],
+      "figure": {
+        "xLabel": "输出管 Vce（V）",
+        "yLabel": "输出电流 Iout（mA）",
+        "from": "1",
+        "to": "20",
+        "count": 191,
+        "curves": [
+          {
+            "label": "理想镜像 Iref",
+            "expr": "iref",
+            "color": "#2563eb"
+          },
+          {
+            "label": "有限 β：Iref/(1+2/β)",
+            "expr": "iref/(1+2/beta)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "再加 Early 效应",
+            "expr": "iref/(1+2/beta)*(1+x/va)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "理想输出电流",
+          "expr": "iref",
+          "unit": "mA",
+          "digits": 3
+        },
+        {
+          "label": "有限 β 输出电流",
+          "expr": "iref/(1+2/beta)",
+          "unit": "mA",
+          "digits": 3
+        },
+        {
+          "label": "含 Early 效应 Iout",
+          "expr": "iref/(1+2/beta)*(1+5/va)",
+          "unit": "mA",
+          "digits": 3,
+          "answer": true,
+          "hint": "Iout≈Iref/(1+2/β)·(1+Vce/VA)，Vce 取 5 V",
+          "warnWhen": "abs((1/(1+2/beta))*(1+5/va)-1) > 0.1"
+        }
+      ],
+      "fail": {
+        "params": {
+          "iref": 0.5,
+          "beta": 20,
+          "va": 20
+        },
+        "when": "abs((1/(1+2/beta))*(1+5/va)-1) > 0.1",
+        "note": "β 太小或 Early 电压太低，镜像电流偏离理想值超过 10%"
+      },
+      "conclusion": "基本电流镜的 Iout ≈ Iref/(1+2/β) · (1+Vce/VA)：β 有限让电流偏低，Early 效应让电流随 Vce 上翘；两者都让镜像精度变差。"
+    },
+    {
+      "no": 58,
+      "id": "circuit-peakdet",
+      "title": "峰值检波器：RC 时间常数不够大会怎样？",
+      "question": "半波峰值检波器，输入峰值 Vp、载波频率 f、负载电阻 R 和电容 C。只有当 RC 远大于载波周期时，输出才平滑地“记住”峰值；RC 不够大时纹波和跟随误差有多大？",
+      "params": [
+        {
+          "key": "r",
+          "label": "负载电阻 R",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "kΩ",
+          "default": 100
+        },
+        {
+          "key": "c",
+          "label": "滤波电容 C",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "nF",
+          "default": 100
+        },
+        {
+          "key": "vp",
+          "label": "输入峰值 Vp",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f（kHz）",
+        "yLabel": "纹波比 / 输出纹波(V)",
+        "from": "1",
+        "to": "20",
+        "count": 191,
+        "curves": [
+          {
+            "label": "纹波比 ΔV/Vp = 1/(fRC)",
+            "expr": "1000/(x*r*c)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出纹波 ΔV（V）",
+            "expr": "vp*1000/(x*r*c)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "10 kHz 时纹波比 ΔV/Vp",
+          "expr": "100/(r*c)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": "ΔV/Vp≈1/(fRC)；R(kΩ)·C(nF)=10⁻⁶ s，10 kHz 时化简为 100/(R·C)",
+          "warnWhen": "r*c < 200"
+        },
+        {
+          "label": "10 kHz 时输出纹波 ΔV",
+          "expr": "vp*100/(r*c)",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "输出直流 Vout（近似）",
+          "expr": "vp*(1-50/(r*c))",
+          "unit": "V",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 10,
+          "c": 10,
+          "vp": 5
+        },
+        "when": "r*c < 200",
+        "note": "R、C 太小，时间常数远小于载波周期，纹波超过 50%，检波器跟不上包络"
+      },
+      "conclusion": "峰值检波器要求 RC≫1/f：纹波比 ΔV/Vp≈1/(fRC)，输出直流≈Vp·(1−1/(2fRC))；RC 太小则纹波大、输出塌陷。"
+    },
+    {
+      "no": 59,
+      "id": "circuit-swcap",
+      "title": "开关电容等效电阻：开关频率和电容怎样定截止频率？",
+      "question": "开关电容电路用开关频率 fs 和电容 C 模拟一个电阻，等效 R_eq=1/(fs·C)。配合 1 nF 的反馈电容，截止频率 f_c=1/(2πR_eqC_f) 怎样受 fs、C 影响？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "开关频率 fs",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 20
+        },
+        {
+          "key": "c",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "开关频率 fs（kHz）",
+        "yLabel": "R_eq（Ω） / f_c（kHz）",
+        "from": "1",
+        "to": "100",
+        "count": 199,
+        "curves": [
+          {
+            "label": "等效电阻 R_eq=1/(fs·C)（Ω）",
+            "expr": "1000000/(x*c)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "截止频率 f_c（kHz，C_f=1 nF）",
+            "expr": "x*c/(2*3.141592653589793)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "fs",
+        "markerLabel": "当前 fs"
+      },
+      "readouts": [
+        {
+          "label": "等效电阻 R_eq",
+          "expr": "1000000/(fs*c)",
+          "unit": "Ω",
+          "digits": 0,
+          "answer": true,
+          "hint": "R_eq=1/(fs·C)；fs(kHz)·C(nF)=10⁻⁶ 量级，所以 R_eq=10⁶/(fs·C) Ω",
+          "warnWhen": "1000000/(fs*c) < 1000"
+        },
+        {
+          "label": "截止频率 f_c（C_f=1 nF）",
+          "expr": "fs*c/(2*3.141592653589793)",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "等效时间常数 R_eq·C_f",
+          "expr": "1000/(fs*c)",
+          "unit": "ms",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "fs": 100,
+          "c": 100
+        },
+        "when": "1000000/(fs*c) < 1000",
+        "note": "开关频率太高或电容太大，等效电阻只有 100 Ω，运放负载和寄生效应会把开关电容模型带偏"
+      },
+      "conclusion": "开关电容等效电阻 R_eq=1/(fs·C)，与开关频率和电容成反比；配 1 nF 反馈电容时 f_c=fs·C/(2π) kHz，所以提高 fs 或 C 会提高截止频率，同时降低 R_eq。"
+    },
+    {
+      "no": 60,
+      "id": "circuit-twint",
+      "title": "双 T 陷波器：f0 和失配怎样决定陷波深度？",
+      "question": "双 T 网络由两个 R、两个 C 组成，f0=1/(2πRC)，理想时 Q=0.25、在 f0 处完全传零。若元件失配 δ，陷波还能有多深？",
+      "params": [
+        {
+          "key": "r",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 2
+        },
+        {
+          "key": "c",
+          "label": "电容 C",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "nF",
+          "default": 50
+        },
+        {
+          "key": "delta",
+          "label": "失配 δ",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.05,
+          "unit": "",
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（Hz）",
+        "yLabel": "幅频 |H|",
+        "from": "100",
+        "to": "10000",
+        "count": 301,
+        "curves": [
+          {
+            "label": "理想双 T（δ=0）",
+            "expr": "abs(1-pow(6.283185307*x*r*c/1000000,2))/sqrt(pow(1-pow(6.283185307*x*r*c/1000000,2),2)+pow(4*(6.283185307*x*r*c/1000000),2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "失配 δ 后的幅频",
+            "expr": "sqrt(pow(1-pow(6.283185307*x*r*c/1000000,2),2)+pow(delta*(6.283185307*x*r*c/1000000),2))/sqrt(pow(1-pow(6.283185307*x*r*c/1000000,2),2)+pow(4*(6.283185307*x*r*c/1000000),2))",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "1000000/(6.283185307*r*c)",
+        "markerLabel": "f0"
+      },
+      "readouts": [
+        {
+          "label": "特征频率 f0",
+          "expr": "1000000/(6.283185307*r*c)",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "陷波底（f=f0）",
+          "expr": "delta/4",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "Twin-T 的 Q=0.25；失配 δ 时陷波底≈δ/4，δ=0 时为理想零点",
+          "warnWhen": "delta > 0.1"
+        },
+        {
+          "label": "陷波深度",
+          "expr": "20*log10(max(delta/4,0.000001))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 2,
+          "c": 50,
+          "delta": 0.2
+        },
+        "when": "delta > 0.1",
+        "note": "双 T 的元件失配超过 10%，陷波底从 0 抬到约 −26 dB，不再干净"
+      },
+      "conclusion": "双 T 陷波器的 f0=1/(2πRC)、Q=0.25；R、C 决定陷波频点，元件失配 δ 会让陷波底抬高到约 δ/4，深处不再归零。"
     }
   ]
 }
