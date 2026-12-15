@@ -3245,3 +3245,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/circuit/course.json` 新增 10 个知识点（no 31–40）：`circuit-acmax`、`circuit-caps`、`circuit-delta3`、`circuit-energy`、`circuit-mesh`、`circuit-opdiff`、`circuit-parres`、`circuit-rect`、`circuit-srctrans`、`circuit-ydelta`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（402 条全合格）。
 - 文档联动：R267 行 117 电路分析 30→40 并补 R609 判据附录；README 三处、works-intro:87（402 屏 / 395 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 402/40；tech-report 体积句保持 207.35 kB / 77.81 kB / 84,951 B。
 - 排错：circuit-opdiff 的 R2 默认 20 不在档位 → min 改 10；circuit-rect 波形系数在探针全 1 时分母 (Um−Vf) 为 0 → 改 `max(Um - Vf, 0.001)/pi`。
+
+### R610 信号与系统扩充 5 点
+- 存档：`docs/dialogues/session-455.md`
+- `public/content/signals/course.json` 新增 5 个知识点（no 36–40）：`sig-integrator`、`sig-moving-avg`、`sig-quantization`、`sig-rcpulse`、`sig-step-impulse`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（407 条全合格）。
+- 文档联动：R267 行 114 信号与系统 35→40 并补 R610 判据附录；README 三处、works-intro:87（407 屏 / 400 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 407/40；tech-report 体积句保持 207.35 kB / 77.8 kB / 84,951 B。

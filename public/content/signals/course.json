@@ -2779,6 +2779,397 @@
         "note": "阻尼比 0.05 时几乎不衰减，振荡会持续很久"
       },
       "no": 35
+    },
+    {
+      "no": 36,
+      "id": "sig-integrator",
+      "title": "积分器遇到正弦输入，输出会怎么变？",
+      "question": "幅度 A、角频率 ω 的正弦信号送进理想积分器，输出幅度和相位如何随 ω 变化？",
+      "params": [
+        {
+          "key": "omega",
+          "label": "角频率 ω",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "rad/s",
+          "default": 1
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 1,
+          "max": 3,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "输出幅度 (V·s)",
+        "from": "0.2",
+        "to": "5",
+        "count": 241,
+        "curves": [
+          {
+            "label": "输出幅度 A/ω",
+            "expr": "A/x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "参考线 1 V·s",
+            "expr": "1",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ],
+        "markerX": "omega",
+        "markerLabel": "当前 ω"
+      },
+      "readouts": [
+        {
+          "label": "输出幅度",
+          "expr": "A/omega",
+          "unit": "V·s",
+          "digits": 3,
+          "answer": true,
+          "hint": "积分器的幅频特性是 1/ω，再乘上输入幅度 A",
+          "warnWhen": "A/omega > 4"
+        },
+        {
+          "label": "相位滞后",
+          "expr": "-90",
+          "unit": "°",
+          "digits": 0
+        },
+        {
+          "label": "输入峰值",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "omega": 0.2,
+          "A": 3
+        },
+        "when": "omega <= 0.2",
+        "note": "低频 ω=0.2 时 1/ω 放大明显，输出幅度会超过 4 V·s"
+      },
+      "conclusion": "理想积分器的幅频响应是 1/ω、相频响应恒为 −90°：频率越低，积分输出幅度越大。"
+    },
+    {
+      "no": 37,
+      "id": "sig-moving-avg",
+      "title": "滑动平均点数越多，通带越窄吗？",
+      "question": "N 点滑动平均滤波器对离散正弦（归一化频率 f）的幅度增益是多少？首个零点在哪？",
+      "params": [
+        {
+          "key": "N",
+          "label": "滑动点数 N",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "",
+          "default": 6
+        },
+        {
+          "key": "f",
+          "label": "归一化频率 f",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "cycle/sample",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f (cycle/sample)",
+        "yLabel": "幅度增益",
+        "from": "0.01",
+        "to": "0.99",
+        "count": 300,
+        "curves": [
+          {
+            "label": "|H(f)|",
+            "expr": "abs(sin(pi*N*x)/(N*max(abs(sin(pi*x)),1e-4)))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "f",
+        "markerLabel": "当前 f"
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "首个零点",
+          "expr": "1/N",
+          "unit": "cycle/sample",
+          "digits": 3,
+          "answer": true,
+          "hint": "N 点平均在 f=1/N、2/N… 处幅度为零",
+          "warnWhen": "N >= 10"
+        },
+        {
+          "label": "当前频率增益",
+          "expr": "abs(sin(pi*N*f)/(N*max(abs(sin(pi*f)),1e-4)))",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 12,
+          "f": 0.2
+        },
+        "when": "N >= 10",
+        "note": "12 点平均的首个零点已压到 1/12，通带变得很窄"
+      },
+      "conclusion": "N 点滑动平均的幅度响应是 |sin(πNf)/(N sin πf)|：N 越大，首个零点 1/N 越靠近零频，通带越窄。"
+    },
+    {
+      "no": 38,
+      "id": "sig-quantization",
+      "title": "多一位量化，信噪比能涨多少？",
+      "question": "N 位均匀量化、满量程 ±1 时，量化台阶、量化级数和满幅正弦的 SQNR 是多少？",
+      "params": [
+        {
+          "key": "bits",
+          "label": "量化位数 N",
+          "min": 3,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 6
+        },
+        {
+          "key": "amp",
+          "label": "输入幅度比例",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化时间 t",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "1",
+        "count": 401,
+        "curves": [
+          {
+            "label": "输入信号",
+            "expr": "amp*sin(2*pi*x)",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "量化输出",
+            "expr": "(2/pow(2,bits))*round(amp*sin(2*pi*x)/(2/pow(2,bits)))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化台阶 q",
+          "expr": "2/pow(2,bits)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "满幅正弦 SQNR",
+          "expr": "6.02*bits + 1.76",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "均匀量化满幅正弦的经典公式 SQNR ≈ 6.02N + 1.76 dB",
+          "warnWhen": "bits <= 5"
+        },
+        {
+          "label": "量化级数",
+          "expr": "pow(2,bits)",
+          "unit": "级",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "bits": 3,
+          "amp": 0.8
+        },
+        "when": "bits <= 5",
+        "note": "3 位量化只有 8 级，台阶粗糙、信噪比明显下降"
+      },
+      "conclusion": "均匀量化每增加 1 位，级数翻倍、台阶减半，满幅正弦 SQNR 约提高 6.02 dB。"
+    },
+    {
+      "no": 39,
+      "id": "sig-rcpulse",
+      "title": "矩形脉冲过后，电容电压怎么收尾？",
+      "question": "时间常数 τ=RC、脉宽 T 的 RC 电路，脉冲结束和观察时刻 t0 的电容电压是多少？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数 τ=RC/T",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "t0",
+          "label": "观察时刻 t0/T",
+          "min": 0.2,
+          "max": 1.5,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.4
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化时间 t/T",
+        "yLabel": "电容电压 v_C / V_s",
+        "from": "0",
+        "to": "6",
+        "count": 301,
+        "curves": [
+          {
+            "label": "v_C(t)",
+            "expr": "1 - exp(-min(x,1)/tau) - (1 - exp(-1/tau))*(1 - exp(-max(x-1,0)/tau))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "t0",
+        "markerLabel": "观察时刻"
+      },
+      "readouts": [
+        {
+          "label": "脉冲结束时电压",
+          "expr": "1 - exp(-1/tau)",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "观察时刻电压",
+          "expr": "1 - exp(-min(t0,1)/tau) - (1 - exp(-1/tau))*(1 - exp(-max(t0-1,0)/tau))",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": "t0≤1 属于充电段 1−e^(−t0/τ)；t0>1 属于放电段，先充到 1−e^(−1/τ) 再按 e^(−(t0−1)/τ) 衰减",
+          "warnWhen": "t0 > 1"
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "tau",
+          "unit": "T",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 0.5,
+          "t0": 1.5
+        },
+        "when": "t0 > 1",
+        "note": "观察时刻落在脉冲结束之后，电压按指数衰减而不是继续充电"
+      },
+      "conclusion": "RC 对矩形脉冲先按 1−e^(−t/τ) 充电，脉冲结束后从 1−e^(−T/τ) 起按 e^(−t/τ) 放电，τ 决定充放电快慢。"
+    },
+    {
+      "no": 40,
+      "id": "sig-step-impulse",
+      "title": "阶跃响应的斜率就是冲激响应吗？",
+      "question": "一阶系统时间常数 τ，阶跃响应 s(t) 在 t0 的斜率与冲激响应 h(t0) 是什么关系？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        },
+        {
+          "key": "t0",
+          "label": "观察时刻 t0",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "归一化响应",
+        "from": "0",
+        "to": "4",
+        "count": 301,
+        "curves": [
+          {
+            "label": "阶跃响应 s(t)=1−e^(−t/τ)",
+            "expr": "1-exp(-x/tau)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "冲激响应 τ·h(t)=e^(−t/τ)",
+            "expr": "exp(-x/tau)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "t0",
+        "markerLabel": "观察时刻"
+      },
+      "readouts": [
+        {
+          "label": "t0 处阶跃响应斜率 s'(t0)",
+          "expr": "exp(-t0/tau)/tau",
+          "unit": "/s",
+          "digits": 3,
+          "answer": true,
+          "hint": "ds/dt = h(t)：对 1−e^(−t/τ) 求导得 e^(−t/τ)/τ",
+          "warnWhen": "tau <= 0.2"
+        },
+        {
+          "label": "t0 处 s(t0)",
+          "expr": "1-exp(-t0/tau)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "t0 处 h(t0)",
+          "expr": "exp(-t0/tau)/tau",
+          "unit": "/s",
+          "digits": 3
+        },
+        {
+          "label": "初始斜率 1/τ",
+          "expr": "1/tau",
+          "unit": "/s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 0.2,
+          "t0": 0.5
+        },
+        "when": "tau <= 0.2",
+        "note": "时间常数 0.2 s 时系统几乎瞬间到达稳态，斜率很大"
+      },
+      "conclusion": "一阶系统的阶跃响应与冲激响应互为导数关系：s′(t)=h(t)，t=0 时斜率达到最大 1/τ。"
     }
   ]
 }
