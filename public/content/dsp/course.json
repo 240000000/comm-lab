@@ -2965,6 +2965,714 @@
         "note": "a=0.3 时 ENBW 3.72 bin，噪底抬高约 5.7 dB，弱信号被窗自身带进的噪声盖过"
       },
       "no": 40
+    },
+    {
+      "no": 41,
+      "id": "dsp-iq-imbalance",
+      "title": "I/Q 两路只差 2% 和 3°，镜像还能压多少 dB",
+      "question": "I/Q 两路增益比 g=0.98、相位误差 φ=3° 时，镜像抑制比 IRR 是多少 dB？把 φ 拖到 8° 会怎样？",
+      "params": [
+        {
+          "key": "g",
+          "label": "I/Q 增益比 g",
+          "min": 0.9,
+          "max": 1.1,
+          "step": 0.005,
+          "unit": "",
+          "default": 0.98
+        },
+        {
+          "key": "phi",
+          "label": "相位误差 φ",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "°",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "I/Q 增益比 g",
+        "yLabel": "镜像抑制比 IRR (dB)",
+        "from": "0.9",
+        "to": "1.1",
+        "count": 201,
+        "markerX": "g",
+        "markerLabel": "当前 g",
+        "curves": [
+          {
+            "label": "IRR = 10log₁₀[(1+2g cosφ+g²)/(1−2g cosφ+g²)]",
+            "expr": "10*log10((1+2*x*cos(phi*pi/180)+x*x)/max(1-2*x*cos(phi*pi/180)+x*x,1e-12))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "镜像抑制比 IRR",
+          "expr": "10*log10((1+2*g*cos(phi*pi/180)+g*g)/max(1-2*g*cos(phi*pi/180)+g*g,1e-12))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "增益比 g、相位误差 φ(°) 时：IRR=10log₁₀[(1+2g cosφ+g²)/(1−2g cosφ+g²)]，理想 g=1、φ=0 时为 ∞",
+          "warnWhen": "phi >= 8"
+        },
+        {
+          "label": "增益失配",
+          "expr": "20*log10(g)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "相位失配",
+          "expr": "phi",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "g": 1,
+          "phi": 8
+        },
+        "when": "phi >= 8",
+        "note": "8° 相位误差时镜像抑制只剩约 23 dB，邻道信号会翻到带内"
+      },
+      "conclusion": "I/Q 失衡让镜像从 −∞ 掉到有限值：增益差与相位差各贡献一半，2% 幅度差加 3° 相位差时 IRR≈31 dB；相位误差每加倍，IRR 约再掉 6 dB。"
+    },
+    {
+      "no": 42,
+      "id": "dsp-cordic",
+      "title": "CORDIC 每多迭代一级，残余角误差降多少",
+      "question": "CORDIC 旋转模式迭代 N 级后，残余角度最多还有多少度？要 0.1° 以内需要几级？",
+      "params": [
+        {
+          "key": "N",
+          "label": "迭代级数 N",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "级",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代级数",
+        "yLabel": "残余角上界 (度)",
+        "from": "2",
+        "to": "16",
+        "count": 141,
+        "markerX": "N",
+        "markerLabel": "当前迭代级数",
+        "curves": [
+          {
+            "label": "残余角上界 atan(2⁻ⁱ)",
+            "expr": "atan(pow(2,-x))*180/pi",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最大残余角（度）",
+          "expr": "atan(pow(2,-N))*180/pi",
+          "unit": "°",
+          "digits": 4,
+          "answer": true,
+          "hint": "第 i 级旋转角 atan(2⁻ⁱ)，迭代结束后剩余误差不超过 atan(2⁻ᴺ) rad",
+          "warnWhen": "N <= 4"
+        },
+        {
+          "label": "最大残余角（弧度）",
+          "expr": "atan(pow(2,-N))",
+          "unit": "rad",
+          "digits": 5
+        },
+        {
+          "label": "角度细分档数",
+          "expr": "pow(2,N)",
+          "unit": "档",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 4
+        },
+        "when": "N <= 4",
+        "note": "只迭代 4 级，残余角还有 3.6°，连 6 位角度精度都不到"
+      },
+      "conclusion": "CORDIC 不用乘法：每级把剩余角折半，残余误差按 2⁻ᴺ 收敛，10 级约 0.056°；代价是每级一次移位加法加固定的 1.6468 增益补偿。"
+    },
+    {
+      "no": 43,
+      "id": "dsp-nco-spur",
+      "title": "NCO 的相位只留 6 位，杂散会压到多少 dBc",
+      "question": "NCO 相位累加器截断到 B 位后，相位台阶多大？最坏杂散大约多少 dBc？B=6 时还能用吗？",
+      "params": [
+        {
+          "key": "B",
+          "label": "保留相位位数 B",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "位",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "保留相位位数 B",
+        "yLabel": "最坏杂散（约，dBc）",
+        "from": "4",
+        "to": "16",
+        "count": 121,
+        "markerX": "B",
+        "markerLabel": "当前 B",
+        "curves": [
+          {
+            "label": "≈ −6.02B dBc",
+            "expr": "-6.02*x",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最坏杂散（相对载波）",
+          "expr": "-6.02*B",
+          "unit": "dBc",
+          "digits": 1,
+          "answer": true,
+          "hint": "相位截断误差是周期锯齿，谱线按约 6 dB/bit 下降：−6.02B dBc",
+          "warnWhen": "B <= 6"
+        },
+        {
+          "label": "相位截断台阶（满幅 2π）",
+          "expr": "2*pi/pow(2,B)",
+          "unit": "rad",
+          "digits": 5
+        },
+        {
+          "label": "截断后相位档数",
+          "expr": "pow(2,B)",
+          "unit": "档",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 6
+        },
+        "when": "B <= 6",
+        "note": "6 位相位等于每档 5.6° 的台阶，杂散只压到约 −36 dBc，8 位 DAC 的量化噪声都比它低"
+      },
+      "conclusion": "相位截断用 ROM 换杂散：B 位相位约 6 dB/bit 的杂散抑制，10 位约 −60 dBc、14 位约 −84 dBc；不够时可加相位抖动把周期性杂散打散成噪底。"
+    },
+    {
+      "no": 44,
+      "id": "dsp-coef-quant",
+      "title": "系数只留 6 位，极点会偏出去多少",
+      "question": "一阶 IIR 的极点 a=0.9，系数用 b 位小数定点表示时，极点会落在哪？时间常数从 9.49 拍变成多少？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点 a",
+          "min": 0.5,
+          "max": 0.95,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "b",
+          "label": "系数小数位 b",
+          "min": 6,
+          "max": 16,
+          "step": 1,
+          "unit": "位",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "理想极点 a",
+        "yLabel": "时间常数 τ (拍)",
+        "from": "0.5",
+        "to": "0.95",
+        "count": 181,
+        "markerX": "r",
+        "markerLabel": "当前极点 a",
+        "curves": [
+          {
+            "label": "理想 τ = −1/ln a",
+            "expr": "-1/max(abs(ln(max(x,1e-6))),1e-6)",
+            "color": "#94a3b8",
+            "dashed": true
+          },
+          {
+            "label": "量化后 τ = −1/ln a_q",
+            "expr": "-1/max(abs(ln(max(round(x*pow(2,b))/pow(2,b),1e-6))),1e-6)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化后极点 a_q",
+          "expr": "round(r*pow(2,b))/pow(2,b)",
+          "unit": "",
+          "digits": 5,
+          "answer": true,
+          "hint": "round(a·2^b)/2^b：b=10 时 0.9→0.90039，b=6 时 0.9→0.90625",
+          "warnWhen": "abs(round(r*pow(2,b))/pow(2,b)-r) > 0.005"
+        },
+        {
+          "label": "极点偏差",
+          "expr": "round(r*pow(2,b))/pow(2,b)-r",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "量化后时间常数",
+          "expr": "-1/max(abs(ln(max(round(r*pow(2,b))/pow(2,b),1e-6))),1e-6)",
+          "unit": "拍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 0.9,
+          "b": 6
+        },
+        "when": "b <= 6",
+        "note": "6 位小数把 a=0.9 挪到 0.90625，极点外移 0.0063，时间常数从 9.49 拍拉长到 10.16 拍"
+      },
+      "conclusion": "极点越靠近单位圆，τ=−1/ln a 越敏感：系数舍入 0.006 就把 0.9 的极点记成 0.906，延迟多出 0.67 拍——定点实现要么给系数留更多位，要么用低敏感度结构。"
+    },
+    {
+      "no": 45,
+      "id": "dsp-limit-cycle",
+      "title": "定点一阶 IIR 的极限环：死区到底多大",
+      "question": "一阶 IIR 的极点 a=0.9、小数位 F=8 时，零输入下输出会在多大的范围内来回抖？a 拖到 0.99 呢？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点 a",
+          "min": 0.5,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "F",
+          "label": "小数位 F",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "极点 a",
+        "yLabel": "极限环幅度上限",
+        "from": "0.5",
+        "to": "0.99",
+        "count": 197,
+        "markerX": "a",
+        "markerLabel": "当前 a",
+        "curves": [
+          {
+            "label": "死区上限 2⁻⁽ᶠ⁺¹⁾/(1−a)",
+            "expr": "pow(2,-(F+1))/max(1-x,1e-6)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极限环幅度上限",
+          "expr": "pow(2,-(F+1))/max(1-a,1e-6)",
+          "unit": "",
+          "digits": 5,
+          "answer": true,
+          "hint": "round 量化误差≤Δ/2，死区≤(Δ/2)/(1−a)，Δ=2⁻ᶠ；超过死区的值按 a 衰减",
+          "warnWhen": "a >= 0.99"
+        },
+        {
+          "label": "量化步长 Δ",
+          "expr": "pow(2,-F)",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "占满幅比例",
+          "expr": "100*pow(2,-(F+1))/max(1-a,1e-6)",
+          "unit": "%",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.99,
+          "F": 8
+        },
+        "when": "a >= 0.99",
+        "note": "a=0.99 时死区上限 0.195，满幅输入衰减后输出会在 ±0.195 内永远抖下去，只剩噪声"
+      },
+      "conclusion": "定点舍入不只是误差：一阶 IIR 零输入会在死区 ±(Δ/2)/(1−a) 内产生极限环；a 越靠近 1 死区越大，需要加 dither 或改用状态误差反馈结构。"
+    },
+    {
+      "no": 46,
+      "id": "dsp-fft-guard",
+      "title": "定点 FFT 的最坏位增长：N 点就要多留多少位",
+      "question": "满幅输入送进 N 点定点 FFT，最坏输出幅值会涨几倍、至少给数据通路留多少保护位？N=1024 呢？",
+      "params": [
+        {
+          "key": "N",
+          "label": "FFT 点数 N",
+          "min": 16,
+          "max": 1024,
+          "step": 16,
+          "unit": "点",
+          "default": 256
+        }
+      ],
+      "figure": {
+        "xLabel": "FFT 点数 N",
+        "yLabel": "所需保护位 (bit)",
+        "from": "16",
+        "to": "1024",
+        "count": 253,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "最坏保护位 ceil(log₂N)",
+            "expr": "ceil(log2(x))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "所需保护位",
+          "expr": "ceil(log2(N))",
+          "unit": "bit",
+          "digits": 0,
+          "answer": true,
+          "hint": "N 点 DFT 是 N 项复数相加，满幅输入最坏增长 N 倍，需多留 ceil(log₂N) 位",
+          "warnWhen": "ceil(log2(N)) > 8"
+        },
+        {
+          "label": "最坏幅值增长",
+          "expr": "N",
+          "unit": "倍",
+          "digits": 0
+        },
+        {
+          "label": "8 位保护位的余量",
+          "expr": "8-ceil(log2(N))",
+          "unit": "bit",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 1024
+        },
+        "when": "N >= 1024",
+        "note": "N=1024 满幅输入最坏增长 1024 倍，至少要 10 位保护位；只留 8 位会在中间级溢出回绕"
+      },
+      "conclusion": "定点 FFT 位增长由点数决定：每级蝶形最多增长 2 倍，N 点共增长 N 倍、需 ceil(log₂N) 位保护位；也可以用每级右移一位的缩位策略，以 SNR 换位宽。"
+    },
+    {
+      "no": 47,
+      "id": "dsp-cic-bitgrowth",
+      "title": "CIC 抽取 32 倍、5 级：内部位宽要留多少位",
+      "question": "M=1 的 N 级 CIC，抽取因子 R=32 时直流增益是多少？内部位宽至少要增长多少位才不溢出？",
+      "params": [
+        {
+          "key": "R",
+          "label": "抽取因子 R",
+          "min": 2,
+          "max": 32,
+          "step": 1,
+          "unit": "×",
+          "default": 8
+        },
+        {
+          "key": "N",
+          "label": "级数 N",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "级",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "抽取因子 R",
+        "yLabel": "内部位宽增长 (bit)",
+        "from": "2",
+        "to": "32",
+        "count": 301,
+        "markerX": "R",
+        "markerLabel": "当前 R",
+        "curves": [
+          {
+            "label": "最坏增长 N·log₂(RM)，M=1",
+            "expr": "N*log2(x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "内部位宽增长",
+          "expr": "N*log2(R)",
+          "unit": "bit",
+          "digits": 1,
+          "answer": true,
+          "hint": "Hogenauer 定理：N 级 CIC、抽取 R、差分延迟 M 的增益 (RM)^N，位宽增长 N·log₂(RM)",
+          "warnWhen": "N*log2(R) > 24"
+        },
+        {
+          "label": "直流增益",
+          "expr": "pow(R,N)",
+          "unit": "倍",
+          "digits": 0
+        },
+        {
+          "label": "每级位宽增长",
+          "expr": "log2(R)",
+          "unit": "bit",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 32,
+          "N": 5
+        },
+        "when": "N >= 5",
+        "note": "5 级 32 倍抽取，内部要留 25 位；截位前先确认增益 3.36e7 倍，否则输出全是溢出"
+      },
+      "conclusion": "CIC 不用乘法，但增益按 (RM)^N 爆炸：R=32、N=5 时直流增益 2³²，内部必须留 25 位保护位，最后再截位缩回目标位宽。"
+    },
+    {
+      "no": 48,
+      "id": "dsp-differentiator",
+      "title": "用一阶差分近似微分，高频误差会到多少",
+      "question": "一阶差分 y[n]=x[n]−x[n−1] 当微分器用，归一化频率 f=0.1 和 f=0.45 处，幅度比理想微分低多少？",
+      "params": [
+        {
+          "key": "f",
+          "label": "归一化频率 f",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "cycle/sample",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f (cycle/sample)",
+        "yLabel": "相对理想微分的幅度比",
+        "from": "0.01",
+        "to": "0.5",
+        "count": 200,
+        "markerX": "f",
+        "markerLabel": "当前 f",
+        "curves": [
+          {
+            "label": "差分器 / 理想微分 = sin(πf)/(πf)",
+            "expr": "sin(pi*x)/(pi*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "理想微分 (参考)",
+            "expr": "1",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相对幅度比",
+          "expr": "sin(pi*f)/(pi*f)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": "后向差分 |1−e^{−jω}|=2sin(ω/2)，理想微分 |ω|=ω，比值 sin(πf)/(πf)",
+          "warnWhen": "1 - sin(pi*f)/(pi*f) > 0.1"
+        },
+        {
+          "label": "幅度误差",
+          "expr": "20*log10(max(sin(pi*f)/(pi*f),1e-6))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "相对误差",
+          "expr": "1 - sin(pi*f)/(pi*f)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "f": 0.45
+        },
+        "when": "f >= 0.45",
+        "note": "f=0.45 处幅度只剩理想值的 70%，误差 30%，高频微分必须换中心差分或更高阶 FIR"
+      },
+      "conclusion": "一阶后向差分在低频近似 ω 还行（f=0.1 误差 1.6%），越到高频 sin(πf)/(πf) 越滚降：f=0.45 只剩 70%、−3.1 dB，精确微分需要多点对称 FIR 或频域加权。"
+    },
+    {
+      "no": 49,
+      "id": "dsp-fractional-delay",
+      "title": "线性插值做小数延迟，高频幅度会掉多少",
+      "question": "Δ=0.5 个样本的小数延迟用线性插值近似，归一化频率 f=0.1 和 f=0.4 处的幅度还剩多少、差多少 dB？",
+      "params": [
+        {
+          "key": "d",
+          "label": "小数时延 δ",
+          "min": 0.05,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "sample",
+          "default": 0.5
+        },
+        {
+          "key": "f",
+          "label": "归一化频率 f",
+          "min": 0.02,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "cycle/sample",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f (cycle/sample)",
+        "yLabel": "幅度增益 |H|",
+        "from": "0.02",
+        "to": "0.45",
+        "count": 300,
+        "markerX": "f",
+        "markerLabel": "当前 f",
+        "curves": [
+          {
+            "label": "线性插值幅度 |(1−δ)+δe^{−jω}|",
+            "expr": "sqrt(pow(1-d,2)+pow(d,2)+2*(1-d)*d*cos(2*pi*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "理想延迟 (增益 1)",
+            "expr": "1",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前幅度增益",
+          "expr": "sqrt(pow(1-d,2)+pow(d,2)+2*(1-d)*d*cos(2*pi*f))",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": "线性插值把小数延迟分摊到相邻两点：(1−δ)x[n]+δx[n−1]，幅度 √((1−δ)²+δ²+2δ(1−δ)cos ω)",
+          "warnWhen": "sqrt(pow(1-d,2)+pow(d,2)+2*(1-d)*d*cos(2*pi*f)) < 0.707"
+        },
+        {
+          "label": "幅度误差",
+          "expr": "20*log10(max(sqrt(pow(1-d,2)+pow(d,2)+2*(1-d)*d*cos(2*pi*f)),1e-6))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "设定时延 δ",
+          "expr": "d",
+          "unit": "sample",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 0.5,
+          "f": 0.4
+        },
+        "when": "f >= 0.35",
+        "note": "δ=0.5、f=0.4 时线性插值幅度只剩 0.31（−10.2 dB），高频被砍掉，宽带小数延迟要用 sinc/Farrow 插值"
+      },
+      "conclusion": "线性插值做小数延迟最省，但幅度按 |(1−δ)+δe^{−jω}| 滚降：δ=0.5 时 f=0.4 只剩 0.31、−10.2 dB；频率越高或 δ 越接近 0.5，越要换高阶插值。"
+    },
+    {
+      "no": 50,
+      "id": "dsp-decim-order",
+      "title": "抽取前抗混叠：0.1fs 过渡带要多少阶才够 60 dB",
+      "question": "通带边 0.4fs、阻带边 0.5fs 的巴特沃斯抗混叠滤波，N 阶在 0.5fs 处衰减多少 dB？要压 60 dB 需要约多少阶？",
+      "params": [
+        {
+          "key": "N",
+          "label": "巴特沃斯阶数 N",
+          "min": 2,
+          "max": 40,
+          "step": 2,
+          "unit": "阶",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "巴特沃斯阶数 N",
+        "yLabel": "0.5fs 处衰减 (dB)",
+        "from": "2",
+        "to": "40",
+        "count": 191,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "A(0.5fs)=10log₁₀[1+1.25^{2N}] dB",
+            "expr": "10*log10(1+pow(1.25,2*x))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "0.5fs 处衰减",
+          "expr": "10*log10(1+pow(1.25,2*N))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "巴特沃斯 |H|²=1/[1+(ω/ωp)^{2N}]，ωs/ωp=0.5/0.4=1.25，衰减 A=10log₁₀[1+1.25^{2N}]",
+          "warnWhen": "N <= 8"
+        },
+        {
+          "label": "达到 60 dB 所需阶数（连续近似）",
+          "expr": "60/(20*log10(1.25))",
+          "unit": "阶",
+          "digits": 1
+        },
+        {
+          "label": "阶数取整",
+          "expr": "ceil(60/(20*log10(1.25)))",
+          "unit": "阶",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N <= 8",
+        "note": "8 阶时 0.5fs 只压 15.5 dB，抽取后的混叠分量只被压掉约 1/6，噪声会直接折回通带"
+      },
+      "conclusion": "抽取前抗混叠的难点是过渡带太窄：0.4fs→0.5fs 只有 0.1fs，巴特沃斯约 31 阶才能到 60 dB；实际抽取链常用多级半带+CIC 分担，而不是一个高阶级滤波器。"
     }
   ]
 }

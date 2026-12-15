@@ -3250,3 +3250,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 存档：`docs/dialogues/session-455.md`
 - `public/content/signals/course.json` 新增 5 个知识点（no 36–40）：`sig-integrator`、`sig-moving-avg`、`sig-quantization`、`sig-rcpulse`、`sig-step-impulse`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（407 条全合格）。
 - 文档联动：R267 行 114 信号与系统 35→40 并补 R610 判据附录；README 三处、works-intro:87（407 屏 / 400 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 407/40；tech-report 体积句保持 207.35 kB / 77.8 kB / 84,951 B。
+
+### R611 数字信号处理（程佩青）扩充 10 点
+- 存档：`docs/dialogues/session-456.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 41–50）：`dsp-iq-imbalance`、`dsp-cordic`、`dsp-nco-spur`、`dsp-coef-quant`、`dsp-limit-cycle`、`dsp-fft-guard`、`dsp-cic-bitgrowth`、`dsp-differentiator`、`dsp-fractional-delay`、`dsp-decim-order`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（417 条全合格）。
+- 文档联动：R267 数字信号处理（程佩青）40→50 并补 R611 判据附录；README 三处、works-intro:87（417 屏 / 410 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 417/50；tech-report 体积句保持 207.39 kB / 77.81 kB / 84,951 B。
+- 排错：10 个草稿首轮五检全过，无 schema/反例失败。
