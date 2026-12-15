@@ -3052,6 +3052,711 @@
       },
       "conclusion": "线性系统全响应 = 零输入响应（初始状态自由衰减 x0e^{−at}）+ 零状态响应（输入引起的 1−e^{−at}），两者相互独立可叠加。",
       "no": 40
+    },
+    {
+      "no": 41,
+      "id": "mit-conv-theorem",
+      "title": "时域卷积为什么变成频域相乘？",
+      "question": "宽度 τ 的矩形脉冲与自己做卷积，时域宽度翻倍，频谱为什么要乘一个 sinc？第一零点在哪？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉冲宽度 τ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "归一化幅度",
+        "from": "0.01",
+        "to": "10",
+        "count": 500,
+        "curves": [
+          {
+            "label": "|X(f)|=|sin(πfτ)/(πfτ)|",
+            "expr": "abs(sin(pi*x*tau)/(pi*x*tau+1e-9))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "|X(f)|²（时域自卷积的频谱）",
+            "expr": "pow(sin(pi*x*tau)/(pi*x*tau+1e-9), 2)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频谱第一零点",
+          "expr": "1/tau",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "宽 τ 的矩形脉冲频谱为 |sin(πfτ)/(πfτ)|，第一零点在 f=1/τ，主瓣宽 2/τ"
+        },
+        {
+          "label": "主瓣宽度",
+          "expr": "2/tau",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "第一零点一半频率处幅度",
+          "expr": "2/pi",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 2
+        },
+        "when": "1/tau < 0.6",
+        "note": "τ=2 s 时第一零点只有 0.5 Hz，主瓣非常窄，稍近的两个脉冲频谱就先混在一起"
+      },
+      "conclusion": "时域卷积对应频域相乘：两个矩形脉冲卷积成梯形，其频谱就是矩形频谱的平方；时域越宽，频域主瓣越窄，所以主瓣宽度与 τ 成反比。"
+    },
+    {
+      "no": 42,
+      "id": "mit-disturb",
+      "title": "负反馈抗扰动：加入的扰动被压掉多少？",
+      "question": "前向增益 A、反馈系数 β 的负反馈系统，若扰动从输出端注入，闭环把它压小多少倍？",
+      "params": [
+        {
+          "key": "a",
+          "label": "前向增益 A",
+          "min": 2,
+          "max": 100,
+          "step": 1,
+          "unit": "倍",
+          "default": 20
+        },
+        {
+          "key": "b",
+          "label": "反馈系数 β",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "前向增益 A",
+        "yLabel": "扰动抑制倍数 1+Aβ",
+        "from": "2",
+        "to": "100",
+        "count": 197,
+        "curves": [
+          {
+            "label": "1+Aβ",
+            "expr": "1+x*b",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "a",
+        "markerLabel": "当前 A"
+      },
+      "readouts": [
+        {
+          "label": "扰动抑制倍数 1+Aβ",
+          "expr": "1+a*b",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "输出端扰动 D 的闭环传递是 1/(1+Aβ)，所以反馈把它压到原来的 1/(1+Aβ)"
+        },
+        {
+          "label": "扰动闭环传递系数",
+          "expr": "1/(1+a*b)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "闭环增益",
+          "expr": "a/(1+a*b)",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 2,
+          "b": 0.01
+        },
+        "when": "1+a*b < 2",
+        "note": "环路增益 Aβ 只有 0.02，反馈几乎不抑制扰动，负载扰动几乎原样跑到输出"
+      },
+      "conclusion": "负反馈不仅稳增益，也抗扰动：扰动从输出端进入时闭环系数为 1/(1+Aβ)，环路增益 Aβ 越大，扰动被压得越狠。"
+    },
+    {
+      "no": 43,
+      "id": "mit-fb-bandwidth",
+      "title": "负反馈用增益换带宽，换到了多少倍？",
+      "question": "单极点放大器开环直流增益 A0、带宽 f0，接上反馈系数 β 后，闭环带宽扩成多少？增益带宽积变了吗？",
+      "params": [
+        {
+          "key": "gain",
+          "label": "开环直流增益 A0",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "倍",
+          "default": 100
+        },
+        {
+          "key": "bw",
+          "label": "开环带宽 f0",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "Hz",
+          "default": 10
+        },
+        {
+          "key": "beta",
+          "label": "反馈系数 β",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "反馈系数 β",
+        "yLabel": "闭环带宽 (Hz)",
+        "from": "0.01",
+        "to": "0.5",
+        "count": 197,
+        "curves": [
+          {
+            "label": "f0·(1+A0β)",
+            "expr": "bw*(1+gain*x)",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "beta",
+        "markerLabel": "当前 β"
+      },
+      "readouts": [
+        {
+          "label": "闭环 −3 dB 带宽",
+          "expr": "bw*(1+gain*beta)",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "A(f)=A0/(1+jf/f0)，闭环 A_cl=A0/(1+A0β)，带宽扩为 f0(1+A0β)",
+          "warnWhen": "gain/(1+gain*beta) < 2"
+        },
+        {
+          "label": "闭环增益",
+          "expr": "gain/(1+gain*beta)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "闭环增益带宽积",
+          "expr": "(gain/(1+gain*beta))*(bw*(1+gain*beta))",
+          "unit": "倍·Hz",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "gain": 10,
+          "beta": 0.5
+        },
+        "when": "gain/(1+gain*beta) < 2",
+        "note": "β=0.5 时环路增益 5，闭环增益被压到 1.7 倍、带宽扩到 6 倍，放大作用几乎全换成了带宽"
+      },
+      "conclusion": "单极点负反馈的增益带宽积守恒：闭环增益 A0/(1+A0β) 下降多少倍，带宽 f0(1+A0β) 就扩展多少倍，乘积恒为 A0·f0。"
+    },
+    {
+      "no": 44,
+      "id": "mit-harmonic-filter",
+      "title": "周期方波过一阶低通，3 次谐波被压多少？",
+      "question": "周期信号通过 LTI 系统时，各次谐波分别乘上 |H(jkω0)|。基频 f0 的方波经过截止 fc 的一阶低通，3 次谐波还剩多少？",
+      "params": [
+        {
+          "key": "f1",
+          "label": "基波频率 f0",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "Hz",
+          "default": 1
+        },
+        {
+          "key": "fc",
+          "label": "低通截止 fc",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.1,
+          "unit": "Hz",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "谐波次数 k",
+        "yLabel": "幅度增益 |H(jkω0)|",
+        "from": "1",
+        "to": "9",
+        "count": 161,
+        "curves": [
+          {
+            "label": "|H(jkω0)|=1/√(1+(kf0/fc)²)",
+            "expr": "1/sqrt(1+pow(x*f1/fc,2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波增益",
+          "expr": "1/sqrt(1+pow(f1/fc,2))",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": "周期信号通过 LTI 不产生新频率：第 k 次谐波幅度乘 |H(jkω0)|=1/√(1+(kf0/fc)²)"
+        },
+        {
+          "label": "3 次谐波增益",
+          "expr": "1/sqrt(1+pow(3*f1/fc,2))",
+          "unit": "倍",
+          "digits": 3,
+          "warnWhen": "1/sqrt(1+pow(3*f1/fc,2)) < 0.1"
+        },
+        {
+          "label": "3 次相对基波衰减",
+          "expr": "20*log10(sqrt(1+pow(f1/fc,2))/sqrt(1+pow(3*f1/fc,2)))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "f1": 2,
+          "fc": 0.5
+        },
+        "when": "1/sqrt(1+pow(3*f1/fc,2)) < 0.1",
+        "note": "基频 2 Hz、截止 0.5 Hz 时 3 次谐波只有 0.083 倍（−21.6 dB），方波只剩基波，边沿被抹圆"
+      },
+      "conclusion": "LTI 系统对周期信号的响应是逐谐波加权：第 k 次谐波乘上 H(jkω0)。一阶低通对高次谐波衰减更大，方波经过它后高次谐波被削掉，边沿变圆、不再是方波。"
+    },
+    {
+      "no": 45,
+      "id": "mit-modulation",
+      "title": "乘以余弦，频谱被搬到了哪两个边带？",
+      "question": "调制频率 fm 的正弦乘上载波 fc 后，频谱会出现在哪些频率？双边带占多宽？",
+      "params": [
+        {
+          "key": "fm",
+          "label": "调制频率 fm",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "fc",
+          "label": "载波频率 fc",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "kHz",
+          "default": 50
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "边带幅度（示意）",
+        "from": "0",
+        "to": "120",
+        "count": 481,
+        "curves": [
+          {
+            "label": "下边带 fc−fm",
+            "expr": "exp(-pow(x-(fc-fm), 2)/4)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "上边带 fc+fm",
+            "expr": "exp(-pow(x-(fc+fm), 2)/4)",
+            "color": "#d97706"
+          }
+        ],
+        "markerX": "fc",
+        "markerLabel": "载波 fc"
+      },
+      "readouts": [
+        {
+          "label": "下边带 fc−fm",
+          "expr": "fc-fm",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": "时域乘上载波等于频域各搬一份：基带 f_m 变成 f_c−f_m 与 f_c+f_m 两条边带"
+        },
+        {
+          "label": "上边带 fc+fm",
+          "expr": "fc+fm",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "双边带带宽 2fm",
+          "expr": "2*fm",
+          "unit": "kHz",
+          "digits": 1,
+          "warnWhen": "2*fm > 8"
+        }
+      ],
+      "fail": {
+        "params": {
+          "fm": 5,
+          "fc": 50
+        },
+        "when": "2*fm > 8",
+        "note": "调制频率 5 kHz 时双边带占 10 kHz，边带太宽，邻道信号会互相挤进来"
+      },
+      "conclusion": "时域乘以 cos(2πf_c t) 等于把频谱搬到 ±f_c：单频调制信号在 f_c±f_m 出现两条边带，带宽为 2f_m；理想的 DSB-SC 不含载波分量。"
+    },
+    {
+      "no": 46,
+      "id": "mit-phase-cascade",
+      "title": "一级低通相位滞后 45°，级联三级呢？",
+      "question": "一阶低通在拐点的相位是 −45°。把 N 级相同的低通串起来，拐点处和高频处的总相位滞后是多少？",
+      "params": [
+        {
+          "key": "n",
+          "label": "级联级数 N",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "级",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f/fc",
+        "yLabel": "相位滞后 (°)",
+        "from": "0.1",
+        "to": "10",
+        "count": 240,
+        "curves": [
+          {
+            "label": "N 级总相位 −N·atan(f/fc)",
+            "expr": "-n*atan(x)*180/pi",
+            "color": "#2563eb"
+          },
+          {
+            "label": "单级相位 −atan(f/fc)",
+            "expr": "-atan(x)*180/pi",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "拐点 f=fc 处相位滞后",
+          "expr": "-45*n",
+          "unit": "°",
+          "digits": 1,
+          "answer": true,
+          "hint": "一阶低通 H=1/(1+jf/fc)，拐点相位 −45°；级联相位相加，N 级在拐点处 −45N°",
+          "warnWhen": "-45*n <= -135"
+        },
+        {
+          "label": "高频极限相位滞后",
+          "expr": "-90*n",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "总相位滞后 60° 对应的频率比",
+          "expr": "tan(60*pi/(180*n))",
+          "unit": "f/fc",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "n": 3
+        },
+        "when": "-45*n <= -135",
+        "note": "三级低通在拐点已经滞后 135°，若放进反馈环路，相位裕度只剩 45° 左右，再有一点延迟就会振荡"
+      },
+      "conclusion": "级联系统的相频特性相加：N 级一阶低通在拐点相位 −45N°，高频趋于 −90N°；每多一级既让幅频滚降更陡，也额外吃掉 45° 的相位裕度。"
+    },
+    {
+      "no": 47,
+      "id": "mit-phase-margin",
+      "title": "反馈环路加一点纯延迟，相位裕度还够吗？",
+      "question": "时间常数 1 s、环路增益 K 的单极点反馈 T(s)=K/(1+s) 再加纯延迟 T，延迟多大会让闭环失去稳定裕度？",
+      "params": [
+        {
+          "key": "k",
+          "label": "环路增益 K",
+          "min": 2,
+          "max": 20,
+          "step": 0.5,
+          "unit": "倍",
+          "default": 5
+        },
+        {
+          "key": "t",
+          "label": "纯延迟 T",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "纯延迟 T (s)",
+        "yLabel": "相位裕度 (°)",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "PM=180°−atan(√(K²−1))−√(K²−1)·T·180°/π",
+            "expr": "180 - atan(sqrt(k*k-1))*180/pi - sqrt(k*k-1)*x*180/pi",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "t",
+        "markerLabel": "当前延迟 T"
+      },
+      "readouts": [
+        {
+          "label": "无延迟时相位裕度 PM0",
+          "expr": "180 - atan(sqrt(k*k-1))*180/pi",
+          "unit": "°",
+          "digits": 1,
+          "answer": true,
+          "hint": "幅值穿越频率满足 √(1+(ωτ)²)=K，所以 ω=√(K²−1) rad/s；相位裕度 PM=180°−atan(ωτ)−ωT·180°/π"
+        },
+        {
+          "label": "临界延迟 Tmax",
+          "expr": "(pi-atan(sqrt(k*k-1)))/max(sqrt(k*k-1), 1e-3)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "当前延迟下相位裕度",
+          "expr": "180 - atan(sqrt(k*k-1))*180/pi - sqrt(k*k-1)*t*180/pi",
+          "unit": "°",
+          "digits": 1,
+          "warnWhen": "t > (pi-atan(sqrt(k*k-1)))/max(sqrt(k*k-1), 1e-3)"
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 5,
+          "t": 0.5
+        },
+        "when": "t > (pi-atan(sqrt(k*k-1)))/max(sqrt(k*k-1), 1e-3)",
+        "note": "K=5、纯延迟 0.5 s 已超过临界延迟约 0.36 s，相位裕度变成负值，环路会在交叉频率附近振荡"
+      },
+      "conclusion": "反馈环路的稳定性看相位裕度：开环 T(s)=K/(1+s) 的幅值穿越频率在 ω=√(K²−1)，纯延迟会再扣掉 ωT 的相位；延迟超过 Tmax 时相位裕度归零，负反馈就变成了振荡器。"
+    },
+    {
+      "no": 48,
+      "id": "mit-roc",
+      "title": "同一个极点，因果与反因果信号的 ROC 在哪边？",
+      "question": "右边信号 e^{−at}u(t) 与左边信号 e^{at}u(−t) 的拉氏变换极点相同吗？收敛域各在极点哪一侧？",
+      "params": [
+        {
+          "key": "a",
+          "label": "指数参数 a",
+          "min": -2,
+          "max": 3,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "指数参数 a (1/s)",
+        "yLabel": "ROC 边界 σ (1/s)",
+        "from": "-2",
+        "to": "3",
+        "count": 251,
+        "curves": [
+          {
+            "label": "右边信号 e^{−at}u(t)：Re(s)>−a",
+            "expr": "-x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "左边信号 e^{at}u(−t)：Re(s)<a",
+            "expr": "x",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ],
+        "markerX": "a",
+        "markerLabel": "当前 a"
+      },
+      "readouts": [
+        {
+          "label": "因果右边信号的 ROC 下界",
+          "expr": "-a",
+          "unit": "1/s",
+          "digits": 2,
+          "answer": true,
+          "hint": "∫₀∞e^{−(s+a)t}dt 只有 Re(s)>−a 才收敛，所以右边信号的收敛域是 −a 右侧",
+          "warnWhen": "a <= 0"
+        },
+        {
+          "label": "反因果左边信号的 ROC 上界",
+          "expr": "a",
+          "unit": "1/s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": -1
+        },
+        "when": "a <= 0",
+        "note": "a=−1 时极点 −a=+1 在右半平面，因果的 e^{t}u(t) 衰减不了，冲激响应发散"
+      },
+      "conclusion": "拉氏变换必须连同收敛域一起写：e^{−at}u(t) 的 ROC 是 Re(s)>−a，e^{at}u(−t) 的 ROC 是 Re(s)<a，两者极点都在 s=−a；因果系统要稳定，ROC 必须包含虚轴，即极点只能在左半平面。"
+    },
+    {
+      "no": 49,
+      "id": "mit-rootlocus",
+      "title": "反馈增益 K 变大，闭环极点怎么移动？",
+      "question": "开环 H(s)=1/(s(s+1)) 加单位负反馈，闭环极点随增益 K 怎么移动？什么时候阻尼比低于 0.2？",
+      "params": [
+        {
+          "key": "k",
+          "label": "反馈增益 K",
+          "min": 0.25,
+          "max": 10,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "反馈增益 K",
+        "yLabel": "闭环极点虚部 (rad/s)",
+        "from": "0.25",
+        "to": "10",
+        "count": 200,
+        "curves": [
+          {
+            "label": "Im(s)=√(K−0.25)",
+            "expr": "sqrt(max(x-0.25, 0))",
+            "color": "#2563eb"
+          }
+        ],
+        "markerX": "k",
+        "markerLabel": "当前 K"
+      },
+      "readouts": [
+        {
+          "label": "闭环极点虚部",
+          "expr": "sqrt(max(k-0.25, 0))",
+          "unit": "rad/s",
+          "digits": 3,
+          "answer": true,
+          "hint": "闭环特征方程 s²+s+K=0，根 s=−0.5±j√(K−0.25)，K 越大虚部越大、振荡越快",
+          "warnWhen": "0.5/sqrt(k) < 0.2"
+        },
+        {
+          "label": "阻尼比 ζ",
+          "expr": "0.5/sqrt(k)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "自然频率 ωn",
+          "expr": "sqrt(k)",
+          "unit": "rad/s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 10
+        },
+        "when": "0.5/sqrt(k) < 0.2",
+        "note": "K=10 时阻尼比只有 0.16，阶跃响应超调超过 60%，反馈越深越接近振荡"
+      },
+      "conclusion": "负反馈增益 K 把闭环极点推向左半平面的同时抬高虚部：s=−0.5±j√(K−0.25)，实部固定、虚部随 √K 增大；K 越大阻尼比 ζ=0.5/√K 越小，响应更快但振荡和超调更厉害。"
+    },
+    {
+      "no": 50,
+      "id": "mit-timeshift",
+      "title": "信号晚到 t0，频谱为什么只改相位？",
+      "question": "把信号整体延迟 t0，幅度谱和相位谱各怎么变？相位随频率的斜率是什么？",
+      "params": [
+        {
+          "key": "t0",
+          "label": "时移 t0",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "ms",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "相移 (°)",
+        "from": "0",
+        "to": "2",
+        "count": 201,
+        "curves": [
+          {
+            "label": "相位 φ(f)=−360°·f·t0",
+            "expr": "-360*x*t0",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位斜率 dφ/df",
+          "expr": "-360*t0",
+          "unit": "°/kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": "时移定理：x(t−t0) ↔ X(f)e^{−j2πf t0}，幅度谱不变，相位随频率线性下降 −360°·f·t0"
+        },
+        {
+          "label": "f=1 kHz 处相移",
+          "expr": "-360*t0",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "幅度谱变化",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "t0": 1
+        },
+        "when": "360*t0 > 180",
+        "note": "t0=1 ms 时 1 kHz 处相移 −360°，与零延迟同相；只比较相位差会误以为没有延迟，实际晚了一整个周期"
+      },
+      "conclusion": "时移 x(t−t0) 的傅里叶变换是 X(f)·e^{−j2πf t0}：|X(f)| 一字不动，相位多了一条斜率 −360°·t0 的直线，斜率正好等于群时延。"
     }
   ]
 }

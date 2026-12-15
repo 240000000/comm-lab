@@ -3276,3 +3276,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/signals/course.json` 新增 10 个知识点（no 41–50）：`sig-phase-margin`、`sig-comb`、`sig-enob`、`sig-two-tone`、`sig-series-rlc`、`sig-duty-rms`、`sig-triangle`、`sig-wiener-khinchin`、`sig-beat`、`sig-oversample`；`content-batch` 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（447 条全合格）。
 - 文档联动：R267 信号与系统行 40→50 并补 R614 判据附录；README 三处、works-intro:87（447 屏 / 440 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 447/50；tech-report 体积句按 build 清单更新。
 - 排错：10 份草稿一次通过五项检查，无需修改。
+
+### R615 MIT 6.003 扩充 10 点
+
+- 存档：`docs/dialogues/session-460.md`
+- `public/content/mit6003/course.json` 新增 10 点（no 41–50）：`mit-conv-theorem`、`mit-disturb`、`mit-fb-bandwidth`、`mit-harmonic-filter`、`mit-modulation`、`mit-phase-cascade`、`mit-phase-margin`、`mit-roc`、`mit-rootlocus`、`mit-timeshift`。content-batch 五检全过写盘，`index.json` 同步，`R298-反例体检.md` 自动重生（457 条全合格：450 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 行 40→50 并补 R615 判据附录；README 三处、works-intro:87（447→457 / 440→450）、App lede 与 hero-note、LimitsPage、home-copy 改 457 / MIT 6.003 50；tech-report 体积句按 build 清单更新。
+- 排错：10 份草稿一次通过五项检查，无需修改。
