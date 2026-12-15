@@ -3337,3 +3337,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/signals/course.json` 新增 10 个知识点（no 61–70）：`sig-hilbert`、`sig-bandpass`、`sig-stft`、`sig-matched`、`sig-ivt`、`sig-distortionless`、`sig-impulse-train`、`sig-uncertainty`、`sig-hann-window`、`sig-sigma-delta`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（537 条全合格：530 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 信号与系统行 60→70 并补 R623 判据附录；README 三处、works-intro:87（537 屏 / 530 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 537 / 信号与系统 70；tech-report 体积句按 build 清单更新。
 - 排错：figure.from/to 需写成字符串表达式（数字会被当成空表达式），10 份草稿一次通过五项检查。
+
+### R624 数字信号处理（程佩青）扩充 10 点
+
+- 存档：`docs/dialogues/session-469.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 61–70）：`dsp-parks-mcclellan`、`dsp-lpc`、`dsp-music`、`dsp-prony`、`dsp-phase-unwrap`、`dsp-block-lms`、`dsp-cic-comp`、`dsp-cepstrum`、`dsp-inverse-filter`、`dsp-cfar`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（547 条全合格：540 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 dsp（程佩青）行 60→70 并补 R624 判据附录；README 一处总数与三处分项、works-intro:87（547 屏 / 540 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 547 / 数字信号处理（程佩青）70；tech-report 体积句按 build 清单更新。
+- 排错：首轮 5 份报「滑块参数没进图」（L/M/N/λ 只在读数里），为对应点补一条依赖该参数的画布曲线后 10/10 通过五项检查。

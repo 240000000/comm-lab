@@ -4496,6 +4496,836 @@
         "when": "A <= 40",
         "note": "A=40 dB 低于 Kaiser 经验公式常用的 A>50 dB 区间，β 估计仅作近似参考。"
       }
+    },
+    {
+      "no": 61,
+      "id": "dsp-block-lms",
+      "title": "块 LMS：块长 L 一变，延迟和收敛速度怎么权衡？",
+      "question": "频域块 LMS 一次处理 L 个样点，块延迟约 L 样点、收敛时间常数约 M/(2μ)，块长为什么不能随意拉长？",
+      "params": [
+        {
+          "key": "L",
+          "label": "块长 L",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "样点",
+          "default": 64
+        },
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "M",
+          "label": "滤波器阶数 M",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "块长 L",
+        "yLabel": "样点数",
+        "from": "16",
+        "to": "256",
+        "count": 241,
+        "curves": [
+          {
+            "label": "每块处理延迟 L",
+            "expr": "x"
+          },
+          {
+            "label": "收敛时间常数 τ≈M/(2μ)",
+            "expr": "M/(2*mu)",
+            "dashed": true
+          },
+          {
+            "label": "当前块长 L",
+            "expr": "L",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每块延迟",
+          "expr": "L",
+          "digits": 0,
+          "unit": "样点"
+        },
+        {
+          "label": "收敛时间常数 τ",
+          "expr": "M/(2*mu)",
+          "digits": 0,
+          "unit": "样点",
+          "answer": true,
+          "hint": {
+            "formula": "块 LMS 的收敛时间常数与逐点 LMS 相同，仍约 M/(2μ) 样点",
+            "when": "mu >= 0.01"
+          }
+        },
+        {
+          "label": "块率（fs=16 kHz）",
+          "expr": "16000/L",
+          "digits": 1,
+          "unit": "块/s"
+        }
+      ],
+      "conclusion": "块 LMS 把 L 个样点的误差凑成一块，用 FFT 一次更新，乘加量从每样点 M 次降到每样点约 log₂L 次；但块长度本身就是处理延迟，且收敛时间常数仍由步长 μ 与阶数 M 决定，块长太大只增加延迟不加快收敛。",
+      "fail": {
+        "params": {
+          "L": 64,
+          "mu": 0.5,
+          "M": 32
+        },
+        "when": "mu >= 0.5",
+        "note": "μ=0.5 已超过稳定边界，块 LMS 会振荡发散；步长上界受输入功率与块长共同约束。"
+      }
+    },
+    {
+      "no": 62,
+      "id": "dsp-cepstrum",
+      "title": "倒谱：回声延迟为什么会在“倒频率”上冒出一个峰？",
+      "question": "把 log|X(f)| 做一次 IFFT 得到倒谱，为什么延迟 D 个样点的回声会在 quefrency≈D 处形成峰值？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "回声系数 α",
+          "min": 0.05,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "D",
+          "label": "回声延迟 D",
+          "min": 5,
+          "max": 40,
+          "step": 1,
+          "unit": "样点",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "倒频率 q（样点）",
+        "yLabel": "倒谱幅度",
+        "from": "0",
+        "to": "60",
+        "count": 61,
+        "curves": [
+          {
+            "label": "倒谱峰 α·0.8^|q−D|",
+            "expr": "alpha*pow(0.8,abs(x-D))"
+          },
+          {
+            "label": "噪声底 0.05",
+            "expr": "0.05",
+            "dashed": true
+          },
+          {
+            "label": "检测阈值 3σ≈0.15",
+            "expr": "0.15",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "回声延迟 D",
+          "expr": "D",
+          "digits": 0,
+          "unit": "样点"
+        },
+        {
+          "label": "回声系数 α",
+          "expr": "alpha",
+          "digits": 2
+        },
+        {
+          "label": "倒谱峰高（q=D）",
+          "expr": "alpha",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "x[n]=s[n]+α·s[n−D] 的倒谱在 q≈D 处出现峰，峰高约 α",
+            "when": "alpha >= 0.05"
+          }
+        }
+      ],
+      "conclusion": "回声是原信号与 δ[n]+αδ[n−D] 的卷积；在频域变成乘积，取对数后变成相加，于是倒谱里出现一个位于 quefrency≈D 的峰。α 越小峰越矮，若峰高低于噪声底（例如 α≤0.1 而噪声底 0.05），倒谱检测就不可靠。",
+      "fail": {
+        "params": {
+          "alpha": 0.05,
+          "D": 20
+        },
+        "when": "alpha <= 0.1",
+        "note": "α=0.05 的回声峰只比噪声底高一点，被噪声一淹就很难定位；可先做谱平滑或延长平均。"
+      }
+    },
+    {
+      "no": 63,
+      "id": "dsp-cfar",
+      "title": "CA-CFAR：参考单元多了，门限因子为什么反而降？",
+      "question": "CA-CFAR 用 N 个参考单元估噪声，门限因子 α=N(Pfa^(−1/N)−1)；为什么 N 越大 α 越接近 ln(1/Pfa)，却仍要折中检测损失？",
+      "params": [
+        {
+          "key": "N",
+          "label": "参考单元数 N",
+          "min": 8,
+          "max": 64,
+          "step": 4,
+          "unit": "",
+          "default": 16
+        },
+        {
+          "key": "p",
+          "label": "−log10(Pfa)",
+          "min": 1,
+          "max": 8,
+          "step": 0.5,
+          "unit": "",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "参考单元数 N",
+        "yLabel": "CFAR 门限因子 α",
+        "from": "8",
+        "to": "64",
+        "count": 57,
+        "curves": [
+          {
+            "label": "CA-CFAR α=N(Pfa^(−1/N)−1)",
+            "expr": "x*(pow(10,p/x)-1)"
+          },
+          {
+            "label": "渐近线 ln(1/Pfa)",
+            "expr": "p*ln(10)",
+            "dashed": true
+          },
+          {
+            "label": "当前 N 的门限因子",
+            "expr": "N*(pow(10,p/N)-1)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "虚警概率 Pfa",
+          "expr": "pow(10,-p)",
+          "digits": 6
+        },
+        {
+          "label": "门限因子 α",
+          "expr": "N*(pow(10,p/N)-1)",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "α=N(Pfa^(−1/N)−1)，参考窗均值乘 α 得门限",
+            "when": "N >= 8"
+          }
+        },
+        {
+          "label": "渐近 α∞=ln(1/Pfa)",
+          "expr": "p*ln(10)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "CA-CFAR 假设参考单元独立同分布，用它们的均值乘门限因子 α 来维持恒定虚警率。N 越大，估计的噪声方差越小，α 越接近理想值 ln(1/Pfa)；但 N 太大会占满保护带并拖慢对杂波边缘的响应，形成检测损失。",
+      "fail": {
+        "params": {
+          "N": 8,
+          "p": 8
+        },
+        "when": "p >= 8",
+        "note": "Pfa=10⁻⁸ 极低、N 又只有 8 时，门限因子被抬得很高，目标稍弱就会漏检；高分辨率场景要加参考单元或改用有序统计 CFAR。"
+      }
+    },
+    {
+      "no": 64,
+      "id": "dsp-cic-comp",
+      "title": "CIC 补偿滤波器：通带下垂为什么可以用反 sinc 补回来？",
+      "question": "CIC 的幅频是 |sin(πfR)/(R sin(πf))|^M，通带边缘为什么会下垂，补偿 FIR 又怎样把曲线拉平？",
+      "params": [
+        {
+          "key": "R",
+          "label": "抽取倍数 R",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "M",
+          "label": "CIC 级数 M",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/样点）",
+        "yLabel": "CIC 幅频（线性）",
+        "from": "0.001",
+        "to": "0.5",
+        "count": 200,
+        "curves": [
+          {
+            "label": "|H(f)|=|sin(πfR)/(R·sin(πf))|^M",
+            "expr": "pow(abs(sin(pi*x*R))/(R*sin(pi*x)+1e-9),M)"
+          },
+          {
+            "label": "补偿后理想平坦 1",
+            "expr": "1",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "通带边缘衰减（f=0.1）",
+          "expr": "20*log10(max(pow(abs(sin(pi*0.1*R))/(R*sin(pi*0.1)+1e-9),M),1e-6))",
+          "digits": 2,
+          "unit": "dB",
+          "answer": true,
+          "hint": {
+            "formula": "CIC 的 sinc^M 下垂在通带边缘最明显，补偿 FIR 用 1/|H| 的倒数响应把它托平",
+            "when": "R >= 2"
+          }
+        },
+        {
+          "label": "补偿增益（f=0.1）",
+          "expr": "pow(abs(sin(pi*0.1*R))/(R*sin(pi*0.1)+1e-9),-M)",
+          "digits": 3
+        },
+        {
+          "label": "首零点 f=1/R",
+          "expr": "1/R",
+          "digits": 3,
+          "unit": "周期/样点"
+        }
+      ],
+      "conclusion": "CIC 只用加减法就能实现大抽取，但它的通带是 sinc 形状，边缘会下垂；级数 M 越多阻带越陡、下垂也越厉害。补偿滤波器用一段短的 FIR 近似 1/|H|，把通带托平，但补偿增益会抬高带内噪声，因此要在通带宽度和信噪比之间取舍。",
+      "fail": {
+        "params": {
+          "R": 2,
+          "M": 1
+        },
+        "when": "M <= 1",
+        "note": "R=2、M=1 时 CIC 只相当于一个简单的平均/差分，阻带抑制很弱；想压混叠至少要多级或用半带补偿。"
+      }
+    },
+    {
+      "no": 65,
+      "id": "dsp-inverse-filter",
+      "title": "逆滤波：通道零点一靠近 1，为什么噪声被放大到失控？",
+      "question": "通道 H(z)=1−a·z⁻¹ 的逆滤波器是 1/H，为什么 a→1 时逆滤波虽然能“还原”信号，却把高频噪声放大得不可收拾？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "输出端噪声 RMS σ",
+          "min": 0.001,
+          "max": 0.1,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.01
+        },
+        {
+          "key": "a",
+          "label": "通道零点 a",
+          "min": 0,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "lam",
+          "label": "正则化 λ",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.02
+        }
+      ],
+      "figure": {
+        "xLabel": "正则化 λ",
+        "yLabel": "逆滤波输出噪声 RMS",
+        "from": "0",
+        "to": "0.2",
+        "count": 41,
+        "curves": [
+          {
+            "label": "噪声增益 σ/(1−a+λ)",
+            "expr": "sigma/(max(1-a+x,1e-9))"
+          },
+          {
+            "label": "无正则化 σ/(1−a)",
+            "expr": "sigma/max(1-a,1e-9)",
+            "dashed": true
+          },
+          {
+            "label": "当前 λ 的噪声增益",
+            "expr": "sigma/max(1-a+lam,1e-9)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "通道零点 a",
+          "expr": "a",
+          "digits": 2
+        },
+        {
+          "label": "逆滤波增益 1/(1−a)",
+          "expr": "1/max(1-a,1e-9)",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "H(z)=1−a·z⁻¹，H(0)=1−a；逆滤波在 DC 的增益是 1/(1−a)",
+            "when": "a >= 0"
+          }
+        },
+        {
+          "label": "正则化后输出噪声",
+          "expr": "sigma/max(1-a+lam,1e-9)",
+          "digits": 4
+        }
+      ],
+      "conclusion": "逆滤波直接除以通道频响，遇到 H(f) 接近零的频率就会把该处噪声放大几倍甚至几十倍。通道零点 a 越靠近 1，1/(1−a) 越大；加 Tikhonov 正则化 λ 相当于把分母垫高，牺牲一点分辨率换取噪声可控。",
+      "fail": {
+        "params": {
+          "sigma": 0.01,
+          "a": 0.9,
+          "lam": 0.02
+        },
+        "when": "a >= 0.9",
+        "note": "a=0.9 时逆滤波增益已达 10 倍，噪声被放大到 σ 的 10 倍以上；实际系统更常用维纳滤波而不是裸逆滤波。"
+      }
+    },
+    {
+      "no": 66,
+      "id": "dsp-lpc",
+      "title": "线性预测 LPC：一阶 AR 的预测系数和残差方差怎么来？",
+      "question": "x[n]=a·x[n−1]+w[n] 的一阶 AR 过程，为什么最优预测系数就是 a，残差方差变成 σ²(1−a²)？",
+      "params": [
+        {
+          "key": "a",
+          "label": "AR 系数 a",
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "sigma",
+          "label": "激励噪声 RMS σ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "延迟 k（样点）",
+        "yLabel": "自相关/方差",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "归一化自相关 r(k)/r(0)=a^k",
+            "expr": "pow(a,x)"
+          },
+          {
+            "label": "预测误差增益 1−a²",
+            "expr": "1-pow(a,2)",
+            "dashed": true
+          },
+          {
+            "label": "激励方差 σ²",
+            "expr": "pow(sigma,2)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "一阶预测系数 a1=r1/r0",
+          "expr": "a",
+          "digits": 3
+        },
+        {
+          "label": "预测误差方差 σe²",
+          "expr": "pow(sigma,2)*(1-pow(a,2))",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Yule–Walker：σe²=σ²(1−a²)",
+            "when": "a >= 0"
+          }
+        },
+        {
+          "label": "残差方差降低",
+          "expr": "10*log10(max(1-pow(a,2),1e-9))",
+          "digits": 2,
+          "unit": "dB"
+        }
+      ],
+      "conclusion": "对一阶 AR 过程，最优线性预测器只有一个系数 a₁=r₁/r₀=a；预测误差是白噪声经过 (1−a²) 的功率缩放，σe²=σ²(1−a²)。a 越接近 1，序列越平滑、可预测性越高，残差方差越小；a=0 时完全没有记忆，预测毫无收益。",
+      "fail": {
+        "params": {
+          "a": 0.95,
+          "sigma": 2
+        },
+        "when": "a >= 0.95",
+        "note": "a=0.95 已贴近不稳定边界，实际语音 LPC 中极点接近单位圆时也需要白化预处理来稳住求解。"
+      }
+    },
+    {
+      "no": 67,
+      "id": "dsp-music",
+      "title": "MUSIC 子空间谱：阵元数为什么决定角分辨率？",
+      "question": "M 个阵元的 MUSIC 估计，角度分辨率大约 2/M rad；阵元越多、信噪比越高，为什么越能把两个源分开？",
+      "params": [
+        {
+          "key": "M",
+          "label": "阵元数 M",
+          "min": 4,
+          "max": 32,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "snr",
+          "label": "信噪比 SNR",
+          "min": 0,
+          "max": 40,
+          "step": 2,
+          "unit": "dB",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "阵元数 M",
+        "yLabel": "可分辨角距（度）",
+        "from": "4",
+        "to": "32",
+        "count": 29,
+        "curves": [
+          {
+            "label": "瑞利限 Δθ≈2/M（rad→度）",
+            "expr": "(2/x)*180/pi"
+          },
+          {
+            "label": "SNR 加权 Δθ≈(2/M)/10^(SNR/20)",
+            "expr": "(2/x)*180/pi/pow(10,snr/20)",
+            "dashed": true
+          },
+          {
+            "label": "当前 M 的角度分辨率",
+            "expr": "(2/M)*180/pi",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "瑞利分辨率 2/M",
+          "expr": "2/M",
+          "digits": 3,
+          "unit": "rad"
+        },
+        {
+          "label": "角度分辨率（度）",
+          "expr": "(2/M)*180/pi",
+          "digits": 2,
+          "unit": "°",
+          "answer": true,
+          "hint": {
+            "formula": "Δθ≈2/M（rad），换算成度乘 180/π",
+            "when": "M >= 4"
+          }
+        },
+        {
+          "label": "SNR 改善因子",
+          "expr": "pow(10,snr/20)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "MUSIC 把阵列协方差矩阵的特征空间分成信号子空间与噪声子空间，用噪声子空间的正交性扫描谱峰。阵列孔径 M 越大、子空间越“窄”，谱峰越尖，可分辨角距约 2/M rad；高信噪比让弱源也能从噪声里爬到门限之上。",
+      "fail": {
+        "params": {
+          "M": 4,
+          "snr": 0
+        },
+        "when": "M <= 4",
+        "note": "阵元只有 4 个时瑞利限约 29°、0 dB 下噪声子空间估计很抖，两个相近源基本分不开。"
+      }
+    },
+    {
+      "no": 68,
+      "id": "dsp-parks-mcclellan",
+      "title": "等波纹 FIR：Parks–McClellan 的纹波为什么是等高的？",
+      "question": "给定阶数 N 和过渡带宽 Δf，最优等波纹 FIR 的通带纹波与阻带纹波为什么被摊成等高？",
+      "params": [
+        {
+          "key": "A",
+          "label": "阻带衰减目标 A",
+          "min": 20,
+          "max": 80,
+          "step": 5,
+          "unit": "dB",
+          "default": 50
+        },
+        {
+          "key": "df",
+          "label": "归一化过渡带宽 Δf",
+          "min": 0.05,
+          "max": 0.3,
+          "step": 0.025,
+          "unit": "",
+          "default": 0.15
+        }
+      ],
+      "figure": {
+        "xLabel": "滤波器阶数 N",
+        "yLabel": "可达阻带衰减（dB）",
+        "from": "11",
+        "to": "101",
+        "count": 91,
+        "curves": [
+          {
+            "label": "等波纹 FIR 可达 A ≈ 8+2.285·2π·Δf·N",
+            "expr": "8+2.285*2*pi*df*x"
+          },
+          {
+            "label": "当前目标 A",
+            "expr": "A",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "估计所需阶数 N",
+          "expr": "(A-8)/(2.285*2*pi*df)",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "N≈(A−8)/(2.285·Δω)，Δω=2πΔf",
+            "when": "A >= 20"
+          }
+        },
+        {
+          "label": "过渡带宽 Δω",
+          "expr": "2*pi*df",
+          "digits": 3,
+          "unit": "rad/样点"
+        },
+        {
+          "label": "等波纹阻带系数 δs",
+          "expr": "pow(10,-A/20)",
+          "digits": 6
+        }
+      ],
+      "conclusion": "等波纹（Parks–McClellan）最优 FIR 把误差均匀摊在整个频带：通带和阻带的纹波被压成同一个量级，因此给定阶数与过渡带时衰减最大，或给定衰减时阶数最低。过渡带越窄，可用阶数换来的衰减按约 2.285·Δω·N 增长。",
+      "fail": {
+        "params": {
+          "A": 20,
+          "df": 0.05
+        },
+        "when": "A <= 20",
+        "note": "A=20 dB 是最松的要求而 Δf 又压到 0.05，阶数会膨胀到上百阶；实际设计通常先放宽过渡带再谈阶数。"
+      }
+    },
+    {
+      "no": 69,
+      "id": "dsp-phase-unwrap",
+      "title": "相位解卷绕：为什么相位一超过 ±π 就要加回 2π？",
+      "question": "测量相位被限制在 (−π, π]，每样点真实增量 m<π 时，为什么逐点 unwrap 能把整条相位线恢复出来？",
+      "params": [
+        {
+          "key": "slope",
+          "label": "每样点相位增量 m",
+          "min": 0.1,
+          "max": 1.5,
+          "step": 0.1,
+          "unit": "rad",
+          "default": 0.4
+        },
+        {
+          "key": "phi0",
+          "label": "初相位 φ0",
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "unit": "rad",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 k",
+        "yLabel": "相位（rad）",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "卷绕相位 wrap(φ0+m·k)",
+            "expr": "(phi0+slope*x)-2*pi*round((phi0+slope*x)/(2*pi))"
+          },
+          {
+            "label": "解卷绕相位 φ0+m·k",
+            "expr": "phi0+slope*x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每样点相位增量",
+          "expr": "slope",
+          "digits": 2,
+          "unit": "rad",
+          "answer": true,
+          "hint": {
+            "formula": "unwrap 后 φ[k]=φ[0]+m·k，只要 |m|<π",
+            "when": "slope >= 0.1"
+          }
+        },
+        {
+          "label": "第 10 点相位 Φ[10]",
+          "expr": "phi0+slope*10",
+          "digits": 2,
+          "unit": "rad"
+        },
+        {
+          "label": "卷绕跳变阈值",
+          "expr": "pi",
+          "digits": 3,
+          "unit": "rad"
+        }
+      ],
+      "conclusion": "相位的物理量是连续的，但计算 atan2 只给 (−π,π] 主值。只要相邻样点的真实相位差小于 π，逐点比较差值并在超过 ±π 时补 ±2π，就能把整条相位轨迹恢复出来；相位增量越大越接近 π，噪声引起的跳变误判风险越高。",
+      "fail": {
+        "params": {
+          "slope": 1.5,
+          "phi0": 0.2
+        },
+        "when": "slope >= 1.5",
+        "note": "m=1.5 rad 已接近 π/2，噪声叠加后相邻差可能跨过 π，unwrap 会错误翻折整条相位线。"
+      }
+    },
+    {
+      "no": 70,
+      "id": "dsp-prony",
+      "title": "Prony 法：执着于“指数+正弦”的极点能估多准？",
+      "question": "用 Prony 法拟合 x[n]=rⁿcos(2πf₀n)，为什么衰减越慢（r 越靠近 1）对噪声越敏感？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.5,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.95
+        },
+        {
+          "key": "f0",
+          "label": "归一化频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        },
+        {
+          "key": "N",
+          "label": "观测窗 N",
+          "min": 16,
+          "max": 64,
+          "step": 4,
+          "unit": "样点",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "信号幅度",
+        "from": "0",
+        "to": "31",
+        "count": 32,
+        "curves": [
+          {
+            "label": "x[n]=r^n·cos(2πf₀n)",
+            "expr": "pow(r,x)*cos(2*pi*f0*x)"
+          },
+          {
+            "label": "包络 r^n",
+            "expr": "pow(r,x)",
+            "dashed": true
+          },
+          {
+            "label": "窗长 N（样点）",
+            "expr": "N",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点半径 r",
+          "expr": "r",
+          "digits": 3
+        },
+        {
+          "label": "每样点衰减",
+          "expr": "20*log10(max(r,1e-3))",
+          "digits": 2,
+          "unit": "dB"
+        },
+        {
+          "label": "极点归一化频率 f0",
+          "expr": "f0",
+          "digits": 3,
+          "unit": "周期/样点",
+          "answer": true,
+          "hint": {
+            "formula": "极点对 = r·e^(±j2πf0)，r 决定衰减、f0 决定振荡",
+            "when": "r >= 0.5"
+          }
+        }
+      ],
+      "conclusion": "Prony 法用线性预测求出极点，再用最小二乘拟合幅度与相位。r<1 给出衰减正弦，r 越接近 1 衰减越慢、谱线越尖，但快拍的观测窗里幅值几乎不衰减，噪声会把极点往单位圆内外推动，所以 Prony 对短窗和低 SNR 很敏感。",
+      "fail": {
+        "params": {
+          "r": 0.99,
+          "f0": 0.2,
+          "N": 16
+        },
+        "when": "r >= 0.99",
+        "note": "r=0.99 时 16 点窗内幅度几乎不掉，Prony 拟合会把噪声误当成另一对慢极点；需要长窗或者先做 SVD 截断。"
+      }
     }
   ]
 }
