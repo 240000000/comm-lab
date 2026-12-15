@@ -5288,6 +5288,766 @@
         "note": "σ 最小时频域最宽；继续压时域只会继续展宽频域。幅度 A 只缩放高度，不改变宽度。"
       },
       "conclusion": "高斯脉冲的傅里叶变换仍是高斯，宽度满足 σ_t·σ_f=1/(2π)；把时域压窄（σ 小）就等价于把频域展宽，这是 FFT/时频分析里无法绕开的时频不确定性。"
+    },
+    {
+      "no": 71,
+      "id": "mit-pi-control",
+      "title": "PI 反馈：积分增益 Ki 加到多大能消掉阶跃稳态误差？",
+      "question": "给一阶对象加 PI 控制器后，闭环极点、阻尼和阶跃稳态误差怎样随比例/积分增益变化？",
+      "params": [
+        {
+          "key": "Kp",
+          "label": "比例增益 Kp",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "Ki",
+          "label": "积分增益 Ki",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.2,
+          "unit": "1/s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "闭环幅频 |T(jω)|",
+        "from": "0.5",
+        "to": "5",
+        "count": 91,
+        "curves": [
+          {
+            "label": "|T(jω)|（Kp、Ki 当前）",
+            "expr": "sqrt(pow(Ki,2)+pow(Kp*x,2))/sqrt(pow(Ki-x*x,2)+pow((1+Kp)*x,2)+1e-12)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "开环积分斜率 Ki/ω",
+            "expr": "Ki/max(x,1e-3)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "闭环自然频率 ωn",
+          "expr": "sqrt(Ki)",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "阻尼比 ζ",
+          "expr": "(1+Kp)/(2*sqrt(max(Ki,1e-4)))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "对比比例控制：积分项让分母多出 Ki，稳态误差变成 0"
+        },
+        {
+          "label": "阶跃稳态误差",
+          "expr": "1/(1+Kp+1e9*Ki)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "Kp": 0.5,
+          "Ki": 0.2
+        },
+        "when": "Ki < 0.3",
+        "note": "积分太弱时误差消得极慢，暂态看起来像一直没消掉。"
+      },
+      "conclusion": "PI 的积分项把一阶对象对阶跃的稳态误差压到 0；Ki 过小则收敛很慢，Kp 与 Ki 共同决定 ωn=√Ki 与 ζ=(1+Kp)/(2√Ki)。"
+    },
+    {
+      "no": 72,
+      "id": "mit-lead-comp",
+      "title": "超前校正：零极点比 α 决定最大相位抬升多少？",
+      "question": "一阶超前校正网络 H(s)=(1+sτ_z)/(1+sτ_p) 的相位峰值和峰值频率由哪里决定？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "零极点比 α",
+          "min": 1.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "tauz",
+          "label": "零点时间常数 τz",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "相位（°）",
+        "from": "0.1",
+        "to": "20",
+        "count": 120,
+        "curves": [
+          {
+            "label": "相位 φ(ω)",
+            "expr": "(atan(x*tauz)-atan(x*tauz*alpha))*180/pi",
+            "color": "#2563eb"
+          },
+          {
+            "label": "最大相位 φmax",
+            "expr": "asin((alpha-1)/(alpha+1))*180/pi",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最大相位 φmax",
+          "expr": "asin((alpha-1)/(alpha+1))*180/pi",
+          "unit": "°",
+          "digits": 2,
+          "answer": true,
+          "hint": "φmax=asin((α−1)/(α+1))"
+        },
+        {
+          "label": "峰值频率 ωm",
+          "expr": "1/(tauz*sqrt(alpha))",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "高频增益比 α",
+          "expr": "alpha",
+          "unit": "×",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "alpha": 1.5,
+          "tauz": 0.2
+        },
+        "when": "alpha < 2",
+        "note": "α 接近 1 时零极点几乎重合，超前相位抬不起来。"
+      },
+      "conclusion": "超前校正把极点放在比零点高 α 倍频处，最大相位 φmax 只由 α 决定，峰值频率 ωm=1/(τz√α)。"
+    },
+    {
+      "no": 73,
+      "id": "mit-moving-avg",
+      "title": "滑动平均：窗口长度 M 怎样决定第一个零点？",
+      "question": "长度 M 的滑动平均滤波器幅频响应 |H(e^{jω})|=|sin((M+1)ω/2)/((M+1)sin(ω/2))| 的零点在哪里？",
+      "params": [
+        {
+          "key": "M",
+          "label": "窗口长度 M",
+          "min": 3,
+          "max": 20,
+          "step": 1,
+          "unit": "点",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 ω (rad)",
+        "yLabel": "|H|",
+        "from": "0",
+        "to": "3.141592653589793",
+        "count": 130,
+        "curves": [
+          {
+            "label": "幅度响应",
+            "expr": "abs(sin((M+1)*x/2)/(((M+1)*sin(x/2))+1e-12))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "包络上界",
+            "expr": "1/((M+1)*abs(sin(x/2))+1e-12)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "第一个零点",
+          "expr": "2*pi/(M+1)",
+          "unit": "rad",
+          "digits": 3,
+          "answer": true,
+          "hint": "主瓣从 ω=0 到第一个零点 2π/(M+1)，窗口越长零点越低"
+        },
+        {
+          "label": "直流增益",
+          "expr": "(M+1)/(M+1)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "群时延",
+          "expr": "M/2",
+          "unit": "样点",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 3
+        },
+        "when": "M < 4",
+        "note": "窗口太短时零点很高，低频抑制和频率分辨都不够。"
+      },
+      "conclusion": "滑动平均在 ω=2π/(M+1) 处第一次归零，窗口越长主瓣越窄、零点越靠低频，群时延 M/2。"
+    },
+    {
+      "no": 74,
+      "id": "mit-decimation",
+      "title": "抽取 M 倍：为什么没有前置低通就会混叠？",
+      "question": "按 M 倍下采样后，原频率 f0 会折到什么位置？不超 Nyquist 的输入上限是多少？",
+      "params": [
+        {
+          "key": "M",
+          "label": "抽取因子 M",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        },
+        {
+          "key": "f0",
+          "label": "输入频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.01,
+          "unit": "×fs",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f（×fs）",
+        "yLabel": "抽取后折叠频率（×fs）",
+        "from": "0",
+        "to": "0.5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "抽取后折叠频率",
+            "expr": "abs(x*M-round(x*M))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "无混叠上限 0.5/M",
+            "expr": "0.5/M",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前工作点 f0 折叠后",
+            "expr": "abs(f0*M-round(f0*M))",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "无混叠输入上限",
+          "expr": "0.5/M",
+          "unit": "×fs",
+          "digits": 3,
+          "answer": true,
+          "hint": "抽取前必须先低通到 0.5/M，否则高于 0.5/M 的频率会折回来"
+        },
+        {
+          "label": "抽取后采样率",
+          "expr": "1/M",
+          "unit": "×fs",
+          "digits": 3
+        },
+        {
+          "label": "当前 f0 折叠后频率",
+          "expr": "abs(f0*M-round(f0*M))",
+          "unit": "×fs",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 2,
+          "f0": 0.3
+        },
+        "when": "f0*M > 0.5 + 1e-9",
+        "note": "f0=0.3、M=2 时抽取后频率超过新 Nyquist，0.3 折回 0.4，混叠发生。"
+      },
+      "conclusion": "M 倍抽取的新 Nyquist 是 0.5/M；输入频率乘 M 后对 1 取整取余，|余数| 就是折叠后的频率。"
+    },
+    {
+      "no": 75,
+      "id": "mit-upsample",
+      "title": "插零上采样：频谱为什么多出 M−1 份镜像？",
+      "question": "两个样点之间插入 M−1 个零，频谱会变成什么样？镜像份数和间隔各是多少？",
+      "params": [
+        {
+          "key": "M",
+          "label": "上采样因子 M",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "倍",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 ω (rad)",
+        "yLabel": "上采样后包络",
+        "from": "0.01",
+        "to": "3.141592653589793",
+        "count": 121,
+        "curves": [
+          {
+            "label": "压缩后的谱（M 倍）",
+            "expr": "abs(sin(M*x/2)/(M*x/2+1e-12))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "原谱参考（不插零）",
+            "expr": "abs(sin(x/2)/(x/2+1e-12))",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "镜像份数",
+          "expr": "M-1",
+          "unit": "份",
+          "digits": 0,
+          "answer": true,
+          "hint": "插零使频谱以 2π/M 为周期搬移，基带外出现 M−1 份镜像"
+        },
+        {
+          "label": "镜像间隔",
+          "expr": "2*pi/M",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "每份镜像带宽",
+          "expr": "2*pi/M",
+          "unit": "rad",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 2
+        },
+        "when": "M <= 2",
+        "note": "M=2 时只有 1 份镜像，M−1=1；不要把它和“压成一半”混为一谈。"
+      },
+      "conclusion": "插零上采样把原频谱在频率轴压成 1/M 宽，并以 2π/M 为周期复制出 M−1 份镜像，低通滤掉镜像才是真正的插值。"
+    },
+    {
+      "no": 76,
+      "id": "mit-laplace-ivt",
+      "title": "拉普拉斯初值定理：t→0⁺ 的值怎么从 s→∞ 得到？",
+      "question": "已知 F(s)=A/(s+1/τ)，初值 f(0⁺) 和终值 f(∞) 分别怎么用 s 域极限读出来？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "f(t) (V)",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "f(t)=A·e^(−t/τ)",
+            "expr": "A*exp(-x/tau)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "初值 A",
+            "expr": "A",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "终值 0",
+            "expr": "0",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "初值 f(0⁺)",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "初值定理：f(0⁺)=lim_{s→∞} sF(s)=A"
+        },
+        {
+          "label": "终值 f(∞)",
+          "expr": "0",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "tau",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "tau": 0.5
+        },
+        "when": "A <= 1",
+        "note": "A=1 时初值与终值都很小，容易把初值定理和终值定理的极限方向搞反。"
+      },
+      "conclusion": "初值定理用 s→∞ 的 sF(s) 读 f(0⁺)，终值定理用 s→0 的 sF(s) 读 f(∞)，前提是 sF(s) 的极点都在左半平面。"
+    },
+    {
+      "no": 77,
+      "id": "mit-ct-derivative",
+      "title": "傅里叶微分性质：时域求导为什么变成乘 jω？",
+      "question": "f(t)=A e^(−t/τ)u(t) 求导后，幅频响应 |Y(jω)| 与 |X(jω)| 的比值是多少？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "幅值",
+        "from": "0.1",
+        "to": "10",
+        "count": 121,
+        "curves": [
+          {
+            "label": "|X(jω)|",
+            "expr": "A/sqrt(pow(1/tau,2)+x*x+1e-12)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "|Y(jω)|=|jωX|",
+            "expr": "A*x/sqrt(pow(1/tau,2)+x*x+1e-12)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "f(0⁺)",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "导数初值 f′(0⁺)",
+          "expr": "-A/tau",
+          "unit": "V/s",
+          "digits": 2,
+          "answer": true,
+          "hint": "d/dt f(t)=−(A/τ)e^(−t/τ)，t=0 处等于 −A/τ"
+        },
+        {
+          "label": "微分器 1/τ 的拐点",
+          "expr": "1/tau",
+          "unit": "rad/s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 5,
+          "tau": 0.1
+        },
+        "when": "tau < 0.2",
+        "note": "τ 很小时导数尖峰极窄，需要更细的时间采样才捕捉得到。"
+      },
+      "conclusion": "时域求导乘以 jω：|Y|=ω|X|，相位 +90°；它在高频放大噪声，所以理想微分器不可物理实现。"
+    },
+    {
+      "no": 78,
+      "id": "mit-z-stable",
+      "title": "z 变换稳定域：ROC 为什么要包含单位圆？",
+      "question": "因果序列 h[n]=A r^n 的 z 变换 ROC 是 |z|>|r|，为什么 |r|<1 才稳定？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点模 r",
+          "min": 0.2,
+          "max": 1.2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "h[n] (V)",
+        "from": "0",
+        "to": "20",
+        "count": 81,
+        "curves": [
+          {
+            "label": "h[n]=A·r^n",
+            "expr": "A*pow(r,x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "稳定边界 r=1",
+            "expr": "A",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点模 r",
+          "expr": "r",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": "因果序列的 ROC 是 |z|>|r|；要让单位圆 |z|=1 落在 ROC 内必须 |r|<1"
+        },
+        {
+          "label": "能量 Σ r^{2n}",
+          "expr": "A*A/max(1-r*r,1e-3)",
+          "unit": "V²",
+          "digits": 2
+        },
+        {
+          "label": "判定余量 1−r",
+          "expr": "1-r",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 1.2,
+          "A": 1
+        },
+        "when": "r >= 1",
+        "note": "r=1.2 时 h[n] 指数增长，ROC 不含单位圆，系统不稳定。"
+      },
+      "conclusion": "因果 LTI 稳定 ⇔ 所有极点在单位圆内 ⇔ z 变换的 ROC 包含单位圆；单位圆本身就是频率响应所在的围道。"
+    },
+    {
+      "no": 79,
+      "id": "mit-fir-zero",
+      "title": "FIR 单位圆零点：为什么正好在 θ 处陷波？",
+      "question": "二阶 FIR H(z)=1−2r cosθ z⁻¹+r² z⁻² 的零点在 r e^{±jθ}，r=1 时幅频哪里归零？",
+      "params": [
+        {
+          "key": "r",
+          "label": "零点半径 r",
+          "min": 0.5,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "theta",
+          "label": "零点角度 θ",
+          "min": 0.2,
+          "max": 2.5,
+          "step": 0.1,
+          "unit": "rad",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 ω (rad)",
+        "yLabel": "|H(e^{jω})|",
+        "from": "0",
+        "to": "3.141592653589793",
+        "count": 121,
+        "curves": [
+          {
+            "label": "幅频 |H|",
+            "expr": "sqrt(pow(1-2*r*cos(theta)*cos(x)+r*r*cos(2*x),2)+pow(2*r*cos(theta)*sin(x)-r*r*sin(2*x),2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "单位圆参考 1",
+            "expr": "1",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "零点半径 r",
+          "expr": "r",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "零点角度 θ",
+          "expr": "theta",
+          "unit": "rad",
+          "digits": 2,
+          "answer": true,
+          "hint": "H(z)=(1−r e^{jθ}z⁻¹)(1−r e^{−jθ}z⁻¹)，r=1 时零点在单位圆上 → |H(e^{jθ})|=0"
+        },
+        {
+          "label": "陷波深度 1−r",
+          "expr": "1-r",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 1,
+          "theta": 1
+        },
+        "when": "r >= 1 - 1e-9",
+        "note": "只有 r=1 时零点在单位圆上，θ 处才是真正的零；r<1 零点在圆内，凹陷变浅。"
+      },
+      "conclusion": "FIR 零点成共轭对出现在 r e^{±jθ}；把 r 推到 1 让零点落在单位圆上，就得到 θ 处的陷波，深度由 1−r 决定。"
+    },
+    {
+      "no": 80,
+      "id": "mit-freq-sampling",
+      "title": "频域采样：频谱离散化为什么会把时域周期延拓？",
+      "question": "频谱按 Δω 等间隔抽样，对应的时域信号为什么以 T=2π/Δω 周期重复？",
+      "params": [
+        {
+          "key": "Delta",
+          "label": "频域采样间隔 Δω",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "rad",
+          "default": 1.5
+        },
+        {
+          "key": "sigma",
+          "label": "时域脉宽 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "20",
+        "count": 161,
+        "curves": [
+          {
+            "label": "原脉冲（中心 5 s）",
+            "expr": "exp(-pow(x-5,2)/(2*sigma*sigma))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "周期延拓副本（中心 5+T）",
+            "expr": "exp(-pow(x-5-2*pi/Delta,2)/(2*sigma*sigma))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "延拓周期 T=2π/Δω",
+          "expr": "2*pi/Delta",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": "频域按 Δω 抽样 ⇒ 时域以 2π/Δω 周期重复；Δω 越大周期越短"
+        },
+        {
+          "label": "占空比 σ/(T/2)",
+          "expr": "sigma*Delta/(2*pi)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "第一副本中心",
+          "expr": "5+2*pi/Delta",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Delta": 4,
+          "sigma": 1
+        },
+        "when": "Delta > 3",
+        "note": "频域抽得太稀（Δω 大）时 T 很短，时域副本会互相重叠，产生时域混叠。"
+      },
+      "conclusion": "时域采样周期化频域，频域采样周期化时域；间隔 Δω 的频域抽样对应时域周期 2π/Δω，Δω 过大时副本重叠。"
     }
   ]
 }
