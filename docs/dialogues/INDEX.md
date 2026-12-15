@@ -3459,3 +3459,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/mit6003/course.json 新增 10 个知识点（no 81–90）：理想低通、劳斯判据、增益裕度、状态可控性、状态可观性、反拉普拉斯、PD 控制、一阶差分方程、循环移位、半波对称；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（717 条全合格，710 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line119 MIT 6.003 80→90 并追加 R641 附录；README、works-intro:87（717 屏/710 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 8/10，mit-inverse-laplace 的 1/(b−a) 与 mit-diffeq-z 的 1/(1−a)、1/ln(a) 在参数探针=1 出现 Infinity，加 max 保护后 10/10 通过。
+
+### R642 数字图像处理 80→90（全站 727）
+- 存档：docs/dialogues/session-487.md
+- public/content/image/course.json 新增 10 个知识点（no 81–90）：接缝裁剪、SLIC 超像素、RANSAC 直线、SIFT、各向异性扩散、链码、Hu 矩、颜色迁移、色调映射、超分辨；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（727 条全合格，720 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line120 数字图像处理 80→90 并追加 R642 附录；README、works-intro:87（727 屏/720 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 7/10，img-slic、img-hu-moments、img-superres 的参数只进读数没进图，补依赖参数的曲线后 10/10 通过。

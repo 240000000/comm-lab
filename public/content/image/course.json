@@ -6195,6 +6195,1010 @@
         "when": "T <= 0",
         "note": "T=0 完全不合并：平滑 sigma=1 时仍会在每个噪声低洼处断开，区域数明显偏多。"
       }
+    },
+    {
+      "no": 81,
+      "id": "img-seam-carving",
+      "title": "接缝裁剪的保留宽度与代价怎么算？",
+      "question": "按接缝裁剪时，若接缝宽度占比为 w、单条接缝平均能量为 e，保留宽度和总代价如何变化？",
+      "params": [
+        {
+          "key": "w",
+          "label": "接缝宽度占比 w",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        },
+        {
+          "key": "e",
+          "label": "平均能量 e",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "已删除接缝占比 t",
+        "yLabel": "宽度 / 能量",
+        "from": "0",
+        "to": "1",
+        "count": 41,
+        "curves": [
+          {
+            "label": "保留宽度",
+            "expr": "10*(1-w*x)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "累计代价",
+            "expr": "e*w*x*10",
+            "color": "#dc2626",
+            "dashed": false
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "保留宽度",
+          "expr": "10*(1-w)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "W_keep = W·(1−w)",
+            "when": "均匀删除接缝宽度占比 w"
+          }
+        },
+        {
+          "label": "删除宽度",
+          "expr": "10*w",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "单条接缝能量",
+          "expr": "e",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "总代价",
+          "expr": "e*w*10",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "接缝裁剪按能量从小到大删除像素路径：宽度按 w 减少，总代价与平均能量和宽度占比成正比。",
+      "fail": {
+        "params": {
+          "w": 0.5,
+          "e": 4
+        },
+        "when": "w >= 0.5",
+        "note": "一次裁掉一半宽度会严重破坏主体与构图，应限量。"
+      }
+    },
+    {
+      "no": 82,
+      "id": "img-slic",
+      "title": "SLIC 超像素的距离怎么合成？",
+      "question": "SLIC 用颜色距离 Δc、空间距离 Δs、网格间隔 S 和紧凑度 m 合成度量，距离 D 如何计算？",
+      "params": [
+        {
+          "key": "m",
+          "label": "紧凑度 m",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        },
+        {
+          "key": "S",
+          "label": "网格间隔 S",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "",
+          "default": 5
+        },
+        {
+          "key": "dc",
+          "label": "颜色距离 Δc",
+          "min": 5,
+          "max": 80,
+          "step": 5,
+          "unit": "",
+          "default": 20
+        },
+        {
+          "key": "ds",
+          "label": "空间距离 Δs",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "颜色距离 Δc",
+        "yLabel": "超像素距离 D",
+        "from": "0",
+        "to": "80",
+        "count": 81,
+        "curves": [
+          {
+            "label": "SLIC 距离",
+            "expr": "sqrt(pow(x,2)+pow(m*ds/max(S,1),2))",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "参数 Δc 的距离",
+            "expr": "sqrt(pow(dc,2)+pow(m*ds/max(S,1),2))",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "仅颜色距离",
+            "expr": "x",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "空间项 m·Δs/S",
+          "expr": "m*ds/max(S,1)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "颜色项 Δc",
+          "expr": "dc",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "距离 D",
+          "expr": "sqrt(pow(dc,2)+pow(m*ds/max(S,1),2))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "D = √(Δc² + (m·Δs/S)²)",
+            "when": "SLIC 颜色与空间项合成"
+          }
+        },
+        {
+          "label": "权重比 m/S",
+          "expr": "m/max(S,1)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "SLIC 把颜色差异 Δc 与按 S 归一化的空间差异合成为欧氏距离，紧凑度 m 越大空间约束越强。",
+      "fail": {
+        "params": {
+          "m": 1,
+          "S": 10,
+          "dc": 5,
+          "ds": 1
+        },
+        "when": "m/max(S,1) < 0.2",
+        "note": "紧凑度权重过低时超像素边界会退化为只按颜色切割。"
+      }
+    },
+    {
+      "no": 83,
+      "id": "img-ransac",
+      "title": "RANSAC 需要迭代多少次？",
+      "question": "外点比例 ε、模型所需点数 s 与置信度 P 已知时，RANSAC 迭代次数 N 如何估算？",
+      "params": [
+        {
+          "key": "p",
+          "label": "外点比例 ε",
+          "min": 0,
+          "max": 0.8,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.3
+        },
+        {
+          "key": "s",
+          "label": "模型点数 s",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "conf",
+          "label": "置信度 P",
+          "min": 0.5,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.9
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代次数 N",
+        "yLabel": "成功概率",
+        "from": "0",
+        "to": "200",
+        "count": 81,
+        "curves": [
+          {
+            "label": "成功概率",
+            "expr": "1-pow(1-pow(max(1-p,1e-3),s),x)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "目标置信度",
+            "expr": "conf",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "单次内点概率",
+          "expr": "pow(max(1-p,1e-3),s)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "单次失败概率",
+          "expr": "1-pow(max(1-p,1e-3),s)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "所需迭代 N",
+          "expr": "ceil(ln(max(1-conf,1e-3))/ln(max(1-pow(max(1-p,1e-3),s),1e-3)))",
+          "unit": "",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "N ≥ ln(1−P)/ln(1−(1−ε)^s)",
+            "when": "RANSAC 置信度与内点率关系"
+          }
+        },
+        {
+          "label": "置信度 P",
+          "expr": "conf",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "RANSAC 的迭代次数随外点比例和模型点数指数上升，提高置信度只需有限次迭代。",
+      "fail": {
+        "params": {
+          "p": 0.8,
+          "s": 4,
+          "conf": 0.99
+        },
+        "when": "pow(max(1-p,1e-3),s) < 0.01",
+        "note": "外点过多时单次采样内点概率极低，需要极多迭代。"
+      }
+    },
+    {
+      "no": 84,
+      "id": "img-sift",
+      "title": "SIFT 高斯金字塔的尺度怎么递推？",
+      "question": "基础尺度 σ 与尺度倍率 k 确定时，SIFT 多尺度空间第 i 层尺度与 DoG 尺度差如何计算？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "基础尺度 σ",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 1.5
+        },
+        {
+          "key": "k",
+          "label": "尺度倍率 k",
+          "min": 1.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1.4
+        }
+      ],
+      "figure": {
+        "xLabel": "尺度索引 i",
+        "yLabel": "尺度 / 响应",
+        "from": "0",
+        "to": "5",
+        "count": 51,
+        "curves": [
+          {
+            "label": "高斯尺度 σ_i",
+            "expr": "sigma*pow(k,x)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "DoG 响应缩放",
+            "expr": "sigma*(k-1)*exp(-pow(x-2,2)/4)",
+            "color": "#dc2626",
+            "dashed": false
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相邻尺度比",
+          "expr": "k",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "第 3 层尺度",
+          "expr": "sigma*pow(k,2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "DoG 尺度差",
+          "expr": "sigma*(k-1)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Δσ = σ(k−1)",
+            "when": "相邻高斯层做差得到 DoG"
+          }
+        },
+        {
+          "label": "峰值尺度响应",
+          "expr": "1/(sigma*sqrt(2*pi))",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "SIFT 以 σ_i = σ·k^i 递推高斯尺度，相邻层相减近似 DoG，k 决定尺度采样密度。",
+      "fail": {
+        "params": {
+          "sigma": 1,
+          "k": 1.1
+        },
+        "when": "k < 1.2",
+        "note": "k 太接近 1 会让尺度变化过细、金字塔层数膨胀。"
+      }
+    },
+    {
+      "no": 85,
+      "id": "img-aniso-diff",
+      "title": "各向异性扩散的传导系数怎么算？",
+      "question": "Perona-Malik 扩散中梯度为 g、传导系数阈值为 κ 时，传导系数和扩散通量如何变化？",
+      "params": [
+        {
+          "key": "kappa",
+          "label": "传导系数 κ",
+          "min": 5,
+          "max": 30,
+          "step": 5,
+          "unit": "",
+          "default": 15
+        },
+        {
+          "key": "dt",
+          "label": "时间步 Δt",
+          "min": 0.1,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.25
+        },
+        {
+          "key": "lambda",
+          "label": "扩散速率 λ",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "梯度 |∇I|",
+        "yLabel": "传导系数 / 通量",
+        "from": "0",
+        "to": "50",
+        "count": 101,
+        "curves": [
+          {
+            "label": "传导系数 c(g)",
+            "expr": "1/(1+pow(x/kappa,2))",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "扩散通量",
+            "expr": "lambda*dt*x/(1+pow(x/kappa,2))",
+            "color": "#dc2626",
+            "dashed": false
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "κ 处传导系数",
+          "expr": "1/(1+pow(kappa/kappa,2))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "c(g) = 1/(1+(g/κ)²)",
+            "when": "Perona-Malik 边缘保持扩散"
+          }
+        },
+        {
+          "label": "最大通量梯度",
+          "expr": "kappa",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "最大通量",
+          "expr": "lambda*dt*kappa/2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "稳定上限 λΔt",
+          "expr": "lambda*dt",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "梯度小于 κ 时传导系数接近 1、扩散强；梯度远大于 κ 时扩散被抑制，从而保边。",
+      "fail": {
+        "params": {
+          "kappa": 5,
+          "dt": 0.5,
+          "lambda": 2
+        },
+        "when": "lambda*dt > 0.5",
+        "note": "λΔt 过大时数值扩散不稳定，会振荡或溢出。"
+      }
+    },
+    {
+      "no": 86,
+      "id": "img-chain-code",
+      "title": "Freeman 链码的周长怎么算？",
+      "question": "水平步数 H、对角步数 D 和方向数 dir 已知时，链码周长与 4/8 邻域如何换算？",
+      "params": [
+        {
+          "key": "horiz",
+          "label": "水平步数",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "diag",
+          "label": "对角步数",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "dir",
+          "label": "方向数 dir",
+          "min": 4,
+          "max": 8,
+          "step": 4,
+          "unit": "",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "已编码步数占比",
+        "yLabel": "累计长度",
+        "from": "0",
+        "to": "1",
+        "count": 41,
+        "curves": [
+          {
+            "label": "累计周长",
+            "expr": "x*(horiz+(dir-4)/4*sqrt(2)*diag)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "水平距离",
+            "expr": "x*horiz",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "水平步数",
+          "expr": "horiz",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "对角步数",
+          "expr": "diag",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "总步数",
+          "expr": "horiz+diag",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "周长 L",
+          "expr": "horiz+(dir-4)/4*sqrt(2)*diag",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "L = H + √2·D（8 邻域）",
+            "when": "Freeman 8 方向链码"
+          }
+        }
+      ],
+      "conclusion": "Freeman 链码用单位长度记录方向，8 邻域对角步长 √2，4 邻域无法表示对角步。",
+      "fail": {
+        "params": {
+          "horiz": 20,
+          "diag": 0,
+          "dir": 4
+        },
+        "when": "dir < 8",
+        "note": "4 方向链码没有对角方向，不能编码斜向边界。"
+      }
+    },
+    {
+      "no": 87,
+      "id": "img-hu-moments",
+      "title": "Hu 不变矩的尺度归一化怎么算？",
+      "question": "目标面积为 A、二阶中心矩为 μ20/μ02 时，按尺度 s 缩放后归一化矩 η20 如何变化？",
+      "params": [
+        {
+          "key": "area",
+          "label": "目标面积 A",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "",
+          "default": 40
+        },
+        {
+          "key": "m20",
+          "label": "二阶中心矩 μ20",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "m02",
+          "label": "二阶中心矩 μ02",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 5
+        },
+        {
+          "key": "scale",
+          "label": "尺度倍数 s",
+          "min": 1,
+          "max": 3,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "尺度 s",
+        "yLabel": "归一化矩 η",
+        "from": "1",
+        "to": "3",
+        "count": 41,
+        "curves": [
+          {
+            "label": "η20 归一化",
+            "expr": "m20/pow(max(area*pow(x,2),1),2)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "η02 归一化",
+            "expr": "m02/pow(max(area*pow(x,2),1),2)",
+            "color": "#dc2626",
+            "dashed": false
+          },
+          {
+            "label": "scale 参数位置",
+            "expr": "m20/pow(max(area*pow(scale,2),1),2)",
+            "color": "#f59e0b",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "η20",
+          "expr": "m20/pow(max(area,1),2)",
+          "unit": "",
+          "digits": 5,
+          "answer": true,
+          "hint": {
+            "formula": "η_pq = μ_pq / μ00^(1+(p+q)/2)",
+            "when": "Hu 不变矩的尺度归一化"
+          }
+        },
+        {
+          "label": "η02",
+          "expr": "m02/pow(max(area,1),2)",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "缩放后 η20",
+          "expr": "m20*pow(scale,4)/pow(max(area*pow(scale,2),1),2)",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "尺度倍数 s",
+          "expr": "scale",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "二阶中心矩按面积幂次归一化后对缩放不变：面积变成 s²A、μ20 变成 s⁴μ20，η20 保持不变。",
+      "fail": {
+        "params": {
+          "area": 10,
+          "m20": 20,
+          "m02": 20,
+          "scale": 3
+        },
+        "when": "area < 20",
+        "note": "目标面积过小时矩估计方差大，归一化矩不稳定。"
+      }
+    },
+    {
+      "no": 88,
+      "id": "img-color-transfer",
+      "title": "Reinhard 颜色迁移的强度怎么变换？",
+      "question": "源均值 μs、目标均值 μt、源标准差 σs、目标标准差 σt 已知时，像素强度如何迁移？",
+      "params": [
+        {
+          "key": "src_mean",
+          "label": "源均值 μs",
+          "min": 20,
+          "max": 100,
+          "step": 10,
+          "unit": "",
+          "default": 60
+        },
+        {
+          "key": "tgt_mean",
+          "label": "目标均值 μt",
+          "min": 80,
+          "max": 180,
+          "step": 10,
+          "unit": "",
+          "default": 120
+        },
+        {
+          "key": "src_std",
+          "label": "源标准差 σs",
+          "min": 5,
+          "max": 40,
+          "step": 5,
+          "unit": "",
+          "default": 15
+        },
+        {
+          "key": "tgt_std",
+          "label": "目标标准差 σt",
+          "min": 5,
+          "max": 40,
+          "step": 5,
+          "unit": "",
+          "default": 25
+        }
+      ],
+      "figure": {
+        "xLabel": "源像素强度 I_s",
+        "yLabel": "迁移后强度 I_t",
+        "from": "0",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "迁移后强度",
+            "expr": "(x-src_mean)/max(src_std,1)*tgt_std+tgt_mean",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "目标均值",
+            "expr": "tgt_mean",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "强度增益",
+          "expr": "tgt_std/max(src_std,1)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "偏移量",
+          "expr": "tgt_mean-src_mean*tgt_std/max(src_std,1)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "迁移后均值",
+          "expr": "(src_mean-src_mean)/max(src_std,1)*tgt_std+tgt_mean",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "I_t = (I_s−μs)·σt/σs + μt",
+            "when": "Reinhard 统计量颜色迁移"
+          }
+        },
+        {
+          "label": "迁移后标准差",
+          "expr": "tgt_std",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "Reinhard 迁移把源通道线性拉伸到目标均值和标准差：输出均值等于目标均值，标准差等于目标标准差。",
+      "fail": {
+        "params": {
+          "src_mean": 60,
+          "tgt_mean": 80,
+          "src_std": 5,
+          "tgt_std": 40
+        },
+        "when": "tgt_std > 3*src_std",
+        "note": "标准差放大超过 3 倍会同步放大噪声与伪影。"
+      }
+    },
+    {
+      "no": 89,
+      "id": "img-tonemap",
+      "title": "Reinhard 色调映射的亮度压缩比怎么算？",
+      "question": "场景亮度 L_w、白点 L_white 与关键值 key 已知时，压缩后的中灰输出亮度与动态范围比如何计算？",
+      "params": [
+        {
+          "key": "Lw",
+          "label": "场景亮度 L_w",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "Lwhite",
+          "label": "白点亮度 L_white",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "",
+          "default": 25
+        },
+        {
+          "key": "key",
+          "label": "关键值 key",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化场景亮度 L",
+        "yLabel": "输出亮度",
+        "from": "0",
+        "to": "10",
+        "count": 101,
+        "curves": [
+          {
+            "label": "Reinhard 压缩",
+            "expr": "key*x/(1+key*x)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "白点扩展",
+            "expr": "key*x*(1+key*x/pow(Lwhite,2))/(1+key*x)",
+            "color": "#dc2626",
+            "dashed": false
+          },
+          {
+            "label": "线性截断",
+            "expr": "min(x,Lw)/Lw",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中灰输出亮度",
+          "expr": "key*Lw/(1+key*Lw)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "L_d = k·L_w / (1 + k·L_w)",
+            "when": "Reinhard 亮度压缩"
+          }
+        },
+        {
+          "label": "白点扩展输出",
+          "expr": "key*Lw*(1+key*Lw/pow(Lwhite,2))/(1+key*Lw)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "压缩比",
+          "expr": "1/(1+key*Lw)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "关键值 key",
+          "expr": "key",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "Reinhard 色调映射用 x/(1+x) 压缩动态范围，白点扩展项保留高光层次，key 控制中灰映射位置。",
+      "fail": {
+        "params": {
+          "Lw": 20,
+          "Lwhite": 5,
+          "key": 0.9
+        },
+        "when": "key*Lw > 10",
+        "note": "场景亮度远高于白点时高光溢出，映射曲线被截断。"
+      }
+    },
+    {
+      "no": 90,
+      "id": "img-superres",
+      "title": "多帧超分辨的噪声平均怎么算？",
+      "question": "帧数 N、单帧噪声 σ 和放大倍数 s 已知时，多帧平均后的噪声与信噪比增益如何计算？",
+      "params": [
+        {
+          "key": "n",
+          "label": "帧数 N",
+          "min": 2,
+          "max": 16,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "noise",
+          "label": "单帧噪声 σ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "scale",
+          "label": "放大倍数 s",
+          "min": 2,
+          "max": 4,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "帧数 N",
+        "yLabel": "噪声",
+        "from": "0",
+        "to": "16",
+        "count": 81,
+        "curves": [
+          {
+            "label": "平均噪声",
+            "expr": "noise/sqrt(max(x,1))",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "缩放后噪声",
+            "expr": "noise/(sqrt(max(x,1))*scale)",
+            "color": "#dc2626",
+            "dashed": false
+          },
+          {
+            "label": "N 处平均噪声",
+            "expr": "noise/sqrt(max(n,1))",
+            "color": "#f59e0b",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均后噪声",
+          "expr": "noise/sqrt(max(n,1))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "σ_N = σ/√N",
+            "when": "N 帧独立噪声平均"
+          }
+        },
+        {
+          "label": "噪声降低倍数",
+          "expr": "sqrt(max(n,1))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "缩放后噪声",
+          "expr": "noise/(sqrt(max(n,1))*scale)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "信噪比增益",
+          "expr": "sqrt(max(n,1))*scale",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "多帧超分辨对独立噪声取平均，噪声按 1/√N 下降；放大倍数 s 越小，等效噪声越低。",
+      "fail": {
+        "params": {
+          "n": 2,
+          "noise": 10,
+          "scale": 2
+        },
+        "when": "noise/sqrt(max(n,1)) > 5",
+        "note": "单帧噪声过大、帧数太少，平均后噪声仍超过 5。"
+      }
     }
   ]
 }
