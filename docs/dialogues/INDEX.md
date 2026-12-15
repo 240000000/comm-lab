@@ -3435,3 +3435,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/signals/course.json 新增 10 个知识点（no 91–100）：瑞利包络、最小相位、零极点对消、相干解调、实信号频谱共轭对称、均匀量化、DTFT、Z 变换 ROC、子载波正交、拉普拉斯 ROC；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（677 条全合格，670 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line114 信号与系统 90→100 并追加 R637 附录；README 三处总数 667→677 与分项 90→100、works-intro:87（677 屏/670 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：首轮两条曲线误把 x 写成 t，content-batch schema 报 `t` 没有值，改回 x 后 10/10 通过。
+
+### R638 数字信号处理 90→100（全站 687）
+- 存档：docs/dialogues/session-483.md
+- public/content/dsp/course.json 新增 10 个知识点（no 91–100）：二阶锁相环、自动增益控制、预加重/去加重、定点溢出回绕与饱和、FIR 格型零点、CMA 恒模、Chirp-Z、量化截断/舍入偏置、状态变量缩放、数字混频；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（687 条全合格，680 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line115 数字信号处理（程佩青）90→100 并追加 R638 附录；README、works-intro:87（687 屏/680 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 3 份因参数探针拨到 1 出现 0 分母/Infinity 失败，给 max 保护后 10/10 通过。

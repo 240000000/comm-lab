@@ -6937,6 +6937,819 @@
         "note": "块长短于滤波器长度时，单个输入块产生的输出会跨过多个后续块，重叠段要加不止一次。"
       },
       "conclusion": "重叠相加法把长信号切成 N 点块，每块与 L 点滤波器卷积得到 N+L−1 点输出，相邻输出在 L−1 点重叠区相加；FFT 至少补到 N+L−1 点。"
+    },
+    {
+      "no": 91,
+      "id": "dsp-agc",
+      "title": "自动增益控制：环路步长 μ 怎样决定输出多快稳定？",
+      "question": "输入幅度为 A 时，一阶 AGC 输出从 A 收敛到目标电平 1，步长 μ 越大，τ=1/μ 与 10%→90% 建立时间怎么变？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "AGC 步长 μ（1/s）",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "1/s",
+          "default": 0.6
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "输出幅度 y(t)",
+        "from": "0",
+        "to": "8",
+        "count": 161,
+        "curves": [
+          {
+            "label": "AGC 输出 y(t)",
+            "expr": "1 + (A-1)*exp(-mu*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "目标电平 1",
+            "expr": "1",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "63% 建立时间 τ",
+          "expr": "1/mu",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "τ=1/μ",
+            "when": "一阶环路"
+          }
+        },
+        {
+          "label": "10%→90% 建立时间",
+          "expr": "ln(9)/mu",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "3τ 时剩余误差",
+          "expr": "(A-1)*exp(-3)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "稳态输出",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 2,
+          "A": 1.5
+        },
+        "when": "mu > 1.5",
+        "note": "步长过大时一阶近似失效，环路会过冲振荡，增益来回摆动。"
+      },
+      "conclusion": "增加 AGC 步长能缩短建立时间，但步长过大会让环路失稳并产生过冲；实际系统还需要限制增益变化率和检测窗口。"
+    },
+    {
+      "no": 92,
+      "id": "dsp-chirp-z",
+      "title": "Chirp-Z 变换：为什么能在一小段频带上把频点排得更密？",
+      "question": "N 点 DFT 的频点间隔是 1/N，Chirp-Z 在归一化带宽 B 内取 M 点后间隔为 B/(M−1)，何时反而比 DFT 粗？",
+      "params": [
+        {
+          "key": "N",
+          "label": "DFT 点数 N",
+          "min": 32,
+          "max": 256,
+          "step": 32,
+          "unit": "点",
+          "default": 128
+        },
+        {
+          "key": "M",
+          "label": "CZT 输出点数 M",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 48
+        },
+        {
+          "key": "B",
+          "label": "Zoom 带宽 B（归一化）",
+          "min": 0.1,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.25
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "频点间隔 Δf/fs",
+        "from": "0",
+        "to": "1",
+        "count": 101,
+        "curves": [
+          {
+            "label": "DFT 频点间隔 1/N",
+            "expr": "1/N",
+            "color": "#2563eb"
+          },
+          {
+            "label": "CZT 频点间隔 B/(M−1)",
+            "expr": "B/max(M-1,1)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "DFT 频点间隔",
+          "expr": "1/N",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Δf_DFT=1/N",
+            "when": "归一化频率"
+          }
+        },
+        {
+          "label": "CZT 频点间隔",
+          "expr": "B/max(M-1,1)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "细化倍数",
+          "expr": "(1/N)/(B/max(M-1,1))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "CZT 覆盖带宽",
+          "expr": "B",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 64,
+          "M": 16,
+          "B": 0.5
+        },
+        "when": "B/(M-1) >= 1/N",
+        "note": "Zoom 带宽不够窄或点数太少时，CZT 的频点间隔反而比整段 DFT 粗。"
+      },
+      "conclusion": "Chirp-Z 用卷积计算任意起始频率、任意间隔的 DTFT 采样；只有 B/(M−1) < 1/N 时，Zoom 才比整段 FFT 更细。"
+    },
+    {
+      "no": 93,
+      "id": "dsp-cma",
+      "title": "恒模算法：输出幅度偏离 1 时，代价函数为什么是四次方？",
+      "question": "CMA 的代价 J=(|y|²−R₂)² 随输出幅度 |y| 怎么变？目标模值平方 R₂ 偏离 1 时，最优输出幅度是多少？",
+      "params": [
+        {
+          "key": "R2",
+          "label": "目标模值平方 R₂",
+          "min": 0.25,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "均衡器输出幅度 |y|",
+        "yLabel": "代价 J",
+        "from": "0",
+        "to": "2",
+        "count": 101,
+        "curves": [
+          {
+            "label": "CMA 代价 J=(|y|²−R₂)²",
+            "expr": "pow(x*x - R2,2)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "梯度幅值 |∂J/∂y|",
+            "expr": "abs(4*x*(x*x - R2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最优输出幅度",
+          "expr": "sqrt(R2)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "|y|=√R₂",
+            "when": "代价最小点"
+          }
+        },
+        {
+          "label": "x=1 处代价",
+          "expr": "pow(1-R2,2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "x=1 处梯度幅值",
+          "expr": "abs(4*(1-R2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "最小代价",
+          "expr": "0",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "R2": 2
+        },
+        "when": "R2 > 1.5",
+        "note": "R₂ 远离 1 时判决门限与目标模值不匹配，收敛点偏移，误符号率上升。"
+      },
+      "conclusion": "CMA 用四次方代价把输出模值拉向 √R₂；R₂ 的选择要匹配调制星座的恒模半径，否则均衡器会收敛到错误幅度。"
+    },
+    {
+      "no": 94,
+      "id": "dsp-digital-mixer",
+      "title": "数字混频：乘上 cos(ω0 n) 后，为什么多出和频与差频两条谱线？",
+      "question": "输入 cos(ωs n) 与本振 cos(ω0 n) 相乘后，下边带、上边带和折叠后的频率各自是多少？",
+      "params": [
+        {
+          "key": "ws",
+          "label": "输入角频率 ωs（rad/sample）",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "rad/sample",
+          "default": 0.2
+        },
+        {
+          "key": "w0",
+          "label": "本振角频率 ω0（rad/sample）",
+          "min": 0.2,
+          "max": 2.8,
+          "step": 0.2,
+          "unit": "rad/sample",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "采样点 n",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "80",
+        "count": 161,
+        "curves": [
+          {
+            "label": "输入 cos(ωs n)",
+            "expr": "cos(ws*x)",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "混频输出 cos(ωs n)cos(ω0 n)",
+            "expr": "cos(ws*x)*cos(w0*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "下边带频率 |ω0−ωs|",
+          "expr": "abs(w0-ws)",
+          "unit": "rad/sample",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ω0−ωs",
+            "when": "差频"
+          }
+        },
+        {
+          "label": "上边带频率 ω0+ωs",
+          "expr": "w0+ws",
+          "unit": "rad/sample",
+          "digits": 3
+        },
+        {
+          "label": "上边带折叠后的角频率",
+          "expr": "abs(w0 + ws - 2*pi*round((w0+ws)/(2*pi)))",
+          "unit": "rad/sample",
+          "digits": 3
+        },
+        {
+          "label": "两侧带间隔",
+          "expr": "2*ws",
+          "unit": "rad/sample",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "ws": 0.8,
+          "w0": 2.8
+        },
+        "when": "w0 + ws > pi",
+        "note": "和频越过 π 后折叠回带内，两条边带会混在一起。"
+      },
+      "conclusion": "乘以 cos(ω0 n) 相当于在频域平移一半：产生 ω0±ωs 两条边带；上边带超过 π 时会混叠回带内，因此本振和输入带宽要一起留出保护带。"
+    },
+    {
+      "no": 95,
+      "id": "dsp-fir-lattice",
+      "title": "FIR 格型：反射系数 k1、k2 怎样决定两个零点？",
+      "question": "两级 FIR 格型的多项式系数为 a1=k1(1+k2)、a2=k2，反射系数靠近 ±1 时零点会怎样移动？",
+      "params": [
+        {
+          "key": "k1",
+          "label": "反射系数 k1",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "k2",
+          "label": "反射系数 k2",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化角频率 ω（rad）",
+        "yLabel": "|H(e^{jω})|",
+        "from": "0",
+        "to": "3.1416",
+        "count": 181,
+        "curves": [
+          {
+            "label": "FIR 格型幅频",
+            "expr": "sqrt(1 + pow(k1*(1+k2),2) + k2*k2 + 2*k1*(1+k2)*(1+k2)*cos(x) + 2*k2*cos(2*x))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "一阶系数 a1",
+          "expr": "k1*(1+k2)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "a1=k1(1+k2)",
+            "when": "两级 FIR 格型"
+          }
+        },
+        {
+          "label": "二阶系数 a2",
+          "expr": "k2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "直流增益 |H(1)|",
+          "expr": "abs(1 + k1*(1+k2) + k2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "奈奎斯特增益 |H(e^{jπ})|",
+          "expr": "abs(1 - k1*(1+k2) + k2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "k1": 0.9,
+          "k2": 0.9
+        },
+        "when": "k1 >= 0.9",
+        "note": "反射系数接近 1 时零点逼近单位圆，系数量化会明显移动零点。"
+      },
+      "conclusion": "格型结构用反射系数描述零点，每级只引入一个新系数；|k|→1 时零点靠近单位圆，幅频谷变尖，也对系数量化更敏感。"
+    },
+    {
+      "no": 96,
+      "id": "dsp-pll",
+      "title": "二阶锁相环：阻尼比 ζ 和自然频率 ωn 怎样决定超调与锁定时间？",
+      "question": "二阶锁相环对相位阶跃的误差响应，峰值超调 Mp、峰值时间 tp 和 2% 调节时间 ts 随 ζ、ωn 怎么变？",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比 ζ",
+          "min": 0.3,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "wn",
+          "label": "自然频率 ωn（rad/s）",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "rad/s",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "相位误差 e(t)",
+        "from": "0",
+        "to": "6",
+        "count": 161,
+        "curves": [
+          {
+            "label": "相位误差 e(t)",
+            "expr": "exp(-zeta*wn*x)*(cos(wn*sqrt(max(1-zeta*zeta,1e-6))*x) + zeta/sqrt(max(1-zeta*zeta,1e-6))*sin(wn*sqrt(max(1-zeta*zeta,1e-6))*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "±2% 包络",
+            "expr": "0.02*exp(-zeta*wn*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "超调量 Mp",
+          "expr": "exp(-pi*zeta/sqrt(max(1-zeta*zeta,1e-6)))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "exp(-πζ/√(1−ζ²))",
+            "when": "欠阻尼二阶系统"
+          }
+        },
+        {
+          "label": "峰值时间 tp",
+          "expr": "pi/(wn*sqrt(max(1-zeta*zeta,1e-6)))",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "2% 调节时间 ts",
+          "expr": "4/(zeta*wn)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "阻尼振荡频率 ωd",
+          "expr": "wn*sqrt(max(1-zeta*zeta,1e-6))",
+          "unit": "rad/s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "zeta": 0.3,
+          "wn": 3
+        },
+        "when": "zeta < 0.4",
+        "note": "阻尼过小时超调超过 37%，相位误差来回振荡，很难稳定锁定。"
+      },
+      "conclusion": "ζ 决定超调和振荡，ωn 决定整体速度：ωn 越大锁定越快但容易受噪声影响；工程上常用 ζ≈0.7 兼顾超调与建立时间。"
+    },
+    {
+      "no": 97,
+      "id": "dsp-preemphasis",
+      "title": "预加重/去加重：μ 越靠近 1，高频提升和低频衰减各有多狠？",
+      "question": "预加重 H(z)=1−μz⁻¹ 的 μ 越靠近 1，奈奎斯特相对直流的提升是多少 dB？去加重能完全还原吗？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "预加重系数 μ",
+          "min": 0.5,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.85
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化角频率 ω（rad）",
+        "yLabel": "幅频 |H|",
+        "from": "0",
+        "to": "3.1416",
+        "count": 121,
+        "curves": [
+          {
+            "label": "预加重 |1−μe^{-jω}|",
+            "expr": "sqrt(1 + mu*mu - 2*mu*cos(x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "去加重逆响应",
+            "expr": "1/sqrt(1 + mu*mu - 2*mu*cos(x))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益 |H(0)|",
+          "expr": "1-mu",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "|1−μ|",
+            "when": "ω=0"
+          }
+        },
+        {
+          "label": "奈奎斯特增益 |H(π)|",
+          "expr": "1+mu",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "高频相对直流提升",
+          "expr": "20*log10((1+mu)/max(1-mu,1e-6))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 0.95
+        },
+        "when": "mu >= 0.9",
+        "note": "μ→1 时直流被压到 0.05，弱信号被过度衰减，噪声相对被抬高。"
+      },
+      "conclusion": "一阶预加重在发射端抬高高频，接收端去加重把幅度压回去；μ 越接近 1，高频提升越大，同时直流和低频衰减也越深，弱信号更容易被噪声淹没。"
+    },
+    {
+      "no": 98,
+      "id": "dsp-rounding-bias",
+      "title": "定点截断与四舍五入：量化误差为什么一个带直流偏置？",
+      "question": "输入归一化到 [0,1) 时，截断误差与四舍五入误差的均值、RMS 随字长 B 怎么变？",
+      "params": [
+        {
+          "key": "B",
+          "label": "字长 B（位）",
+          "min": 3,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化输入 x∈[0,1)",
+        "yLabel": "量化误差（满量程）",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "截断误差（向 −∞ 取整）",
+            "expr": "x - (1/pow(2,B))*floor(x*pow(2,B))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "四舍五入误差",
+            "expr": "x - (1/pow(2,B))*round(x*pow(2,B))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化步长 Q",
+          "expr": "1/pow(2,B)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Q=1/2^B",
+            "when": "满量程归一化"
+          }
+        },
+        {
+          "label": "截断误差均值",
+          "expr": "0.5/pow(2,B)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "舍入误差均值",
+          "expr": "0",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "舍入误差 RMS",
+          "expr": "1/(sqrt(12)*pow(2,B))",
+          "unit": "",
+          "digits": 5
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 3
+        },
+        "when": "B <= 3",
+        "note": "3 位量化时截断均值偏置达到 0.5 LSB 的 1/16 满量程，不能当零均值噪声。"
+      },
+      "conclusion": "截断的误差始终为正，均值是半个 LSB，会带来直流偏置；四舍五入误差均值近似为零，但 RMS 仍由 1/√12 的量化和字长决定。"
+    },
+    {
+      "no": 99,
+      "id": "dsp-state-scaling",
+      "title": "状态变量缩放：二阶节内部节点为什么比输出更容易溢出？",
+      "question": "二阶节内部节点增益 s/|1−re^{−jω}| 在 ω=0 处最大，缩放系数 s 和极点半径 r 怎样决定内部与输出峰值？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "s",
+          "label": "状态缩放系数 s",
+          "min": 0.25,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化角频率 ω（rad）",
+        "yLabel": "内部节点增益",
+        "from": "0",
+        "to": "3.1416",
+        "count": 181,
+        "curves": [
+          {
+            "label": "内部节点 |s/(1−re^{−jω})|",
+            "expr": "s/sqrt(max(1 + r*r - 2*r*cos(x),1e-6))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出节点",
+            "expr": "1/sqrt(max(1 + r*r - 2*r*cos(x),1e-6))",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "溢出阈值 1",
+            "expr": "1",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "内部节点最大增益",
+          "expr": "s/max(1-r,1e-6)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "s/(1−r)",
+            "when": "ω=0 处"
+          }
+        },
+        {
+          "label": "输出节点最大增益",
+          "expr": "1/max(1-r,1e-6)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "内部/输出增益比",
+          "expr": "s",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 0.9,
+          "s": 1
+        },
+        "when": "r >= 0.9",
+        "note": "极点靠近单位圆时内部节点最大增益升到 10，定点实现必须先缩放。"
+      },
+      "conclusion": "极点靠近单位圆时，状态变量节点的增益会远大于输出；实现二阶节前要按 L2/L∞ 范数缩放状态，否则内部先于输出溢出或进入极限环。"
+    },
+    {
+      "no": 100,
+      "id": "dsp-wrap",
+      "title": "定点溢出：回绕和饱和差在哪，输入超过满量程后会怎样？",
+      "question": "输入幅度 A 超过满量程 1 时，饱和限幅和补码回绕对峰值 x=1 的输出分别是什么？",
+      "params": [
+        {
+          "key": "A",
+          "label": "输入幅度（满量程=1）",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.9
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化输入 x",
+        "yLabel": "输出",
+        "from": "-1",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "理想线性",
+            "expr": "A*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "饱和限幅 ±1",
+            "expr": "min(max(A*x,-1),1)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "定点回绕（模 2）",
+            "expr": "A*x - 2*floor((A*x+1)/2)",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "满量程输入时的理想值",
+          "expr": "A",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "y=A·x|x=1",
+            "when": "满量程"
+          }
+        },
+        {
+          "label": "饱和输出（x=1）",
+          "expr": "min(A,1)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "回绕输出（x=1）",
+          "expr": "A - 2*floor((A+1)/2)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "超出满量程的部分",
+          "expr": "max(A-1,0)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1.5
+        },
+        "when": "A > 1",
+        "note": "输入超过满量程 1 时，回绕会把峰值折到负半轴，饱和只是削顶。"
+      },
+      "conclusion": "定点溢出用饱和可以保留同号峰值，用回绕会让大信号突然反向，产生严重失真；ADC/DAC 和定点累加器通常必须做饱和处理。"
     }
   ]
 }
