@@ -3344,3 +3344,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp/course.json` 新增 10 个知识点（no 61–70）：`dsp-parks-mcclellan`、`dsp-lpc`、`dsp-music`、`dsp-prony`、`dsp-phase-unwrap`、`dsp-block-lms`、`dsp-cic-comp`、`dsp-cepstrum`、`dsp-inverse-filter`、`dsp-cfar`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（547 条全合格：540 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 dsp（程佩青）行 60→70 并补 R624 判据附录；README 一处总数与三处分项、works-intro:87（547 屏 / 540 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 547 / 数字信号处理（程佩青）70；tech-report 体积句按 build 清单更新。
 - 排错：首轮 5 份报「滑块参数没进图」（L/M/N/λ 只在读数里），为对应点补一条依赖该参数的画布曲线后 10/10 通过五项检查。
+
+### R625 数字信号处理（换教材）扩充 10 点
+
+- 存档：`docs/dialogues/session-470.md`
+- `public/content/dsp-downey/course.json` 新增 10 个知识点（no 61–70）：`dspd-levinson`、`dspd-ar-psd`、`dspd-wiener-deconv`、`dspd-rls`、`dspd-noise-shaping`、`dspd-dds`、`dspd-cordic`、`dspd-iq-cal`、`dspd-cma`、`dspd-farrow`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（557 条全合格：550 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理（换教材）行 60→70 并补 R625 判据附录；README 总数一处与分项三处、works-intro:87（557 屏 / 550 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 557 / 数字信号处理（换教材）70；tech-report 体积句按 build 清单更新。
+- 排错：首轮 10 份均被拦——figure.from/to 用数字被判空表达式（改字符串），4 份 question 不以问号结尾（dspd-rls、dspd-dds、dspd-cordic、dspd-farrow 补「？」）；修后 10/10 过五检。

@@ -4765,6 +4765,788 @@
         "when": "rho>=0.99",
         "note": "ρ=0.99 时残差方差比只剩 0.02、预测增益约 17 dB，但模型失配或量化噪声会把残差抬高。"
       }
+    },
+    {
+      "no": 61,
+      "id": "dspd-ar-psd",
+      "title": "AR 谱估计：全极点模型为什么在极点附近鼓起一个尖峰？",
+      "question": "一阶全极点谱 S(f)∝1/|1−ρe^{−j2π(f−f0)}|²，共振频率 f0 和极点半径 ρ 怎样决定谱峰与带宽？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "极点频率 f0",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.2
+        },
+        {
+          "key": "rho",
+          "label": "极点半径 ρ",
+          "min": 0.5,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "归一化 PSD",
+        "from": "0",
+        "to": "0.5",
+        "count": 81,
+        "curves": [
+          {
+            "label": "S(f)=1/|1−ρe^{-j2π(f−f0)}|²",
+            "expr": "1/max(1-2*rho*cos(2*pi*(x-f0))+pow(rho,2),1e-6)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值频率 f0",
+          "expr": "f0",
+          "digits": 2
+        },
+        {
+          "label": "峰值 PSD",
+          "expr": "1/max(pow(1-rho,2),1e-6)",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "峰顶 S(f0)=1/(1−ρ)²",
+            "when": "ρ < 1"
+          }
+        },
+        {
+          "label": "−3 dB 半宽（归一化）",
+          "expr": "(1-rho)/(2*pi*sqrt(max(rho,0.05)))",
+          "digits": 4
+        }
+      ],
+      "conclusion": "全极点 AR 模型把谱峰放在极点角度 2πf0 处，极点半径 ρ 越接近 1 峰越尖、−3 dB 带宽越窄，但估计方差也随之增大。",
+      "fail": {
+        "params": {
+          "f0": 0.45,
+          "rho": 0.95
+        },
+        "when": "rho >= 0.9",
+        "note": "ρ 接近 1 时谱峰极窄，实际估计要有足够长数据才看得清。"
+      }
+    },
+    {
+      "no": 62,
+      "id": "dspd-cma",
+      "title": "CMA 盲均衡：恒模代价为什么能把失真拉回来？",
+      "question": "恒模算法用 J=E[(|y|²−R)²] 作为盲代价，步长 μ 控制收敛速度、目标模值 R 决定均衡器把输出牵到哪，μ 太大为什么会振荡？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "步长 μ",
+          "min": 0.001,
+          "max": 0.05,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.01
+        },
+        {
+          "key": "R",
+          "label": "目标模值 R",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.05,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代 n",
+        "yLabel": "代价 / 抽头位移",
+        "from": "0",
+        "to": "20",
+        "count": 21,
+        "curves": [
+          {
+            "label": "抽头位移 μ·n",
+            "expr": "mu*x"
+          },
+          {
+            "label": "恒模代价 J=( (0.5+0.2|sin n|)² − R )²",
+            "expr": "pow(pow(0.5+0.2*abs(sin(x)),2)-R,2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前代价 J",
+          "expr": "pow(pow(0.5+0.2*abs(sin(1)),2)-R,2)",
+          "digits": 4
+        },
+        {
+          "label": "收敛时间常数",
+          "expr": "1/max(2*mu,1e-3)",
+          "unit": "迭代",
+          "digits": 1
+        },
+        {
+          "label": "目标模值平方 R²",
+          "expr": "pow(R,2)",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "τ≈1/(2μ)，μ 过大振荡",
+            "when": "mu > 0"
+          }
+        }
+      ],
+      "conclusion": "恒模盲均衡不用训练序列：不管发什么符号，只要期望输出落在半径 R 的圆上，再用随机梯度把 |y| 拉向 R 就能纠正信道造成的幅度/相位失真。",
+      "fail": {
+        "params": {
+          "mu": 0.05,
+          "R": 1
+        },
+        "when": "mu >= 0.05",
+        "note": "步长过大时代价面被跳过，均衡器抽头会来回振荡甚至发散。"
+      }
+    },
+    {
+      "no": 63,
+      "id": "dspd-cordic",
+      "title": "CORDIC：为什么旋转一圈只靠加减和移位？",
+      "question": "CORDIC 每次把目标角拆成 arctan(2^{-k}) 的加减，迭代 N 次后角度误差约 θ/2^N，旋转模式总增益收敛到 K≈1.64676？",
+      "params": [
+        {
+          "key": "theta",
+          "label": "目标旋转角 θ",
+          "min": 0,
+          "max": 1.5,
+          "step": 0.05,
+          "unit": "rad",
+          "default": 0.8
+        },
+        {
+          "key": "N",
+          "label": "迭代次数 N",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "迭代次数 k",
+        "yLabel": "剩余角度 / 增益",
+        "from": "1",
+        "to": "16",
+        "count": 16,
+        "curves": [
+          {
+            "label": "剩余角度 θ/2^k",
+            "expr": "theta/pow(2,x)"
+          },
+          {
+            "label": "单步增益 √(1+2^-2k)",
+            "expr": "sqrt(1+pow(2,-2*x))"
+          },
+          {
+            "label": "截断到 N 次的误差界",
+            "expr": "theta/pow(2,min(x,N))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "旋转模式极限增益 K",
+          "expr": "1.646760258",
+          "digits": 4
+        },
+        {
+          "label": "角度分辨率 θ/2^N",
+          "expr": "theta/pow(2,N)",
+          "unit": "rad",
+          "digits": 6
+        },
+        {
+          "label": "N 次迭代后的角度误差",
+          "expr": "theta/pow(2,N)",
+          "unit": "rad",
+          "digits": 6,
+          "answer": true,
+          "hint": {
+            "formula": "误差≈θ/2^N，每多 1 次迭代约多 1 bit",
+            "when": "N >= 4"
+          }
+        }
+      ],
+      "conclusion": "CORDIC 不做乘法：每次把当前向量旋转 ±arctan(2^{-k})，只是移位和加减；迭代 N 次角度精度约 N bit，但要乘固定增益 K 补偿。",
+      "fail": {
+        "params": {
+          "theta": 1.5,
+          "N": 4
+        },
+        "when": "N <= 4",
+        "note": "迭代次数太少时角度误差在 10⁻¹ 弧度量级，精度要靠增加迭代次数。"
+      }
+    },
+    {
+      "no": 64,
+      "id": "dspd-dds",
+      "title": "DDS 频率合成：相位累加器步长怎样决定输出频率？",
+      "question": "M 位相位累加器每个时钟加频率控制字 r·2^M，输出频率 f_out/f_s=r，频率分辨率是 f_s/2^M，相位量化 SNR 约 6.02M+1.76 dB？",
+      "params": [
+        {
+          "key": "r",
+          "label": "归一化频率字 r=f_out/f_s",
+          "min": 0.01,
+          "max": 0.49,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "M",
+          "label": "相位累加器位数 M",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "",
+          "default": 24
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "相位 / 输出",
+        "from": "0",
+        "to": "64",
+        "count": 65,
+        "curves": [
+          {
+            "label": "累加相位锯齿 (r·n) mod 1",
+            "expr": "(r*x)-floor(r*x)"
+          },
+          {
+            "label": "DDS 输出 sin(2π r n)",
+            "expr": "sin(2*pi*r*x)"
+          },
+          {
+            "label": "相位量化台阶 1/2^M",
+            "expr": "1/pow(2,M)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出频率 f_out/f_s",
+          "expr": "r",
+          "digits": 2
+        },
+        {
+          "label": "频率分辨率 f_s/2^M",
+          "expr": "1/pow(2,M)",
+          "digits": 8
+        },
+        {
+          "label": "相位量化 SNR",
+          "expr": "6.02*M+1.76",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "SNR≈6.02M+1.76 dB",
+            "when": "M >= 8"
+          }
+        }
+      ],
+      "conclusion": "DDS 用相位累加器把频率控制字变成线性相位，再查表/计算正弦；M 越大频率分辨率越高、相位截断杂散越小，输出频率由 r·f_s 决定。",
+      "fail": {
+        "params": {
+          "r": 0.49,
+          "M": 8
+        },
+        "when": "M <= 8",
+        "note": "相位位宽很低时截断杂散很重，高 SFDR 需要更大 M 或相位抖动技术。"
+      }
+    },
+    {
+      "no": 65,
+      "id": "dspd-farrow",
+      "title": "Farrow 分数延迟：为什么延时可以连续可调？",
+      "question": "Farrow 结构用 M 阶多项式拟合分数延迟 d∈[0,1)，每来一个样点只更新多项式系数；延迟精度随阶数 M 提高？",
+      "params": [
+        {
+          "key": "d",
+          "label": "分数延迟 d",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "样点",
+          "default": 0.3
+        },
+        {
+          "key": "order",
+          "label": "多项式阶数 M",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "幅度 / 误差",
+        "from": "0",
+        "to": "0.5",
+        "count": 81,
+        "curves": [
+          {
+            "label": "线性插值幅度 |(1−d)+d e^{-j2πf}|",
+            "expr": "sqrt(pow((1-d)+d*cos(2*pi*x),2)+pow(d*sin(2*pi*x),2))"
+          },
+          {
+            "label": "M 阶逼近误差 ∝(2πf)^M/16^M",
+            "expr": "pow(2*pi*x,order)/pow(16,order)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "分数延迟 d",
+          "expr": "d",
+          "unit": "样点",
+          "digits": 2
+        },
+        {
+          "label": "线性插值幅度（f=0.25）",
+          "expr": "sqrt(pow((1-d)+d*cos(pi/2),2)+pow(d*sin(pi/2),2))",
+          "digits": 3
+        },
+        {
+          "label": "M 阶误差（f=0.25）",
+          "expr": "pow(2*pi*0.25,order)/pow(16,order)",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "误差≈(2πf)^M/16^M",
+            "when": "order >= 1"
+          }
+        }
+      ],
+      "conclusion": "Farrow 把连续变化的分数延迟 d 放进多项式系数里：更新的是系数而非滤波器，因而可在线连续调延时；阶数 M 越高，高频段幅度误差越小。",
+      "fail": {
+        "params": {
+          "d": 0.3,
+          "order": 1
+        },
+        "when": "order <= 1",
+        "note": "一阶线性插值在高频有幅度滚降，宽带系统需要更高阶的多项式。"
+      }
+    },
+    {
+      "no": 66,
+      "id": "dspd-iq-cal",
+      "title": "IQ 不平衡校准：幅度/相位误差怎样决定镜像抑制比？",
+      "question": "I/Q 两路的幅度比 g=10^{ε/20}、相位差 φ 时，镜像抑制比 IRR=10log10((1+g²+2g cosφ)/(1+g²−2g cosφ))，ε 与 φ 哪个更伤？",
+      "params": [
+        {
+          "key": "eps",
+          "label": "幅度失配 ε",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "unit": "dB",
+          "default": 0.2
+        },
+        {
+          "key": "phi",
+          "label": "相位失配 φ",
+          "min": 0,
+          "max": 10,
+          "step": 0.5,
+          "unit": "°",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "相位误差（度）",
+        "yLabel": "IRR / 相位",
+        "from": "0",
+        "to": "10",
+        "count": 21,
+        "curves": [
+          {
+            "label": "IRR（dB）随相位误差",
+            "expr": "min(120,10*log10(max((1+pow(10,eps/10)+2*pow(10,eps/20)*cos(x*pi/180))/max(1+pow(10,eps/10)-2*pow(10,eps/20)*cos(x*pi/180),1e-9),1e-9)))"
+          },
+          {
+            "label": "工作点相位 φ",
+            "expr": "phi"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "幅度增益比 g",
+          "expr": "pow(10,eps/20)",
+          "digits": 4
+        },
+        {
+          "label": "镜像抑制比 IRR",
+          "expr": "min(120,10*log10(max((1+pow(10,eps/10)+2*pow(10,eps/20)*cos(phi*pi/180))/max(1+pow(10,eps/10)-2*pow(10,eps/20)*cos(phi*pi/180),1e-9),1e-9)))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "IRR=10log10((1+g²+2g cosφ)/(1+g²−2g cosφ))",
+            "when": "eps >= 0"
+          }
+        },
+        {
+          "label": "相位误差（弧度）",
+          "expr": "phi*pi/180",
+          "unit": "rad",
+          "digits": 3
+        }
+      ],
+      "conclusion": "幅度失配 g 与相位失配 φ 共同抬高镜像边带；要让 IRR 高，既要校准 I/Q 幅度也要校准正交相位，单靠一路补偿不够。",
+      "fail": {
+        "params": {
+          "eps": 0,
+          "phi": 0
+        },
+        "when": "eps+phi <= 0.05",
+        "note": "理想匹配时公式分母为 0，IRR 趋于无穷大；实际校准总有残余失配。"
+      }
+    },
+    {
+      "no": 67,
+      "id": "dspd-levinson",
+      "title": "Levinson–Durbin 递推：每加一阶，误差为什么按 (1−k²) 往下掉？",
+      "question": "格型递推中第 m 阶反射系数 k_m 进入后，预测误差 E_m=E_{m−1}(1−k_m²)，多阶 AR 的误差怎样累积？",
+      "params": [
+        {
+          "key": "r",
+          "label": "反射系数幅值 r",
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "m",
+          "label": "模型阶数 M",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "阶段 k（1..8）",
+        "yLabel": "递推量",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "curves": [
+          {
+            "label": "第 k 阶反射系数 k_k=r",
+            "expr": "r"
+          },
+          {
+            "label": "误差比 E_k/E_0=(1−r²)^k",
+            "expr": "pow(1-pow(r,2),x)"
+          },
+          {
+            "label": "截断到 M 阶的误差比",
+            "expr": "pow(1-pow(r,2),min(x,m))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "反射系数 k_M",
+          "expr": "r",
+          "digits": 3
+        },
+        {
+          "label": "预测误差比 E_M/E_0",
+          "expr": "pow(1-pow(r,2),m)",
+          "digits": 4
+        },
+        {
+          "label": "预测增益",
+          "expr": "-10*log10(max(pow(1-pow(r,2),m),1e-9))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "E_M/E_0=∏(1−k_i²)=(1−r²)^M",
+            "when": "r < 1"
+          }
+        }
+      ],
+      "conclusion": "Levinson–Durbin 每上一阶都把前级误差乘上 (1−k_m²)；|k_m|<1 时误差单调下降，反射系数越接近 1，单阶收益越大但也越濒临不稳定。",
+      "fail": {
+        "params": {
+          "r": 0.95,
+          "m": 8
+        },
+        "when": "r >= 0.9",
+        "note": "反射系数接近 1 时格型递推对舍入误差非常敏感，实际要多阶联合约束。"
+      }
+    },
+    {
+      "no": 68,
+      "id": "dspd-noise-shaping",
+      "title": "一阶 ΣΔ 噪声整形：量化噪声为什么被推到高频？",
+      "question": "一阶噪声传递函数 NTF=1−z⁻¹ 在低频为 0、在高频抬升，过采样率 OSR 和调制器阶数 M 怎样决定带内噪声下降？",
+      "params": [
+        {
+          "key": "osr",
+          "label": "过采样率 OSR",
+          "min": 1,
+          "max": 32,
+          "step": 1,
+          "unit": "",
+          "default": 16
+        },
+        {
+          "key": "order",
+          "label": "调制器阶数 M",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "噪声传递幅度",
+        "from": "0",
+        "to": "0.5",
+        "count": 81,
+        "curves": [
+          {
+            "label": "NTF 幅值 |2 sin πf|^M",
+            "expr": "pow(2*abs(sin(pi*x)),order)"
+          },
+          {
+            "label": "带内噪声相对 1/OSR",
+            "expr": "1/max(osr,1)"
+          },
+          {
+            "label": "积分带内噪声 ∝ 1/OSR^(M+0.5)",
+            "expr": "1/pow(max(osr,1),order+0.5)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "OSR=4 倍时噪声下降",
+          "expr": "10*log10(pow(4,order+0.5))",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "相对 OSR=1 带内噪声改善",
+          "expr": "10*log10(pow(max(osr,1),order+0.5))",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "带内噪声 ∝ OSR^{−(M+0.5)}",
+            "when": "osr >= 1"
+          }
+        },
+        {
+          "label": "NTF 在 f=0.5 的增益",
+          "expr": "pow(2,order)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "ΣΔ 调制器把量化噪声从低频搬到高频（高通 NTF），再靠数字低通滤掉：过采样率每翻倍带来约 3(M+0.5) dB 的带内噪声改善。",
+      "fail": {
+        "params": {
+          "osr": 1,
+          "order": 1
+        },
+        "when": "osr <= 1",
+        "note": "没有过采样就没有可滤除的带外噪声，噪声整形收益为零。"
+      }
+    },
+    {
+      "no": 69,
+      "id": "dspd-rls",
+      "title": "RLS 递归最小二乘：遗忘因子 λ 怎样决定记忆长度？",
+      "question": "RLS 的指数加权代价 ∑λ^{n−k}e²(k) 里，λ 越接近 1 有效窗口越长，跟踪速度越慢；1/(1−λ) 就是它的等效记忆长度？",
+      "params": [
+        {
+          "key": "lam",
+          "label": "遗忘因子 λ",
+          "min": 0.8,
+          "max": 0.999,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.98
+        },
+        {
+          "key": "p0",
+          "label": "初始协方差 P0",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "权重 / 有效样本数",
+        "from": "0",
+        "to": "50",
+        "count": 51,
+        "curves": [
+          {
+            "label": "新样本权重 λ^n",
+            "expr": "pow(lam,x)"
+          },
+          {
+            "label": "累计有效样本 (1−λ^(n+1))/(1−λ)",
+            "expr": "(1-pow(lam,x+1))/max(1-lam,1e-3)"
+          },
+          {
+            "label": "初始协方差衰减 P0·λ^n",
+            "expr": "p0*pow(lam,x)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳态等效记忆 1/(1−λ)",
+          "expr": "1/max(1-lam,1e-3)",
+          "unit": "样点",
+          "digits": 1
+        },
+        {
+          "label": "稳态增益 λ/(1−λ)",
+          "expr": "lam/max(1-lam,1e-3)",
+          "digits": 1
+        },
+        {
+          "label": "初始权重 P0",
+          "expr": "p0",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "Neff≈1/(1−λ)，λ↑ 记忆长、跟踪慢",
+            "when": "0 < λ < 1"
+          }
+        }
+      ],
+      "conclusion": "RLS 每来一个样本把旧误差乘 λ：λ 越接近 1，有效窗口 1/(1−λ) 越长、稳态误差越小，但跟踪时变信道越慢；λ 太小则只记住最近几个样点。",
+      "fail": {
+        "params": {
+          "lam": 0.8,
+          "p0": 10
+        },
+        "when": "lam <= 0.85",
+        "note": "遗忘因子太小会把大部分历史丢掉，噪声抑制和跟踪都变差。"
+      }
+    },
+    {
+      "no": 70,
+      "id": "dspd-wiener-deconv",
+      "title": "维纳去卷积：正则化为什么能把振铃压住？",
+      "question": "通道 H(f)=0.2+f 的低频深度衰落处，直接逆滤波 1/|H| 与带正则项的维纳滤波 |H|/(|H|²+λ) 对噪声放大差多少？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "噪声标准差 σ",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.1
+        },
+        {
+          "key": "lam",
+          "label": "正则化 λ",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f",
+        "yLabel": "增益 / 噪声放大",
+        "from": "0",
+        "to": "0.5",
+        "count": 81,
+        "curves": [
+          {
+            "label": "逆滤波增益 1/|H|=1/(0.2+f)",
+            "expr": "1/(0.2+x)"
+          },
+          {
+            "label": "维纳增益 |H|/(|H|²+λ)",
+            "expr": "(0.2+x)/(pow(0.2+x,2)+lam)"
+          },
+          {
+            "label": "逆滤波输出噪声 σ/|H|",
+            "expr": "sigma/(0.2+x)"
+          },
+          {
+            "label": "维纳输出噪声 σ|H|/(|H|²+λ)",
+            "expr": "sigma*(0.2+x)/(pow(0.2+x,2)+lam)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "低频逆滤波增益",
+          "expr": "1/0.2",
+          "digits": 2
+        },
+        {
+          "label": "低频维纳输出噪声",
+          "expr": "sigma*0.2/(pow(0.2,2)+lam)",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "σ_out=σ|H|/(|H|²+λ)",
+            "when": "λ > 0"
+          }
+        },
+        {
+          "label": "维纳增益相对逆滤波",
+          "expr": "(0.2/(pow(0.2,2)+lam))/(1/0.2)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "逆滤波在通道零点附近把增益和噪声一起放大到失控；维纳去卷积用 λ 给分母垫底，牺牲一点分辨率换回噪声抑制，λ 越大越平滑。",
+      "fail": {
+        "params": {
+          "sigma": 0.5,
+          "lam": 0.01
+        },
+        "when": "lam <= 0.02",
+        "note": "λ→0 时维纳滤波退化成逆滤波，零点附近仍会猛烈放大噪声。"
+      }
     }
   ]
 }
