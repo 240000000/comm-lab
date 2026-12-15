@@ -2114,6 +2114,789 @@
         "pointId": "img-mblur",
         "at": "2026-12-07T17:59:36.237Z"
       }
+    },
+    {
+      "id": "img-bilinear",
+      "title": "把图放大 4 倍，边界为什么变糊？",
+      "question": "240 的灰度跳变放大 4 倍后过渡带有多宽？放到 8 倍时峰值梯度还剩多少级/像素？双线性插值能造出新的细节吗？",
+      "params": [
+        {
+          "key": "m",
+          "label": "放大倍数 m",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        },
+        {
+          "key": "D",
+          "label": "跳变幅度 D",
+          "min": 64,
+          "max": 240,
+          "step": 16,
+          "unit": "级",
+          "default": 240
+        }
+      ],
+      "figure": {
+        "xLabel": "距原边界的输出像素",
+        "yLabel": "灰度",
+        "from": "0",
+        "to": "12",
+        "count": 121,
+        "curves": [
+          {
+            "label": "双线性放大 m 倍的边界",
+            "expr": "D*min(1, max(0, x/m))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "原阶跃（D→）",
+            "expr": "D",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "过渡带宽度",
+          "expr": "m",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true,
+          "hint": "双线性把原来 1 像素的跳变摊成 m 个输出像素的斜坡，放大 m 倍过渡带就宽 m 像素"
+        },
+        {
+          "label": "峰值梯度",
+          "expr": "D/m",
+          "unit": "级/像素",
+          "digits": 1
+        },
+        {
+          "label": "放大后边界长",
+          "expr": "m",
+          "unit": "倍",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "D/m < 40",
+        "note": "放大 8 倍时 240 的跳变被摊成 8 像素斜坡，峰值梯度只剩 30 级/像素，边缘明显发虚。"
+      },
+      "conclusion": "双线性插值把原来 1 像素的阶跃摊到 m 个输出像素长的斜坡：放大倍数 m 越大过渡带越宽、峰值梯度按 D/m 下降——插值只把边界磨圆，不会造出新细节。",
+      "no": 31
+    },
+    {
+      "id": "img-color-depth",
+      "title": "每通道少 1 位，颜色和内存怎么变？",
+      "question": "每通道 8 位的真彩色一共有多少种颜色？降到 6 位少多少？200 万像素的图占几 MB？",
+      "params": [
+        {
+          "key": "b",
+          "label": "每通道位深 b",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 8
+        },
+        {
+          "key": "mp",
+          "label": "像素数",
+          "min": 0.1,
+          "max": 9,
+          "step": 0.1,
+          "unit": "百万像素",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "每通道位深 b (bit)",
+        "yLabel": "内存 (MB)",
+        "from": "1",
+        "to": "8",
+        "count": 36,
+        "curves": [
+          {
+            "label": "3 通道内存 = mp·3·b/8",
+            "expr": "mp*3*x/8",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 b 的内存",
+            "expr": "mp*3*b/8",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "颜色数 = 8^b",
+          "expr": "pow(8,b)",
+          "unit": "种",
+          "digits": 0,
+          "answer": true,
+          "hint": "每通道 b 位，三个通道乘起来就是 (2^b)³ = 8^b 种颜色；b 每降 1 位颜色少 8 倍"
+        },
+        {
+          "label": "内存（3 通道）",
+          "expr": "mp*3*b/8",
+          "unit": "MB",
+          "digits": 2
+        },
+        {
+          "label": "每加 1 位颜色乘",
+          "expr": "8",
+          "unit": "倍",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "b": 2
+        },
+        "when": "pow(8,b) < 1000",
+        "note": "每通道 2 位只有 64 种颜色，渐变会断成明显的色阶。"
+      },
+      "conclusion": "颜色数 = 8^b：每通道 b 位，红绿蓝三个通道相乘就是 (2^b)³ 种颜色，b 每降 1 位颜色少 8 倍；3 通道内存 = 像素数×3×b/8 字节。",
+      "no": 32
+    },
+    {
+      "id": "img-dither",
+      "title": "只有 0 和 1 的屏幕，怎么显示 40% 灰？",
+      "question": "4×4 有序抖动矩阵能模拟多少级灰度、步长多少？40% 灰会被取到哪一档？把矩阵缩到 2×2 会怎样？",
+      "params": [
+        {
+          "key": "k",
+          "label": "抖动矩阵阶数 k",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "×",
+          "default": 4
+        },
+        {
+          "key": "g",
+          "label": "目标灰度 g",
+          "min": 0,
+          "max": 100,
+          "step": 5,
+          "unit": "%",
+          "default": 40
+        }
+      ],
+      "figure": {
+        "xLabel": "目标灰度 g (%)",
+        "yLabel": "点亮比例",
+        "from": "0",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "理想 g/100",
+            "expr": "x/100",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "k×k 抖动（取整档）",
+            "expr": "round(x/100*k*k)/(k*k)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 g 的档位",
+            "expr": "round(g/100*k*k)/(k*k)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效灰度级数",
+          "expr": "k*k + 1",
+          "unit": "级",
+          "digits": 0,
+          "answer": true,
+          "hint": "k×k 阈值阵每块能点亮 0..k² 个像素，共 k²+1 档灰度"
+        },
+        {
+          "label": "灰阶步长",
+          "expr": "100/(k*k)",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "g 处输出档位",
+          "expr": "round(g/100*k*k)/(k*k)*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 2
+        },
+        "when": "100/(k*k) > 20",
+        "note": "2×2 阈值阵只有 5 档灰度，40% 只能取整成 50%，渐变出现明显色带。"
+      },
+      "conclusion": "有序抖动用 k×k 阈值阵在空间上摊开 0/1 像素，等效灰度级数 k²+1、步长 100/k² %；k 越大过渡越细，代价是空间分辨率越粗。",
+      "no": 33
+    },
+    {
+      "id": "img-kernel-norm",
+      "title": "卷积核不归一化，图为什么会越算越亮？",
+      "question": "3×3 均值核不归一化，整幅图亮度变成几倍？9×9 又变几倍？乘上系数 c=2 后亮背景 128 会漂到多少？",
+      "params": [
+        {
+          "key": "k",
+          "label": "核边长 k",
+          "min": 3,
+          "max": 9,
+          "step": 2,
+          "unit": "像素",
+          "default": 3
+        },
+        {
+          "key": "c",
+          "label": "核系数 c",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "倍",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入亮度",
+        "yLabel": "输出亮度",
+        "from": "0",
+        "to": "255",
+        "count": 26,
+        "curves": [
+          {
+            "label": "未归一化（增益 c·k²）",
+            "expr": "c*k*k*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "归一化均值核（增益 1）",
+            "expr": "x",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "当前增益下 128 的输出",
+            "expr": "c*k*k*128",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "未归一化直流增益",
+          "expr": "c*k*k",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "均值核权重全是 1，和是 k²；不除 k² 就整体放大 k² 倍，乘 c 再放大 c 倍"
+        },
+        {
+          "label": "亮背景 128 漂到",
+          "expr": "128*c*k*k",
+          "unit": "级",
+          "digits": 1
+        },
+        {
+          "label": "归一化后增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 9,
+          "c": 2
+        },
+        "when": "c*k*k > 20",
+        "note": "9×9 均值核不除以 81 又把系数放到 2，亮度放大 162 倍直接爆白。"
+      },
+      "conclusion": "均值核每个权重是 1，窗口 k×k 的总增益是 k²（乘系数 c 后 c·k²）；不除以 k² 整幅图亮度就按这个倍数漂移，所以核权重必须归一化到和为 1。",
+      "no": 34
+    },
+    {
+      "id": "img-log",
+      "title": "对数变换为什么能把暗部拉开？",
+      "question": "输入从 1 到 255，c=25 的对数变换把满幅压到多少级？暗部 r=10 的斜率还剩多少？c 取到 60 会出什么问题？",
+      "params": [
+        {
+          "key": "c",
+          "label": "系数 c",
+          "min": 10,
+          "max": 60,
+          "step": 5,
+          "unit": "级",
+          "default": 25
+        },
+        {
+          "key": "r0",
+          "label": "暗部输入 r₀",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "级",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "输入灰度 r",
+        "yLabel": "输出灰度 s",
+        "from": "1",
+        "to": "255",
+        "count": 60,
+        "curves": [
+          {
+            "label": "线性 s = r",
+            "expr": "x",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "对数 s = c·ln(1+r)",
+            "expr": "c*ln(1+x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 r₀ 处的输出",
+            "expr": "c*ln(1+r0)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "r=255 时输出",
+          "expr": "c*ln(1+256)",
+          "unit": "级",
+          "digits": 1,
+          "answer": true,
+          "hint": "s = c·ln(1+r)：255 处只到 c·ln(256)≈5.55c，暗部斜率最大为 c"
+        },
+        {
+          "label": "r₀ 处斜率",
+          "expr": "c/(1+r0)",
+          "unit": "倍/级",
+          "digits": 2
+        },
+        {
+          "label": "r₀ 处输出",
+          "expr": "c*ln(1+r0)",
+          "unit": "级",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "c": 60
+        },
+        "when": "c*ln(1+256) > 255",
+        "note": "c=60 时 r=255 输出超过 255 被截断，整片亮部糊成纯白。"
+      },
+      "conclusion": "对数变换 s=c·ln(1+r) 把暗部小斜率区间拉开、把亮部大口径压缩，适合压缩动态范围；代价是 c 选太大时亮部超过 255 被截断成纯白。",
+      "no": 35
+    },
+    {
+      "id": "img-pad",
+      "title": "卷积的核比图还大，为什么还能做？",
+      "question": "8×8 的图用 11×11 的核卷积，不填充还有输出吗？pad 要补多少才不缩边？每加一圈填充，输出边长变多少？",
+      "params": [
+        {
+          "key": "pad",
+          "label": "填充宽度 pad",
+          "min": 0,
+          "max": 6,
+          "step": 1,
+          "unit": "像素",
+          "default": 2
+        },
+        {
+          "key": "k",
+          "label": "核边长 k",
+          "min": 3,
+          "max": 11,
+          "step": 2,
+          "unit": "像素",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "输入边长 N (像素)",
+        "yLabel": "输出边长 (像素)",
+        "from": "16",
+        "to": "64",
+        "count": 49,
+        "curves": [
+          {
+            "label": "输出边长 = N − k + 2·pad + 1",
+            "expr": "x - k + 2*pad + 1",
+            "color": "#2563eb"
+          },
+          {
+            "label": "不补边的输出 N − k + 1",
+            "expr": "x - k + 1",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "N=8 时输出边长",
+          "expr": "8 - k + 2*pad + 1",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true,
+          "hint": "valid 卷积输出 = N − k + 2·pad + 1：不补边时只要 k>N 就没有输出位置"
+        },
+        {
+          "label": "一圈填充补回",
+          "expr": "2*pad",
+          "unit": "像素",
+          "digits": 0
+        },
+        {
+          "label": "同尺寸输出至少要填",
+          "expr": "max(0, round((k - 1)/2))",
+          "unit": "像素",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "pad": 0,
+          "k": 11
+        },
+        "when": "8 - k + 2*pad + 1 <= 0",
+        "note": "8 像素图不补边直接上 11×11 的核，输出边长变成负的，一个位置都落不下。"
+      },
+      "conclusion": "卷积输出边长 = N − k + 2·pad + 1：核 k 越大输出越小，pad 每加 1 输出加回 2；不补边时只要 k>N 就没有输出位置，同尺寸输出需要 pad=(k−1)/2。",
+      "no": 36
+    },
+    {
+      "id": "img-psnr",
+      "title": "均方误差翻一倍，PSNR 掉几分贝？",
+      "question": "峰值 255、MSE 从 20 涨到 40，PSNR 会掉几分贝？峰值从 255 降到 128 又掉多少？为什么 PSNR 的公式里要写峰值²？",
+      "params": [
+        {
+          "key": "peak",
+          "label": "灰度峰值",
+          "min": 80,
+          "max": 255,
+          "step": 5,
+          "unit": "级",
+          "default": 255
+        },
+        {
+          "key": "mse",
+          "label": "均方误差 MSE",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "unit": "级²",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "均方误差 MSE",
+        "yLabel": "PSNR (dB)",
+        "from": "1",
+        "to": "200",
+        "count": 120,
+        "curves": [
+          {
+            "label": "峰值 255",
+            "expr": "10*log10(255*255/x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前峰值",
+            "expr": "10*log10(peak*peak/x)",
+            "color": "#d97706"
+          },
+          {
+            "label": "当前 MSE 处的 PSNR",
+            "expr": "10*log10(peak*peak/mse)",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前 PSNR",
+          "expr": "10*log10(peak*peak/mse)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "PSNR = 10·log10(峰值² / MSE)：MSE 翻倍固定掉 3.01 dB，峰值减半掉 6.02 dB"
+        },
+        {
+          "label": "MSE 翻倍损失",
+          "expr": "10*log10(2)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "峰值减半损失",
+          "expr": "10*log10(4)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "peak": 80
+        },
+        "when": "peak < 100",
+        "note": "峰值压到 80 时同样 MSE 下 PSNR 掉约 10 dB，动态范围太窄，误差显得更扎眼。"
+      },
+      "conclusion": "PSNR = 10·log10(峰值²/MSE)：MSE 翻倍固定掉 3.01 dB，峰值减半掉 6.02 dB。峰值记成 255 还是 80 不只是记号，它直接决定误差在 dB 上被算成多严重。",
+      "no": 37
+    },
+    {
+      "id": "img-rotate",
+      "title": "旋转后画布为什么变大？",
+      "question": "64×48 的图旋转 45°，包围盒面积变成多大？正方形放大多少倍？细长的 256×16 图旋转 45° 又会膨胀几倍？",
+      "params": [
+        {
+          "key": "w",
+          "label": "图宽 w",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "像素",
+          "default": 64
+        },
+        {
+          "key": "h",
+          "label": "图高 h",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "像素",
+          "default": 48
+        }
+      ],
+      "figure": {
+        "xLabel": "旋转角 θ (°)",
+        "yLabel": "旋转后包围盒面积 (像素²)",
+        "from": "0",
+        "to": "90",
+        "count": 91,
+        "curves": [
+          {
+            "label": "包围盒面积",
+            "expr": "(w*cos(x*pi/180) + h*sin(x*pi/180)) * (w*sin(x*pi/180) + h*cos(x*pi/180))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "原图面积 w·h",
+            "expr": "w*h",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "原图面积",
+          "expr": "w*h",
+          "unit": "像素²",
+          "digits": 0
+        },
+        {
+          "label": "45° 时包围盒面积",
+          "expr": "(w*cos(45*pi/180) + h*sin(45*pi/180)) * (w*sin(45*pi/180) + h*cos(45*pi/180))",
+          "unit": "像素²",
+          "digits": 0
+        },
+        {
+          "label": "45° 膨胀倍数",
+          "expr": "((w + h)*(w + h))/(2*w*h)",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "包围盒 = (W|cosθ|+H|sinθ|)·(W|sinθ|+H|cosθ|)，45° 时对正方形恰好是原面积的 2 倍"
+        }
+      ],
+      "fail": {
+        "params": {
+          "w": 256,
+          "h": 16
+        },
+        "when": "w > 10*h",
+        "note": "细长图旋转 45° 后包围盒膨胀近 9 倍，整片画布几乎都是填白的空白。"
+      },
+      "conclusion": "旋转后包围盒 = (W|cosθ|+H|sinθ|)·(W|sinθ|+H|cosθ|)：正方形 45° 恰为原面积 2 倍，长宽比越悬殊膨胀越大——旋转前要预留画布，否则四周全是空白。",
+      "no": 38
+    },
+    {
+      "id": "img-separable",
+      "title": "5×5 卷积拆成两步，乘加次数少多少？",
+      "question": "128×128 的图做 5×5 直接卷积，每像素乘加多少次？可分离能省几成、总共少算多少百万次？核只有 3×3 还值得拆吗？",
+      "params": [
+        {
+          "key": "k0",
+          "label": "核边长 k₀",
+          "min": 3,
+          "max": 15,
+          "step": 2,
+          "unit": "像素",
+          "default": 5
+        },
+        {
+          "key": "n",
+          "label": "图像边长 N",
+          "min": 32,
+          "max": 256,
+          "step": 16,
+          "unit": "像素",
+          "default": 128
+        }
+      ],
+      "figure": {
+        "xLabel": "图像边长 N (像素)",
+        "yLabel": "乘加次数 (百万次)",
+        "from": "32",
+        "to": "256",
+        "count": 57,
+        "curves": [
+          {
+            "label": "二维直接卷积 k²·N²",
+            "expr": "k0*k0*x*x/1e6",
+            "color": "#2563eb"
+          },
+          {
+            "label": "可分离卷积 2k·N²",
+            "expr": "2*k0*x*x/1e6",
+            "color": "#d97706"
+          },
+          {
+            "label": "当前 N 的直接卷积",
+            "expr": "k0*k0*n*n/1e6",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直接卷积每像素乘加",
+          "expr": "k0*k0",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": "二维卷积每像素 k² 次乘加；可分离先横后纵只要 2k 次，省下比例 1−2/k"
+        },
+        {
+          "label": "可分离省下比例",
+          "expr": "(k0*k0 - 2*k0)/(k0*k0)*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "当前 N 的乘加总数",
+          "expr": "n*n*k0*k0/1e6",
+          "unit": "百万次",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "k0": 3
+        },
+        "when": "k0 <= 3",
+        "note": "3×3 核可分离只省三分之一，还多一次中间读写，省得有限。"
+      },
+      "conclusion": "二维直接卷积每像素 k² 次乘加，可分离卷积只要 2k 次，省下比例 1−2/k；k 越大越划算，但多出一次中间结果读写，k 很小时得不偿失。",
+      "no": 39
+    },
+    {
+      "id": "img-stitch",
+      "title": "屏与屏重叠多少，拼起来才划算？",
+      "question": "6 屏、相邻重叠 20%，拼起来总宽是多少屏？重叠加到 60% 又剩多少？重叠率怎么吃掉新内容的占比？",
+      "params": [
+        {
+          "key": "o",
+          "label": "相邻重叠率 o",
+          "min": 0,
+          "max": 60,
+          "step": 5,
+          "unit": "%",
+          "default": 20
+        },
+        {
+          "key": "n",
+          "label": "屏数 N",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "屏",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "屏数 N",
+        "yLabel": "总覆盖宽度 (屏宽)",
+        "from": "2",
+        "to": "12",
+        "count": 21,
+        "curves": [
+          {
+            "label": "总覆盖 = N − (N−1)·o",
+            "expr": "x - (x - 1)*(o/100)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "不重叠",
+            "expr": "x",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "当前 N 的总覆盖",
+            "expr": "n - (n - 1)*(o/100)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "6 屏总覆盖",
+          "expr": "6 - 5*o/100",
+          "unit": "屏宽",
+          "digits": 2,
+          "answer": true,
+          "hint": "每多接一屏只多出 1−o 屏新内容：N 屏总覆盖 = N − (N−1)·o"
+        },
+        {
+          "label": "新内容占比",
+          "expr": "(n - (n - 1)*(o/100))/n*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "重叠浪费率",
+          "expr": "((n - 1)*(o/100))/n*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "o": 60
+        },
+        "when": "6 - 5*o/100 <= 3.5",
+        "note": "重叠 60% 时 6 屏只拼出 3 屏宽的新内容，一半画面是重复的。"
+      },
+      "conclusion": "相邻两屏重叠 o 时，N 屏拼出的总覆盖是 N − (N−1)·o：每多接一屏只多 1−o 屏新内容；重叠越多总宽越不划算，但给对齐留余量。",
+      "no": 40
     }
   ]
 }

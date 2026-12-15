@@ -3232,3 +3232,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/mit6003/course.json` 新增 10 个知识点（no 31–40）：`mit-diff`、`mit-sensitivity`、`mit-allpass`、`mit-bwtr`、`mit-convdisc`、`mit-dftp`、`mit-iir`、`mit-zero`、`mit-zerostate`、`mit-bandpass`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（382 条全合格）。
 - 文档联动：R267 行 119 MIT 30→40 并补 R607 判据附录；README、works-intro:87（382 屏 / 375 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 改 382/40；tech-report 体积句 207.34 kB / 77.8 kB。
 - 排错：`mit-iir` 读数 1/(1−α) 在体检探针 α=1 时 Infinity，改 `max(1 - alpha, 0.02)` 夹住。
+
+### R608 数字图像处理扩充 10 点
+- 存档：`docs/dialogues/session-453.md`
+- `public/content/image/course.json` 新增 10 个知识点（no 31–40）：`img-psnr`、`img-pad`、`img-log`、`img-dither`、`img-separable`、`img-bilinear`、`img-kernel-norm`、`img-color-depth`、`img-stitch`、`img-rotate`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（392 条全合格）。
+- 文档联动：R267 行 120 图像处理 30→40 并补 R608 判据附录；README 三处、works-intro:87（392 屏 / 385 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 改 392/40；tech-report 体积句 207.35 kB / 77.81 kB。
