@@ -3051,6 +3051,869 @@
         "限流电阻按最大输入、最小负载算，取小烧管、取大不稳；负载电流范围决定成功窗口。",
         "稳压管温度系数有正有负，按击穿电压选型可抵消一部分。"
       ]
+    },
+    {
+      "id": "circuit-acmax",
+      "title": "交流最大功率：共轭匹配把电抗抵消",
+      "question": "源内阻 Rs 串内电抗 Xs，接纯电阻负载 Rl。负载能取复数时怎么匹配？只能取纯电阻时最佳 Rl 是多少？两种最大功率一样吗？",
+      "params": [
+        {
+          "key": "Rs",
+          "label": "源内阻",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "Ω",
+          "default": 10
+        },
+        {
+          "key": "Xs",
+          "label": "源内电抗",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "Ω",
+          "default": 20
+        },
+        {
+          "key": "Us",
+          "label": "源电压幅值",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "V",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电阻 Rl / Ω",
+        "yLabel": "功率 / W",
+        "from": "1",
+        "to": "100",
+        "count": 199,
+        "markerX": "Rs",
+        "markerLabel": "共轭匹配 Rl=Rs",
+        "curves": [
+          {
+            "label": "纯电阻负载 P(Rl)",
+            "expr": "Us*Us*x/(pow(Rs+x,2)+Xs*Xs)",
+            "bold": true
+          },
+          {
+            "label": "共轭匹配 Pmax",
+            "expr": "Us*Us/(4*Rs)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "共轭匹配负载电阻",
+          "expr": "Rs",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": true,
+          "hint": "负载可含电抗时取 Zl=Rs−jXs，电抗抵消，Pmax=Us²/(4Rs)"
+        },
+        {
+          "label": "共轭匹配最大功率",
+          "expr": "Us*Us/(4*Rs)",
+          "unit": "W",
+          "digits": 2
+        },
+        {
+          "label": "纯电阻最佳负载",
+          "expr": "sqrt(Rs*Rs+Xs*Xs)",
+          "unit": "Ω",
+          "digits": 1,
+          "warnWhen": "sqrt(Rs*Rs+Xs*Xs) > 3*Rs"
+        }
+      ],
+      "fail": {
+        "params": {
+          "Xs": 50
+        },
+        "when": "sqrt(Rs*Rs+Xs*Xs) > 3*Rs",
+        "note": "内阻 10 Ω、内电抗 50 Ω 时，纯电阻负载的最佳值是 51 Ω 而不是 10 Ω；共轭匹配的 R=Rs 只在你还能用电抗抵消源电抗时成立。"
+      },
+      "conclusion": "含内电抗的交流源：负载能取复数时共轭匹配 Zl=Rs−jXs，Pmax=Us²/(4Rs)；只能取纯电阻时 Rl=√(Rs²+Xs²)，Pmax=Us²/[2(Rs+√(Rs²+Xs²))]。电抗越大两者差得越远——「最大功率传输」的直流结论不能直接照搬。",
+      "no": 31
+    },
+    {
+      "id": "circuit-caps",
+      "title": "电容串联分压：小容量分走大电压",
+      "question": "C1 和 C2 串联接在电压 U 上，等效电容和各自电压是多少？容量小的那只分到的电压更大还是更小？",
+      "params": [
+        {
+          "key": "C1",
+          "label": "C1",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "μF",
+          "default": 10
+        },
+        {
+          "key": "C2",
+          "label": "C2",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "μF",
+          "default": 20
+        },
+        {
+          "key": "U",
+          "label": "电源电压",
+          "min": 1,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "电源电压 U / V",
+        "yLabel": "分压 / V",
+        "from": "0",
+        "to": "24",
+        "count": 121,
+        "markerX": "U",
+        "markerLabel": "当前 U",
+        "curves": [
+          {
+            "label": "U1 = U·C2/(C1+C2)",
+            "expr": "x*C2/(C1+C2)",
+            "bold": true
+          },
+          {
+            "label": "U2 = U·C1/(C1+C2)",
+            "expr": "x*C1/(C1+C2)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效电容 Ceq",
+          "expr": "C1*C2/(C1+C2)",
+          "unit": "μF",
+          "digits": 2,
+          "answer": true,
+          "hint": "串联电容等效 = C1C2/(C1+C2)，比任一只都小；电荷相同所以电压按 1/C 分配"
+        },
+        {
+          "label": "C1 电压 U1",
+          "expr": "U*C2/(C1+C2)",
+          "unit": "V",
+          "digits": 2,
+          "warnWhen": "U*C2/(C1+C2) > 15"
+        },
+        {
+          "label": "C2 电压 U2",
+          "expr": "U*C1/(C1+C2)",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "U": 24,
+          "C2": 100
+        },
+        "when": "U*C2/(C1+C2) > 15",
+        "note": "24 V 加在 10 μF 串 100 μF 上，小电容 C1 分走 21.8 V；串联电容电压按容量反比分，耐压要按各自分到的电压选。"
+      },
+      "conclusion": "电容串联 Ceq=C1C2/(C1+C2)，电荷相同所以电压与容量成反比：U1=U·C2/(C1+C2)，容量小的分得高电压。并联则是 C=C1+C2、耐压取两者较小值——串联提耐压、并联提容量。",
+      "no": 32
+    },
+    {
+      "id": "circuit-delta3",
+      "title": "三相 △ 接：线电流为什么是相电流的 √3 倍",
+      "question": "对称三相负载接成三角形，每相电阻 R。线电压 Uline 变了，相电流、线电流和总有功各是多少？同线电压下 △ 接比 Y 接功率大多少？",
+      "params": [
+        {
+          "key": "Uline",
+          "label": "线电压",
+          "min": 220,
+          "max": 400,
+          "step": 10,
+          "unit": "V",
+          "default": 380
+        },
+        {
+          "key": "Rload",
+          "label": "每相电阻",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Ω",
+          "default": 30
+        }
+      ],
+      "figure": {
+        "xLabel": "线电压 Uline / V",
+        "yLabel": "电流 / A",
+        "from": "220",
+        "to": "400",
+        "count": 91,
+        "markerX": "Uline",
+        "markerLabel": "当前线电压",
+        "curves": [
+          {
+            "label": "相电流 Ip",
+            "expr": "x/Rload"
+          },
+          {
+            "label": "线电流 IL",
+            "expr": "sqrt(3)*x/Rload",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相电流 Ip",
+          "expr": "Uline/Rload",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "线电流 IL",
+          "expr": "sqrt(3)*Uline/Rload",
+          "unit": "A",
+          "digits": 2,
+          "answer": true,
+          "hint": "△ 接：相电压等于线电压，线电流是两相电流的相量和，等于 √3 倍相电流"
+        },
+        {
+          "label": "总有功 P",
+          "expr": "3*Uline*Uline/Rload/1000",
+          "unit": "kW",
+          "digits": 2,
+          "warnWhen": "3*Uline*Uline/Rload > 20000"
+        }
+      ],
+      "fail": {
+        "params": {
+          "Uline": 400,
+          "Rload": 10
+        },
+        "when": "3*Uline*Uline/Rload > 20000",
+        "note": "400 V、每相 10 Ω 时总有功 48 kW：△ 接相电压等于线电压，线电流是相电流的 √3 倍，不能拿相电压乘线电流算单相功率。"
+      },
+      "conclusion": "平衡 △ 负载：U_phase=U_line、I_line=√3·I_phase、P=3·U_line²/R。同样线电压下 △ 接功率是 Y 接的 3 倍——这是三相负载「接法」最直接的后果，选 Y/△ 就是在选每相电压。",
+      "no": 33
+    },
+    {
+      "id": "circuit-energy",
+      "title": "RC 充电：一半能量去哪了",
+      "question": "理想电压源经电阻给电容充电，从 0 充到 U。电容最终存了多少能量？电源供了多少？差值去哪了？换更小的电阻会改变效率吗？",
+      "params": [
+        {
+          "key": "U",
+          "label": "电源电压",
+          "min": 1,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "C",
+          "label": "电容",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "μF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "电源电压 U / V",
+        "yLabel": "能量 / μJ",
+        "from": "0",
+        "to": "24",
+        "count": 121,
+        "markerX": "U",
+        "markerLabel": "当前 U",
+        "curves": [
+          {
+            "label": "电源供给 C·U²",
+            "expr": "C*x*x",
+            "dashed": true
+          },
+          {
+            "label": "电容储能 ½C·U²",
+            "expr": "0.5*C*x*x",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "电容储能 E_C",
+          "expr": "0.5*C*U*U",
+          "unit": "μJ",
+          "digits": 1,
+          "answer": true,
+          "hint": "E_C=½CU²，电源供给 CU²，差值在电阻上变成热；效率恒为 50%，与 R 无关",
+          "warnWhen": "0.5*C*U*U > 2000"
+        },
+        {
+          "label": "电源供给 E_S",
+          "expr": "C*U*U",
+          "unit": "μJ",
+          "digits": 1
+        },
+        {
+          "label": "电阻耗散 E_R",
+          "expr": "0.5*C*U*U",
+          "unit": "μJ",
+          "digits": 1
+        },
+        {
+          "label": "效率",
+          "expr": "50",
+          "unit": "%",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "U": 24,
+          "C": 100
+        },
+        "when": "0.5*C*U*U > 2000",
+        "note": "100 μF 充到 24 V，电容只存 28.8 mJ，电源供了 57.6 mJ；另一半在电阻上变成热，换更小的 R 只让过程更快，不能提高效率。"
+      },
+      "conclusion": "理想电压源经电阻给电容充电：E_source=CU²、E_C=½CU²、E_R=½CU²，效率恒为 50%。要省能量得用开关电源或恒流预充，而不是把 R 换小（R 只改变时间常数）。",
+      "no": 34
+    },
+    {
+      "id": "circuit-mesh",
+      "title": "网孔电流法：两网孔联立解支路电流",
+      "question": "两个网孔共用一只电阻 R2，分别列 KVL 得方程，中间支路的电流是两网孔电流之差。源压和 R2 变了，各网孔电流怎么跟着变？",
+      "params": [
+        {
+          "key": "Us",
+          "label": "电源电压",
+          "min": 6,
+          "max": 24,
+          "step": 2,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "R2",
+          "label": "公共支路电阻",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "电源电压 Us / V",
+        "yLabel": "网孔电流 / A",
+        "from": "6",
+        "to": "24",
+        "count": 91,
+        "markerX": "Us",
+        "markerLabel": "当前 Us",
+        "curves": [
+          {
+            "label": "左网孔 i1",
+            "expr": "Us*(R2+4)/(6*R2+8)",
+            "bold": true
+          },
+          {
+            "label": "右网孔 i2",
+            "expr": "Us*R2/(6*R2+8)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "左网孔电流 i1",
+          "expr": "Us*(R2+4)/(6*R2+8)",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "右网孔电流 i2",
+          "expr": "Us*R2/(6*R2+8)",
+          "unit": "A",
+          "digits": 2,
+          "answer": true,
+          "hint": "右网孔只有公共电阻 R2 和它的 R3：i2 = R2·i1/(R2+R3)；先列两个网孔方程再解"
+        },
+        {
+          "label": "中支路电流 |i1−i2|",
+          "expr": "Us*4/(6*R2+8)",
+          "unit": "A",
+          "digits": 2,
+          "warnWhen": "Us*4/(6*R2+8) < 0.5"
+        }
+      ],
+      "fail": {
+        "params": {
+          "Us": 6,
+          "R2": 10
+        },
+        "when": "Us*4/(6*R2+8) < 0.5",
+        "note": "公共支路 10 Ω、源压降到 6 V，中间支路只剩 0.35 A；网孔电流差不是按电阻比例平分出来的。"
+      },
+      "conclusion": "网孔法把两个回路电流当未知数列 KVL：(R1+R2)i1−R2i2=Us，−R2i1+(R2+R3)i2=0；支路电流是网孔电流之差。固定 R1=2 Ω、R3=4 Ω 时 i1=Us(R2+4)/(6R2+8)、i2=UsR2/(6R2+8)。调大 R2 会让公共支路电流下降，不是按电阻比例「平分」。",
+      "no": 35
+    },
+    {
+      "id": "circuit-opdiff",
+      "title": "单运放差分放大器：放大的是「差」不是「谁减谁」",
+      "question": "四个电阻组成单运放差分放大器，增益 R2/R1。同相端 V2、反相端 V1 变化时，差模输入和输出怎么走？电阻失配会有什么后果？",
+      "params": [
+        {
+          "key": "R1",
+          "label": "R1",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 4
+        },
+        {
+          "key": "R2",
+          "label": "R2",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "kΩ",
+          "default": 20
+        },
+        {
+          "key": "V1",
+          "label": "反相端 V1",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "V2",
+          "label": "同相端 V2",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "同相端 V2 / V",
+        "yLabel": "输出 Vo / V",
+        "from": "0",
+        "to": "6",
+        "count": 121,
+        "markerX": "V2",
+        "markerLabel": "当前 V2",
+        "curves": [
+          {
+            "label": "Vo = (R2/R1)(V2−V1)",
+            "expr": "(R2/R1)*(x - V1)",
+            "bold": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "差模增益 Ad",
+          "expr": "R2/R1",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": "单运放差分放大器匹配时 Ad=R2/R1，与 V1、V2 无关"
+        },
+        {
+          "label": "差模输入 Vd",
+          "expr": "V2 - V1",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "输出 Vo",
+          "expr": "(R2/R1)*(V2 - V1)",
+          "unit": "V",
+          "digits": 2,
+          "warnWhen": "V2 - V1 < 0"
+        }
+      ],
+      "fail": {
+        "params": {
+          "V1": 4
+        },
+        "when": "V2 - V1 < 0",
+        "note": "V2=2 V、V1=4 V 时输出 −10 V；差分放大放大的是差，输出为负只是相位反了。共模部分要靠两路电阻严格匹配才能消掉。"
+      },
+      "conclusion": "单运放差分放大器 Vo=(R2/R1)(V2−V1)：增益只由 R2/R1 决定，输出正负跟着「V2−V1」走。要消掉共模必须两路电阻严格匹配；差模很大时还要看运放供电轨，超出就削顶。",
+      "no": 36
+    },
+    {
+      "id": "circuit-parres",
+      "title": "并联 RLC 谐振：大电阻才把谐振峰抬高",
+      "question": "电阻 R、电感 L、电容 C 三只并联接交流源，扫频看 |Z|。谐振频率在哪？品质因数 Q 由谁决定？R 变小 Q 变大还是变小？",
+      "params": [
+        {
+          "key": "R",
+          "label": "并联电阻",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "unit": "Ω",
+          "default": 500
+        },
+        {
+          "key": "L",
+          "label": "电感",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "mH",
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "电容",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "μF",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f / kHz",
+        "yLabel": "阻抗模 |Z| / Ω",
+        "from": "5.033/sqrt(L*C)/5",
+        "to": "5.033/sqrt(L*C)*5",
+        "count": 161,
+        "markerX": "5.033/sqrt(L*C)",
+        "markerLabel": "谐振点 f₀",
+        "curves": [
+          {
+            "label": "|Z|(f)",
+            "expr": "1/sqrt(1/(R*R) + pow(2*pi*x*1000*C*1e-6 - 1/(2*pi*x*1000*L*1e-3), 2))",
+            "bold": true
+          },
+          {
+            "label": "谐振时 |Z|=R",
+            "expr": "R",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谐振频率 f₀",
+          "expr": "5.033/sqrt(L*C)",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "R*sqrt(C/(L*1000))",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": "并联 RLC 的 Q=R√(C/L)，和串联 Q=(1/R)√(L/C) 相反——这里 R 越大越尖锐",
+          "warnWhen": "R*sqrt(C/(L*1000)) < 1"
+        },
+        {
+          "label": "谐振时 |Z|",
+          "expr": "R",
+          "unit": "Ω",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 100
+        },
+        "when": "R*sqrt(C/(L*1000)) < 1",
+        "note": "并联电阻降到 100 Ω 后 Q 只有 0.71，谐振峰几乎被吃掉；并联 RLC 靠大 R 提高 Q，和串联 RLC 相反。"
+      },
+      "conclusion": "并联 RLC 在 f₀=1/(2π√LC) 处电纳抵消，|Z|=R；Q=R√(C/L) 由 R 决定（R 越大阻尼越小、通频带越窄）。串联 RLC 的 Q=(1/R)√(L/C)，「大电阻还是小电阻」要看拓扑——别背反。",
+      "no": 37
+    },
+    {
+      "id": "circuit-rect",
+      "title": "半波整流：平均值与有效值不是一回事",
+      "question": "正弦电压 Um 经半波整流给电阻 R 供电，二极管有 0.7 V 压降。输出电压平均值、有效值怎么算？Um 很小时还能用 0.318 倍峰值吗？",
+      "params": [
+        {
+          "key": "Um",
+          "label": "峰值电压",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "V",
+          "default": 10
+        },
+        {
+          "key": "Vf",
+          "label": "二极管压降",
+          "min": 0.3,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0.7
+        },
+        {
+          "key": "R",
+          "label": "负载电阻",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Ω",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "负载 R / Ω",
+        "yLabel": "电流 / A",
+        "from": "10",
+        "to": "100",
+        "count": 91,
+        "markerX": "R",
+        "markerLabel": "当前负载",
+        "curves": [
+          {
+            "label": "平均电流 Iavg=(Um−Vf)/(πR)",
+            "expr": "(Um - Vf)/(pi*x)",
+            "bold": true
+          },
+          {
+            "label": "峰值电流 (Um−Vf)/R",
+            "expr": "(Um - Vf)/x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均电压 Vavg",
+          "expr": "(Um - Vf)/pi",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "理想半波 Vavg=Um/π≈0.318Um；计入管压降后 (Um−Vf)/π，系数不再固定"
+        },
+        {
+          "label": "有效值电压 Vrms",
+          "expr": "sqrt(Um*Um/4 - 2*Um*Vf/pi + Vf*Vf/2)",
+          "unit": "V",
+          "digits": 2,
+          "warnWhen": "Vf > 0.3*Um"
+        },
+        {
+          "label": "平均电流 Iavg",
+          "expr": "(Um - Vf)/pi/R",
+          "unit": "A",
+          "digits": 3
+        },
+        {
+          "label": "波形系数 Vrms/Vavg",
+          "expr": "sqrt(Um*Um/4 - 2*Um*Vf/pi + Vf*Vf/2)/(max(Um - Vf, 0.001)/pi)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Um": 2
+        },
+        "when": "Vf > 0.3*Um",
+        "note": "峰值只有 2 V 时二极管 0.7 V 压降占三分之一，平均值只剩 0.414 V；半波整流 0.318 倍系数是忽略管压降的理想值，小信号别直接套。"
+      },
+      "conclusion": "理想半波整流：Vavg=Um/π≈0.318Um、Vrms=Um/2，波形系数 Vrms/Vavg≈1.57；计入管压降后 Vavg=(Um−Vf)/π，Vrms=√(Um²/4−2UmVf/π+Vf²/2)。幅值小时压降占比大，两个系数都要重新算。",
+      "no": 38
+    },
+    {
+      "id": "circuit-srctrans",
+      "title": "电源等效变换：电压源串阻 ↔ 电流源并阻",
+      "question": "12 V 串 4 Ω 与一个 3 A 并 4 Ω 的电流源端子特性相同。接上不同负载 Rl 后，端电压和电流怎么变？负载比内阻还小时会怎样？",
+      "params": [
+        {
+          "key": "Us",
+          "label": "源电压",
+          "min": 1,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "Rs",
+          "label": "源内阻",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Ω",
+          "default": 4
+        },
+        {
+          "key": "Rl",
+          "label": "负载电阻",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "Ω",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "负载 Rl / Ω",
+        "yLabel": "端电压 / V",
+        "from": "1",
+        "to": "20",
+        "count": 191,
+        "markerX": "Rl",
+        "markerLabel": "当前负载",
+        "curves": [
+          {
+            "label": "端电压 V = Us·Rl/(Rs+Rl)",
+            "expr": "Us*x/(Rs+x)",
+            "bold": true
+          },
+          {
+            "label": "空载电压 Us",
+            "expr": "Us",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效电流源 Is",
+          "expr": "Us/Rs",
+          "unit": "A",
+          "digits": 2
+        },
+        {
+          "label": "负载电压 V",
+          "expr": "Us*Rl/(Rs+Rl)",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "电压源串 R 换成电流源并 R 后外特性不变：Is=Us/Rs，端电压仍是 Us·Rl/(Rs+Rl)",
+          "warnWhen": "Rl < Rs"
+        },
+        {
+          "label": "负载电流 I",
+          "expr": "Us/(Rs+Rl)",
+          "unit": "A",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Rl": 2
+        },
+        "when": "Rl < Rs",
+        "note": "负载 2 Ω 比源内阻 4 Ω 还小，端电压只剩 4 V；电压源串阻与电流源并阻对外等效，但内阻越小才越接近理想电压源。"
+      },
+      "conclusion": "电压源 Us 串 Rs 与电流源 Is=Us/Rs 并 Rs 外特性完全一样：接上 RL 后 V=Us·RL/(Rs+RL)、I=Us/(Rs+RL)。RL<Rs 时负载把电压拉掉一半——内阻越小越像理想电压源，越不能忽略负载效应。",
+      "no": 39
+    },
+    {
+      "id": "circuit-ydelta",
+      "title": "Y–Δ 等效变换：三个电阻怎么互换",
+      "question": "星形三个臂 Ra、Rb、Rc 接成三角形，Δ 的三条边电阻由哪个公式决定？三个臂都调到一样大时，Δ 边是臂的几倍？",
+      "params": [
+        {
+          "key": "Ra",
+          "label": "Ra",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Ω",
+          "default": 30
+        },
+        {
+          "key": "Rb",
+          "label": "Rb",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Ω",
+          "default": 60
+        },
+        {
+          "key": "Rc",
+          "label": "Rc",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Ω",
+          "default": 90
+        }
+      ],
+      "figure": {
+        "xLabel": "Ra / Ω",
+        "yLabel": "Δ 边电阻 / Ω",
+        "from": "10",
+        "to": "100",
+        "count": 91,
+        "markerX": "Ra",
+        "markerLabel": "当前 Ra",
+        "curves": [
+          {
+            "label": "R12",
+            "expr": "(x*Rb + Rb*Rc + Rc*x)/Rc",
+            "bold": true
+          },
+          {
+            "label": "R23",
+            "expr": "(x*Rb + Rb*Rc + Rc*x)/x"
+          },
+          {
+            "label": "R31",
+            "expr": "(x*Rb + Rb*Rc + Rc*x)/Rb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "R12",
+          "expr": "(Ra*Rb + Rb*Rc + Rc*Ra)/Rc",
+          "unit": "Ω",
+          "digits": 1,
+          "answer": true,
+          "hint": "Δ 的 R12=(RaRb+RbRc+RcRa)/Rc：分子是三臂两两乘积之和，除以对角那个臂"
+        },
+        {
+          "label": "R23",
+          "expr": "(Ra*Rb + Rb*Rc + Rc*Ra)/Ra",
+          "unit": "Ω",
+          "digits": 1
+        },
+        {
+          "label": "R31",
+          "expr": "(Ra*Rb + Rb*Rc + Rc*Ra)/Rb",
+          "unit": "Ω",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "Ra": 100,
+          "Rb": 100
+        },
+        "when": "(Ra*Rb + Rb*Rc + Rc*Ra)/Rc > 200",
+        "note": "Ra、Rb 都到 100 Ω 时 Δ 边 R12=311 Ω，不是「除以 3」。三臂相等时 R12=3Ra；Y 与 Δ 不是简单缩放。"
+      },
+      "conclusion": "Δ→Y 与 Y→Δ 是一对等效变换：R12=(RaRb+RbRc+RcRa)/Rc，其余轮换；三个臂相等时 RΔ=3RY。分子是三臂两两乘积之和，除以对角那个臂——记公式比记「除以 3」靠谱。",
+      "no": 40
     }
   ]
 }

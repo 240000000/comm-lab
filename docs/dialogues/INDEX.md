@@ -3237,3 +3237,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 存档：`docs/dialogues/session-453.md`
 - `public/content/image/course.json` 新增 10 个知识点（no 31–40）：`img-psnr`、`img-pad`、`img-log`、`img-dither`、`img-separable`、`img-bilinear`、`img-kernel-norm`、`img-color-depth`、`img-stitch`、`img-rotate`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（392 条全合格）。
 - 文档联动：R267 行 120 图像处理 30→40 并补 R608 判据附录；README 三处、works-intro:87（392 屏 / 385 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 改 392/40；tech-report 体积句 207.35 kB / 77.81 kB。
+
+
+### R609 电路分析扩充 10 点
+
+- 存档：`docs/dialogues/session-454.md`
+- `public/content/circuit/course.json` 新增 10 个知识点（no 31–40）：`circuit-acmax`、`circuit-caps`、`circuit-delta3`、`circuit-energy`、`circuit-mesh`、`circuit-opdiff`、`circuit-parres`、`circuit-rect`、`circuit-srctrans`、`circuit-ydelta`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（402 条全合格）。
+- 文档联动：R267 行 117 电路分析 30→40 并补 R609 判据附录；README 三处、works-intro:87（402 屏 / 395 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 402/40；tech-report 体积句保持 207.35 kB / 77.81 kB / 84,951 B。
+- 排错：circuit-opdiff 的 R2 默认 20 不在档位 → min 改 10；circuit-rect 波形系数在探针全 1 时分母 (Um−Vf) 为 0 → 改 `max(Um - Vf, 0.001)/pi`。
