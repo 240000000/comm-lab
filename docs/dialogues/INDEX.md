@@ -3393,3 +3393,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp-downey/course.json` 新增 10 个知识点（no 71–80）：`dspd-goertzel`、`dspd-ols`、`dspd-polyphase`、`dspd-lms`、`dspd-cepstrum`、`dspd-hilbert`、`dspd-cic`、`dspd-kaiser`、`dspd-spectral-flux`、`dspd-chirp-z`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（617 条全合格：610 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字信号处理（换教材）行 70→80 并补 R631 判据附录；README 三处、works-intro:87（617 屏 / 610 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 617 / 数字信号处理（换教材）80；tech-report 体积句按 build 清单更新。
 - 排错：首轮 9/10，Chirp-z 默认 M=N 使反例条件 M<=N 在正例就为真，把默认 M 改 128 后 10/10 通过五项检查。
+
+### R632 电路分析扩充 10 点
+
+- 存档：`docs/dialogues/session-477.md`
+- `public/content/circuit/course.json` 新增 10 个知识点（no 71–80）：`circuit-mos-cs`、`circuit-cascode`、`circuit-bjt-ft`、`circuit-crystal`、`circuit-ldo`、`circuit-psrr`、`circuit-opnoise`、`circuit-therm`、`circuit-diode-recover`、`circuit-lmatch`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（627 条全合格：620 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 电路分析行 70→80 并补 R632 判据附录；README、works-intro:87（627 屏 / 620 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 627 / 电路分析 80；tech-report 体积句按 build 清单更新。
+- 排错：L 型匹配里头一次因参数 f 不进画布（默认 RL=R0 时 Q=0、L=0），加独立参考曲线并改参数名 freq 后 10/10 通过五项检查。

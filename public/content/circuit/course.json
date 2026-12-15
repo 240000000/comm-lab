@@ -6576,6 +6576,1006 @@
         "note": "Vin 低于 0.7 V 的 BE 开启电压时 Ib=0，三极管完全截止，负载上得不到电流。"
       },
       "conclusion": "BJT 开关的两个状态：Vin<0.7 V 时截止（Ib=0）；Vin>0.7 V 后 Ib=(Vin−0.7)/Rb，只有当 βIb≥Ic(sat)=(Vcc−0.2)/Rc 时才进饱和（过驱动比≥1）；饱和后 Vce≈0.2 V 低损耗导通。"
+    },
+    {
+      "no": 71,
+      "id": "circuit-bjt-ft",
+      "title": "BJT 特征频率 fT：β 和结电容怎样决定上限？",
+      "question": "BJT 的特征频率 fT=gm/(2π(Cπ+Cμ))；偏置电流、β 和结电容分别把上限拉向哪？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 20,
+          "max": 300,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "Cpi",
+          "label": "发射结电容",
+          "min": 0.5,
+          "max": 20,
+          "step": 0.5,
+          "unit": "pF",
+          "default": 5
+        },
+        {
+          "key": "Cmu",
+          "label": "集电结电容",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "pF",
+          "default": 1
+        },
+        {
+          "key": "Ic",
+          "label": "集电极电流",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "mA",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "集电极电流 Ic（mA）",
+        "yLabel": "频率（GHz）",
+        "from": "1",
+        "to": "20",
+        "count": 20,
+        "curves": [
+          {
+            "label": "fT = gm/(2π(Cπ+Cμ))（GHz）",
+            "expr": "6.12*x/(Cpi+Cmu)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "β 截止 fβ = fT/β（GHz）",
+            "expr": "6.12*x/(Cpi+Cmu)/beta",
+            "color": "#dc2626"
+          },
+          {
+            "label": "rπ = β/gm（kΩ）",
+            "expr": "beta/max(0.03846*x,1e-3)",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 Ic 的 fT",
+            "expr": "6.12*Ic/(Cpi+Cmu)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "特征频率 fT",
+          "expr": "6.12*Ic/(Cpi+Cmu)",
+          "unit": "GHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "fT≈gm/(2π(Cπ+Cμ))",
+            "when": "Cpi > 0.5"
+          },
+          "warnWhen": "Cmu >= 5"
+        },
+        {
+          "label": "β 截止频率 fβ",
+          "expr": "6.12*Ic/(Cpi+Cmu)/beta",
+          "unit": "GHz",
+          "digits": 3
+        },
+        {
+          "label": "输入电阻 rπ",
+          "expr": "beta/max(0.03846*Ic,1e-3)",
+          "unit": "kΩ",
+          "digits": 2
+        }
+      ],
+      "conclusion": "fT 随 Ic 增大（gm 增大）而升高，但受 Cπ+Cμ 限制；β 越大 fβ=fT/β 越低、rπ=β/gm 越高。提高偏置能推高 fT，也会增加功耗。",
+      "fail": {
+        "params": {
+          "beta": 100,
+          "Cpi": 5,
+          "Cmu": 5,
+          "Ic": 5
+        },
+        "when": "Cmu >= 5",
+        "note": "集电结电容 Cμ 变大时，探针会高估 fT；高频模型还需考虑引线电感和寄生电容。"
+      }
+    },
+    {
+      "no": 72,
+      "id": "circuit-cascode",
+      "title": "共源共栅（Cascode）：为什么能同时提高增益和带宽？",
+      "question": "在共源放大器和负载之间加一只共栅管，输出电阻和密勒电容怎样变化？",
+      "params": [
+        {
+          "key": "gm",
+          "label": "跨导",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "mS",
+          "default": 2
+        },
+        {
+          "key": "ro",
+          "label": "单管输出电阻",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "kΩ",
+          "default": 50
+        },
+        {
+          "key": "Cgd",
+          "label": "密勒电容",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "pF",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "输出电阻 ro（kΩ）",
+        "yLabel": "增益/电容",
+        "from": "10",
+        "to": "200",
+        "count": 20,
+        "curves": [
+          {
+            "label": "Cascode 增益提升 ≈ gm·ro",
+            "expr": "gm*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "密勒等效电容 ≈ Cgd/(1+gm·ro)",
+            "expr": "Cgd/max(1+gm*x,1)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 ro 的增益提升",
+            "expr": "gm*ro",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 Cgd 投影",
+            "expr": "Cgd/max(1+gm*ro,1)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Cascode 输出电阻提升 ≈ gm·ro",
+          "expr": "gm*ro",
+          "unit": "倍",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "共栅管把输出电阻抬高约 gm·ro 倍",
+            "when": "gm > 0.5"
+          },
+          "warnWhen": "Cgd >= 5"
+        },
+        {
+          "label": "密勒等效电容 Cgd/(1+gmro)",
+          "expr": "Cgd/max(1+gm*ro,1)",
+          "unit": "pF",
+          "digits": 2
+        },
+        {
+          "label": "单级增益 gm·ro",
+          "expr": "gm*ro",
+          "unit": "V/V",
+          "digits": 0
+        }
+      ],
+      "conclusion": "Cascode 用共栅管屏蔽输入管漏极电压摆幅：输出电阻提高约 gm·ro 倍，密勒电容被压低约 1+gm·ro，增益和带宽同时改善，代价是电压余度。",
+      "fail": {
+        "params": {
+          "gm": 2,
+          "ro": 50,
+          "Cgd": 5
+        },
+        "when": "Cgd >= 5",
+        "note": "Cgd 越大，密勒投影依旧可观；高增益时密勒补偿仍是主极点/稳定性问题。"
+      }
+    },
+    {
+      "no": 73,
+      "id": "circuit-crystal",
+      "title": "石英晶振：为什么串联/并联谐振点之间只差一点点？",
+      "question": "晶振动态电容 C1 远小于静电容 C0 时，串联谐振 fs 与并联谐振 fp 为什么靠得很近？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "串联谐振频率",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        },
+        {
+          "key": "C1",
+          "label": "动态电容",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "unit": "pF",
+          "default": 0.05
+        },
+        {
+          "key": "C0",
+          "label": "静电容",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "pF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "动态电容 C1（pF）",
+        "yLabel": "频率（MHz）",
+        "from": "0.01",
+        "to": "1",
+        "count": 50,
+        "curves": [
+          {
+            "label": "串联谐振 fs",
+            "expr": "fs",
+            "color": "#2563eb"
+          },
+          {
+            "label": "并联谐振 fp≈fs·sqrt(1+C1/C0)",
+            "expr": "fs*sqrt(1+C1/max(C0,1e-3))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "相对间隔 ppm≈(C1/(2C0))·1e6",
+            "expr": "C1/(2*max(C0,1e-3))*1000000",
+            "color": "#059669"
+          },
+          {
+            "label": "扫描 C1 的间隔曲线",
+            "expr": "x/(2*max(C0,1e-3))*1000000",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "并联谐振 fp",
+          "expr": "fs*sqrt(1+C1/max(C0,1e-3))",
+          "unit": "MHz",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "fp≈fs·sqrt(1+C1/C0)",
+            "when": "C1 < C0"
+          },
+          "warnWhen": "C1 >= C0"
+        },
+        {
+          "label": "相对间隔 ppm",
+          "expr": "C1/(2*max(C0,1e-3))*1000000",
+          "unit": "ppm",
+          "digits": 0
+        },
+        {
+          "label": "串联谐振 fs",
+          "expr": "fs",
+          "unit": "MHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "晶振 C1≪C0，所以 fp−fs 极小（ppm 级）：串联支路电阻最小、并联支路谐振时阻抗最大，这正是高 Q 稳频与选频的基础。",
+      "fail": {
+        "params": {
+          "fs": 10,
+          "C1": 1,
+          "C0": 1
+        },
+        "when": "C1 >= C0",
+        "note": "动态电容不小于静电容时，fp 与 fs 拉开到几十个百分点，“只差一点点”的前提失效。"
+      }
+    },
+    {
+      "no": 74,
+      "id": "circuit-diode-recover",
+      "title": "二极管反向恢复：关断时为什么先倒流再截止？",
+      "question": "二极管正向导通时存储了少子；加上反向电压后为什么先出现反向电流尖峰，再慢慢截止？",
+      "params": [
+        {
+          "key": "tt",
+          "label": "反向恢复时间",
+          "min": 5,
+          "max": 100,
+          "step": 5,
+          "unit": "ns",
+          "default": 20
+        },
+        {
+          "key": "IRR",
+          "label": "反向恢复峰值电流",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "A",
+          "default": 1
+        },
+        {
+          "key": "IL",
+          "label": "正向负载电流",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "A",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（ns）",
+        "yLabel": "电流（A）",
+        "from": "0",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "反向电流脉冲（示意）",
+            "expr": "-IRR*exp(-pow((x-tt)/max(tt*0.3,1e-3),2))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "正向负载电流 IL（A）",
+            "expr": "IL",
+            "color": "#2563eb"
+          },
+          {
+            "label": "反向恢复电荷 Qrr≈½·IRR·tt（nC）",
+            "expr": "0.5*IRR*tt",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "反向恢复峰值电流",
+          "expr": "IRR",
+          "unit": "A",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "IRR 为反向恢复电流峰值",
+            "when": "IRR > 0"
+          },
+          "warnWhen": "tt >= 100"
+        },
+        {
+          "label": "反向恢复电荷 Qrr≈½·IRR·tt",
+          "expr": "0.5*IRR*tt",
+          "unit": "nC",
+          "digits": 1
+        },
+        {
+          "label": "正向负载电流",
+          "expr": "IL",
+          "unit": "A",
+          "digits": 2
+        }
+      ],
+      "conclusion": "二极管导通时存储少子，反向电压撤走时它们要先抽走，形成反向恢复电流 IRR 和电荷 Qrr≈½·IRR·tt。tt 越长，高频开关损耗与 EMI 越大。",
+      "fail": {
+        "params": {
+          "tt": 100,
+          "IRR": 5,
+          "IL": 1
+        },
+        "when": "tt >= 100",
+        "note": "反向恢复时间 100 ns 级时，高频工作会带来明显反向恢复损耗和电流尖峰。"
+      }
+    },
+    {
+      "no": 75,
+      "id": "circuit-ldo",
+      "title": "LDO 线性稳压：压差、负载电流和调整管功耗怎么算？",
+      "question": "LDO 调整管像可变电阻串联在输入输出之间；输入电压、输出和负载电流如何决定压差和功耗？",
+      "params": [
+        {
+          "key": "Vin",
+          "label": "输入电压",
+          "min": 3,
+          "max": 12,
+          "step": 0.5,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "Vout",
+          "label": "输出电压",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 3
+        },
+        {
+          "key": "Iload",
+          "label": "负载电流",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "unit": "A",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "输入电压 Vin（V）",
+        "yLabel": "压差/功耗",
+        "from": "3",
+        "to": "12",
+        "count": 37,
+        "curves": [
+          {
+            "label": "压差 Vin−Vout（V）",
+            "expr": "max(x-Vout,0)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "调整管功耗 (Vin−Vout)·Iload（W）",
+            "expr": "max(x-Vout,0)*Iload",
+            "color": "#dc2626"
+          },
+          {
+            "label": "效率 ≈ 100·Vout/Vin（%）",
+            "expr": "100*Vout/max(x,1e-3)",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 Vin 的功耗",
+            "expr": "max(Vin-Vout,0)*Iload",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "压差 Vin−Vout",
+          "expr": "Vin-Vout",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "压差=Vin−Vout，调整管耗掉它",
+            "when": "Vin > Vout"
+          },
+          "warnWhen": "Vin <= Vout"
+        },
+        {
+          "label": "调整管功耗",
+          "expr": "max(Vin-Vout,0)*Iload",
+          "unit": "W",
+          "digits": 2
+        },
+        {
+          "label": "效率",
+          "expr": "100*Vout/max(Vin,1e-3)",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "LDO 必须保持 Vin>Vout+压差；输入越高、负载越大调整管功耗 (Vin−Vout)·Iload 越大，效率≈Vout/Vin 越低；输入等于输出时失去稳压。",
+      "fail": {
+        "params": {
+          "Vin": 3,
+          "Vout": 3.5,
+          "Iload": 0.2
+        },
+        "when": "Vin <= Vout",
+        "note": "Vin 低于或等于 Vout 时调整管无法维持压差，稳压器退出正常工作区。"
+      }
+    },
+    {
+      "no": 76,
+      "id": "circuit-lmatch",
+      "title": "L 型阻抗匹配：天线阻抗怎么匹配到 50Ω？",
+      "question": "L 型匹配网络用串联电感加并联电容，把 RL 变到 R0；Q、电感和电容随负载失配怎么变？",
+      "params": [
+        {
+          "key": "RL",
+          "label": "天线电阻",
+          "min": 5,
+          "max": 200,
+          "step": 5,
+          "unit": "Ω",
+          "default": 50
+        },
+        {
+          "key": "R0",
+          "label": "目标阻抗",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "Ω",
+          "default": 50
+        },
+        {
+          "key": "freq",
+          "label": "工作频率",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "MHz",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "天线电阻 RL（Ω）",
+        "yLabel": "Q / L（nH）",
+        "from": "5",
+        "to": "200",
+        "count": 40,
+        "curves": [
+          {
+            "label": "匹配 Q = sqrt(max(R0/RL,RL/R0)−1)",
+            "expr": "sqrt(max(R0/max(x,1e-3),x/max(R0,1e-3))-1)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "串联电感 L = Q·RL/(2πf)（nH）",
+            "expr": "sqrt(max(R0/RL,RL/R0)-1)*RL/(2*pi*freq)*1000",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 RL 的 L（nH）",
+            "expr": "sqrt(max(R0/RL,RL/R0)-1)*RL/(2*pi*freq)*1000",
+            "color": "#059669"
+          },
+          {
+            "label": "扫描 RL 的 Q",
+            "expr": "sqrt(max(R0/max(x,1e-3),x/max(R0,1e-3))-1)",
+            "color": "#d97706"
+          },
+          {
+            "label": "参考：1/(2πf)（nH）",
+            "expr": "1/(2*pi*freq)*1000",
+            "color": "#64748b"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "匹配 Q 值",
+          "expr": "sqrt(max(R0/RL,RL/R0)-1)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "Q=sqrt(max(R0/RL,RL/R0)−1)",
+            "when": "RL > 0"
+          },
+          "warnWhen": "RL >= 200"
+        },
+        {
+          "label": "串联电感 L",
+          "expr": "sqrt(max(R0/RL,RL/R0)-1)*RL/(2*pi*freq)*1000",
+          "unit": "nH",
+          "digits": 1
+        },
+        {
+          "label": "天线电阻 RL",
+          "expr": "RL",
+          "unit": "Ω",
+          "digits": 0
+        }
+      ],
+      "conclusion": "L 型网络把负载 RL 匹配到 R0 时 Q=sqrt(max(R0/RL,RL/R0)−1)，失配越大 Q 越高、匹配带宽越窄；L=Q·RL/(2πf)。",
+      "fail": {
+        "params": {
+          "RL": 200,
+          "R0": 50,
+          "freq": 100
+        },
+        "when": "RL >= 200",
+        "note": "RL 远大于 R0 时 Q=√(RL/R0−1)≈1.73，高 Q 匹配带宽窄，元件损耗也更敏感。"
+      }
+    },
+    {
+      "no": 77,
+      "id": "circuit-mos-cs",
+      "title": "MOSFET 共源放大器：过驱动电压一动，gm 和增益怎么走？",
+      "question": "MOSFET 共源放大器里 gm=kn·Vov、Av=gm·Rd；过驱动电压 Vov 调大后增益和电流各往哪走？",
+      "params": [
+        {
+          "key": "Vov",
+          "label": "过驱动电压",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0.5
+        },
+        {
+          "key": "Rd",
+          "label": "漏极电阻",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 5
+        },
+        {
+          "key": "kn",
+          "label": "跨导参数",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "mA/V²",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "过驱动电压 Vov（V）",
+        "yLabel": "gm / 增益 / 电流",
+        "from": "0.1",
+        "to": "2",
+        "count": 20,
+        "curves": [
+          {
+            "label": "跨导 gm=kn·Vov（mA/V）",
+            "expr": "kn*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "电压增益 |Av|=gm·Rd",
+            "expr": "kn*x*Rd",
+            "color": "#dc2626"
+          },
+          {
+            "label": "漏极电流 Id=½kn·Vov²（mA）",
+            "expr": "0.5*kn*pow(x,2)",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 Vov 的增益 |Av|",
+            "expr": "kn*Vov*Rd",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "跨导 gm",
+          "expr": "kn*Vov",
+          "unit": "mA/V",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "gm=kn·Vov",
+            "when": "Vov > 0.1"
+          },
+          "warnWhen": "Vov <= 0.1"
+        },
+        {
+          "label": "电压增益 |Av|",
+          "expr": "kn*Vov*Rd",
+          "unit": "V/V",
+          "digits": 1
+        },
+        {
+          "label": "漏极电流 Id",
+          "expr": "0.5*kn*pow(Vov,2)",
+          "unit": "mA",
+          "digits": 2
+        }
+      ],
+      "conclusion": "饱和区 MOSFET 的 gm=kn·Vov 随过驱动线性增大、Id 随 Vov 平方增大；增益 gm·Rd 要提高可加大 Vov、Rd 或 kn，但会耗更多电流。",
+      "fail": {
+        "params": {
+          "Vov": 0.1,
+          "Rd": 5,
+          "kn": 1
+        },
+        "when": "Vov <= 0.1",
+        "note": "Vov 很小时器件接近阈值，平方律近似失效；增益和 gm 的线性关系不再可靠。"
+      }
+    },
+    {
+      "no": 78,
+      "id": "circuit-opnoise",
+      "title": "运放噪声：输入噪声密度怎么变成输出噪声？",
+      "question": "运放输入噪声密度 en 与反馈电阻热噪声在同一输入点上叠加，带宽还会放大多少？",
+      "params": [
+        {
+          "key": "en",
+          "label": "输入电压噪声密度",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "nV/√Hz",
+          "default": 5
+        },
+        {
+          "key": "Rf",
+          "label": "反馈电阻",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "BW",
+          "label": "噪声带宽",
+          "min": 0.1,
+          "max": 20,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "反馈电阻 Rf（kΩ）",
+        "yLabel": "噪声密度（nV/√Hz）",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "热噪声密度 √(4kTR)",
+            "expr": "sqrt(16.57*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "总输入密度 ≈ sqrt(en²+4kTR)",
+            "expr": "sqrt(pow(en,2)+16.57*x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "输出噪声 RMS（μV）",
+            "expr": "sqrt(pow(en,2)+16.57*x)*sqrt(BW*1000)/1000",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 Rf 的输出噪声 RMS",
+            "expr": "sqrt(pow(en,2)+16.57*Rf)*sqrt(BW*1000)/1000",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "电阻热噪声密度",
+          "expr": "sqrt(16.57*Rf)",
+          "unit": "nV/√Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "√(4kTR)≈4.07·sqrt(R/kΩ) nV/√Hz",
+            "when": "Rf > 0.5"
+          },
+          "warnWhen": "BW >= 20"
+        },
+        {
+          "label": "总输入噪声密度",
+          "expr": "sqrt(pow(en,2)+16.57*Rf)",
+          "unit": "nV/√Hz",
+          "digits": 2
+        },
+        {
+          "label": "输出噪声 RMS",
+          "expr": "sqrt(pow(en,2)+16.57*Rf)*sqrt(BW*1000)/1000",
+          "unit": "μV",
+          "digits": 2
+        }
+      ],
+      "conclusion": "输入噪声密度 en 与电阻热噪声 √(4kTR) 按平方和叠加；再乘 √BW 得到 RMS。降低 Rf 降热噪声，但提高 en 的相对权重，需要折中。",
+      "fail": {
+        "params": {
+          "en": 5,
+          "Rf": 10,
+          "BW": 20
+        },
+        "when": "BW >= 20",
+        "note": "带宽 20 kHz 时输出 RMS 已明显被带宽放大，停止用单点噪声密度代替积分噪声。"
+      }
+    },
+    {
+      "no": 79,
+      "id": "circuit-psrr",
+      "title": "电源抑制比 PSRR：电源纹波怎么被运放/稳压器衰减？",
+      "question": "PSRR 随频率升高按 −20 dB/十倍频下降；直流 PSRR、主极点和频率如何共同决定高频抑制？",
+      "params": [
+        {
+          "key": "psrr",
+          "label": "直流 PSRR",
+          "min": 20,
+          "max": 120,
+          "step": 5,
+          "unit": "dB",
+          "default": 60
+        },
+        {
+          "key": "f",
+          "label": "工作频率",
+          "min": 0.1,
+          "max": 100,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "fp",
+          "label": "主极点频率",
+          "min": 0.01,
+          "max": 10,
+          "step": 0.01,
+          "unit": "kHz",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "PSRR（dB）",
+        "from": "0.1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "PSRR(f)≈PSRR_dc−20log10(f/fp)",
+            "expr": "psrr-20*log10(max(sqrt(1+pow(x/max(fp,1e-3),2)),1))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 f 处 PSRR",
+            "expr": "psrr-20*log10(max(sqrt(1+pow(f/max(fp,1e-3),2)),1))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "直流 PSRR",
+            "expr": "psrr",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流 PSRR",
+          "expr": "psrr",
+          "unit": "dB",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "PSRR 是电源到输出的衰减，直流最大",
+            "when": "psrr >= 20"
+          },
+          "warnWhen": "f >= 100"
+        },
+        {
+          "label": "f 处 PSRR",
+          "expr": "psrr-20*log10(max(sqrt(1+pow(f/max(fp,1e-3),2)),1))",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "主极点频率",
+          "expr": "fp",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "conclusion": "PSRR 是电源纹波到输出的衰减；直流 PSRR 最高，过了主极点 fp 后按 −20 dB/十倍频滚降，高频电源去耦电容和 LC 滤波更重要。",
+      "fail": {
+        "params": {
+          "psrr": 60,
+          "f": 100,
+          "fp": 0.1
+        },
+        "when": "f >= 100",
+        "note": "频率远高于主极点时 PSRR 已滚降几十 dB，不能拿直流 PSRR 当作全频段指标。"
+      }
+    },
+    {
+      "no": 80,
+      "id": "circuit-therm",
+      "title": "热阻与结温：功耗、热阻会不会让管芯过热？",
+      "question": "结温 Tj=Ta+P·Rth；当功耗、结到环境热阻或环境温度升高时，结温会怎样逼近 150°C 上限？",
+      "params": [
+        {
+          "key": "P",
+          "label": "功耗",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "W",
+          "default": 1
+        },
+        {
+          "key": "Rth",
+          "label": "结到环境热阻",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "°C/W",
+          "default": 20
+        },
+        {
+          "key": "Ta",
+          "label": "环境温度",
+          "min": 0,
+          "max": 60,
+          "step": 1,
+          "unit": "°C",
+          "default": 25
+        }
+      ],
+      "figure": {
+        "xLabel": "功耗 P（W）",
+        "yLabel": "温度（°C）/功耗",
+        "from": "0.1",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "结温 Tj=Ta+P·Rth（°C）",
+            "expr": "Ta+x*Rth",
+            "color": "#dc2626"
+          },
+          {
+            "label": "允许功耗 (150−Ta)/Rth（W）",
+            "expr": "max((150-Ta)/max(Rth,1e-3),0)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 P 的结温",
+            "expr": "Ta+P*Rth",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "结温 Tj",
+          "expr": "Ta+P*Rth",
+          "unit": "°C",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "Tj=Ta+P·Rth",
+            "when": "Ta+P*Rth < 150"
+          },
+          "warnWhen": "Ta+P*Rth >= 150"
+        },
+        {
+          "label": "允许功耗",
+          "expr": "max((150-Ta)/max(Rth,1e-3),0)",
+          "unit": "W",
+          "digits": 2
+        },
+        {
+          "label": "温升 P·Rth",
+          "expr": "P*Rth",
+          "unit": "°C",
+          "digits": 1
+        }
+      ],
+      "conclusion": "结温等于环境温度加 P·Rth；Rth 越大或环境越热，同样功耗下结温越高。超过 150°C 会失效，必须降功耗、加散热片或风扇降低 Rth。",
+      "fail": {
+        "params": {
+          "P": 10,
+          "Rth": 100,
+          "Ta": 60
+        },
+        "when": "Ta+P*Rth >= 150",
+        "note": "结温超过 150°C 上限，器件会热失控或损坏，不能再用线性热模型外推。"
+      }
     }
   ]
 }
