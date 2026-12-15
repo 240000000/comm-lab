@@ -3205,3 +3205,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `scripts/make-pdf.mjs` 增 `--toc`：目录标题首字后插零宽空格（U+200B），PDF 抽文本时目录行不再命中正文标题；`headingPages` 用普通子串搜索定位各章起始页。
 - 两遍生成：先出探针 PDF 测页码，再回填目录重建；页码 1/2/3/4/5/6/6/7/8/9 与正文每页标题逐页核对一致，作品介绍仍 9 页。
 - 同时删掉五个误入仓库的 `scripts/tmp-*` 调试脚本。
+
+### R604 信号与系统内容包扩充 10 点
+- 存档：`docs/dialogues/session-449.md`
+- `public/content/signals/course.json` 新增 10 个知识点（no 26–35）：`sig-conv-theorem`、`sig-diff-gain`、`sig-poles-response`、`sig-pole-stability`、`sig-eigenfunction`、`sig-allpass`、`sig-feedback`、`sig-dt-pole`、`sig-harmonic-envelope`、`sig-gibbs`；用 `scripts/content-batch.ts` 体检并写盘，`public/content/index.json` 同步。
+- 文档数字联动：R267 课程分布表 signals 25→35 并补 10 个 id 行；R298 反例体检重生成（352 条全合格）；R516 交换包演示重录（25→35 点）。
+- 文案与断言：README 三处、works-intro:87（352 屏 / 345 屏真红）、App 首页 lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 均改到 352 / 35。
+- 排错：新点 `sig-poles-response` 的 h(t) 在 zeta=1 时 sqrt(0) 被判 NaN，改 `sqrt(max(1 - zeta*zeta, 0.01))`；node -e 里 import 路径相对位置错，改用临时 .mjs 文件后通过。

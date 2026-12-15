@@ -2033,6 +2033,752 @@
         "when": "2.2*rc*1000 > 1000/rb",
         "note": "RC=0.5 ms 时上升时间 1.1 ms，比一个码元（0.1 ms）宽十倍：前一个码元还没升到位，下一个就来了，码间干扰就此产生。"
       }
+    },
+    {
+      "id": "sig-allpass",
+      "title": "幅度一样平，为什么波形还会失真？",
+      "question": "一阶全通 a=2 rad/s 在 ω=2 rad/s 处的群时延是多少？直流处又是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "全通参数 a",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "w0",
+          "label": "观测频率 ω0",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω (rad/s)",
+        "yLabel": "幅度 / 群时延",
+        "from": "0",
+        "to": "10",
+        "count": 301,
+        "markerX": "w0",
+        "markerLabel": "ω0",
+        "curves": [
+          {
+            "label": "幅度 |H(jω)|",
+            "expr": "1",
+            "color": "#2563eb",
+            "dashed": true
+          },
+          {
+            "label": "群时延 τg(ω)",
+            "expr": "2*a/(a*a + x*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "幅度增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "群时延 τg(ω0)",
+          "expr": "2*a/(a*a + w0*w0)",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": "一阶全通 H(s)=(a−s)/(a+s)：|H|=1，群时延 2a/(a²+ω²)"
+        },
+        {
+          "label": "直流群时延",
+          "expr": "2/a",
+          "unit": "s",
+          "digits": 3,
+          "warnWhen": "2/a > 3"
+        }
+      ],
+      "conclusion": "全通系统幅度恒为 1，却让不同频率延迟不同（群时延 2a/(a²+ω²) 随频率变化）：幅度不失真，波形照样会失真。",
+      "fail": {
+        "params": {
+          "a": 0.5
+        },
+        "when": "2/a > 3",
+        "note": "a 太小时群时延峰值很大，相位在截止附近剧烈变化"
+      },
+      "no": 26
+    },
+    {
+      "id": "sig-conv-theorem",
+      "title": "方波过一手低通，频域里被削掉了什么？",
+      "question": "脉宽 1 s 的方波谱第一零点在 1 Hz，带宽 2 Hz 的低通会把它首零点处的谱削到多少？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "脉冲宽度 τ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "s",
+          "default": 1
+        },
+        {
+          "key": "B",
+          "label": "低通带宽 B",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "Hz",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "归一化幅度",
+        "from": "0.01",
+        "to": "6",
+        "count": 241,
+        "curves": [
+          {
+            "label": "方波谱 |X(f)|",
+            "expr": "abs(sin(pi*tau*x)/(pi*tau*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "低通 |H(f)|",
+            "expr": "1/sqrt(1 + pow(x/B, 2))",
+            "color": "#d97706"
+          },
+          {
+            "label": "卷积后 |X·H|",
+            "expr": "abs(sin(pi*tau*x)/(pi*tau*x))/sqrt(1 + pow(x/B, 2))",
+            "color": "#16a34a",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谱的第一零点",
+          "expr": "1/tau",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "sinc 谱的第一个零点在 f = 1/τ"
+        },
+        {
+          "label": "低通 −3 dB 频点",
+          "expr": "B",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "首零点处滤波器增益",
+          "expr": "1/sqrt(1 + pow(1/(tau*B), 2))",
+          "unit": "倍",
+          "digits": 3,
+          "warnWhen": "1/sqrt(1 + pow(1/(tau*B), 2)) < 0.5"
+        }
+      ],
+      "conclusion": "时域卷积对应频域相乘：低通只保留方波主瓣附近的谱，带宽窄到把首零点都压掉一半时，方波在时域会被磨圆。",
+      "fail": {
+        "params": {
+          "B": 0.5
+        },
+        "when": "B < 0.75",
+        "note": "低通带宽压到 0.5 Hz 时，方波主瓣被削掉一半以上，波形严重圆滑"
+      },
+      "no": 27
+    },
+    {
+      "id": "sig-diff-gain",
+      "title": "微分会把高频放大多少？",
+      "question": "1 V、5 Hz 的正弦经过微分器后，幅度变成多少、相位提前多少？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "正弦频率 f0",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "Hz",
+          "default": 5
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "2/f0",
+        "count": 201,
+        "curves": [
+          {
+            "label": "输入 A·sin(2πf0 t)",
+            "expr": "A*sin(2*pi*f0*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "微分输出 A·2πf0·cos(2πf0 t)",
+            "expr": "A*2*pi*f0*cos(2*pi*f0*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "微分增益 |H|",
+          "expr": "2*pi*f0",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "微分器的频率响应幅度是 2πf，频率越高放大越多"
+        },
+        {
+          "label": "输出幅度",
+          "expr": "A*2*pi*f0",
+          "unit": "V",
+          "digits": 2,
+          "warnWhen": "A*2*pi*f0 > 100"
+        },
+        {
+          "label": "相位超前",
+          "expr": "90",
+          "unit": "°",
+          "digits": 0
+        }
+      ],
+      "conclusion": "时域微分在频域乘 j2πf：幅度乘 2πf、相位提前 90°。频率越高放大越多，所以微分器天生放大高频噪声。",
+      "fail": {
+        "params": {
+          "f0": 20
+        },
+        "when": "2*pi*f0 > 100",
+        "note": "频率到 20 Hz 时微分放大上百倍，高频噪声会被一起放大"
+      },
+      "no": 28
+    },
+    {
+      "id": "sig-dt-pole",
+      "title": "离散极点离单位圆多远，响应就衰减多快？",
+      "question": "r=0.8、θ=0.6 的离散极点，包络 30 步后剩多少？每步转多少弧度？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点模 r",
+          "min": 0.5,
+          "max": 1.2,
+          "step": 0.05,
+          "default": 0.8
+        },
+        {
+          "key": "theta",
+          "label": "极点角 θ",
+          "min": 0.1,
+          "max": 1.5,
+          "step": 0.1,
+          "unit": "rad",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "步数 n",
+        "yLabel": "脉冲响应 h[n]",
+        "from": "0",
+        "to": "20",
+        "count": "21",
+        "bars": true,
+        "curves": [
+          {
+            "label": "h[n] = r^n cos(θn)",
+            "expr": "pow(r, x)*cos(theta*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "30 步后包络",
+          "expr": "pow(r, 30)",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": "|r|^n 决定衰减：r<1 衰减，r>1 发散",
+          "warnWhen": "pow(r,30) > 1.5"
+        },
+        {
+          "label": "振荡周期",
+          "expr": "2*pi/theta",
+          "unit": "步",
+          "digits": 2
+        },
+        {
+          "label": "每步包络比",
+          "expr": "r",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "conclusion": "离散系统极点的模 r<1 则稳定、r>1 则发散；角度 θ 决定每步旋转多少（归一化振荡角频率）。",
+      "fail": {
+        "params": {
+          "r": 1.2
+        },
+        "when": "r > 1",
+        "note": "极点跑出单位圆，r^n 发散，系统不稳定"
+      },
+      "no": 29
+    },
+    {
+      "id": "sig-eigenfunction",
+      "title": "正弦进去，正弦出来，只是变了幅度和相位？",
+      "question": "ωc=2 rad/s 的低通对 ω=2 rad/s 的正弦，幅度增益和相位滞后各是多少？",
+      "params": [
+        {
+          "key": "wc",
+          "label": "截止频率 ωc",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "w",
+          "label": "输入频率 ω",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "输入与输出",
+        "from": "0",
+        "to": "6",
+        "count": 201,
+        "curves": [
+          {
+            "label": "输入 cos(ωt)",
+            "expr": "cos(w*x)",
+            "color": "#2563eb",
+            "dashed": true
+          },
+          {
+            "label": "输出 |H|cos(ωt+∠H)",
+            "expr": "(1/sqrt(wc*wc + w*w)) * cos(w*x - atan(w/wc))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "幅度增益 |H(jω)|",
+          "expr": "1/sqrt(wc*wc + w*w)",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": "对 e^(jωt)，LTI 系统只乘 H(jω)=1/(ωc+jω)",
+          "warnWhen": "1/sqrt(wc*wc + w*w) < 0.25"
+        },
+        {
+          "label": "相位滞后",
+          "expr": "atan(w/wc)*180/pi",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "时间常数 1/ωc",
+          "expr": "1/wc",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "conclusion": "复指数 e^(jωt) 是 LTI 系统的特征函数：输出=H(jω)·输入，幅度乘 |H|、相位加 arg H，所以正弦输入仍得同频正弦。",
+      "fail": {
+        "params": {
+          "w": 5,
+          "wc": 1
+        },
+        "when": "w > 4*wc",
+        "note": "频率远高于截止频率时输出被衰减到几乎看不见，系统只让低频通过"
+      },
+      "no": 30
+    },
+    {
+      "id": "sig-feedback",
+      "title": "负反馈把灵敏度降了多少？",
+      "question": "A=20、β=0.2 的负反馈放大器，闭环增益和灵敏度各是多少？",
+      "params": [
+        {
+          "key": "A",
+          "label": "开环增益 A",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "default": 20
+        },
+        {
+          "key": "beta",
+          "label": "反馈系数 β",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "开环增益变化 k",
+        "yLabel": "输出增益",
+        "from": "0.5",
+        "to": "1.5",
+        "count": 181,
+        "curves": [
+          {
+            "label": "开环 A·k",
+            "expr": "A*x",
+            "color": "#2563eb",
+            "dashed": true
+          },
+          {
+            "label": "闭环 A·k/(1+βA·k)",
+            "expr": "A*x/(1 + beta*A*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "闭环增益 A/(1+βA)",
+          "expr": "A/(1 + beta*A)",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": "负反馈把增益变成 A/(1+βA)，βA≫1 时≈1/β"
+        },
+        {
+          "label": "灵敏度 1/(1+βA)",
+          "expr": "1/(1 + beta*A)",
+          "unit": "倍",
+          "digits": 3,
+          "warnWhen": "1/(1 + beta*A) > 0.3"
+        },
+        {
+          "label": "开环增益 A",
+          "expr": "A",
+          "unit": "倍",
+          "digits": 0
+        }
+      ],
+      "conclusion": "负反馈把增益变成 A/(1+βA)、灵敏度降到 1/(1+βA)：βA 越大，开环增益的漂移越不影响闭环输出。",
+      "fail": {
+        "params": {
+          "beta": 0.05
+        },
+        "when": "1/(1 + beta*A) > 0.3",
+        "note": "βA 只剩 1 时反馈几乎不起作用，开环波动全传到输出"
+      },
+      "no": 31
+    },
+    {
+      "id": "sig-gibbs",
+      "title": "用有限项谐波拼方波，过冲会消失吗？",
+      "question": "叠到第 9 次奇次谐波时，方波跳变处的过冲还有多大？项数再多会消掉它吗？",
+      "params": [
+        {
+          "key": "N",
+          "label": "最高奇次谐波 N",
+          "min": 1,
+          "max": 25,
+          "step": 2,
+          "default": 9
+        },
+        {
+          "key": "A",
+          "label": "方波幅度 A",
+          "min": 0.5,
+          "max": 1.5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "相位 ωt (rad)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "2*pi",
+        "count": 401,
+        "curves": [
+          {
+            "label": "理想方波",
+            "expr": "A*sign(sin(x))",
+            "color": "#2563eb",
+            "dashed": true
+          },
+          {
+            "label": "前 N 项奇次谐波",
+            "expr": "A*(4/pi)*((N>=1)*sin(x)/1 + (N>=3)*sin(3*x)/3 + (N>=5)*sin(5*x)/5 + (N>=7)*sin(7*x)/7 + (N>=9)*sin(9*x)/9 + (N>=11)*sin(11*x)/11 + (N>=13)*sin(13*x)/13 + (N>=15)*sin(15*x)/15 + (N>=17)*sin(17*x)/17 + (N>=19)*sin(19*x)/19 + (N>=21)*sin(21*x)/21 + (N>=23)*sin(23*x)/23 + (N>=25)*sin(25*x)/25)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谐波项数",
+          "expr": "N",
+          "unit": "次",
+          "digits": 0,
+          "warnWhen": "N < 3"
+        },
+        {
+          "label": "吉布斯过冲",
+          "expr": "0.0895",
+          "unit": "倍",
+          "digits": 4,
+          "answer": true,
+          "hint": "过冲约为跳变幅度的 8.95%，不随项数 N 减小"
+        },
+        {
+          "label": "方波幅度",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "conclusion": "周期方波的傅里叶级数只取有限项时，跳变处总有约 8.95% 的过冲：加更多奇次谐波只会把过冲压窄，不会把它压小。",
+      "fail": {
+        "params": {
+          "N": 1
+        },
+        "when": "N < 3",
+        "note": "只留基波时波形是纯正弦，看不出方波的陡边与吉布斯过冲"
+      },
+      "no": 32
+    },
+    {
+      "id": "sig-harmonic-envelope",
+      "title": "脉冲串的占空比怎样影响各次谐波？",
+      "question": "占空比 0.25 的周期脉冲串，直流是多少、谐波的第一个零点在第几次？",
+      "params": [
+        {
+          "key": "D",
+          "label": "占空比 D",
+          "min": 0.05,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.25
+        },
+        {
+          "key": "N",
+          "label": "谐波次数上限 N",
+          "min": 8,
+          "max": 30,
+          "step": 2,
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "谐波序号 k",
+        "yLabel": "谐波幅度 |X_k|",
+        "from": "1",
+        "to": "N",
+        "count": "N",
+        "bars": true,
+        "curves": [
+          {
+            "label": "|X_k| = |sinc(kD)|",
+            "expr": "abs(sin(pi*D*x)/(pi*x))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流分量",
+          "expr": "D",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "周期脉冲串的直流项等于占空比 D"
+        },
+        {
+          "label": "1 次谐波幅度",
+          "expr": "abs(sin(pi*D))/pi",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "谐波第一零点",
+          "expr": "1/D",
+          "unit": "次",
+          "digits": 2
+        }
+      ],
+      "conclusion": "周期脉冲串的谐波幅度 ∝ |sinc(kD)|：占空比越小，主瓣越宽（零点在 1/D）、谐波越丰富；占空比趋近 1 时交流分量几乎消失。",
+      "fail": {
+        "params": {
+          "D": 0.9
+        },
+        "when": "D > 0.8",
+        "note": "占空比接近 1 时脉冲串几乎变成直流，交流谐波几乎消失"
+      },
+      "no": 33
+    },
+    {
+      "id": "sig-pole-stability",
+      "title": "极点往右挪一点，输出为什么会发散？",
+      "question": "极点 p=−1、增益 K=1 时 2 s 后的输出是多少？把极点挪到 p=1 又会怎样？",
+      "params": [
+        {
+          "key": "p",
+          "label": "极点位置 p",
+          "min": -3,
+          "max": 1,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": -1
+        },
+        {
+          "key": "K",
+          "label": "增益 K",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "冲激响应 h(t)",
+        "from": "0",
+        "to": "4",
+        "count": 201,
+        "curves": [
+          {
+            "label": "h(t) = K·e^(pt)",
+            "expr": "K*exp(p*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "2 s 后输出",
+          "expr": "K*exp(2*p)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": "p>0 时 e^(pt) 上涨，p<0 时衰减",
+          "warnWhen": "p > 0"
+        },
+        {
+          "label": "衰减时间常数",
+          "expr": "1/max(abs(p), 0.25)",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "2 s 放大倍数",
+          "expr": "exp(2*p)",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "conclusion": "系统稳定的充要条件是极点都在左半平面（实部为负）：实部定衰减，虚部定振荡；极点跨到右半平面，冲激响应就按 e^(pt) 发散。",
+      "fail": {
+        "params": {
+          "p": 1
+        },
+        "when": "p > 0",
+        "note": "极点到了右半平面，冲激响应按 e^(pt) 发散，系统不稳定"
+      },
+      "no": 34
+    },
+    {
+      "id": "sig-poles-response",
+      "title": "阻尼比小一点，冲激响应会多摆几下？",
+      "question": "ωₙ=2 rad/s、ζ=0.2 的二阶系统，冲激响应以什么频率振荡、衰减时间常数是多少？",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比 ζ",
+          "min": 0.05,
+          "max": 0.9,
+          "step": 0.05,
+          "default": 0.2
+        },
+        {
+          "key": "wn",
+          "label": "自然频率 ωₙ",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "冲激响应 h(t)",
+        "from": "0",
+        "to": "6",
+        "count": 301,
+        "curves": [
+          {
+            "label": "h(t)",
+            "expr": "wn/sqrt(max(1 - zeta*zeta, 0.01)) * exp(-zeta*wn*x) * sin(wn*sqrt(max(1 - zeta*zeta, 0.01))*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "振荡频率 ωd",
+          "expr": "wn*sqrt(1 - zeta*zeta)",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "衰减时间常数",
+          "expr": "1/(zeta*wn)",
+          "unit": "s",
+          "digits": 2,
+          "answer": true,
+          "hint": "包络按 e^(−ζωₙt) 衰减，时间常数是 1/(ζωₙ)",
+          "warnWhen": "1/(zeta*wn) > 2.5"
+        },
+        {
+          "label": "1 s 后包络",
+          "expr": "exp(-zeta*wn)",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "conclusion": "二阶系统极点实部 −ζωₙ 决定衰减快慢，虚部 ωd 决定振荡频率：ζ 越小衰减越慢，冲激响应摆得越久。",
+      "fail": {
+        "params": {
+          "zeta": 0.05
+        },
+        "when": "zeta <= 0.05",
+        "note": "阻尼比 0.05 时几乎不衰减，振荡会持续很久"
+      },
+      "no": 35
     }
   ]
 }
