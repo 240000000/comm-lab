@@ -3447,3 +3447,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/dsp-downey/course.json 新增 10 个知识点（no 81–90）：二阶锁相环、自动增益控制、定点溢出回绕与饱和、FIR 格型零点、量化截断/舍入偏置、状态变量缩放、数字混频、Parseval 截断能量、ENOB、CIC 位宽增长；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（697 条全合格，690 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line118 数字信号处理（换教材）80→90 并追加 R639 附录；README、works-intro:87（697 屏/690 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 9/10，state-scaling 的 s/(1-r)、1/(1-r) 在参数探针 r=1 出现 Infinity，加 max 保护后 10/10 通过。
+
+### R640 电路分析 80→90（全站 707）
+- 存档：docs/dialogues/session-485.md
+- public/content/circuit/course.json 新增 10 个知识点（no 81–90）：导线压降、趋肤效应、电流镜、压摆率、桥式整流滤波、热噪声、电荷泵、PWM 滤波、齐纳稳压、开关损耗；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（707 条全合格，700 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line117 电路分析 80→90 并追加 R640 附录；README、works-intro:87（707 屏/700 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 8/10，circuit-norton、circuit-cascode 两个 id 已被占用，替换为导线压降与趋肤效应主题后 10/10 通过。

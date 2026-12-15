@@ -7576,6 +7576,752 @@
         "when": "Ta+P*Rth >= 150",
         "note": "结温超过 150°C 上限，器件会热失控或损坏，不能再用线性热模型外推。"
       }
+    },
+    {
+      "no": 81,
+      "id": "circuit-wire-drop",
+      "title": "导线压降：长度、截面积与电流怎样决定线路损耗？",
+      "question": "导线压降：长度、截面积与电流怎样决定线路损耗？",
+      "params": [
+        {
+          "key": "L",
+          "label": "导线长度 L",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "m",
+          "default": 10
+        },
+        {
+          "key": "A",
+          "label": "导线截面积 A",
+          "min": 0.5,
+          "max": 6,
+          "step": 0.5,
+          "unit": "mm²",
+          "default": 2.5
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电流 I (A)",
+        "yLabel": "线路压降 ΔV (V)",
+        "from": "0.2",
+        "to": "20",
+        "count": 100,
+        "curves": [
+          {
+            "label": "ΔV = I·ρ·L/A",
+            "expr": "x*0.0175*L/A",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "导线电阻 R",
+          "expr": "0.0175*L/A",
+          "unit": "Ω",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "R = ρL/A",
+            "when": "ρ≈0.0175 Ω·mm²/m"
+          }
+        },
+        {
+          "label": "10A 时压降",
+          "expr": "10*0.0175*L/A",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "10A 时线损",
+          "expr": "pow(10,2)*0.0175*L/A",
+          "unit": "W",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "L": 100,
+          "A": 0.5
+        },
+        "when": "A <= 1",
+        "note": "截面积仅 0.5 mm² 且线路长 100 m 时，线路电阻大、压降与损耗都急剧上升。"
+      },
+      "conclusion": "导线电阻 R=ρL/A；压降 ΔV=I·R，线损 P=I²R。线路越长、越细、电流越大，压降和损耗越明显。"
+    },
+    {
+      "no": 82,
+      "id": "circuit-skin-effect",
+      "title": "趋肤效应：导线直径与频率怎样决定交流电阻比？",
+      "question": "趋肤效应：导线直径与频率怎样决定交流电阻比？",
+      "params": [
+        {
+          "key": "d",
+          "label": "导线直径 d",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "mm",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "交流/直流电阻比 Rac/Rdc",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "Rac/Rdc ≈ max(d/(4δ), 1)",
+            "expr": "max(d/(4*66.1/sqrt(x*1000)),1)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "100kHz 趋肤深度 δ",
+          "expr": "66.1/sqrt(100*1000)",
+          "unit": "mm",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "δ = √(ρ/(π f μ))",
+            "when": "铜导线"
+          }
+        },
+        {
+          "label": "100kHz 下 Rac/Rdc",
+          "expr": "max(d/(4*66.1/sqrt(100*1000)),1)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Rac/Rdc ≈ d/(4δ)",
+            "when": "d≫δ 时"
+          }
+        },
+        {
+          "label": "10kHz 下 Rac/Rdc",
+          "expr": "max(d/(4*66.1/sqrt(10*1000)),1)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 0.2
+        },
+        "when": "d <= 0.2",
+        "note": "直径只有 0.2 mm 时，100kHz 下导线半径与趋肤深度相当，Rac/Rdc 仍接近 1，趋肤效应不显著。"
+      },
+      "conclusion": "高频电流集中在导线表层，趋肤深度 δ=√(ρ/(πfμ)) 随 √f 减小；当 d≫δ 时 Rac/Rdc≈d/(4δ)，频率越高或导线越粗，交流电阻越大。"
+    },
+    {
+      "no": 83,
+      "id": "circuit-current-mirror",
+      "title": "电流镜：晶体管 β 有限时，镜像电流的误差有多大？",
+      "question": "电流镜：晶体管 β 有限时，镜像电流的误差有多大？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 50,
+          "max": 1000,
+          "step": 50,
+          "unit": "",
+          "default": 200
+        }
+      ],
+      "figure": {
+        "xLabel": "参考电流 Iref (mA)",
+        "yLabel": "输出电流 Iout (mA)",
+        "from": "0.2",
+        "to": "2",
+        "count": 91,
+        "curves": [
+          {
+            "label": "Iout = Iref·β/(β+2)",
+            "expr": "x*beta/(beta+2)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Iref=1mA 时 Iout",
+          "expr": "1*beta/(beta+2)",
+          "unit": "mA",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Iout = Iref·β/(β+2)",
+            "when": ""
+          }
+        },
+        {
+          "label": "相对误差",
+          "expr": "2/(beta+2)*100",
+          "unit": "%",
+          "digits": 3
+        },
+        {
+          "label": "两管基极电流合计",
+          "expr": "1/(beta+2)*1000",
+          "unit": "µA",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "beta": 50
+        },
+        "when": "beta <= 100",
+        "note": "β 只有 50 时镜像误差约 3.8%，不能用 1:1 近似。"
+      },
+      "conclusion": "基本电流镜里两只基极电流都从参考支路抽取，输出电流为 Iref·β/(β+2)，相对误差 2/(β+2)；β 越大越接近理想镜像。"
+    },
+    {
+      "no": 84,
+      "id": "circuit-slew-rate",
+      "title": "运放压摆率：SR 与阶跃幅度 A 怎样限制大信号响应时间？",
+      "question": "运放压摆率：SR 与阶跃幅度 A 怎样限制大信号响应时间？",
+      "params": [
+        {
+          "key": "SR",
+          "label": "压摆率 SR",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "V/µs",
+          "default": 10
+        },
+        {
+          "key": "A",
+          "label": "阶跃幅度 A",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (µs)",
+        "yLabel": "输出电压 (V)",
+        "from": "0",
+        "to": "2",
+        "count": 81,
+        "curves": [
+          {
+            "label": "斜坡限幅响应 min(SR·t, A)",
+            "expr": "min(x*SR, A)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "压摆时间 t_slew",
+          "expr": "A/SR",
+          "unit": "µs",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "t_slew = A / SR",
+            "when": ""
+          }
+        },
+        {
+          "label": "满功率带宽 f_FP",
+          "expr": "SR/(2*pi*A)",
+          "unit": "MHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "f_FP = SR / (2π·A)",
+            "when": ""
+          }
+        },
+        {
+          "label": "输出斜率",
+          "expr": "SR",
+          "unit": "V/µs",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "SR": 1,
+          "A": 5
+        },
+        "when": "SR <= 2",
+        "note": "SR 只有 1 V/µs 且幅度 5 V，t_slew 拉长到 5 µs，大信号响应由压摆率主导。"
+      },
+      "conclusion": "大信号阶跃时运放输出以 SR 线性爬升，t_slew=A/SR；满功率带宽 f_FP=SR/(2πA)，幅度越大可用频率越低。"
+    },
+    {
+      "no": 85,
+      "id": "circuit-bridge-rectifier",
+      "title": "桥式整流滤波：滤波电容 C 与负载 RL 怎样决定纹波？",
+      "question": "桥式整流滤波：滤波电容 C 与负载 RL 怎样决定纹波？",
+      "params": [
+        {
+          "key": "C",
+          "label": "滤波电容 C",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "µF",
+          "default": 100
+        },
+        {
+          "key": "RL",
+          "label": "负载电阻 RL",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "电源频率 f (Hz)",
+        "yLabel": "纹波电压 ΔV (V)",
+        "from": "50",
+        "to": "500",
+        "count": 91,
+        "curves": [
+          {
+            "label": "ΔV ≈ V/(f·RL·C)",
+            "expr": "10/(x*(C*1e-6)*(RL*1000))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "50Hz 纹波 ΔV",
+          "expr": "10/(50*(C*1e-6)*(RL*1000))",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ΔV ≈ I_DC/(f·C) = V/(f·RL·C)",
+            "when": ""
+          }
+        },
+        {
+          "label": "放电时间常数 τ",
+          "expr": "(RL*1000)*(C*1e-6)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "纹波系数",
+          "expr": "1/(50*(RL*1000)*(C*1e-6))*100",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "负载电流 I_DC",
+          "expr": "10/(RL*1000)*1000",
+          "unit": "mA",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "C": 10,
+          "RL": 10
+        },
+        "when": "C <= 20",
+        "note": "C 只有 10µF，放电很快，纹波显著变大，恒压近似失效。"
+      },
+      "conclusion": "桥式整流后电容在峰值附近充电、靠 RL 放电；纹波近似 ΔV≈V/(f·RL·C)，时间常数 τ=RL·C 越大，纹波越小。"
+    },
+    {
+      "no": 86,
+      "id": "circuit-thermal-noise",
+      "title": "电阻热噪声：源电阻 R 与带宽 B 怎样决定噪声电压？",
+      "question": "电阻热噪声：源电阻 R 与带宽 B 怎样决定噪声电压？",
+      "params": [
+        {
+          "key": "R",
+          "label": "源电阻 R",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "B",
+          "label": "测量带宽 B",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "温度 T (K)",
+        "yLabel": "噪声电压 Vn (µV)",
+        "from": "200",
+        "to": "400",
+        "count": 81,
+        "curves": [
+          {
+            "label": "Vn = √(4kTRB)",
+            "expr": "sqrt(4*1.38e-23*x*(R*1000)*(B*1000))*1e6",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "300K 噪声电压 Vn",
+          "expr": "sqrt(4*1.38e-23*300*(R*1000)*(B*1000))*1e6",
+          "unit": "µV",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Vn = √(4kTRB)",
+            "when": "k=1.38e-23"
+          }
+        },
+        {
+          "label": "300K 噪声密度",
+          "expr": "sqrt(4*1.38e-23*300*(R*1000))*1e9",
+          "unit": "nV/√Hz",
+          "digits": 2
+        },
+        {
+          "label": "R 十倍后 Vn",
+          "expr": "sqrt(4*1.38e-23*300*(10*R*1000)*(B*1000))*1e6",
+          "unit": "µV",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 1,
+          "R": 100
+        },
+        "when": "B <= 2",
+        "note": "带宽压到 1kHz 时噪声电压按 √B 缩小，但电阻热噪声密度仍由 R 决定。"
+      },
+      "conclusion": "电阻热噪声功率密度 4kTR，积分带宽 B 得 Vn=√(4kTRB)（RMS）；Vn∝√R，Vn∝√B，Vn∝√T。"
+    },
+    {
+      "no": 87,
+      "id": "circuit-charge-pump",
+      "title": "电荷泵：飞跨电容 C 与负载电流怎样决定纹波和输出电阻？",
+      "question": "电荷泵：飞跨电容 C 与负载电流怎样决定纹波和输出电阻？",
+      "params": [
+        {
+          "key": "C",
+          "label": "飞跨电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "µF",
+          "default": 10
+        },
+        {
+          "key": "Iload",
+          "label": "负载电流 Iload",
+          "min": 0.5,
+          "max": 20,
+          "step": 0.5,
+          "unit": "mA",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "开关频率 fsw (kHz)",
+        "yLabel": "纹波电压 ΔV (V)",
+        "from": "10",
+        "to": "100",
+        "count": 91,
+        "curves": [
+          {
+            "label": "ΔV ≈ Iload/(fsw·C)",
+            "expr": "Iload/(x*C)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "50kHz 纹波",
+          "expr": "Iload/(50*C)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ΔV = Iload/(fsw·C)",
+            "when": ""
+          }
+        },
+        {
+          "label": "50kHz 输出电阻",
+          "expr": "1/(50*1000*(C*1e-6))",
+          "unit": "Ω",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "R_out = 1/(fsw·C)",
+            "when": ""
+          }
+        },
+        {
+          "label": "负载电流",
+          "expr": "Iload",
+          "unit": "mA",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "C": 1,
+          "Iload": 20
+        },
+        "when": "C <= 2",
+        "note": "飞跨电容仅 1µF，而负载 20mA，纹波和等效输出电阻大幅增大。"
+      },
+      "conclusion": "电荷泵每周期搬运 C·ΔV 的电荷，纹波 ΔV≈Iload/(fsw·C)，等效输出电阻 R_out=1/(fsw·C)；提高 fsw 或增大 C 都能同时减小两者。"
+    },
+    {
+      "no": 88,
+      "id": "circuit-pwm-filter",
+      "title": "PWM 低通滤波：R、C 与频率怎样决定输出纹波？",
+      "question": "PWM 低通滤波：R、C 与频率怎样决定输出纹波？",
+      "params": [
+        {
+          "key": "R",
+          "label": "滤波电阻 R",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 2
+        },
+        {
+          "key": "C",
+          "label": "滤波电容 C",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "µF",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "PWM 频率 f (kHz)",
+        "yLabel": "输出纹波 ΔV (V)",
+        "from": "1",
+        "to": "50",
+        "count": 99,
+        "curves": [
+          {
+            "label": "ΔV ≈ V·D(1−D)/(f·R·C)",
+            "expr": "2.5/max(x*R*C,1e-6)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "20kHz 纹波",
+          "expr": "2.5/max(20*R*C,1e-6)",
+          "unit": "V",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "ΔV ≈ V·D(1−D)/(f·R·C)",
+            "when": "V=10V, D=0.5"
+          }
+        },
+        {
+          "label": "截止频率 fc",
+          "expr": "0.159155/max(R*C,1e-6)",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "fc = 1/(2πRC)",
+            "when": ""
+          }
+        },
+        {
+          "label": "直流输出",
+          "expr": "10*0.5",
+          "unit": "V",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 0.5,
+          "C": 10
+        },
+        "when": "R*C <= 20",
+        "note": "RC 仅 5 ms，截止频率偏高，20kHz 的纹波仍不可忽略。"
+      },
+      "conclusion": "PWM 经一阶 RC 低通后输出平均值 D·Vin，锯齿纹波近似 Vin·D(1−D)/(f·R·C)；截止频率 fc=1/(2πRC)，R·C 越大滤波越平。"
+    },
+    {
+      "no": 89,
+      "id": "circuit-zener-regulator",
+      "title": "齐纳稳压：动态电阻 Rz 怎样决定负载调整率？",
+      "question": "齐纳稳压：动态电阻 Rz 怎样决定负载调整率？",
+      "params": [
+        {
+          "key": "Vz",
+          "label": "齐纳电压 Vz",
+          "min": 4,
+          "max": 12,
+          "step": 0.5,
+          "unit": "V",
+          "default": 6
+        },
+        {
+          "key": "Rz",
+          "label": "动态电阻 Rz",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "Ω",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电流 IL (mA)",
+        "yLabel": "输出电压 Vout (V)",
+        "from": "0",
+        "to": "50",
+        "count": 101,
+        "curves": [
+          {
+            "label": "Vout = Vz − Rz·IL",
+            "expr": "Vz - Rz*x/1000",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "50mA 时 Vout",
+          "expr": "Vz - Rz*50/1000",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Vout = Vz − Rz·IL",
+            "when": ""
+          }
+        },
+        {
+          "label": "50mA 时压降",
+          "expr": "Rz*50/1000",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "负载调整率",
+          "expr": "Rz*50/1000/50*1000",
+          "unit": "mV/mA",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Vz": 4,
+          "Rz": 50
+        },
+        "when": "Rz >= 30",
+        "note": "动态电阻 50Ω 时，50mA 负载会让输出掉 2.5V，稳压值几乎崩掉。"
+      },
+      "conclusion": "齐纳稳压器输出随负载电流线性下降：Vout=Vz−Rz·IL；动态电阻 Rz 越小，负载调整率越好。"
+    },
+    {
+      "no": 90,
+      "id": "circuit-switching-loss",
+      "title": "MOSFET 开关损耗：上升/下降时间与频率怎样吃掉效率？",
+      "question": "MOSFET 开关损耗：上升/下降时间与频率怎样吃掉效率？",
+      "params": [
+        {
+          "key": "tr",
+          "label": "开通/关断时间 tr",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "ns",
+          "default": 50
+        },
+        {
+          "key": "fsw",
+          "label": "开关频率 fsw",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "kHz",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "漏源电压 Vds (V)",
+        "yLabel": "开关损耗 P_sw (W)",
+        "from": "5",
+        "to": "50",
+        "count": 91,
+        "curves": [
+          {
+            "label": "P_sw = ½·Vds·Id·tr·fsw",
+            "expr": "0.5*x*5*(tr*1e-9)*(fsw*1000)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "20V 时 P_sw",
+          "expr": "0.5*20*5*(tr*1e-9)*(fsw*1000)",
+          "unit": "W",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "P_sw = ½·Vds·Id·tr·fsw",
+            "when": "Id=5A，tr≈tr+tf"
+          }
+        },
+        {
+          "label": "每周期开关能量",
+          "expr": "0.5*20*5*(tr*1e-9)*1e6",
+          "unit": "µJ",
+          "digits": 3
+        },
+        {
+          "label": "50°C/W 温升估算",
+          "expr": "0.5*20*5*(tr*1e-9)*(fsw*1000)*50",
+          "unit": "°C",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "tr": 200,
+          "fsw": 200
+        },
+        "when": "tr >= 150",
+        "note": "tr 拉到 200ns、频率 200kHz 时，开关损耗急剧上升，效率被封装和温升限制。"
+      },
+      "conclusion": "MOSFET 开关过程同时承受 Vds 与 Id，损耗 P_sw≈½·Vds·Id·tr·fsw；降低开关频率或缩短 tr/tf 都能减小开关损耗。"
     }
   ]
 }
