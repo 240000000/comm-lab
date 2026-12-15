@@ -3226,3 +3226,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - Ohmwork 两借鉴：`src/course/challenge.ts` + `src/labs/PackChallenge.tsx` 本册挑战（5 题、2% 容差、判分/看答案/统计）；`src/course/glossary.ts` + `src/labs/GlossaryDock.tsx` + `public/content/glossary.json`（90 条、7 包）术语/符号常驻查询浮层，`loadGlossary()` 运行时加载。
 - 数字联动：README/preview/works-intro/tech-report 测试数 1037、文件 138；tech-report 体积句 207.32 kB / 77.81 kB / 84,951 B；build-size 测试全绿。
 - 新测试 tests/challenge.test.ts、tests/glossary.test.ts（9 条）。
+
+### R607 MIT 6.003 扩充 10 点
+- 存档：`docs/dialogues/session-452.md`
+- `public/content/mit6003/course.json` 新增 10 个知识点（no 31–40）：`mit-diff`、`mit-sensitivity`、`mit-allpass`、`mit-bwtr`、`mit-convdisc`、`mit-dftp`、`mit-iir`、`mit-zero`、`mit-zerostate`、`mit-bandpass`；`scripts/content-batch.ts` 五检全过写盘，`public/content/index.json` 同步，R298 反例体检自动重生（382 条全合格）。
+- 文档联动：R267 行 119 MIT 30→40 并补 R607 判据附录；README、works-intro:87（382 屏 / 375 屏真红 / 7 屏曲线）、App lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 改 382/40；tech-report 体积句 207.34 kB / 77.8 kB。
+- 排错：`mit-iir` 读数 1/(1−α) 在体检探针 α=1 时 Infinity，改 `max(1 - alpha, 0.02)` 夹住。

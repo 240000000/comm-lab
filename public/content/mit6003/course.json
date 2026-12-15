@@ -2280,6 +2280,778 @@
         "pointId": "mit-hp",
         "at": "2026-12-07T17:48:23.239Z"
       }
+    },
+    {
+      "id": "mit-allpass",
+      "title": "全通系统幅度不变，为什么波形还会失真？",
+      "question": "一阶全通 H(s)=(a−s)/(s+a)，a=2 时幅度增益恒为 1 吗？群时延在 ω=0 和 ω=2 处各是多少？既然幅度不变，阶跃波形为什么会被拖变形？",
+      "params": [
+        {
+          "key": "a",
+          "label": "参数 a",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "w",
+          "label": "角频率 ω",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "群时延 (s)",
+        "from": "0",
+        "to": "8",
+        "count": 200,
+        "curves": [
+          {
+            "label": "群时延 2a/(a²+ω²)",
+            "expr": "2*a/(a*a + x*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "幅度 |H| = 1",
+            "expr": "1",
+            "color": "#10b981"
+          },
+          {
+            "label": "当前 ω 的群时延",
+            "expr": "2*a/(a*a + w*w)",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "幅度增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "|H(jω)| = |a−jω|/|a+jω| = 1，任何频率幅度都不衰减"
+        },
+        {
+          "label": "群时延（ω 处）",
+          "expr": "2*a/(a*a + w*w)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "直流群时延",
+          "expr": "2/a",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.5
+        },
+        "when": "2/a > 3",
+        "note": "a 很小时低频群时延峰值很大，阶跃沿被拖得明显变钝——幅度没失真，延迟才是罪魁。"
+      },
+      "conclusion": "全通系统幅度恒 1，但相位 −2arctan(ω/a) 非线性、群时延 2a/(a²+ω²) 随频率变；不同频率延迟不同，波形就会失真。",
+      "no": 31
+    },
+    {
+      "id": "mit-bandpass",
+      "title": "二阶带通的 Q=5，通带到底有多宽？",
+      "question": "中心频率 50 Hz、Q=5 的二阶带通，−3 dB 带宽是多少？Q 从 1 升到 10 时峰值和带宽怎么变？Q<1 还算带通吗？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "中心频率 f₀",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "Hz",
+          "default": 50
+        },
+        {
+          "key": "Q",
+          "label": "品质因数 Q",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "倍",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度 |H| (倍)",
+        "from": "1",
+        "to": "200",
+        "count": 400,
+        "curves": [
+          {
+            "label": "|H(f)| 二阶带通",
+            "expr": "(x/(f0*Q))/sqrt((1 - (x/f0)^2)^2 + (x/(f0*Q))^2)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中心频率处增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "−3 dB 带宽",
+          "expr": "f0/Q",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "二阶带通带宽 BW = f₀/Q，Q 是中心频率与带宽之比"
+        },
+        {
+          "label": "带宽 / 中心频率",
+          "expr": "1/Q",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "Q": 0.5
+        },
+        "when": "Q < 1",
+        "note": "Q 小于 1 时带宽比中心频率还宽，曲线根本挑不出哪个频率被选中。"
+      },
+      "conclusion": "二阶带通的带宽是 f₀/Q：Q 越高通带越窄、选频越尖；Q 就是中心频率与带宽之比。",
+      "no": 32
+    },
+    {
+      "id": "mit-bwtr",
+      "title": "带宽翻倍，上升时间能缩多少？",
+      "question": "一阶低通的 −3 dB 带宽从 1 Hz 升到 5 Hz，10–90% 上升时间各是多少、缩了几倍？为什么 tr·BW 总在 0.35 附近？",
+      "params": [
+        {
+          "key": "f3",
+          "label": "截止频率 f₃",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "Hz",
+          "default": 1
+        },
+        {
+          "key": "A",
+          "label": "阶跃幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "阶跃响应 (V)",
+        "from": "0",
+        "to": "2",
+        "count": 200,
+        "curves": [
+          {
+            "label": "阶跃响应 A(1−e^{−2πf₃t})",
+            "expr": "A*(1 - exp(-2*pi*f3*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "0.9A",
+            "expr": "0.9*A",
+            "color": "#d97706"
+          },
+          {
+            "label": "0.1A",
+            "expr": "0.1*A",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "10–90% 上升时间",
+          "expr": "2.2/(2*pi*f3)",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": "一阶系统 tr(10–90%) = 2.2/(2π f₃) ≈ 0.35/f₃"
+        },
+        {
+          "label": "带宽 × 上升时间",
+          "expr": "f3*2.2/(2*pi*f3)",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "f3": 0.5
+        },
+        "when": "f3 < 0.6",
+        "note": "带宽只剩 0.5 Hz 时上升时间涨到约 0.7 s，波形像拖着一条尾巴。"
+      },
+      "conclusion": "一阶系统的带宽越高上升越快，而 tr·BW ≈ 0.35 几乎不变：时域的速度和频域的带宽说的是同一件事。",
+      "no": 33
+    },
+    {
+      "id": "mit-convdisc",
+      "title": "长度 4 和 5 的序列真卷出来，多出来的一截去哪了？",
+      "question": "N=4、M=5 的两条序列做卷积，线性卷积长多少点？N 点循环卷积只有 4 点，超出的那段尾巴被折到哪去了？N 比 M−1 还小时会怎样？",
+      "params": [
+        {
+          "key": "N",
+          "label": "序列 N 长度",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "点",
+          "default": 4
+        },
+        {
+          "key": "M",
+          "label": "序列 M 长度",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "点",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "下标 n",
+        "yLabel": "支撑区间（1=有值）",
+        "from": "0",
+        "to": "16",
+        "count": 17,
+        "curves": [
+          {
+            "label": "线性卷积支撑 0…N+M−2",
+            "expr": "(x>=0)*(x<=N+M-2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "N 点循环卷积支撑 0…N−1",
+            "expr": "(x>=0)*(x<=N-1)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "线性卷积长度",
+          "expr": "N + M - 1",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": "线性卷积长度是 N+M−1：两序列长度相加再减一"
+        },
+        {
+          "label": "循环卷积长度",
+          "expr": "N",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "折回的尾巴长度",
+          "expr": "M - 1",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 2
+        },
+        "when": "N < M - 1",
+        "note": "N 比 M−1 还小时尾巴绕一圈叠回开头，循环卷积的结果和线性卷积对不上。"
+      },
+      "conclusion": "长度 N、M 的序列线性卷积长 N+M−1；用 N 点循环卷积时超出 N 的 M−1 个样本会绕回开头相加，造成混叠错位。",
+      "no": 34
+    },
+    {
+      "id": "mit-dftp",
+      "title": "补零让谱线更密，频率分辨率会提高吗？",
+      "question": "采样总时长 T=0.2 s 不变，不补零和补零 4 倍时谱线间隔各是多少？真正的频率分辨率由谁决定，补零点数能改变它吗？",
+      "params": [
+        {
+          "key": "T",
+          "label": "采样时长 T",
+          "min": 0.1,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.2
+        },
+        {
+          "key": "M",
+          "label": "补零倍数 M",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "倍",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "频率刻度间隔 (Hz)",
+        "from": "0",
+        "to": "25",
+        "count": 250,
+        "curves": [
+          {
+            "label": "真分辨率 1/T",
+            "expr": "1/T",
+            "color": "#2563eb"
+          },
+          {
+            "label": "补零后谱线间隔 1/(M·T)",
+            "expr": "1/(M*T)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "真频率分辨率",
+          "expr": "1/T",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": "分辨率由观察时长 T 决定：Δf = 1/T，与补零无关"
+        },
+        {
+          "label": "补零后谱线间隔",
+          "expr": "1/(M*T)",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "20 Hz 内谱线数",
+          "expr": "20*M*T",
+          "unit": "根",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 1
+        },
+        "when": "M < 2",
+        "note": "不补零时谱线间隔就是 1/T；补零只是把同一段数据的谱线插密，并没有增加信息。"
+      },
+      "conclusion": "补零让 DFT 谱线间隔变成 1/(MT) 更密，但它只是对同一段 T 数据做频谱插值；真正的频率分辨率仍是 1/T，由观测时长决定。",
+      "no": 35
+    },
+    {
+      "id": "mit-diff",
+      "title": "理想微分器的增益随频率怎么变？",
+      "question": "输入幅度 1 V、角频率 2 rad/s 的正弦，经过理想微分器 jω 后输出幅度是几伏？换成积分器 1/jω 又是多少？频率从 0.5 升到 5 rad/s 时两者的增益怎么变？",
+      "params": [
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "w",
+          "label": "角频率 ω",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "输出幅度 (V)",
+        "from": "0.2",
+        "to": "5",
+        "count": 200,
+        "curves": [
+          {
+            "label": "微分器输出 A·ω",
+            "expr": "A*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "积分器输出 A/ω",
+            "expr": "A/x",
+            "color": "#d97706"
+          },
+          {
+            "label": "当前 ω 的微分输出",
+            "expr": "A*w",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "微分输出幅度（ω 处）",
+          "expr": "A*w",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "H(jω)=jω：增益等于角频率 ω，输出幅度 = 输入幅度 × ω，相位超前 90°"
+        },
+        {
+          "label": "积分输出幅度（ω 处）",
+          "expr": "A/w",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "微分/积分之比",
+          "expr": "w*w",
+          "unit": "倍",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "w": 0.5
+        },
+        "when": "A*w < 0.6",
+        "note": "频率低于 1 rad/s 时微分器输出比输入还弱——微分器靠高频工作，低频处它几乎没输出。"
+      },
+      "conclusion": "微分器幅度 |H(jω)|=ω 随频率线性升高、相位超前 90°；积分器幅度 1/ω 相反。所以微分放大高频噪声、积分压低高频。",
+      "no": 36
+    },
+    {
+      "id": "mit-iir",
+      "title": "一阶离散低通的 α=0.9，时间常数是多少个样点？",
+      "question": "y[n]=αy[n−1]+(1−α)x[n] 在 α=0.9 时，单位阶跃从 0 爬到 95% 大约要多少个样点？α 调到 0.98 又变成多少？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "系数 α",
+          "min": 0.5,
+          "max": 0.98,
+          "step": 0.02,
+          "unit": "倍",
+          "default": 0.9
+        },
+        {
+          "key": "N",
+          "label": "观察样点 N",
+          "min": 5,
+          "max": 60,
+          "step": 5,
+          "unit": "点",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "阶跃响应 (V)",
+        "from": "0",
+        "to": "60",
+        "count": 61,
+        "curves": [
+          {
+            "label": "阶跃响应 1−α^{n+1}",
+            "expr": "1 - pow(alpha, x+1)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "0.95",
+            "expr": "0.95",
+            "color": "#d97706"
+          },
+          {
+            "label": "第 N 点的值",
+            "expr": "1 - pow(alpha, N+1)",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时间常数 ≈ 1/(1−α)",
+          "expr": "1/max(1 - alpha, 0.02)",
+          "unit": "点",
+          "digits": 2,
+          "answer": true,
+          "hint": "一阶 IIR 是几何衰减 αⁿ，时间常数约 1/(1−α) 个样点（α 接近 1 时）"
+        },
+        {
+          "label": "到 95% 约需样点",
+          "expr": "3/max(1 - alpha, 0.02)",
+          "unit": "点",
+          "digits": 1
+        },
+        {
+          "label": "第 N 点处 y[N]",
+          "expr": "1 - pow(alpha, N+1)",
+          "unit": "V",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "alpha": 0.98
+        },
+        "when": "1/max(1 - alpha, 0.02) >= 40",
+        "note": "α=0.98 时时间常数 50 个样点，阶跃要很久才站稳——这就是窄带低通拖慢上升的代价。"
+      },
+      "conclusion": "一阶 IIR 的阶跃响应是 1−αⁿ，时间常数约 1/(1−α) 个样点：α 越接近 1 记忆越长、带宽越窄、上升越慢。",
+      "no": 37
+    },
+    {
+      "id": "mit-sensitivity",
+      "title": "开环增益漂 10%，闭环跟着漂多少？",
+      "question": "前向增益 A=100、反馈系数 β=0.05 的负反馈系统，开环增益漂 10% 时闭环增益漂多少？要是环路增益 Aβ 降到 0.1，这个漂移还剩几成？",
+      "params": [
+        {
+          "key": "A",
+          "label": "前向增益 A",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "倍",
+          "default": 100
+        },
+        {
+          "key": "beta",
+          "label": "反馈系数 β",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "倍",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "开环相对漂移 δA/A",
+        "yLabel": "闭环相对漂移",
+        "from": "0",
+        "to": "0.4",
+        "count": 200,
+        "curves": [
+          {
+            "label": "无反馈：δA/A",
+            "expr": "x",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "有反馈：δA/A / (1+Aβ)",
+            "expr": "x/(1 + A*beta)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "环路增益 Aβ",
+          "expr": "A*beta",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "10% 漂移后的闭环漂移",
+          "expr": "0.1/(1 + A*beta)*100",
+          "unit": "%",
+          "digits": 2,
+          "answer": true,
+          "hint": "闭环对 A 的相对灵敏度是 1/(1+Aβ)，10% 的开环漂移传过去只剩 10%/(1+Aβ)"
+        },
+        {
+          "label": "灵敏度 1/(1+Aβ)",
+          "expr": "1/(1 + A*beta)",
+          "unit": "倍",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 10,
+          "beta": 0.01
+        },
+        "when": "A*beta < 0.5",
+        "note": "环路增益不到 1 时反馈几乎不起作用，开环增益的漂移原样传到闭环。"
+      },
+      "conclusion": "闭环相对灵敏度是 1/(1+Aβ)：环路增益越大，开环增益的漂移传到闭环越小；Aβ 小了反馈就白加了。",
+      "no": 38
+    },
+    {
+      "id": "mit-zero",
+      "title": "零点把高频抬高多少？",
+      "question": "H(s)=(s+ωz)/(s+ωp)，ωz=2、ωp=5 时直流增益是多少、高频增益趋近多少？ωz 和 ωp 谁大谁小时，幅频曲线是往上抬还是往下压？",
+      "params": [
+        {
+          "key": "wz",
+          "label": "零点频率 ωz",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "wp",
+          "label": "极点频率 ωp",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "rad/s",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "幅度 |H| (倍)",
+        "from": "0.1",
+        "to": "20",
+        "count": 200,
+        "curves": [
+          {
+            "label": "|H(jω)|",
+            "expr": "sqrt(1 + (x/wz)^2)/sqrt(1 + (x/wp)^2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "高频极限 1",
+            "expr": "1",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "wz/wp",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "高频增益",
+          "expr": "1",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "s→∞ 时 (s+ωz)/(s+ωp)→1：零点把高频相对 DC 抬到 1"
+        },
+        {
+          "label": "ω=ωz 处相位",
+          "expr": "atan(1)*180/pi - atan(wz/wp)*180/pi",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "wz": 5,
+          "wp": 2
+        },
+        "when": "wz >= wp",
+        "note": "ωz 高过 ωp 后 DC 增益大于 1，曲线反过来往下压——零点在极点右边的系统是低通倾向。"
+      },
+      "conclusion": "H(s)=(s+ωz)/(s+ωp) 的零点抬高频、极点压高频：幅度从 DC 的 ωz/ωp 走到高频 1，相位前导。",
+      "no": 39
+    },
+    {
+      "id": "mit-zerostate",
+      "title": "零输入加零状态，两条曲线怎么叠？",
+      "question": "一阶系统 x(0)=1 V、输入是单位阶跃，全响应在 t=1 s 时是多少？终值由初始状态留下还是由输入决定？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点 a",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "1/s",
+          "default": 1
+        },
+        {
+          "key": "x0",
+          "label": "初始状态 x(0)",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "电压 (V)",
+        "from": "0",
+        "to": "4",
+        "count": 200,
+        "curves": [
+          {
+            "label": "零输入 x0·e^{−at}",
+            "expr": "x0*exp(-a*x)",
+            "color": "#d97706"
+          },
+          {
+            "label": "零状态 1−e^{−at}",
+            "expr": "1 - exp(-a*x)",
+            "color": "#10b981"
+          },
+          {
+            "label": "全响应",
+            "expr": "x0*exp(-a*x) + 1 - exp(-a*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "全响应 t=0⁺",
+          "expr": "x0",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "全响应 t=1 s",
+          "expr": "x0*exp(-a) + 1 - exp(-a)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": "全响应 = 零输入 x0e^{−at} + 零状态 1−e^{−at}，两者独立叠加"
+        },
+        {
+          "label": "终值 t→∞",
+          "expr": "1",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "x0": 0.5
+        },
+        "when": "x0 < 0.75",
+        "note": "初始状态很小时零输入分量几乎看不见，全响应基本就是阶跃充电。"
+      },
+      "conclusion": "线性系统全响应 = 零输入响应（初始状态自由衰减 x0e^{−at}）+ 零状态响应（输入引起的 1−e^{−at}），两者相互独立可叠加。",
+      "no": 40
     }
   ]
 }
