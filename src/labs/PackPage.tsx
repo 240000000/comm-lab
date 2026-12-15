@@ -22,6 +22,7 @@ import { noteStorage } from '../course/shelfStore'
 import { originLabel } from '../content/origin'
 import type { CoursePack, PackManifestEntry, PackPoint } from '../content/schema'
 import { packHash, parsePackQuery } from '../router'
+import { PackChallenge } from './PackChallenge'
 import {
   judgeGuess,
   numberIn,
@@ -1108,6 +1109,8 @@ export function PackPage() {
           </section>
             </>
           )}
+
+          <PackChallenge pack={pack} />
 
           <div className="course-actions">
             <a className="course-btn" href="#/course">

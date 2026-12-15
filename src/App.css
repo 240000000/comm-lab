@@ -5539,3 +5539,375 @@ video::-webkit-media-controls-overlay-play-button {
   line-height: 1.6;
   color: #4a4f57;
 }
+
+/* R607：术语·符号常驻查询 + 本册挑战题 */
+.glossary-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 100px;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.glossary-toggle {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  font: 12px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.glossary-toggle:hover {
+  border-color: var(--brand);
+  color: var(--brand-deep);
+}
+
+.glossary-panel {
+  position: absolute;
+  right: 0;
+  bottom: 44px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 220px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+
+.glossary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.glossary-head strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.glossary-head span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+
+.glossary-close {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.glossary-input {
+  margin: 10px 14px 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 var(--font-ui);
+}
+
+.glossary-input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.glossary-state {
+  margin: 8px 14px;
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
+.glossary-state.is-error {
+  color: var(--warn);
+}
+
+.glossary-list {
+  margin: 0;
+  padding: 4px 6px;
+  list-style: none;
+  overflow-y: auto;
+  flex: 0 1 auto;
+}
+
+.glossary-hit {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: 13px/1.4 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.glossary-hit:hover,
+.glossary-hit.is-active {
+  background: var(--brand-tint);
+}
+
+.glossary-hit-symbol {
+  color: var(--dim);
+  font: 11.5px/1.4 var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.glossary-empty {
+  padding: 10px 8px;
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
+.glossary-card {
+  margin: 6px 10px 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow-y: auto;
+}
+
+.glossary-card h3 {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.glossary-card h3 small {
+  margin-left: 8px;
+  color: var(--dim);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.glossary-formula {
+  margin: 6px 0 0;
+  color: var(--brand-deep);
+  font: 12px/1.5 var(--font-mono);
+  word-break: break-word;
+}
+
+.glossary-def {
+  margin: 6px 0 8px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.glossary-meta {
+  margin: 0 0 8px;
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+.glossary-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.glossary-actions a {
+  color: var(--brand-deep);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.glossary-actions a:hover {
+  text-decoration: underline;
+}
+
+.pack-challenge {
+  margin: 8px 0 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.pack-challenge h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: var(--text);
+}
+
+.pack-challenge h3 {
+  margin: 10px 0 6px;
+  font-size: 15.5px;
+  color: var(--text);
+}
+
+.pack-challenge header p {
+  margin: 0 0 12px;
+  color: var(--dim);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.pack-challenge-start,
+.pack-challenge-submit {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #ffffff;
+  font: 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+
+.pack-challenge-start:hover,
+.pack-challenge-submit:hover {
+  background: var(--brand-deep);
+}
+
+.pack-challenge-submit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pack-challenge-progress {
+  display: inline-block;
+  color: var(--brand-deep);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.pack-challenge-quit,
+.pack-challenge-skip {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12.5px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.pack-challenge-question {
+  margin: 0 0 8px;
+  color: var(--dim);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.pack-challenge-ask {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.pack-challenge-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pack-challenge-form input {
+  width: 140px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 var(--font-mono);
+}
+
+.pack-challenge-form input:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+
+.pack-challenge-unit {
+  color: var(--dim);
+  font: 13px/1.4 var(--font-mono);
+}
+
+.pack-challenge-feedback {
+  margin: 10px 0 6px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.pack-challenge-feedback.is-right {
+  color: var(--brand-deep);
+}
+
+.pack-challenge-feedback.is-wrong,
+.pack-challenge-feedback.is-skipped {
+  color: var(--warn);
+}
+
+.pack-challenge-conclusion {
+  margin: 0 0 10px;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.pack-challenge-open {
+  display: inline-block;
+  margin-right: 12px;
+  color: var(--brand-deep);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.pack-challenge-open:hover {
+  text-decoration: underline;
+}
+
+.pack-challenge-result {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.pack-challenge-result li span + a {
+  margin: 0 8px;
+}
+
+.pack-challenge-result a {
+  color: var(--brand-deep);
+  text-decoration: none;
+}
+
+.pack-challenge-mark {
+  display: inline-block;
+  width: 18px;
+  color: var(--brand-deep);
+}
+.glossary-retry {
+  margin-left: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-deep);
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}

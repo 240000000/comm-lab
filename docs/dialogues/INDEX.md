@@ -3219,3 +3219,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 文档数字联动：R267 课程分布表 dsp 30→40 并补 10 个点名与 R605 判据表；R298 反例体检重生成；R516 交换包演示重录。
 - 文案与断言：README 三处、works-intro:87（362 屏 / 355 屏真红）、App 首页 lede 与 hero-note、LimitsPage、tests/home-copy.test.ts 均改到 362 / 40。
 - 排错：`dsp-notch` 在探针 r=w0=x=1 时分母为 0 → NaN，改极点距离乘积并用 `min(r,0.98)` 夹住；w0 默认改 1.6 对齐档位。
+
+### R606 收尾 Downey 扩充 + 本册挑战题 + 术语/符号常驻查询
+- 存档：`docs/dialogues/session-451.md`
+- `public/content/dsp-downey/course.json` 30→40 完成收尾（R267 行 118、R606 附录、R298 重生），全站 372 个知识点、反例体检全合格。
+- Ohmwork 两借鉴：`src/course/challenge.ts` + `src/labs/PackChallenge.tsx` 本册挑战（5 题、2% 容差、判分/看答案/统计）；`src/course/glossary.ts` + `src/labs/GlossaryDock.tsx` + `public/content/glossary.json`（90 条、7 包）术语/符号常驻查询浮层，`loadGlossary()` 运行时加载。
+- 数字联动：README/preview/works-intro/tech-report 测试数 1037、文件 138；tech-report 体积句 207.32 kB / 77.81 kB / 84,951 B；build-size 测试全绿。
+- 新测试 tests/challenge.test.ts、tests/glossary.test.ts（9 条）。

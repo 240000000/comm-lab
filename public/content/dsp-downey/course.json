@@ -2427,6 +2427,788 @@
         "pointId": "tw-pole",
         "at": "2026-12-07T16:53:55.968Z"
       }
+    },
+    {
+      "id": "td-circular",
+      "title": "FFT 点不够，循环卷积会把尾巴折到哪",
+      "question": "两段长度 L=6 的方波序列做循环卷积，FFT 点取 N=8 时结果和线性卷积差在哪？N 至少取多少才等于线性卷积？",
+      "params": [
+        {
+          "key": "L",
+          "label": "序列长度 L",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "点",
+          "default": 6
+        },
+        {
+          "key": "N",
+          "label": "FFT 点数 N",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "点",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "输出样本 n",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "31",
+        "count": 32,
+        "curves": [
+          {
+            "label": "线性卷积（补零到 ≥2L−1）",
+            "expr": "max(0, L - abs(x - L + 1))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "循环卷积（只留前 N 点）",
+            "expr": "max(0, L - abs(x - L + 1)) + max(0, L - abs(x + N - L + 1))",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "线性卷积长度",
+          "expr": "2*L - 1",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": "两段长度 L 的方波线性卷积是长度 2L−1 的三角波；循环卷积只在 N≥2L−1 时与它相等"
+        },
+        {
+          "label": "绕回来的样本数",
+          "expr": "max(0, 2*L - 1 - N)",
+          "unit": "点",
+          "digits": 0,
+          "warnWhen": "2*L - 1 > N"
+        },
+        {
+          "label": "不漏绕回的最小 N",
+          "expr": "2*L - 1",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "循环卷积是 N 点周期延拓后求和；N 小于线性卷积的长度 2L−1 时，尾部样本就会从开头绕回来，FFT 相乘的结果就不等于线性滤波。",
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "2*L - 1 > N",
+        "note": "N 小于 2L−1 时线性卷积尾部（第 N 到 2L−2 点）会从开头绕回来，等于加了两次"
+      },
+      "no": 31
+    },
+    {
+      "id": "td-envelope",
+      "title": "调幅深度过了 1，包络为什么会翻过来",
+      "question": "AM 波 (1+m·cos(2πf_m t))·cos(2πf_c t)，m=1.2 时包络最小到多少？普通包络检波会怎样？",
+      "params": [
+        {
+          "key": "m",
+          "label": "调制度 m",
+          "min": 0.2,
+          "max": 1.2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.6
+        },
+        {
+          "key": "fm",
+          "label": "包络频率 f_m",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "Hz",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "1",
+        "count": 401,
+        "curves": [
+          {
+            "label": "AM 波",
+            "expr": "(1 + m*cos(2*pi*fm*x))*cos(2*pi*50*x)",
+            "color": "#64748b"
+          },
+          {
+            "label": "包络上沿",
+            "expr": "1 + m*cos(2*pi*fm*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "包络下沿",
+            "expr": "-1 - m*cos(2*pi*fm*x)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络最大值",
+          "expr": "1 + m",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "包络最小值",
+          "expr": "1 - m",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "m<1 时 1−m>0 包络不穿零；m=1 恰好触零；m>1 过调幅、包络翻转"
+        },
+        {
+          "label": "包络频率",
+          "expr": "fm",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "conclusion": "AM 的包络就是 1+mx(t)；m≤1 才能直接包络检波，m>1 时包络过零翻转，检波出来的波形会把音频反相削掉。",
+      "fail": {
+        "params": {
+          "m": 1.2
+        },
+        "when": "m > 1",
+        "note": "m>1 时包络过零翻转，普通包络检波会削波失真"
+      },
+      "no": 32
+    },
+    {
+      "id": "td-iq",
+      "title": "正交两路合起来，幅度和相位怎么读出来",
+      "question": "I=A/2·cos(φ)、Q=−A/2·sin(φ)，A=2、φ=0.6 rad 时由 I、Q 还原的幅度和相位各是多少？φ=1.6 rad 时 I 路读数变成多少？",
+      "params": [
+        {
+          "key": "A",
+          "label": "载波幅度 A",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "phi",
+          "label": "相位 φ",
+          "min": 0,
+          "max": 3,
+          "step": 0.2,
+          "unit": "rad",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "电压 (V)",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "I（同相）",
+            "expr": "0.5*A*cos(2*pi*2*x + phi)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "Q（正交）",
+            "expr": "-0.5*A*sin(2*pi*2*x + phi)",
+            "color": "#0f766e"
+          },
+          {
+            "label": "幅度 R = 0.5A",
+            "expr": "0.5*A",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "还原的幅度 A′",
+          "expr": "2*sqrt(pow(0.5*A*cos(phi),2) + pow(0.5*A*sin(phi),2))",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "I=A/2·cosφ、Q=−A/2·sinφ；平方和再乘 2 回到 A，与相位无关"
+        },
+        {
+          "label": "相位 φ",
+          "expr": "phi*180/pi",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "I 路瞬时读数（t=0）",
+          "expr": "abs(0.5*A*cos(phi))",
+          "unit": "V",
+          "digits": 3,
+          "warnWhen": "0.5*A*cos(phi) < 0.06"
+        }
+      ],
+      "conclusion": "I/Q 是同一个正弦的余弦分量和正弦分量；一路会随相位过零，但两路平方和开方永远稳定回到幅度。",
+      "fail": {
+        "params": {
+          "phi": 1.6
+        },
+        "when": "abs(cos(phi)) < 0.05",
+        "note": "φ 转到 90° 附近时 I 路读数接近 0，只看一路会误以为信号没了"
+      },
+      "no": 33
+    },
+    {
+      "id": "td-phaseloss",
+      "title": "幅度谱不改、只打乱相位，波形还剩什么",
+      "question": "基波加 2、3、4 次谐波，幅度各为 1、1/2、1/3、1/4。把各次相位错开 ±p（p=0.6 rad）之后，总功率和波形峰值怎么变？",
+      "params": [
+        {
+          "key": "K",
+          "label": "参与谐波数 K",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "次",
+          "default": 4
+        },
+        {
+          "key": "p",
+          "label": "相位错位 p",
+          "min": 0,
+          "max": 3,
+          "step": 0.2,
+          "unit": "rad",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (rad)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "6.2832",
+        "count": 401,
+        "curves": [
+          {
+            "label": "原相位叠加",
+            "expr": "sin(x) + (K>=2)*sin(2*x)/2 + (K>=3)*sin(3*x)/3 + (K>=4)*sin(4*x)/4",
+            "color": "#2563eb"
+          },
+          {
+            "label": "相位打乱后",
+            "expr": "sin(x + p) + (K>=2)*sin(2*x - p)/2 + (K>=3)*sin(3*x + p)/3 + (K>=4)*sin(4*x - p)/4",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总功率（各谐波平方和的一半）",
+          "expr": "0.5*(1 + (K>=2)/4 + (K>=3)/9 + (K>=4)/16)",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": "Parseval：各次幅度不变，总功率就不变；相位只改时间上的对齐"
+        },
+        {
+          "label": "打乱后在 t=0 的值",
+          "expr": "sin(p) - (K>=2)*sin(p)/2 + (K>=3)*sin(p)/3 - (K>=4)*sin(p)/4",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "相位错位 p",
+          "expr": "p",
+          "unit": "rad",
+          "digits": 2
+        }
+      ],
+      "conclusion": "幅度谱决定总功率，相位谱决定这些分量怎么在时间上对齐；只换相位不改一个幅度，听起来就是另一种声音，波形峰值却会变。",
+      "fail": {
+        "params": {
+          "p": 3
+        },
+        "when": "p > 2.5",
+        "note": "错位接近 π（反相）时，原来对齐的峰被削平甚至反相，波形峰值明显变化"
+      },
+      "no": 34
+    },
+    {
+      "id": "td-pink",
+      "title": "噪声功率谱按 1/f^α 走，听起来是什么颜色",
+      "question": "白噪声 S(f)=n0 不变；粉红噪声 S(f)∝1/f；布朗噪声 S(f)∝1/f²。α=1 时每倍频程降多少 dB？十倍频程功率差多少？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "功率谱斜率 α",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "n0",
+          "label": "基准谱幅度 n0",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f",
+        "yLabel": "功率谱密度 S(f)",
+        "from": "0.5",
+        "to": "10",
+        "count": 241,
+        "curves": [
+          {
+            "label": "S(f)=n0·f^(-α)",
+            "expr": "n0/pow(x, alpha)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "白噪声 α=0",
+            "expr": "n0",
+            "color": "#64748b"
+          },
+          {
+            "label": "布朗噪声 α=2",
+            "expr": "n0/(x*x)",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每倍频程下降",
+          "expr": "10*alpha*log10(2)",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "功率谱按 1/f^α 降，每倍频程降 10α·log10(2) dB（α=1 时约 3 dB）"
+        },
+        {
+          "label": "一个十倍频程功率比",
+          "expr": "pow(10, -alpha)",
+          "unit": "倍",
+          "digits": 4
+        },
+        {
+          "label": "α 值",
+          "expr": "alpha",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "白噪声每频段功率一样；1/f（α=1）每倍频程降 3 dB，十年下来最低频能量远多；α=2 的布朗噪声更闷。",
+      "fail": {
+        "params": {
+          "alpha": 2
+        },
+        "when": "alpha >= 2",
+        "note": "α=2（布朗噪声）时能量几乎全压在最低频，每倍频程降 6 dB"
+      },
+      "no": 35
+    },
+    {
+      "id": "td-scallop",
+      "title": "单频落在 FFT 两格中间，读数会低多少",
+      "question": "f_s=1000 Hz、N=64 的 FFT，一个幅度 1 的正弦频率正好卡在相邻两根谱线正中时，峰值读数低多少 dB？换汉宁窗呢？",
+      "params": [
+        {
+          "key": "N",
+          "label": "FFT 点数 N",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "fs",
+          "label": "采样率 f_s",
+          "min": 200,
+          "max": 2000,
+          "step": 100,
+          "unit": "Hz",
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "频率偏移 (Hz)",
+        "yLabel": "幅度 (dB)",
+        "from": "-0.5*fs/N",
+        "to": "0.5*fs/N",
+        "count": 201,
+        "curves": [
+          {
+            "label": "矩形窗幅度响应 (dB)",
+            "expr": "20*log10(max(abs(sin(pi*(x*N/fs+0.000001))/(pi*(x*N/fs+0.000001))),0.0001))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "汉宁窗幅度响应 (dB)",
+            "expr": "20*log10(max(abs(sin(pi*(x*N/fs+0.000001))/(pi*(x*N/fs+0.000001)))/max(1 - pow(x*N/fs, 2), 0.05),0.0001))",
+            "color": "#d97706"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率分辨率 Δf",
+          "expr": "fs/N",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "Δf=fs/N 是相邻谱线间隔；单频落在两格正中时读数最低"
+        },
+        {
+          "label": "最坏读数损失（矩形）",
+          "expr": "-20*log10(2/pi)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "最坏读数损失（汉宁）",
+          "expr": "-20*log10(0.636619772/0.75)",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "conclusion": "峰值读数往下掉 3.92 dB，就是栅栏效应：频率没落在格上。汉宁窗两侧更缓，最坏只掉 1.42 dB，但主瓣更宽。",
+      "fail": {
+        "params": {
+          "N": 16
+        },
+        "when": "fs/N > 40",
+        "note": "N=16 时 Δf=62.5 Hz，两个靠近的频率落进同一格就分不开"
+      },
+      "no": 36
+    },
+    {
+      "id": "td-tri",
+      "title": "三角波的谐波比方波掉得快多少",
+      "question": "幅度 ±1、周期 2π 的三角波，3 次谐波是基波的几分之几？只叠前 3 项或前 7 项，峰值到不到 1？",
+      "params": [
+        {
+          "key": "N",
+          "label": "谐波项数 N",
+          "min": 1,
+          "max": 21,
+          "step": 2,
+          "unit": "项",
+          "default": 7
+        },
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (rad)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "6.2832",
+        "count": 401,
+        "curves": [
+          {
+            "label": "理想三角波",
+            "expr": "A*2/pi*asin(sin(x))",
+            "color": "#64748b"
+          },
+          {
+            "label": "N 项部分和",
+            "expr": "A*8/pow(pi,2)*((N>=1)*sin(x)/1 - (N>=3)*sin(3*x)/9 + (N>=5)*sin(5*x)/25 - (N>=7)*sin(7*x)/49 + (N>=9)*sin(9*x)/81 - (N>=11)*sin(11*x)/121 + (N>=13)*sin(13*x)/169 - (N>=15)*sin(15*x)/225 + (N>=17)*sin(17*x)/289 - (N>=19)*sin(19*x)/361 + (N>=21)*sin(21*x)/441)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "N 项部分和在 π/2 处的值",
+          "expr": "A*(8/pow(pi,2))*((N>=1)*1/1 + (N>=3)*1/9 + (N>=5)*1/25 + (N>=7)*1/49 + (N>=9)*1/81 + (N>=11)*1/121 + (N>=13)*1/169 + (N>=15)*1/225 + (N>=17)*1/289 + (N>=19)*1/361 + (N>=21)*1/441)",
+          "unit": "V",
+          "digits": 3,
+          "warnWhen": "A*(8/pow(pi,2))*((N>=1)*1/1 + (N>=3)*1/9 + (N>=5)*1/25 + (N>=7)*1/49 + (N>=9)*1/81 + (N>=11)*1/121 + (N>=13)*1/169 + (N>=15)*1/225 + (N>=17)*1/289 + (N>=19)*1/361 + (N>=21)*1/441) < 0.9"
+        },
+        {
+          "label": "3 次谐波 / 基波",
+          "expr": "1/9",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "最高谐波次数",
+          "expr": "N",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": "三角波第 k 次谐波幅度 ∝ 1/k²，3 次只有基波的 1/9，衰减比方波的 1/k 快"
+        }
+      ],
+      "conclusion": "三角波的谐波按 1/k² 衰减，比方波的 1/k 快得多，所以只要几项就很像；但峰值是慢慢逼近的，N=1 时只有 0.81。",
+      "fail": {
+        "params": {
+          "N": 1
+        },
+        "when": "N < 3",
+        "note": "只叠基波时波形是正弦，峰顶离 1 还有两成，看不出三角波的尖顶"
+      },
+      "no": 37
+    },
+    {
+      "id": "td-zero-pole",
+      "title": "零点和极点离单位圆多远，才是频响的样子",
+      "question": "一阶系统 H(z)=(1−0.3z⁻¹)/(1−0.7z⁻¹)，直流增益和 π 处增益各多少 dB？极点挪到 0.9 呢？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "z",
+          "label": "零点半径 z",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω (rad)",
+        "yLabel": "|H| 增益",
+        "from": "0",
+        "to": "3.1416",
+        "count": 201,
+        "curves": [
+          {
+            "label": "|H(e^{jω})| = 零点距离/极点距离",
+            "expr": "sqrt(1 - 2*min(z,0.95)*cos(x) + min(z,0.95)*min(z,0.95))/sqrt(1 - 2*min(r,0.95)*cos(x) + min(r,0.95)*min(r,0.95))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益 |H(0)|",
+          "expr": "abs((1 - min(z,0.95))/max(1 - min(r,0.95),0.05))",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "直流增益 dB",
+          "expr": "20*log10(max(abs((1 - min(z,0.95))/max(1 - min(r,0.95),0.05)),0.0001))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "|H(e^{jω})| = 零点到 e^{jω} 的距离 ÷ 极点到 e^{jω} 的距离；ω=0 就是 |1−z|/|1−r|"
+        },
+        {
+          "label": "π 处增益",
+          "expr": "abs((1 + min(z,0.95))/(1 + min(r,0.95)))",
+          "unit": "倍",
+          "digits": 3
+        }
+      ],
+      "conclusion": "频率响应就是单位圆上那个点到零点距离除以到极点距离；极点贴着单位圆是尖峰，零点贴着是深谷。",
+      "fail": {
+        "params": {
+          "r": 0.9,
+          "z": 0.2
+        },
+        "when": "r >= 0.9",
+        "note": "极点贴着单位圆（r=0.9）而零点在 0.2：直流增益飙到 18 dB，低频被大幅抬起"
+      },
+      "no": 38
+    },
+    {
+      "id": "tw-gbp",
+      "title": "负反馈拿增益换带宽，乘积真的不变吗",
+      "question": "一阶放大器 A0=50、带宽 20 kHz，加反馈 β=0.05 后闭环增益与带宽各是多少？增益带宽积变了吗？",
+      "params": [
+        {
+          "key": "A0",
+          "label": "开环增益 A0",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "倍",
+          "default": 50
+        },
+        {
+          "key": "BW0",
+          "label": "开环带宽 BW0",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "kHz",
+          "default": 20
+        },
+        {
+          "key": "beta",
+          "label": "反馈系数 β",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "增益 (倍)",
+        "from": "0",
+        "to": "300",
+        "count": 301,
+        "curves": [
+          {
+            "label": "开环增益",
+            "expr": "A0/sqrt(1 + pow(x/BW0, 2))",
+            "color": "#64748b"
+          },
+          {
+            "label": "闭环增益",
+            "expr": "A0/(1 + beta*A0)/sqrt(1 + pow(x/(BW0*(1 + beta*A0)), 2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "闭环增益",
+          "expr": "A0/(1 + beta*A0)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "闭环带宽",
+          "expr": "BW0*(1 + beta*A0)",
+          "unit": "kHz",
+          "digits": 0
+        },
+        {
+          "label": "增益带宽积 A0·BW0",
+          "expr": "A0*BW0",
+          "unit": "kHz",
+          "digits": 0,
+          "answer": true,
+          "hint": "增益降 (1+βA0) 倍、带宽升同样倍数，乘积 A0·BW0 不变"
+        },
+        {
+          "label": "反馈深度 1+βA0",
+          "expr": "1 + beta*A0",
+          "unit": "",
+          "digits": 2,
+          "warnWhen": "1 + beta*A0 < 1.2"
+        }
+      ],
+      "conclusion": "负反馈用增益换带宽：闭环增益降 (1+βA0) 倍，带宽升同样倍数，增益带宽积基本守恒——这是器件本身的限制决定的。",
+      "fail": {
+        "params": {
+          "A0": 10,
+          "beta": 0.01
+        },
+        "when": "A0*beta <= 0.2",
+        "note": "βA0 只剩 0.1 时负反馈几乎不起作用，闭环增益≈A0、带宽没换来"
+      },
+      "no": 39
+    },
+    {
+      "id": "tw-nbw",
+      "title": "白噪声过一阶低通，等效噪声带宽有多宽",
+      "question": "白噪声功率谱 n0²=1 V²/Hz 过 fc=50 Hz 的一阶 RC 低通，等效噪声带宽是多少？输出噪声 RMS 多大？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率 fc",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "Hz",
+          "default": 50
+        },
+        {
+          "key": "n0",
+          "label": "噪声谱幅度 n0",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "V/√Hz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "功率谱密度 (V²/Hz)",
+        "from": "0",
+        "to": "500",
+        "count": 251,
+        "curves": [
+          {
+            "label": "输入白噪声 S(f)",
+            "expr": "n0*n0",
+            "color": "#64748b"
+          },
+          {
+            "label": "低通输出 S(f)",
+            "expr": "n0*n0/(1 + pow(x/fc, 2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "3 dB 带宽",
+          "expr": "fc",
+          "unit": "Hz",
+          "digits": 0
+        },
+        {
+          "label": "等效噪声带宽 ENBW",
+          "expr": "pi/2*fc",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": "把输出噪声谱等效成同面积矩形：ENBW = (π/2)·fc ≈ 1.57 fc"
+        },
+        {
+          "label": "输出噪声 RMS",
+          "expr": "n0*sqrt(pi/2*fc)",
+          "unit": "V",
+          "digits": 3,
+          "warnWhen": "n0*sqrt(pi/2*fc) > 10"
+        }
+      ],
+      "conclusion": "一阶低通只压高频不砍干净，等效噪声带宽是截止频率的 π/2 倍；白噪声进来后输出噪声 RMS 只看这个积分面积。",
+      "fail": {
+        "params": {
+          "fc": 100
+        },
+        "when": "fc > 80",
+        "note": "截止频率拉到 100 Hz，噪声带宽跟着变宽，输出噪声涨到 12.5 V"
+      },
+      "no": 40
     }
   ]
 }

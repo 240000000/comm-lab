@@ -1,0 +1,686 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "term": "单位冲激函数",
+      "en": "Unit impulse",
+      "symbol": "δ(t)",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "面积为 1、只在 t = 0 附近非零的理想脉冲；LTI 系统的冲激响应就是它对 δ(t) 的响应，也是卷积的运算元。"
+    },
+    {
+      "term": "卷积",
+      "en": "Convolution",
+      "symbol": "y(t) = x(t) * h(t) = ∫ x(τ)h(t−τ)dτ",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "输入经 LTI 系统得输出的时域算法：翻转、平移、相乘、积分；时域卷积等于频域相乘。"
+    },
+    {
+      "term": "冲激响应",
+      "en": "Impulse response",
+      "symbol": "h(t)",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "系统对 δ(t) 的零状态响应，完整描述一个 LTI 系统；它的傅里叶变换就是频率响应 H(jω)。"
+    },
+    {
+      "term": "阶跃响应",
+      "en": "Step response",
+      "symbol": "s(t)",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "系统对单位阶跃 u(t) 的响应；其导数是冲激响应，常用来读上升时间与过冲。"
+    },
+    {
+      "term": "频率响应",
+      "en": "Frequency response",
+      "symbol": "H(jω)",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "系统对 e^{jωt} 的复增益：输出仍同频，幅度乘 |H(jω)|、相位加 arg H(jω)。"
+    },
+    {
+      "term": "采样定理",
+      "en": "Nyquist–Shannon sampling theorem",
+      "symbol": "f_s > 2 f_max",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "带限信号最高频率 f_max 时，采样率须大于 2 f_max 才能无混叠重建；f_s/2 称为奈奎斯特率。"
+    },
+    {
+      "term": "混叠",
+      "en": "Aliasing",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "采样率不足时高频分量折叠到低频、冒充原信号的现象；防止办法是采样前先做抗混叠低通滤波。"
+    },
+    {
+      "term": "吉布斯现象",
+      "en": "Gibbs phenomenon",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "用有限项谐波逼近跳变波形时，跳变附近的过冲不随项数增加而消失，约 8.95%。"
+    },
+    {
+      "term": "帕塞瓦尔定理",
+      "en": "Parseval's theorem",
+      "symbol": "∫|x(t)|²dt = (1/2π)∫|X(jω)|²dω",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "时域能量等于频域能量（按频率轴缩放）；能量可在任一域计算。"
+    },
+    {
+      "term": "群时延",
+      "en": "Group delay",
+      "symbol": "τ_g(ω) = −dφ(ω)/dω",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "相位对频率导数的相反数；τ_g 为常数即线性相位，各频率延迟相同、不产生色散。"
+    },
+    {
+      "term": "极点",
+      "en": "Pole",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "传递函数 H(s)（或 H(z)）分母的零点；左半平面（或单位圆内）的极点对应稳定，实部/模决定衰减速度。"
+    },
+    {
+      "term": "等效噪声带宽",
+      "en": "Equivalent noise bandwidth",
+      "symbol": "B_n",
+      "course": "信号与系统",
+      "pack": "signals",
+      "def": "白噪声通过系统后的输出功率除以噪声密度：P_out = N_0 · B_n，把任意频响折算成同功率理想低通的宽度。"
+    },
+    {
+      "term": "离散傅里叶变换",
+      "en": "Discrete Fourier transform",
+      "symbol": "X[k] = Σ x[n] e^{−j2πkn/N}",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "有限长序列的频域采样；频率分辨率为 f_s/N，只在 0 到 f_s 内描述频谱。"
+    },
+    {
+      "term": "快速傅里叶变换",
+      "en": "Fast Fourier transform",
+      "symbol": "O(N log N)",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "利用旋转因子周期性与对称性把 DFT 拆成蝶形运算的算法族；把复杂度从 O(N²) 降到 O(N log N)。"
+    },
+    {
+      "term": "频率分辨率",
+      "en": "Frequency resolution",
+      "symbol": "Δf = f_s / N",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "能分辨的最小频率间隔，等于观测时长 T = N/f_s 的倒数；补零只加密谱线、不提高真实分辨率。"
+    },
+    {
+      "term": "量化噪声",
+      "en": "Quantization noise",
+      "symbol": "P_q = Δ² / 12",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "均匀量化器舍入误差等效的白噪声功率，Δ 为量化步长：满量程/2^B。"
+    },
+    {
+      "term": "量化信噪比",
+      "en": "Signal-to-quantization noise ratio",
+      "symbol": "SQNR ≈ 6.02B + 1.76 dB",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "满幅正弦输入时理想均匀量化的信噪比；位数 B 每加 1 bit，信噪比约提高 6 dB。"
+    },
+    {
+      "term": "过采样",
+      "en": "Oversampling",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "采样率高于奈奎斯特率；每提高 4 倍，量化噪声摊薄 6 dB，是噪声整形与 ΣΔ 的基础。"
+    },
+    {
+      "term": "线性相位",
+      "en": "Linear phase",
+      "symbol": "φ(ω) = −ωα",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "相位随频率线性变化时各频率延迟相同，不产生相位失真；对称 FIR 系数可保证线性相位。"
+    },
+    {
+      "term": "FIR 滤波器",
+      "en": "Finite impulse response filter",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "冲激响应有限的滤波器，无反馈、恒稳定，可精确实现线性相位。"
+    },
+    {
+      "term": "IIR 滤波器",
+      "en": "Infinite impulse response filter",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "冲激响应无限长的反馈滤波器，用更少阶数得到陡峭频响，但存在稳定与相位失真问题。"
+    },
+    {
+      "term": "窗函数",
+      "en": "Window function",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "截断理想冲激响应时乘的窗（矩形/汉宁/汉明/布莱克曼等）；主瓣越宽过渡带越宽、旁瓣越低阻带衰减越好。"
+    },
+    {
+      "term": "抽取",
+      "en": "Decimation",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "每 M 点取 1 点降低采样率；抽取前须低通滤波防止混叠。"
+    },
+    {
+      "term": "插值",
+      "en": "Interpolation",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "在样本间插入零再低通滤波提高采样率；低通用于滤除镜像。"
+    },
+    {
+      "term": "双线性变换",
+      "en": "Bilinear transform",
+      "symbol": "s = (2/T)(1 − z⁻¹)/(1 + z⁻¹)",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "把模拟滤波器映射到数字域的代数变换：无混叠但产生频率畸变，应对关键频率预畸变。"
+    },
+    {
+      "term": "陷波器",
+      "en": "Notch filter",
+      "symbol": "H(z) = (1 − 2cosω0 z⁻¹ + z⁻²)/(1 − 2r cosω0 z⁻¹ + r²z⁻²)",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "在 ω0 放一对单位圆零点与半径 r 的一对极点，只抑制该频率附近；r 越接近 1 陷波越窄。"
+    },
+    {
+      "term": "ΣΔ 调制",
+      "en": "Sigma-delta modulation",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "过采样 + 积分器 + 1 位量化 + 负反馈，把量化噪声推到高频（噪声整形），再用数字低通滤除。"
+    },
+    {
+      "term": "匹配滤波器",
+      "en": "Matched filter",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "冲激响应为信号时间反转的滤波器，在采样时刻输出信噪比最大，用于检测已知波形。"
+    },
+    {
+      "term": "LMS 自适应滤波",
+      "en": "Least mean squares filter",
+      "symbol": "w[n+1] = w[n] + 2μ e[n] x[n]",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "以最小均方误差为准则的迭代自适应算法：用误差与输入更新权向量，μ 决定收敛速度与稳定性。"
+    },
+    {
+      "term": "冲激不变法",
+      "en": "Impulse invariance",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "让数字滤波器的冲激响应等于模拟滤波器冲激响应的等间隔采样；若模拟响应带限不够，会发生频谱混叠。"
+    },
+    {
+      "term": "切比雪夫滤波器",
+      "en": "Chebyshev filter",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "通带或阻带呈等波纹起伏的滤波器；同阶数下比巴特沃斯更陡，代价是通带波纹或相位非线性。"
+    },
+    {
+      "term": "抖动",
+      "en": "Jitter",
+      "course": "数字信号处理",
+      "pack": "dsp",
+      "def": "采样时刻相对理想时钟的随机偏移，会抬高输出频谱的噪声基底、降低信噪比。"
+    },
+    {
+      "term": "自相关",
+      "en": "Autocorrelation",
+      "symbol": "R_xx(τ) = E[x(t)x(t+τ)]",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "信号与其延迟版本的相似度；白噪声的自相关是 δ，周期信号的自相关也含同周期分量。"
+    },
+    {
+      "term": "功率谱密度",
+      "en": "Power spectral density",
+      "symbol": "S_xx(ω)",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "信号功率随频率的分布；维纳–辛钦定理：自相关的傅里叶变换等于功率谱密度。"
+    },
+    {
+      "term": "周期图",
+      "en": "Periodogram",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "用 |FFT|²/N 估计功率谱；单次估计方差大、不随 N 下降，需分段平均（Welch）。"
+    },
+    {
+      "term": "频谱泄漏",
+      "en": "Spectral leakage",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "非整周期截断使能量漏到邻近频点：峰值变低、裙边抬高。窗函数可压旁瓣但展宽主瓣。"
+    },
+    {
+      "term": "重叠相加",
+      "en": "Overlap-add",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "长信号分段做 FFT 卷积再把重叠部分相加，得到与线性卷积相同的结果；重叠保留是其对偶做法。"
+    },
+    {
+      "term": "补零",
+      "en": "Zero-padding",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "在序列尾部补 0 再做 FFT：加密谱线、使循环卷积等于线性卷积，但不提高频率分辨率。"
+    },
+    {
+      "term": "自回归模型",
+      "en": "Autoregressive model",
+      "symbol": "AR(p)",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "用过去 p 个样本的线性组合预测当前样本（全极点模型）；谱估计分辨率通常高于周期图。"
+    },
+    {
+      "term": "1/f 噪声",
+      "en": "1/f noise",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "功率谱密度随频率成反比的粉红噪声，低频起伏大、长程相关（非平稳）。"
+    },
+    {
+      "term": "负反馈",
+      "en": "Negative feedback",
+      "symbol": "A_cl = A / (1 + βA)",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "把输出引回输入相减：闭环增益降为 A/(1+βA)，用增益换带宽、线性与稳定。"
+    },
+    {
+      "term": "差分方程",
+      "en": "Difference equation",
+      "symbol": "y[n] = Σ b_k x[n−k] + Σ a_k y[n−k]",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "离散系统的时域递推关系；极点离单位圆的远近决定响应衰减快慢。"
+    },
+    {
+      "term": "极点零点图",
+      "en": "Pole-zero plot",
+      "course": "数字信号处理",
+      "pack": "dsp-downey",
+      "def": "在 z 平面标出滤波器极点与零点：极点给衰减与振荡频率，零点给传输凹陷，离单位圆越近影响越持久。"
+    },
+    {
+      "term": "香农公式",
+      "en": "Shannon–Hartley theorem",
+      "symbol": "C = B log₂(1 + S/N)",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "加性高斯白噪声信道的容量上限：带宽 B 与信噪比决定无差错传输速率，带宽与功率可在一定程度上互换。"
+    },
+    {
+      "term": "每比特能量噪声比",
+      "en": "Energy per bit to noise power spectral density ratio",
+      "symbol": "E_b/N_0 = (S/N)·(B/R_b)",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "比较不同调制与编码效率的通用横轴；误码率曲线通常画成它的函数。"
+    },
+    {
+      "term": "Q 函数",
+      "en": "Q-function",
+      "symbol": "Q(x) = ½ erfc(x/√2)",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "标准正态分布的上尾概率，用来算二进制调制的理论误码率。"
+    },
+    {
+      "term": "误码率",
+      "en": "Bit error rate",
+      "symbol": "BER",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "接收端判错比特占总比特的比例；通常用 Q 函数计算，随 E_b/N_0 提高近似指数下降。"
+    },
+    {
+      "term": "眼图",
+      "en": "Eye diagram",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "把多个码元周期的接收波形叠显；眼张开度反映噪声容限与码间串扰，交叉点展宽反映定时抖动。"
+    },
+    {
+      "term": "码间串扰",
+      "en": "Intersymbol interference",
+      "symbol": "ISI",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "信道带宽有限使前一码元的拖尾落入后一码元抽样时刻；奈奎斯特第一准则给出无 ISI 的条件。"
+    },
+    {
+      "term": "HDB3 码",
+      "en": "High Density Bipolar 3",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "三阶高密度双极性码：连 0 不超过 3 个，第 4 个 0 用 000V 或 B00V 取代，既保证定时又抑制直流。"
+    },
+    {
+      "term": "2PSK",
+      "en": "Binary phase-shift keying",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "二进制相移键控：用载波的 0 与 π 两种相位表示 1 bit；理论误码率 P_e = Q(√(2E_b/N_0))。"
+    },
+    {
+      "term": "QPSK",
+      "en": "Quadrature phase-shift keying",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "四相相移键控：四种相位各带 2 bit；相同 E_b/N_0 下理论比特误码率与 2PSK 相同。"
+    },
+    {
+      "term": "16QAM",
+      "en": "16-state quadrature amplitude modulation",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "16 进制正交幅度调制：幅度与相位同时承载，每符号 4 bit；频谱效率高但更怕噪声与非线性。"
+    },
+    {
+      "term": "OFDM 与循环前缀",
+      "en": "Orthogonal frequency-division multiplexing",
+      "symbol": "CP",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "把带宽拆成许多正交子载波并行传输；循环前缀长度覆盖多径时延扩展，把信道卷积化成循环卷积、消除子载波间干扰。"
+    },
+    {
+      "term": "链路预算",
+      "en": "Link budget",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "从发射功率出发逐项加减天线增益、路径损耗与噪声功率，估算接收端信噪比的方法。"
+    },
+    {
+      "term": "编码增益",
+      "en": "Coding gain",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "加入信道编码后，在相同误码率下节省的 E_b/N_0；代价是增加冗余与带宽或处理时延。"
+    },
+    {
+      "term": "误差矢量幅度",
+      "en": "Error vector magnitude",
+      "symbol": "EVM",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "实测星座点与理想星座点的均方根偏差（归一化到参考幅度），综合反映噪声、非线性与相位噪声。"
+    },
+    {
+      "term": "升余弦脉冲成形",
+      "en": "Raised-cosine pulse shaping",
+      "symbol": "B = (1+α)R_s/2",
+      "course": "通信原理",
+      "pack": "comm",
+      "def": "滚降系数 α 的升余弦滤波器可在抽样点消除码间串扰，占用带宽比奈奎斯特最小带宽略宽。"
+    },
+    {
+      "term": "基尔霍夫电流定律",
+      "en": "Kirchhoff's current law",
+      "symbol": "ΣI = 0",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "任一节点电流代数和为零，本质是电荷守恒。"
+    },
+    {
+      "term": "基尔霍夫电压定律",
+      "en": "Kirchhoff's voltage law",
+      "symbol": "ΣV = 0",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "任一闭合回路电压代数和为零，本质是能量守恒。"
+    },
+    {
+      "term": "戴维南等效",
+      "en": "Thévenin equivalent",
+      "symbol": "U_oc 串联 R_eq",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "线性有源一端口可等效为开路电压源串联等效电阻（独立源置零后的输入电阻）；诺顿等效是其对偶。"
+    },
+    {
+      "term": "相量法",
+      "en": "Phasor method",
+      "symbol": "Z = R + jX",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "正弦稳态用复数表示幅值与相位：电阻 R、电感 jωL、电容 1/(jωC)，KCL/KVL 形式不变。"
+    },
+    {
+      "term": "谐振与品质因数",
+      "en": "Resonance and quality factor",
+      "symbol": "ω₀ = 1/√(LC)，Q = ω₀L/R",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "感性与容性电抗相抵即谐振；Q 越高选频越尖、通带越窄。"
+    },
+    {
+      "term": "功率因数",
+      "en": "Power factor",
+      "symbol": "cosφ = P/S",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "有功功率与视在功率之比；感性负载功率因数低，可并联电容补偿。"
+    },
+    {
+      "term": "一阶电路三要素法",
+      "en": "Three-element method",
+      "symbol": "f(t) = f(∞) + [f(0₊) − f(∞)]e^{−t/τ}",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "一阶 RC/RL 电路响应由初值、终值与时间常数 τ 决定：τ = RC 或 L/R。"
+    },
+    {
+      "term": "虚短与虚断",
+      "en": "Virtual short and virtual open",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "理想运放处于负反馈时，两输入端电位相等（虚短）且输入电流为零（虚断）。"
+    },
+    {
+      "term": "二端口网络",
+      "en": "Two-port network",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "用 Z/Y/H/ABCD 等参数描述两端口电压电流关系；级联时用 ABCD 矩阵相乘。"
+    },
+    {
+      "term": "互感与耦合系数",
+      "en": "Mutual inductance and coupling coefficient",
+      "symbol": "k = M/√(L₁L₂) ≤ 1",
+      "course": "电路分析",
+      "pack": "circuit",
+      "def": "两线圈磁耦合的互感 M；k 衡量耦合程度，理想变压器 k = 1。"
+    },
+    {
+      "term": "伽马校正",
+      "en": "Gamma correction",
+      "symbol": "s = c·r^γ",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "用幂律变换补偿显示设备的非线性：γ < 1 提亮暗部，γ > 1 压暗。"
+    },
+    {
+      "term": "直方图均衡",
+      "en": "Histogram equalization",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "用灰度累计分布函数做映射，使输出直方图接近均匀，从而增强对比度。"
+    },
+    {
+      "term": "Otsu 阈值",
+      "en": "Otsu's thresholding",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "遍历阈值使前景与背景的类间方差最大（等价类内方差最小），从而自动二值化。"
+    },
+    {
+      "term": "空间滤波",
+      "en": "Spatial filtering",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "用 m×n 卷积核在图像上滑动加权求和：均值/高斯核平滑抑噪，拉普拉斯核锐化边缘。"
+    },
+    {
+      "term": "双边滤波",
+      "en": "Bilateral filter",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "在空间高斯核上再乘值域相似度权重：灰度差大的边缘处权重趋零，做到保边去噪。"
+    },
+    {
+      "term": "中值滤波",
+      "en": "Median filter",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "用邻域中值替换中心像素的非线性滤波，对椒盐噪声很有效且能保持边缘。"
+    },
+    {
+      "term": "频域滤波",
+      "en": "Frequency-domain filtering",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "先做 FFT，乘上滤波器 H(u,v) 再反变换：低通模糊、高通增强边缘；常用高斯与巴特沃斯核。"
+    },
+    {
+      "term": "同态滤波",
+      "en": "Homomorphic filtering",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "对图像取对数后做频域高通再取指数，压缩动态范围并增强细节，基于光照×反射模型。"
+    },
+    {
+      "term": "形态学操作",
+      "en": "Morphological operations",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "以结构元对二值/灰度图做膨胀与腐蚀；开运算去小亮物、闭运算填小暗洞。"
+    },
+    {
+      "term": "图像金字塔",
+      "en": "Image pyramid",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "逐级低通加降采样（高斯）或上采样加带通（拉普拉斯）构成的多分辨率表示。"
+    },
+    {
+      "term": "离散余弦变换",
+      "en": "Discrete cosine transform",
+      "symbol": "DCT",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "8×8 块 DCT 把能量集中到低频，再量化与熵编码；JPEG 的核心变换，量化表决定质量与码率。"
+    },
+    {
+      "term": "运动模糊与反卷积",
+      "en": "Motion blur and deconvolution",
+      "course": "数字图像处理",
+      "pack": "image",
+      "def": "匀速运动的点扩散函数是矩形，频域为 sinc 且带零点；直接逆滤波病态，常用维纳滤波折中。"
+    },
+    {
+      "term": "离散时间傅里叶变换",
+      "en": "Discrete-Time Fourier Transform",
+      "symbol": "X(e^{jω})",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "离散时间信号的频谱：X(e^{jω}) = Σ x[n]e^{−jωn}；它是 ω 的连续函数，且以 2π 为周期。"
+    },
+    {
+      "term": "拉普拉斯变换",
+      "en": "Laplace Transform",
+      "symbol": "X(s) = ∫x(t)e^{−st}dt",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "把微分方程化成 s 域代数方程；收敛域（ROC）决定反变换唯一性，极点位置决定响应里各项的包络。"
+    },
+    {
+      "term": "z 变换",
+      "en": "Z-transform",
+      "symbol": "X(z) = Σx[n]z^{−n}",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "离散信号的拉普拉斯对偶；收敛域是一个圆环，极点位于单位圆内对应衰减序列。"
+    },
+    {
+      "term": "收敛域",
+      "en": "Region of Convergence",
+      "symbol": "ROC",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "使拉普拉斯/z 变换的积分或级数收敛的 s 或 z 取值区域；同一代数式配合不同 ROC 对应不同的时域信号。"
+    },
+    {
+      "term": "零阶保持",
+      "en": "Zero-Order Hold",
+      "symbol": "ZOH",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "把每个采样值保持一个采样周期；频域是 sinc 形状的抽样衰减加半个采样周期延迟，不是理想低通，会压住高频。"
+    },
+    {
+      "term": "因果系统",
+      "en": "Causal System",
+      "symbol": "—",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "输出只依赖当前与过去的输入；对 LTI 系统等价于冲激响应在 t<0（或 n<0）为零。"
+    },
+    {
+      "term": "有界输入有界输出稳定",
+      "en": "BIBO Stability",
+      "symbol": "BIBO",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "对任何有界输入输出都有界；对 LTI 等价于 ∫|h(t)|dt<∞，连续系统全部极点在左半平面、离散系统全部极点在单位圆内。"
+    },
+    {
+      "term": "反馈振荡条件",
+      "en": "Barkhausen Criterion",
+      "symbol": "|Aβ| = 1 且 ∠Aβ = 180°",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "闭环回路增益为 1 且附加 180° 相移时系统自激振荡；用来判断放大器会不会自激、怎样起振。"
+    },
+    {
+      "term": "时间尺度变换",
+      "en": "Time Scaling",
+      "symbol": "x(at) ↔ (1/|a|)X(jω/a)",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "时域压缩 a 倍，频谱就展宽 a 倍、幅度缩 a 倍；时宽与带宽的乘积保持不变。"
+    },
+    {
+      "term": "特征函数",
+      "en": "Eigenfunction",
+      "symbol": "e^{st} 或 e^{jωt}",
+      "course": "信号与系统",
+      "pack": "mit6003",
+      "def": "LTI 系统对复指数输入只乘一个复常数 H(s)——输出仍是同形状的复指数；H(s) 是特征值，正弦信号由此得「同频输出、幅度乘 |H|、相位加 arg H」。"
+    }
+  ]
+}

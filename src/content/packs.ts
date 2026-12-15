@@ -7,6 +7,7 @@
 
 import type { CoursePack, PackManifest, PackManifestEntry, PackPoint } from "./schema.ts";
 import { validateManifest, validatePack } from "./schema.ts";
+import { validateGlossary, type GlossaryEntry } from "../course/glossary.ts";
 
 function contentBase(): string {
   const base = import.meta.env.BASE_URL || "/";
@@ -121,4 +122,9 @@ export function matchPoints(points: PackPoint[], query: string): PackPoint[] {
       point.id.toLowerCase().includes(needle) ||
       searchText(point).includes(needle),
   );
+}
+
+/** 读术语/符号表；同样是运行时 JSON，坏文件直接报错。 */
+export async function loadGlossary(): Promise<GlossaryEntry[]> {
+  return validateGlossary(await fetchJson(`${contentBase()}glossary.json`));
 }
