@@ -8322,6 +8322,1007 @@
         "note": "tr 拉到 200ns、频率 200kHz 时，开关损耗急剧上升，效率被封装和温升限制。"
       },
       "conclusion": "MOSFET 开关过程同时承受 Vds 与 Id，损耗 P_sw≈½·Vds·Id·tr·fsw；降低开关频率或缩短 tr/tf 都能减小开关损耗。"
+    },
+    {
+      "no": 91,
+      "id": "circuit-op-bias-current",
+      "title": "运放输入偏置电流：反馈电阻与补偿电阻怎样影响失调？",
+      "question": "反相运放输入偏置电流在反馈电阻上产生失调，补偿电阻与噪声增益随参数怎样变化？",
+      "params": [
+        {
+          "key": "Ib",
+          "label": "偏置电流 Ib",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nA",
+          "default": 10
+        },
+        {
+          "key": "Rf",
+          "label": "反馈电阻 Rf",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "kΩ",
+          "default": 100
+        },
+        {
+          "key": "R1",
+          "label": "输入电阻 R1",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "偏置电流 Ib (nA)",
+        "yLabel": "失调 (µV) / 电阻 (kΩ)",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "curves": [
+          {
+            "label": "未补偿输出失调",
+            "expr": "x*Rf",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "补偿电阻 Rcomp",
+            "expr": "R1*Rf/max(R1+Rf,0.001)",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "当前 Ib 输出失调",
+            "expr": "Ib*Rf",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "未补偿输出失调",
+          "expr": "Ib*Rf",
+          "unit": "µV",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "Vos,out = Ib · Rf",
+            "when": "输入偏置电流流过反馈电阻"
+          }
+        },
+        {
+          "label": "补偿电阻 Rcomp",
+          "expr": "R1*Rf/max(R1+Rf,0.001)",
+          "unit": "kΩ",
+          "digits": 2
+        },
+        {
+          "label": "噪声增益 1/β",
+          "expr": "(R1+Rf)/max(R1,0.001)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "10% 失配后残余",
+          "expr": "0.1*Ib*R1*Rf/max(R1+Rf,0.001)",
+          "unit": "µV",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "Ib": 100,
+          "Rf": 1000
+        },
+        "when": "Ib*Rf > 50000",
+        "note": "大偏置电流配大反馈电阻，输出失调超量程"
+      },
+      "conclusion": "输入偏置电流在 Rf 上产生 Ib·Rf 的输出失调；在同相端接 R1∥Rf 可抵消大部分偏置电流影响。"
+    },
+    {
+      "no": 92,
+      "id": "circuit-colpitts",
+      "title": "Colpitts 振荡器：电容分压和谐振频率怎样一起变化？",
+      "question": "两电容、一电感组成的 Colpitts 谐振回路，电容分压比和等效电容随参数怎样变化，谐振频率又怎么定？",
+      "params": [
+        {
+          "key": "L",
+          "label": "电感 L",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "mH",
+          "default": 1
+        },
+        {
+          "key": "C1",
+          "label": "电容 C1",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        },
+        {
+          "key": "C2",
+          "label": "电容 C2",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (MHz)",
+        "yLabel": "电抗 (kΩ)",
+        "from": "0.05",
+        "to": "2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "感抗 2πfL",
+            "expr": "2*pi*x*L",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "等效容抗 1/(2πfCeq)",
+            "expr": "0.159154943/max(x*C1*C2/max(C1+C2,0.001),0.001)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "串联电容电抗 1/(2πfC1)",
+            "expr": "0.159154943/max(x*C1,0.001)",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效电容 Ceq",
+          "expr": "C1*C2/max(C1+C2,0.001)",
+          "unit": "nF",
+          "digits": 2
+        },
+        {
+          "label": "谐振频率 f0",
+          "expr": "1/(2*pi*sqrt(L*C1*C2/max(C1+C2,0.001)))",
+          "unit": "MHz",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "f0 = 1 / (2π√(L·C1C2/(C1+C2)))",
+            "when": "两电容串联后与 L 谐振"
+          }
+        },
+        {
+          "label": "C1 分压比 C1/(C1+C2)",
+          "expr": "C1/max(C1+C2,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "电容比 C2/C1",
+          "expr": "C2/max(C1,0.001)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "C1": 1,
+          "C2": 100
+        },
+        "when": "C1 < C2",
+        "note": "C1 远小于 C2 时分压比过低，起振困难"
+      },
+      "conclusion": "Colpitts 用两电容分压形成反馈：Ceq 由串联决定，L 与 Ceq 共同决定谐振频率；分压比过小会削弱环路反馈。"
+    },
+    {
+      "no": 93,
+      "id": "circuit-hartley",
+      "title": "Hartley 振荡器：两个电感与谐振电容怎样决定频率？",
+      "question": "Hartley 回路用电感抽头做反馈，总电感、抽头比和谐振频率随 L1、L2、C 怎样变化？",
+      "params": [
+        {
+          "key": "L1",
+          "label": "电感 L1",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "mH",
+          "default": 1
+        },
+        {
+          "key": "L2",
+          "label": "电感 L2",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "mH",
+          "default": 1
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (MHz)",
+        "yLabel": "电抗 (kΩ)",
+        "from": "0.05",
+        "to": "2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "L1 感抗",
+            "expr": "2*pi*x*L1",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "L2 感抗",
+            "expr": "2*pi*x*L2",
+            "color": "#10b981"
+          },
+          {
+            "label": "电容容抗",
+            "expr": "0.159154943/max(x*C,0.001)",
+            "color": "#0ea5e9"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总电感 L1+L2",
+          "expr": "L1+L2",
+          "unit": "mH",
+          "digits": 2
+        },
+        {
+          "label": "谐振频率 f0",
+          "expr": "1/(2*pi*sqrt((L1+L2)*C))",
+          "unit": "MHz",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "f0 = 1 / (2π√((L1+L2)C))",
+            "when": "总电感与电容谐振"
+          }
+        },
+        {
+          "label": "抽头比 L2/(L1+L2)",
+          "expr": "L2/max(L1+L2,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "反馈系数倒数 1+L1/L2",
+          "expr": "1+L1/max(L2,0.001)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "L1": 0.2,
+          "L2": 2
+        },
+        "when": "L1 < 0.5*L2",
+        "note": "L1 抽头偏远，反馈系数不足"
+      },
+      "conclusion": "Hartley 把总电感写成 L1+L2，抽头比 L2/(L1+L2) 决定反馈；频率由总电感与 C 的并联谐振决定。"
+    },
+    {
+      "no": 94,
+      "id": "circuit-pi-pad",
+      "title": "π 型衰减器：衰减量与匹配电阻如何换算？",
+      "question": "在 50Ω 系统中设计一个 π 型电阻衰减器，衰减 A dB 时串联臂与并联臂电阻各是多少？",
+      "params": [
+        {
+          "key": "R0",
+          "label": "系统阻抗 R0",
+          "min": 10,
+          "max": 1000,
+          "step": 10,
+          "unit": "Ω",
+          "default": 50
+        },
+        {
+          "key": "A",
+          "label": "衰减量 A",
+          "min": 1,
+          "max": 20,
+          "step": 0.5,
+          "unit": "dB",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "衰减量 A (dB)",
+        "yLabel": "电阻 (Ω)",
+        "from": "1",
+        "to": "20",
+        "count": 77,
+        "curves": [
+          {
+            "label": "并联臂 R_shunt",
+            "expr": "R0*(pow(10,x/20)+1)/max(pow(10,x/20)-1,0.001)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "串联臂 R_series",
+            "expr": "R0*(pow(10,x/20)*pow(10,x/20)-1)/max(2*pow(10,x/20),0.001)",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "当前衰减点 R_shunt",
+            "expr": "R0*(pow(10,A/20)+1)/max(pow(10,A/20)-1,0.001)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "衰减倍数 K",
+          "expr": "pow(10,A/20)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "K = 10^(A/20)",
+            "when": "电压衰减倍数"
+          }
+        },
+        {
+          "label": "并联臂 R_shunt",
+          "expr": "R0*(pow(10,A/20)+1)/max(pow(10,A/20)-1,0.001)",
+          "unit": "Ω",
+          "digits": 1
+        },
+        {
+          "label": "串联臂 R_series",
+          "expr": "R0*(pow(10,A/20)*pow(10,A/20)-1)/max(2*pow(10,A/20),0.001)",
+          "unit": "Ω",
+          "digits": 1
+        },
+        {
+          "label": "串/并联电阻比",
+          "expr": "R0*(pow(10,A/20)*pow(10,A/20)-1)/max(2*pow(10,A/20),0.001)/max(R0*(pow(10,A/20)+1)/max(pow(10,A/20)-1,0.001),0.001)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1
+        },
+        "when": "A <= 1",
+        "note": "接近 0 dB 时 K→1，电阻值迅速发散"
+      },
+      "conclusion": "π 型衰减器保持两端阻抗 R0：K=10^(A/20)，并联臂 R0(K+1)/(K−1)，串联臂 R0(K²−1)/(2K)。"
+    },
+    {
+      "no": 95,
+      "id": "circuit-bjt-early",
+      "title": "BJT Early 效应：偏置电流怎样改变输出电阻与增益？",
+      "question": "共射放大器考虑 Early 电压后，ro、gm、rπ 与带载电压增益随偏置电流怎样变化？",
+      "params": [
+        {
+          "key": "IC",
+          "label": "偏置电流 IC",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "mA",
+          "default": 1
+        },
+        {
+          "key": "VA",
+          "label": "Early 电压 VA",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "unit": "V",
+          "default": 100
+        },
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 50,
+          "max": 300,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "RC",
+          "label": "负载电阻 RC",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kΩ",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "偏置电流 IC (mA)",
+        "yLabel": "ro/增益",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "ro (kΩ)",
+            "expr": "VA/max(x,0.001)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "|Av| (V/V)",
+            "expr": "(x*1000/25.85)*min(RC,VA/max(x,0.001))",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "rπ (kΩ)",
+            "expr": "beta*25.85/max(x,0.001)/1000",
+            "color": "#10b981"
+          },
+          {
+            "label": "当前 IC (mA)",
+            "expr": "IC",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出电阻 ro",
+          "expr": "VA/max(IC,0.001)",
+          "unit": "kΩ",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "ro = VA / IC",
+            "when": "Early 效应等效输出电阻"
+          }
+        },
+        {
+          "label": "跨导 gm",
+          "expr": "IC*1000/25.85",
+          "unit": "mA/V",
+          "digits": 2
+        },
+        {
+          "label": "输入电阻 rπ",
+          "expr": "beta*25.85/max(IC,0.001)",
+          "unit": "Ω",
+          "digits": 1
+        },
+        {
+          "label": "本征增益 gm·ro",
+          "expr": "VA*1000/25.85",
+          "unit": "V/V",
+          "digits": 0
+        },
+        {
+          "label": "带载 |Av|",
+          "expr": "(IC*1000/25.85)*min(RC,VA/max(IC,0.001))",
+          "unit": "V/V",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "IC": 5
+        },
+        "when": "IC >= 5",
+        "note": "偏置过大时 ro 下降，Early 模型近似误差增大"
+      },
+      "conclusion": "Early 电压 VA 把输出电阻写成 ro=VA/IC；gm=IC/VT，rπ=βVT/IC，带载增益由 gm 与 min(RC,ro) 决定。"
+    },
+    {
+      "no": 96,
+      "id": "circuit-rc-phase-osc",
+      "title": "三节 RC 相移振荡器：阻容与环路增益怎样决定频率？",
+      "question": "三节等值 RC 相移网络需要 180° 相移和 29 倍放大，参数变化时振荡频率与增益裕量怎样变？",
+      "params": [
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        },
+        {
+          "key": "A",
+          "label": "放大器增益 A",
+          "min": 20,
+          "max": 50,
+          "step": 1,
+          "unit": "",
+          "default": 30
+        }
+      ],
+      "figure": {
+        "xLabel": "电阻 R (kΩ)",
+        "yLabel": "频率/增益裕量",
+        "from": "1",
+        "to": "20",
+        "count": 96,
+        "curves": [
+          {
+            "label": "f0 (MHz)",
+            "expr": "1/(2*pi*sqrt(6)*x*C)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "增益裕量 A/29",
+            "expr": "A/29",
+            "color": "#10b981"
+          },
+          {
+            "label": "当前 R (kΩ)",
+            "expr": "R",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "振荡频率 f0",
+          "expr": "1/(2*pi*sqrt(6)*R*C)",
+          "unit": "MHz",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "f0 = 1 / (2π√6·RC)",
+            "when": "三节 RC 每节 60° 相移"
+          }
+        },
+        {
+          "label": "网络衰减 β",
+          "expr": "1/29",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "所需最小增益 1/β",
+          "expr": "29",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "增益裕量 A/29",
+          "expr": "A/29",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 20
+        },
+        "when": "A < 29",
+        "note": "增益低于 29 时环路增益小于 1，无法起振"
+      },
+      "conclusion": "三节等值 RC 在 f0=1/(2π√6RC) 处总相移 180°、衰减 1/29；放大器增益至少 29 才能维持振荡。"
+    },
+    {
+      "no": 97,
+      "id": "circuit-rectifier-ripple",
+      "title": "全波整流滤波：负载电流与电容怎样决定纹波？",
+      "question": "全波整流后接滤波电容，负载电流、电网频率与电容变化时纹波峰峰值和直流输出怎样变？",
+      "params": [
+        {
+          "key": "I",
+          "label": "负载电流 I",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "mA",
+          "default": 50
+        },
+        {
+          "key": "f",
+          "label": "电网频率 f",
+          "min": 50,
+          "max": 60,
+          "step": 10,
+          "unit": "Hz",
+          "default": 50
+        },
+        {
+          "key": "C",
+          "label": "滤波电容 C",
+          "min": 100,
+          "max": 2000,
+          "step": 50,
+          "unit": "μF",
+          "default": 500
+        },
+        {
+          "key": "Vp",
+          "label": "峰值电压 Vp",
+          "min": 5,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电流 I (mA)",
+        "yLabel": "纹波/直流 (V)",
+        "from": "10",
+        "to": "100",
+        "count": 91,
+        "curves": [
+          {
+            "label": "纹波峰峰值 Vr (V)",
+            "expr": "x*500/max(f*C,0.001)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "输出直流 Vdc (V)",
+            "expr": "max(Vp-x*250/max(f*C,0.001),0.001)",
+            "color": "#10b981"
+          },
+          {
+            "label": "当前 I (mA)",
+            "expr": "I",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "纹波峰峰值 Vr",
+          "expr": "I*500/max(f*C,0.001)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Vr ≈ I / (2 f C)",
+            "when": "全波整流，每半周期充一次电"
+          }
+        },
+        {
+          "label": "输出直流 Vdc",
+          "expr": "max(Vp-I*250/max(f*C,0.001),0.001)",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "纹波百分比",
+          "expr": "I*500/max(f*C,0.001)/max(Vp-I*250/max(f*C,0.001),0.001)*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "纹波频率",
+          "expr": "2*f",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "I": 100,
+          "C": 100
+        },
+        "when": "I*500/max(f*C,0.001) > 5",
+        "note": "重载小电容时纹波过大，恒压近似失效"
+      },
+      "conclusion": "全波整流后电容每半周期充电：纹波 Vr≈I/(2fC)，直流 Vdc≈Vp−Vr/2；纹波频率是电网频率的两倍。"
+    },
+    {
+      "no": 98,
+      "id": "circuit-quarter-wave",
+      "title": "四分之一波长变换器：特性阻抗与负载怎样实现匹配？",
+      "question": "长度为四分之一波长的传输线把负载 ZL 变换到输入端，Z0、ZL 与设计频率变化时输入阻抗和反射怎样变？",
+      "params": [
+        {
+          "key": "Z0",
+          "label": "特性阻抗 Z0",
+          "min": 10,
+          "max": 100,
+          "step": 5,
+          "unit": "Ω",
+          "default": 50
+        },
+        {
+          "key": "ZL",
+          "label": "负载阻抗 ZL",
+          "min": 10,
+          "max": 200,
+          "step": 5,
+          "unit": "Ω",
+          "default": 100
+        },
+        {
+          "key": "f0",
+          "label": "设计频率 f0",
+          "min": 50,
+          "max": 300,
+          "step": 10,
+          "unit": "MHz",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (MHz)",
+        "yLabel": "|Zin| / 50Ω",
+        "from": "20",
+        "to": "400",
+        "count": 191,
+        "curves": [
+          {
+            "label": "|Zin| 归一化",
+            "expr": "sqrt(pow(Z0,2)*(pow(ZL,2)+pow(Z0*tan(pi*x/(2*f0)),2))/max(pow(Z0,2)+pow(ZL*tan(pi*x/(2*f0)),2),0.000001))/50",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "反射系数 |Γ|",
+            "expr": "abs((ZL-Z0)/max(ZL+Z0,0.001))",
+            "color": "#f59e0b"
+          },
+          {
+            "label": "设计频率 f0 (MHz)",
+            "expr": "f0",
+            "color": "#10b981"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "设计频点输入阻抗 Zin",
+          "expr": "pow(Z0,2)/max(ZL,0.001)",
+          "unit": "Ω",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "Zin = Z0² / ZL",
+            "when": "四分之一波长变换公式"
+          }
+        },
+        {
+          "label": "负载反射系数 Γ",
+          "expr": "(ZL-Z0)/max(ZL+Z0,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "驻波比 VSWR",
+          "expr": "(1+abs((ZL-Z0)/max(ZL+Z0,0.001)))/max(1-abs((ZL-Z0)/max(ZL+Z0,0.001)),0.001)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "所需线长 @f0",
+          "expr": "75/max(f0,0.001)",
+          "unit": "m",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "ZL": 10,
+          "Z0": 100
+        },
+        "when": "ZL < Z0",
+        "note": "负载与线阻抗失配过大，驻波比升高"
+      },
+      "conclusion": "四分之一波长线在 f0 处把 ZL 变换为 Zin=Z0²/ZL；偏离 f0 时 tan(βl) 变化导致输入阻抗偏离纯阻。"
+    },
+    {
+      "no": 99,
+      "id": "circuit-rlc-damping",
+      "title": "二阶 RLC 阶跃响应：阻尼比与超调怎样随 R、L、C 变化？",
+      "question": "RLC 串联回路加阶跃电压时，阻尼比、振荡频率与超调量随 R、L、C 怎样变化？",
+      "params": [
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "Ω",
+          "default": 2
+        },
+        {
+          "key": "L",
+          "label": "电感 L",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "mH",
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "μF",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (ms)",
+        "yLabel": "阶跃响应 y(t)",
+        "from": "0",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "阶跃响应 y(t)",
+            "expr": "1-exp(-(R/2*sqrt(C/max(L*1000,0.001)))*(31.6227766/sqrt(L*C))*x)*sin((31.6227766/sqrt(L*C))*sqrt(max(1-pow(R/2*sqrt(C/max(L*1000,0.001)),2),0.001))*x)/(sqrt(max(1-pow(R/2*sqrt(C/max(L*1000,0.001)),2),0.001)))",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "超调包络 1+e^{-ζωn t}",
+            "expr": "1+exp(-(R/2*sqrt(C/max(L*1000,0.001)))*(31.6227766/sqrt(L*C))*x)",
+            "color": "#f59e0b"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "阻尼比 ζ",
+          "expr": "R/2*sqrt(C/max(L*1000,0.001))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ζ = (R/2)·√(C/L)",
+            "when": "二阶 RLC 串联阻尼比"
+          }
+        },
+        {
+          "label": "自然频率 f0",
+          "expr": "5.032921/sqrt(L*C)",
+          "unit": "kHz",
+          "digits": 3
+        },
+        {
+          "label": "超调量 Mp",
+          "expr": "100*exp(-pi*(R/2*sqrt(C/max(L*1000,0.001)))/sqrt(max(1-pow(R/2*sqrt(C/max(L*1000,0.001)),2),0.001)))",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "阻尼角频率 ωd",
+          "expr": "31.6227766/sqrt(L*C)*sqrt(max(1-pow(R/2*sqrt(C/max(L*1000,0.001)),2),0.001))",
+          "unit": "rad/ms",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 5,
+          "C": 100
+        },
+        "when": "R*C > 400",
+        "note": "ζ 接近临界阻尼，超调公式与欠阻尼近似退化"
+      },
+      "conclusion": "二阶 RLC 的 ζ=(R/2)√(C/L)，ω0=1/√(LC)；阶跃响应峰值超调 Mp=exp(−πζ/√(1−ζ²))。"
+    },
+    {
+      "no": 100,
+      "id": "circuit-diode-temp",
+      "title": "二极管正向压降：结温与温度系数怎样改变 Vf？",
+      "question": "二极管正向压降随结温近似线性变化，Vf25 与温度系数变化时当前 Vf 和相对变化怎样？",
+      "params": [
+        {
+          "key": "T",
+          "label": "结温 T",
+          "min": -40,
+          "max": 125,
+          "step": 5,
+          "unit": "℃",
+          "default": 25
+        },
+        {
+          "key": "Vf25",
+          "label": "25℃ 压降 Vf25",
+          "min": 0.5,
+          "max": 0.9,
+          "step": 0.01,
+          "unit": "V",
+          "default": 0.7
+        },
+        {
+          "key": "tc",
+          "label": "温度系数 tc",
+          "min": -3,
+          "max": -1,
+          "step": 0.1,
+          "unit": "mV/℃",
+          "default": -2
+        }
+      ],
+      "figure": {
+        "xLabel": "结温 T (℃)",
+        "yLabel": "正向压降 (V)",
+        "from": "-40",
+        "to": "125",
+        "count": 166,
+        "curves": [
+          {
+            "label": "Vf(T)",
+            "expr": "Vf25+tc*0.001*(x-25)",
+            "color": "#0ea5e9"
+          },
+          {
+            "label": "25℃ 参考",
+            "expr": "Vf25",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "当前结温点",
+            "expr": "Vf25+tc*0.001*(T-25)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "25℃ 正向压降",
+          "expr": "Vf25",
+          "unit": "V",
+          "digits": 3
+        },
+        {
+          "label": "当前温度 Vf(T)",
+          "expr": "Vf25+tc*0.001*(T-25)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Vf(T) = Vf25 + tc·(T−25)",
+            "when": "二极管压降的线性温度模型"
+          }
+        },
+        {
+          "label": "相对 25℃ 变化 ΔVf",
+          "expr": "tc*(T-25)",
+          "unit": "mV",
+          "digits": 1
+        },
+        {
+          "label": "压降温度系数",
+          "expr": "tc",
+          "unit": "mV/℃",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "T": 125
+        },
+        "when": "T > 100",
+        "note": "高温下线性模型误差增大，Vf 可能继续下降"
+      },
+      "conclusion": "硅二极管正向压降约 −2 mV/℃：Vf(T)=Vf25+tc(T−25)；温度越高 Vf 越低，偏置电路需温度补偿。"
     }
   ]
 }

@@ -3471,3 +3471,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/dsp-downey/course.json 新增 10 个知识点（no 91–100）：MVDR、ESPRIT、ICA、DTW、Viterbi 均衡、AR(2) 偏相关、相位噪声 EVM、Mel 滤波器组、谱减法、自适应陷波；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（737 条全合格，730 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line118 数字信号处理（换教材）90→100 并追加 R643 附录；README、works-intro:87（737 屏/730 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 6/10，dspd-esprit 反例 f2=0.25 不在档位；dspd-dtw 的 w、dspd-mfcc 的 nfft、dspd-spectral-sub 的 beta 只进读数没进图，修复后 10/10 通过。
+
+### R644 电路分析 90→100（747）
+
+- 存档：session-489.md
+- 内容：电路分析新增 10 点（Colpitts、Hartley、π 型衰减器、BJT Early、三节 RC 相移振荡、全波整流滤波、四分之一波长、二阶 RLC 阶跃响应、二极管温度特性、运放输入偏置电流补偿）
+- 文档联动：README / works-intro / App / LimitsPage / R267 / rounds 同步 747
+- 排错：十点首轮五检全过；文档门禁后通过
