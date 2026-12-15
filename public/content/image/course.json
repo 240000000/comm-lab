@@ -5290,6 +5290,911 @@
         "when": "s <= 1",
         "note": "s=1 就是 4:4:4，没有色度下采样，节省为 0；只有 s≥2 才是 4:2:2/4:2:0 等色度压缩。"
       }
+    },
+    {
+      "no": 71,
+      "id": "img-bayer",
+      "title": "Bayer 去马赛克：色度下采样为什么产生假色？",
+      "question": "Bayer 阵列每 2×2 像素只有一个 R 和 B，色度实际按半分辨率采样。把细节频率 d 和噪声 sigma 拉一拉，色度假频强度怎么变？",
+      "params": [
+        {
+          "key": "d",
+          "label": "细节频率 d",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "cycles/px",
+          "default": 0.2
+        },
+        {
+          "key": "sigma",
+          "label": "噪声 sigma",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "unit": "LSB",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "细节频率 d",
+        "yLabel": "假色强度（估算）",
+        "from": "0.05",
+        "to": "0.5",
+        "count": 19,
+        "curves": [
+          {
+            "label": "色度采样混叠假频",
+            "expr": "100*max(0,(x-0.25)/0.25)+sigma*5",
+            "color": "#2563eb"
+          },
+          {
+            "label": "纯细节假色（不计噪声）",
+            "expr": "100*max(0,(x-0.25)/0.25)",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 d 的假色强度",
+            "expr": "100*max(0,(d-0.25)/0.25)+sigma*5",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "色度采样率",
+          "expr": "0.5",
+          "unit": "cycles/px",
+          "digits": 2
+        },
+        {
+          "label": "当前细节假色强度",
+          "expr": "100*max(0,(d-0.25)/0.25)+sigma*5",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "奈奎斯特细节极限",
+          "expr": "0.25",
+          "unit": "cycles/px",
+          "digits": 2
+        },
+        {
+          "label": "当前假色强度（含噪声）",
+          "expr": "100*max(0,(d-0.25)/0.25)+sigma*5",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "色度每 2 像素采样一次，细节频率超过 0.25 cycles/px 就开始混叠假色",
+            "when": "d >= 0.05"
+          }
+        }
+      ],
+      "conclusion": "Bayer 色度有效采样率只有一半，d>0.25 cycles/px 的细节会混叠成假色（摩尔纹）；去马赛克插值只是在猜测，不能恢复真实色度细节，噪声还会放大误差。",
+      "fail": {
+        "params": {
+          "d": 0.5
+        },
+        "when": "d >= 0.45",
+        "note": "细节频率接近 0.5 cycles/px 时，色度假频满格，Bayer 再怎么插值也救不回。"
+      }
+    },
+    {
+      "no": 72,
+      "id": "img-camera-calib",
+      "title": "针孔相机标定：焦距和传感器尺寸怎样决定视场角？",
+      "question": "针孔模型里水平视场角由传感器宽度和焦距决定。把焦距 f 和传感器宽度 s 拉一拉，视场角和 f/s 怎么变？",
+      "params": [
+        {
+          "key": "f",
+          "label": "焦距 f",
+          "min": 4,
+          "max": 50,
+          "step": 2,
+          "unit": "mm",
+          "default": 16
+        },
+        {
+          "key": "s",
+          "label": "传感器宽度 s",
+          "min": 10,
+          "max": 50,
+          "step": 5,
+          "unit": "mm",
+          "default": 35
+        }
+      ],
+      "figure": {
+        "xLabel": "焦距 f",
+        "yLabel": "视场角（°）",
+        "from": "4",
+        "to": "50",
+        "count": 24,
+        "curves": [
+          {
+            "label": "水平 FOV = 2·atan(s/2f)",
+            "expr": "2*atan(s/(2*x))*180/pi",
+            "color": "#2563eb"
+          },
+          {
+            "label": "垂直 FOV（3:2 传感器）= 2·atan(2s/3f)",
+            "expr": "2*atan((s*2/3)/(2*x))*180/pi",
+            "color": "#059669"
+          },
+          {
+            "label": "当前焦距 f 的水平 FOV",
+            "expr": "2*atan(s/(2*f))*180/pi",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "水平视场角",
+          "expr": "2*atan(s/(2*f))*180/pi",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "垂直视场角",
+          "expr": "2*atan((s*2/3)/(2*f))*180/pi",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "焦距/传感器宽比",
+          "expr": "f/s",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "水平视场角（当前标定）",
+          "expr": "2*atan(s/(2*f))*180/pi",
+          "unit": "°",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "FOV=2·atan(传感器宽/(2f))；短焦大视场、长焦小视场",
+            "when": "f >= 4"
+          }
+        }
+      ],
+      "conclusion": "焦距越短、传感器越宽，视场角越大；f/s 直接决定视角，标定里畸变系数再修正边缘弯曲。传感器长宽比决定垂直 FOV。",
+      "fail": {
+        "params": {
+          "f": 4
+        },
+        "when": "f <= 4",
+        "note": "f=4 mm 时水平 FOV 超过 120°，边缘畸变明显，针孔线性模型在角落只是近似。"
+      }
+    },
+    {
+      "no": 73,
+      "id": "img-cc-label",
+      "title": "连通域标记：并查集把前景像素连成几块？",
+      "question": "连通域标记阶段每个前景像素都与邻居试连，等价关系用并查集维护。把图像边长 N 和前景比例 q 拉一拉，前景像素数、并查集操作量和连通块数上限怎么变？",
+      "params": [
+        {
+          "key": "N",
+          "label": "图像边长 N",
+          "min": 16,
+          "max": 128,
+          "step": 16,
+          "unit": "像素",
+          "default": 64
+        },
+        {
+          "key": "q",
+          "label": "前景比例 q",
+          "min": 0.1,
+          "max": 0.6,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "前景比例 q",
+        "yLabel": "数量（千）",
+        "from": "0.1",
+        "to": "0.6",
+        "count": 11,
+        "curves": [
+          {
+            "label": "前景像素数 N²q（千）",
+            "expr": "N*N*x/1000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "并查集操作约 2.5N²q（千）",
+            "expr": "2.5*N*N*x/1000",
+            "color": "#059669"
+          },
+          {
+            "label": "全孤立时连通块上限 N²q（千）",
+            "expr": "N*N*q/1000",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "前景像素数",
+          "expr": "N*N*q",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "并查集操作估算（α≈2.5）",
+          "expr": "2.5*N*N*q",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "连通块数上限（全孤立）",
+          "expr": "N*N*q",
+          "unit": "块",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "每个前景像素都可能自成一个连通块，最坏上限为 N²q",
+            "when": "q <= 0.6"
+          }
+        }
+      ],
+      "conclusion": "两遍扫描只用邻居试探和并查集合并，复杂度随前景像素数 N²q 线性增长（α 近似常数）；前景稀疏时大量孤立块，最坏连通块数可达 N²q。",
+      "fail": {
+        "params": {
+          "q": 0.1
+        },
+        "when": "q <= 0.1",
+        "note": "前景比例只有 0.1 时，大部分连通块都是孤立单像素，标记开销却不小。"
+      }
+    },
+    {
+      "no": 74,
+      "id": "img-guided",
+      "title": "导向滤波：正则 eps 怎样在平滑和保边之间取舍？",
+      "question": "导向滤波在局部窗口里算线性系数 a=σ²/(σ²+eps)。把局部方差 sigma2 和 eps 拉一拉，a 和保边阈值怎么变？",
+      "params": [
+        {
+          "key": "eps",
+          "label": "正则 eps",
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        },
+        {
+          "key": "sigma2",
+          "label": "局部方差 sigma2",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "局部方差 sigma2",
+        "yLabel": "平滑系数 a",
+        "from": "10",
+        "to": "500",
+        "count": 25,
+        "curves": [
+          {
+            "label": "a = σ²/(σ²+eps)",
+            "expr": "x/(x+eps)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "保边阈值 σ² = 9eps（a=0.9）",
+            "expr": "9*eps",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 sigma2 的 a",
+            "expr": "sigma2/(sigma2+eps)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前 a",
+          "expr": "sigma2/(sigma2+eps)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "平坦区 a（σ²=10）",
+          "expr": "10/(10+eps)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "保边阈值 σ²=9eps",
+          "expr": "9*eps",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "当前平滑系数 a",
+          "expr": "sigma2/(sigma2+eps)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "eps 越小越容易把 σ² 判成边缘（a→1），eps 越大越倾向平滑",
+            "when": "eps >= 1"
+          }
+        }
+      ],
+      "conclusion": "eps 是方差门限：局部方差远小于 eps 时 a≈0（平滑掉），远大于 eps 时 a≈1（保住边缘）；窗口尺度 r 决定平滑范围，eps 决定什么叫平坦。",
+      "fail": {
+        "params": {
+          "eps": 50
+        },
+        "when": "eps >= 50",
+        "note": "eps=50 时 σ²=100 的 a 只有 2/3，纹理和边缘容易被一起抹平。"
+      }
+    },
+    {
+      "no": 75,
+      "id": "img-hog",
+      "title": "HOG 方向梯度直方图：cell 和 bin 数怎样影响特征维数？",
+      "question": "HOG 把图像切成 cell，每个 cell 统计不同方向的梯度。把图像边长 N、cell 边长和 bin 数拉一拉，特征维数和每 bin 角度宽度怎么变？",
+      "params": [
+        {
+          "key": "N",
+          "label": "图像边长 N",
+          "min": 32,
+          "max": 128,
+          "step": 32,
+          "unit": "像素",
+          "default": 64
+        },
+        {
+          "key": "cell",
+          "label": "cell 边长",
+          "min": 8,
+          "max": 32,
+          "step": 8,
+          "unit": "像素",
+          "default": 16
+        },
+        {
+          "key": "bins",
+          "label": "方向 bin 数",
+          "min": 4,
+          "max": 12,
+          "step": 2,
+          "unit": "个",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "cell 边长",
+        "yLabel": "特征维数 / 每 cell 像素数",
+        "from": "8",
+        "to": "32",
+        "count": 13,
+        "curves": [
+          {
+            "label": "特征维数 = (N/cell)²·bins",
+            "expr": "pow(N/x,2)*bins",
+            "color": "#2563eb"
+          },
+          {
+            "label": "每 cell 像素数 = cell²（百）",
+            "expr": "x*x/100",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 cell 的特征维数",
+            "expr": "pow(N/cell,2)*bins",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "cell 网格数",
+          "expr": "pow(N/cell,2)",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "特征维数",
+          "expr": "pow(N/cell,2)*bins",
+          "unit": "维",
+          "digits": 0
+        },
+        {
+          "label": "每 bin 角度宽度",
+          "expr": "180/bins",
+          "unit": "°",
+          "digits": 1
+        },
+        {
+          "label": "特征维数（当前 N/cell/bins）",
+          "expr": "pow(N/cell,2)*bins",
+          "unit": "维",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "维数 = (N/cell)² × bins；cell 越大维数按平方下降",
+            "when": "cell >= 8"
+          }
+        }
+      ],
+      "conclusion": "HOG 维数由 (N/cell)²×bins 决定：cell 翻倍维数变 1/4，bin 越多方向分辨率越高；cell 太粗会丢掉小目标边缘，bin 太多则稀疏。",
+      "fail": {
+        "params": {
+          "cell": 32
+        },
+        "when": "cell >= 32",
+        "note": "cell=32 时 64×64 图只剩 4 个 cell，特征维数骤降，小目标边缘基本被平均掉。"
+      }
+    },
+    {
+      "no": 76,
+      "id": "img-lbp",
+      "title": "局部二值模式 LBP：邻域点数 P 和半径 R 怎样决定纹理码？",
+      "question": "LBP 在半径 R 的圆周上取 P 个邻域点，与中心比较生成 P 位二进制码。把 P 和 R 拉一拉，模式数、旋转不变等价类和圆周采样长度怎么变？",
+      "params": [
+        {
+          "key": "P",
+          "label": "邻域点数 P",
+          "min": 4,
+          "max": 16,
+          "step": 4,
+          "unit": "个",
+          "default": 8
+        },
+        {
+          "key": "R",
+          "label": "采样半径 R",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "像素",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "邻域点数 P",
+        "yLabel": "模式数（千） / 圆周像素",
+        "from": "4",
+        "to": "16",
+        "count": 13,
+        "curves": [
+          {
+            "label": "LBP 码数 2^P（千）",
+            "expr": "pow(2,x)/1000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "旋转不变等价类 ≈ 2^P/P（千）",
+            "expr": "pow(2,x)/max(x,1)/1000",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 P 的码数（千）",
+            "expr": "pow(2,P)/1000",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "圆周长度 2πR（像素）",
+            "expr": "2*pi*R",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "LBP 码数",
+          "expr": "pow(2,P)",
+          "unit": "种",
+          "digits": 0
+        },
+        {
+          "label": "旋转不变等价类",
+          "expr": "pow(2,P)/P",
+          "unit": "种",
+          "digits": 0
+        },
+        {
+          "label": "圆周采样长度",
+          "expr": "2*pi*R",
+          "unit": "像素",
+          "digits": 2
+        },
+        {
+          "label": "旋转不变等价类（P=当前）",
+          "expr": "pow(2,P)/P",
+          "unit": "种",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "P 位码 2^P 种；旋转不变把同构旋转并成一类，约为 2^P/P",
+            "when": "P >= 4"
+          }
+        }
+      ],
+      "conclusion": "P 越大纹理分辨率越高但码数按 2^P 爆炸，做直方图特征前要做旋转不变/等价模式压缩；R 决定采样圆周大小，R 太大容易混入无关邻域。",
+      "fail": {
+        "params": {
+          "P": 16
+        },
+        "when": "P >= 16",
+        "note": "P=16 时码数 65536，旋转不变等价类仍约 4096，直方图维数过高、每 bin 样本稀缺。"
+      }
+    },
+    {
+      "no": 77,
+      "id": "img-nlm",
+      "title": "非局部均值：搜索窗和 h 参数怎样权衡去噪与保边？",
+      "question": "非局部均值按邻域相似度加权平均。把滤波强度 h 和搜索半径 S 拉一拉，权重衰减和等效参与像素怎么变？",
+      "params": [
+        {
+          "key": "h",
+          "label": "滤波强度 h",
+          "min": 1,
+          "max": 40,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        },
+        {
+          "key": "S",
+          "label": "搜索半径 S",
+          "min": 1,
+          "max": 7,
+          "step": 1,
+          "unit": "像素",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "滤波强度 h",
+        "yLabel": "相似权重 / 等效像素",
+        "from": "1",
+        "to": "40",
+        "count": 20,
+        "curves": [
+          {
+            "label": "权重 exp(−Δ²/h²)，Δ=10",
+            "expr": "exp(-100/pow(x,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "等效参与像素 ≈ (2S+1)²·权重",
+            "expr": "(2*S+1)*(2*S+1)*exp(-100/pow(x,2))",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 h 的权重（Δ=10）",
+            "expr": "exp(-100/pow(h,2))",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "搜索窗边长",
+          "expr": "2*S+1",
+          "unit": "像素",
+          "digits": 0
+        },
+        {
+          "label": "权重（Δ=10）",
+          "expr": "exp(-100/pow(h,2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "等效参与像素（估算）",
+          "expr": "(2*S+1)*(2*S+1)*exp(-100/pow(h,2))",
+          "unit": "像素",
+          "digits": 1
+        },
+        {
+          "label": "平滑尺度 h（当前）",
+          "expr": "h",
+          "unit": "",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "h 越大 exp(−Δ²/h²) 越接近 1，相似像素混入越多、平滑越强",
+            "when": "h >= 1"
+          }
+        }
+      ],
+      "conclusion": "h 控制相似判据：h 太小权重趋近 0，去噪很弱；h 太大不同结构的像素也混进来，边缘糊掉。搜索窗 S 越大候选越多但计算按 (2S+1)² 增长。",
+      "fail": {
+        "params": {
+          "h": 1
+        },
+        "when": "h <= 1",
+        "note": "h=1 时 Δ=10 权重 e^-100≈0，几乎只信自己，非局部均值退化成恒等变换。"
+      }
+    },
+    {
+      "no": 78,
+      "id": "img-optical-flow",
+      "title": "Lucas-Kanade 光流：窗口小、运动大时为什么算不准？",
+      "question": "Lucas-Kanade 假设窗口内亮度不变且位移很小。把窗口尺寸 W 和像素位移 d 拉一拉，位移/窗口比和线性化误差怎么变？",
+      "params": [
+        {
+          "key": "W",
+          "label": "窗口尺寸 W",
+          "min": 3,
+          "max": 21,
+          "step": 2,
+          "unit": "像素",
+          "default": 9
+        },
+        {
+          "key": "d",
+          "label": "像素位移 d",
+          "min": 0.5,
+          "max": 8,
+          "step": 0.5,
+          "unit": "像素",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "像素位移 d",
+        "yLabel": "位移/窗口 与 平方误差",
+        "from": "0",
+        "to": "8",
+        "count": 17,
+        "curves": [
+          {
+            "label": "d/W",
+            "expr": "x/W",
+            "color": "#2563eb"
+          },
+          {
+            "label": "线性化误差 ≈ (d/W)²",
+            "expr": "pow(x/W,2)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 d 的误差",
+            "expr": "pow(d/W,2)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "位移/窗口比",
+          "expr": "d/W",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "线性化误差（估算）",
+          "expr": "pow(d/W,2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "可容忍位移经验上限 0.5W",
+          "expr": "0.5*W",
+          "unit": "像素",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "窗口内位移要远小于 W；d/W 超过约 0.5 时二阶项和孔径问题让 LK 失效",
+            "when": "W >= 3"
+          }
+        }
+      ],
+      "conclusion": "LK 把窗口内运动当作一阶线性化：d/W 越小误差按平方下降；窗口越大可容忍位移越大，但空间分辨率变差，运动边界会被平均。",
+      "fail": {
+        "params": {
+          "d": 8
+        },
+        "when": "d >= 8",
+        "note": "位移 d=8 已接近 9 像素窗口的直径，线性化误差超过 0.79，光流基本不可信。"
+      }
+    },
+    {
+      "no": 79,
+      "id": "img-sobel",
+      "title": "Sobel 梯度算子：边缘方向和幅值怎么算？",
+      "question": "Sobel 用 3×3 核分别算水平和垂直梯度。把边缘法向角 theta 和对比度 A 拉一拉，Gx、Gy 和梯度幅值怎么变？",
+      "params": [
+        {
+          "key": "A",
+          "label": "边缘对比度 A",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "灰度/像素",
+          "default": 4
+        },
+        {
+          "key": "theta",
+          "label": "边缘法向角 theta",
+          "min": 0,
+          "max": 90,
+          "step": 15,
+          "unit": "°",
+          "default": 45
+        }
+      ],
+      "figure": {
+        "xLabel": "边缘法向角 theta",
+        "yLabel": "Sobel 响应（灰度/像素）",
+        "from": "0",
+        "to": "90",
+        "count": 13,
+        "curves": [
+          {
+            "label": "Gx = A·cosθ",
+            "expr": "A*cos(x*pi/180)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "Gy = A·sinθ",
+            "expr": "A*sin(x*pi/180)",
+            "color": "#059669"
+          },
+          {
+            "label": "梯度幅值 = A",
+            "expr": "A",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 θ 的 Gx",
+            "expr": "A*cos(theta*pi/180)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "当前 θ 的 Gy",
+            "expr": "A*sin(theta*pi/180)",
+            "color": "#7c3aed",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Gx 响应",
+          "expr": "A*cos(theta*pi/180)",
+          "unit": "灰度/像素",
+          "digits": 2
+        },
+        {
+          "label": "Gy 响应",
+          "expr": "A*sin(theta*pi/180)",
+          "unit": "灰度/像素",
+          "digits": 2
+        },
+        {
+          "label": "梯度幅值",
+          "expr": "sqrt(pow(A*cos(theta*pi/180),2)+pow(A*sin(theta*pi/180),2))",
+          "unit": "灰度/像素",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "幅值 = √(Gx²+Gy²) = A（理想斜边），方向 atan(Gy/Gx)=θ",
+            "when": "theta >= 0"
+          }
+        }
+      ],
+      "conclusion": "Sobel 的 Gx、Gy 随边缘法向角分别按余弦、正弦变化，两路合成幅值恒为对比度 A（在这个理想模型里）；所以方向由 atan(Gy/Gx) 给出，幅值不随角度变小。",
+      "fail": {
+        "params": {
+          "theta": 90
+        },
+        "when": "theta >= 90",
+        "note": "theta=90° 时 Gx=0：水平核完全没响应，只看单路会漏掉垂直边缘。"
+      }
+    },
+    {
+      "no": 80,
+      "id": "img-watershed",
+      "title": "分水岭分割：阈值和梯度平滑怎样决定过分割？",
+      "question": "分水岭在梯度低洼处放水，梯度阈值决定哪些边界被保留。把阈值 T 和梯度平滑尺度 sigma 拉一拉，估算的区域数与过分割程度怎么变？",
+      "params": [
+        {
+          "key": "T",
+          "label": "合并阈值 T",
+          "min": 0,
+          "max": 100,
+          "step": 10,
+          "unit": "",
+          "default": 30
+        },
+        {
+          "key": "sigma",
+          "label": "梯度平滑 sigma",
+          "min": 0,
+          "max": 2,
+          "step": 0.5,
+          "unit": "像素",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "合并阈值 T",
+        "yLabel": "估算区域数",
+        "from": "0",
+        "to": "100",
+        "count": 11,
+        "curves": [
+          {
+            "label": "区域数 ≈ 1+(1−T/100)·(64σ+8)",
+            "expr": "1+max(1-x/100,0)*(64*sigma+8)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 T 的区域数",
+            "expr": "1+max(1-T/100,0)*(64*sigma+8)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "过分割警戒线（50 块）",
+            "expr": "50",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前估算区域数",
+          "expr": "1+max(1-T/100,0)*(64*sigma+8)",
+          "unit": "块",
+          "digits": 0
+        },
+        {
+          "label": "相对不合并时下降",
+          "expr": "(1-max(1-T/100,0))*100",
+          "unit": "%",
+          "digits": 0
+        },
+        {
+          "label": "平滑后区域数（阈值 T 下）",
+          "expr": "1+max(1-T/100,0)*(64*sigma+8)",
+          "unit": "块",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "合并阈值越高、保留边界越少；σ 越大微小梯度先被抹平",
+            "when": "T >= 0"
+          }
+        }
+      ],
+      "conclusion": "阈值 T 越高，低于阈值的梯度边界被合并，区域数下降；平滑 σ 增大则抹掉小起伏，也会减少碎片，但过大会吞掉真实小目标。",
+      "fail": {
+        "params": {
+          "T": 0
+        },
+        "when": "T <= 0",
+        "note": "T=0 完全不合并：平滑 sigma=1 时仍会在每个噪声低洼处断开，区域数明显偏多。"
+      }
     }
   ]
 }
