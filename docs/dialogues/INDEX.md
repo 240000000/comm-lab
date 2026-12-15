@@ -3365,3 +3365,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/circuit/course.json` 新增 10 个知识点（no 61–70）：`circuit-cb`、`circuit-allpass`、`circuit-bridge`、`circuit-bias`、`circuit-class-b`、`circuit-opderiv`、`circuit-track-hold`、`circuit-esr`、`circuit-noise`、`circuit-bjt-switch`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（577 条全合格：570 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 电路分析行 60→70 并补 R627 判据附录；README 三处、works-intro:87（577 屏 / 570 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 577 / 电路分析 70；tech-report 体积句按 build 清单更新。
 - 排错：首轮 5/10 过，按体检改 5 处（circuit-cb 的 Rc、circuit-bias 的 β、circuit-bridge 的 R 需进图；circuit-allpass C 默认 30、circuit-bridge C 默认 500、circuit-esr L 默认 50 对齐档位）后 10/10 通过。
+
+### R628 数字图像处理扩充 10 点
+
+- 存档：`docs/dialogues/session-473.md`
+- `public/content/image/course.json` 新增 10 个知识点（no 61–70）：`img-integral`、`img-laplacian`、`img-affine`、`img-clahe`、`img-kmeans`、`img-gray-world`、`img-stereo`、`img-gabor`、`img-bicubic`、`img-jpeg420`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（587 条全合格：580 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字图像处理行 60→70 并补 R628 判据附录；README 三处、works-intro:87（587 屏 / 580 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 587 / 数字图像处理 70；tech-report 体积句按 build 清单更新。
+- 排错：img-70 的 figure.count=7 不合法（要求 8..2001），改 13 后 10/10 通过五项检查。

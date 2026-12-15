@@ -4441,6 +4441,855 @@
         "when": "r < t",
         "note": "目标半径比距离阈值还小，距离变换撑不过 T，会被当噪声删掉。"
       }
+    },
+    {
+      "no": 61,
+      "id": "img-integral",
+      "title": "积分图：矩形求和为什么从 k² 次降到 4 次？",
+      "question": "积分图先把原图累加成前缀和，再做矩形窗口求和。把窗口边长 k 和图像边长 N 拉一拉，直接法与积分图的总操作数和加速比怎么变？",
+      "params": [
+        {
+          "key": "k",
+          "label": "窗口边长 k",
+          "min": 3,
+          "max": 31,
+          "step": 2,
+          "default": 9,
+          "unit": "像素"
+        },
+        {
+          "key": "N",
+          "label": "图像边长 N",
+          "min": 64,
+          "max": 512,
+          "step": 64,
+          "default": 256,
+          "unit": "像素"
+        }
+      ],
+      "figure": {
+        "xLabel": "窗口边长 k（像素）",
+        "yLabel": "总操作数（百万次）",
+        "from": "3",
+        "to": "31",
+        "count": 15,
+        "curves": [
+          {
+            "label": "直接框滤波：N²k²",
+            "expr": "N*N*x*x/1000000",
+            "color": "#dc2626"
+          },
+          {
+            "label": "积分图：约 5N²",
+            "expr": "5*N*N/1000000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 k 的直接法",
+            "expr": "N*N*k*k/1000000",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直接法每像素操作数",
+          "expr": "k*k",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "积分图每像素操作数",
+          "expr": "5",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "理论加速比",
+          "expr": "k*k/5",
+          "unit": "倍",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "积分图每像素约 5 次（1 次累加 + 4 次查表）",
+            "when": "k >= 5"
+          }
+        }
+      ],
+      "conclusion": "直接框滤波要 k² 次加法/像素；积分图一次前缀和 O(N²)，之后每个矩形只查 4 个点，所以加速比约 k²/5，窗口越大越划算。",
+      "fail": {
+        "params": {
+          "k": 3
+        },
+        "when": "k <= 3",
+        "note": "k=3 时 k²=9 才比 5 次多一点，积分图优势不明显；窗口小反而预处理不划算。"
+      }
+    },
+    {
+      "no": 62,
+      "id": "img-laplacian",
+      "title": "拉普拉斯算子：二阶差分把高频噪声放大多少？",
+      "question": "四邻域拉普拉斯核的幅频响应 |H(f)|=4sin²(πf)。改变归一化频率 f 和输入噪声 σ，增益和输出噪声怎么走？",
+      "params": [
+        {
+          "key": "f",
+          "label": "归一化频率 f",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.25,
+          "unit": "周期/像素"
+        },
+        {
+          "key": "sigma",
+          "label": "输入噪声 σ",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "default": 3,
+          "unit": "灰度级"
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f（周期/像素）",
+        "yLabel": "增益 / 输出噪声",
+        "from": "0.05",
+        "to": "0.5",
+        "count": 10,
+        "curves": [
+          {
+            "label": "4 邻域增益 4sin²(πf)",
+            "expr": "4*pow(sin(3.141592653589793*x),2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "8 邻域增益 8sin²(πf)",
+            "expr": "8*pow(sin(3.141592653589793*x),2)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "输出噪声 σ·|H4|",
+            "expr": "4*pow(sin(3.141592653589793*x),2)*sigma",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 f 的输出噪声",
+            "expr": "4*pow(sin(3.141592653589793*f),2)*sigma",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "4 邻域 Laplacian 增益",
+          "expr": "4*pow(sin(3.141592653589793*f),2)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "8 邻域 Laplacian 增益",
+          "expr": "8*pow(sin(3.141592653589793*f),2)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "当前噪声放大后的 σ_out",
+          "expr": "4*pow(sin(3.141592653589793*f),2)*sigma",
+          "unit": "灰度级",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "|H4(f)|=4sin²(πf)，σ_out=|H|·σ",
+            "when": "f < 0.5"
+          }
+        }
+      ],
+      "conclusion": "拉普拉斯是高通：直流 f=0 增益 0，奈奎斯特 f=0.5 增益最大（4 或 8）；噪声 σ 会被同倍率放大，所以二阶差分前要先平滑。",
+      "fail": {
+        "params": {
+          "f": 0.5,
+          "sigma": 10
+        },
+        "when": "f >= 0.5",
+        "note": "f=0.5 正好在奈奎斯特边界，增益达到最大且不再随 f 增加；这时噪声被放大到最大。"
+      }
+    },
+    {
+      "no": 63,
+      "id": "img-affine",
+      "title": "仿射变换：旋转加缩放后面积和包围盒怎么变？",
+      "question": "对单位正方形先缩放 s 倍再旋转 θ，面积倍率、轴对齐包围盒边长和包围盒面积比怎么随 θ 变？",
+      "params": [
+        {
+          "key": "s",
+          "label": "缩放倍数 s",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "default": 1,
+          "unit": "倍"
+        },
+        {
+          "key": "theta",
+          "label": "旋转角 θ",
+          "min": 0,
+          "max": 90,
+          "step": 5,
+          "default": 30,
+          "unit": "°"
+        }
+      ],
+      "figure": {
+        "xLabel": "旋转角 θ（°）",
+        "yLabel": "相对原图倍率",
+        "from": "0",
+        "to": "90",
+        "count": 19,
+        "curves": [
+          {
+            "label": "面积倍率 s²",
+            "expr": "s*s",
+            "color": "#2563eb"
+          },
+          {
+            "label": "包围盒边长倍率 s(|cosθ|+|sinθ|)",
+            "expr": "s*(abs(cos(3.141592653589793*x/180))+abs(sin(3.141592653589793*x/180)))",
+            "color": "#059669"
+          },
+          {
+            "label": "当前 θ 的包围盒边长",
+            "expr": "s*(abs(cos(3.141592653589793*theta/180))+abs(sin(3.141592653589793*theta/180)))",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "面积倍率 s²",
+          "expr": "s*s",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "轴对齐包围盒边长倍率",
+          "expr": "s*(abs(cos(3.141592653589793*theta/180))+abs(sin(3.141592653589793*theta/180)))",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "包围盒面积 / 原图面积",
+          "expr": "pow(s,2)*pow(abs(cos(3.141592653589793*theta/180))+abs(sin(3.141592653589793*theta/180)),2)",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "包围盒面积比=s²(|cosθ|+|sinθ|)²，θ=45° 最大",
+            "when": "s > 0.5"
+          }
+        }
+      ],
+      "conclusion": "仿射变换面积只按缩放因子平方 s² 变，与旋转无关；轴对齐包围盒则随 θ 增大，45° 时达到最大 sqrt(2) 倍边长、2 倍面积。",
+      "fail": {
+        "params": {
+          "s": 0.5,
+          "theta": 45
+        },
+        "when": "s <= 0.5",
+        "note": "s=0.5 时面积只剩 1/4，但包围盒项仍按 s² 一起缩；别漏掉平方。"
+      }
+    },
+    {
+      "no": 64,
+      "id": "img-clahe",
+      "title": "CLAHE：分块边长和限幅阈值怎样决定局部对比？",
+      "question": "CLAHE 把图像分成 tile×tile 的小块做直方图均衡，每块 256 个灰度 bin。块边长 tile 和限幅系数 clip 变化时，每块样本数、平均 bin 计数和限幅阈值怎么变？",
+      "params": [
+        {
+          "key": "tile",
+          "label": "分块边长 tile",
+          "min": 16,
+          "max": 128,
+          "step": 16,
+          "default": 64,
+          "unit": "像素"
+        },
+        {
+          "key": "clip",
+          "label": "限幅系数 clip",
+          "min": 1,
+          "max": 8,
+          "step": 0.5,
+          "default": 4,
+          "unit": "倍"
+        }
+      ],
+      "figure": {
+        "xLabel": "分块边长 tile（像素）",
+        "yLabel": "局部统计量（千像素）",
+        "from": "16",
+        "to": "128",
+        "count": 8,
+        "curves": [
+          {
+            "label": "每块像素数 tile²",
+            "expr": "x*x/1000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "限幅阈值 clip·tile²/256",
+            "expr": "clip*x*x/256/1000",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 tile 的限幅阈值",
+            "expr": "clip*tile*tile/256/1000",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "每块像素数",
+          "expr": "tile*tile",
+          "unit": "像素",
+          "digits": 0
+        },
+        {
+          "label": "直方图平均 bin 计数",
+          "expr": "tile*tile/256",
+          "unit": "像素",
+          "digits": 1
+        },
+        {
+          "label": "限幅阈值 clip×平均",
+          "expr": "clip*tile*tile/256",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "阈值=clipLimit×tile²/256；clip 越小局部对比被压得越平",
+            "when": "clip > 1"
+          }
+        }
+      ],
+      "conclusion": "CLAHE 每块直方图平均每 bin 只有 tile²/256 个样本；clip 倍平均就是裁切上限，clip 越大局部对比越强，tile 越小越局部也越容易放大噪声。",
+      "fail": {
+        "params": {
+          "tile": 16,
+          "clip": 1
+        },
+        "when": "clip <= 1",
+        "note": "clip=1 时每 bin 只允许到平均值，超过的全被裁掉，局部对比几乎拉平；想保留细节要 clip>1。"
+      }
+    },
+    {
+      "no": 65,
+      "id": "img-kmeans",
+      "title": "K-means 颜色量化：K 加倍，量化误差为什么降到 1/4？",
+      "question": "把灰度值看作均匀分布在宽度为 spread 的区间上，K-means 用 K 个量化中心。K 和 spread 改变时，量化步长、均方误差和误差压缩比怎么变？",
+      "params": [
+        {
+          "key": "K",
+          "label": "簇数 K",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "default": 4,
+          "unit": "个"
+        },
+        {
+          "key": "spread",
+          "label": "灰度范围 spread",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 4,
+          "unit": "倍"
+        }
+      ],
+      "figure": {
+        "xLabel": "簇数 K",
+        "yLabel": "均方量化误差 MSE",
+        "from": "2",
+        "to": "16",
+        "count": 15,
+        "curves": [
+          {
+            "label": "误差 spread²/(12K²)",
+            "expr": "spread*spread/(12*x*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "固定 K=10 的误差",
+            "expr": "spread*spread/(12*100)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 K 的误差",
+            "expr": "spread*spread/(12*K*K)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "等效量化步长 Δ",
+          "expr": "spread/K",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "均方量化误差 MSE",
+          "expr": "spread*spread/(12*K*K)",
+          "digits": 4
+        },
+        {
+          "label": "相对 K=2 的误差倍数",
+          "expr": "4/(K*K)",
+          "unit": "倍",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "MSE∝1/K²，K 加倍误差降到 1/4",
+            "when": "K > 2"
+          }
+        }
+      ],
+      "conclusion": "K 个量化中心把范围等分成 K 段，步长 Δ=spread/K；均匀分布下 MSE=Δ²/12∝1/K²，所以 K 翻倍误差降到约 1/4（肘部在误差下降变缓处）。",
+      "fail": {
+        "params": {
+          "K": 2
+        },
+        "when": "K <= 2",
+        "note": "K=2 只有一级量化，误差还很大；继续加 K 的收益最高，不能套用高 K 的 1/4 规律。"
+      }
+    },
+    {
+      "no": 66,
+      "id": "img-gray-world",
+      "title": "灰度世界白平衡：R/B 增益怎么把色偏拉回来？",
+      "question": "场景带红色偏移 kr 和蓝色偏移 kb（G 通道为 1），灰度世界用 gR=1/kr、gB=1/kb 把各通道均值拉回同一灰度。kr、kb 变化时，增益和校正后的残余偏色怎么变？",
+      "params": [
+        {
+          "key": "kr",
+          "label": "红通道偏移 kr",
+          "min": 0.8,
+          "max": 1.6,
+          "step": 0.1,
+          "default": 1.4,
+          "unit": "倍"
+        },
+        {
+          "key": "kb",
+          "label": "蓝通道偏移 kb",
+          "min": 0.6,
+          "max": 1.2,
+          "step": 0.1,
+          "default": 0.8,
+          "unit": "倍"
+        }
+      ],
+      "figure": {
+        "xLabel": "红通道偏移 kr",
+        "yLabel": "白平衡增益",
+        "from": "0.8",
+        "to": "1.6",
+        "count": 9,
+        "curves": [
+          {
+            "label": "红增益 1/kr",
+            "expr": "1/x",
+            "color": "#dc2626"
+          },
+          {
+            "label": "蓝增益 1/kb",
+            "expr": "1/kb",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 kr 的红增益",
+            "expr": "1/kr",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "红通道增益 gR",
+          "expr": "1/kr",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "蓝通道增益 gB",
+          "expr": "1/kb",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "增益比 gB/gR",
+          "expr": "(1/kb)/(1/kr)",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "gB/gR=(1/kb)/(1/kr)=kr/kb；灰度世界假设各通道平均相同",
+            "when": "kr < 1.5"
+          }
+        }
+      ],
+      "conclusion": "灰度世界假设场景平均是灰的，于是 gR=1/kr、gB=1/kb 把各通道均值拉到同一点；若场景本身有大面积单色，假设不成立会过度校正。",
+      "fail": {
+        "params": {
+          "kr": 1.6,
+          "kb": 0.6
+        },
+        "when": "kr >= 1.5",
+        "note": "kr=1.6 且 kb=0.6 时偏色很重，增益 0.625/1.67 会把暗通道噪声一起放大；灰度世界对严重色偏会过补偿。"
+      }
+    },
+    {
+      "no": 67,
+      "id": "img-stereo",
+      "title": "双目立体视觉：视差和深度为什么成反比？",
+      "question": "双目相机焦距 f、基线 B，深度 Z=fB/d。改变 f、B、视差 d，深度和 1 像素视差带来的深度误差怎么变？",
+      "params": [
+        {
+          "key": "f",
+          "label": "焦距 f",
+          "min": 300,
+          "max": 1200,
+          "step": 100,
+          "default": 600,
+          "unit": "像素"
+        },
+        {
+          "key": "B",
+          "label": "基线 B",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "default": 0.15,
+          "unit": "米"
+        },
+        {
+          "key": "d",
+          "label": "视差 d",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "default": 16,
+          "unit": "像素"
+        }
+      ],
+      "figure": {
+        "xLabel": "视差 d（像素）",
+        "yLabel": "深度 Z（米）",
+        "from": "1",
+        "to": "64",
+        "count": 64,
+        "curves": [
+          {
+            "label": "Z=fB/d",
+            "expr": "f*B/x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 d 的深度",
+            "expr": "f*B/d",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "深度 Z",
+          "expr": "f*B/d",
+          "unit": "米",
+          "digits": 2
+        },
+        {
+          "label": "1 像素视差对应深度变化",
+          "expr": "f*B/(d*d)",
+          "unit": "米/像素",
+          "digits": 3
+        },
+        {
+          "label": "1 像素误差带来的深度误差",
+          "expr": "100/d",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "Z=fB/d，误差 ΔZ/Z≈Δd/d（Δd=1 像素）",
+            "when": "d > 2"
+          }
+        }
+      ],
+      "conclusion": "Z=fB/d：视差越深入越远（反比），焦距或基线越大同样视差对应越远；深度精度由 1/d 决定，远处 d 小，同样 1 像素误差会放大成很大相对误差。",
+      "fail": {
+        "params": {
+          "d": 2
+        },
+        "when": "d <= 2",
+        "note": "d=2 像素时 1 像素误差就是 50% 深度误差；近距离/远距离要选合适基线和焦距。"
+      }
+    },
+    {
+      "no": 68,
+      "id": "img-gabor",
+      "title": "Gabor 滤波器：中心频率和包络带宽怎么配合？",
+      "question": "Gabor 滤波器的幅频响应是中心在 ±f0 的高斯包络 exp(-2π²σ²(f-f0)²)。改变 f0 和 sigma，峰值、带宽和正负峰串扰怎么变？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "中心频率 f0",
+          "min": 0.05,
+          "max": 0.4,
+          "step": 0.05,
+          "default": 0.2,
+          "unit": "周期/像素"
+        },
+        {
+          "key": "sigma",
+          "label": "空间包络 σ",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "default": 3,
+          "unit": "像素"
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（周期/像素）",
+        "yLabel": "幅频响应 |G(f)|",
+        "from": "0",
+        "to": "0.5",
+        "count": 51,
+        "curves": [
+          {
+            "label": "正峰中心 G(f)",
+            "expr": "exp(-2*pow(3.141592653589793*sigma,2)*pow(x-f0,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "负峰在正频侧的镜像",
+            "expr": "exp(-2*pow(3.141592653589793*sigma,2)*pow(x+f0,2))",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 f0 的频谱值",
+            "expr": "exp(-2*pow(3.141592653589793*sigma,2)*pow(f0-f0,2))",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值中心频率",
+          "expr": "f0",
+          "unit": "周期/像素",
+          "digits": 2
+        },
+        {
+          "label": "频域包络标准差 1/(2πσ)",
+          "expr": "1/(2*3.141592653589793*sigma)",
+          "unit": "周期/像素",
+          "digits": 3
+        },
+        {
+          "label": "正负峰串扰 exp(-8π²σ²f0²)",
+          "expr": "exp(-2*pow(3.141592653589793*sigma,2)*pow(2*f0,2))",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "G(f)=exp(−2π²σ²(f−f0)²)，±f0 两峰距离 2f0",
+            "when": "f0 > 0.05"
+          }
+        }
+      ],
+      "conclusion": "Gabor 的频域是中心 ±f0、宽度约 1/(2πσ) 的两个高斯峰；σ 越大频带越窄，f0 越小正负峰越靠近，当带宽与 2f0 可比时就会串扰。",
+      "fail": {
+        "params": {
+          "f0": 0.05,
+          "sigma": 3
+        },
+        "when": "f0 <= 0.05",
+        "note": "f0=0.05 时两峰距离只有 0.1，而 σ=3 的带宽约 0.053，正负峰明显重叠；低频 Gabor 的方向选择性变差。"
+      }
+    },
+    {
+      "no": 69,
+      "id": "img-bicubic",
+      "title": "双三次插值：a 参数变了，负旁瓣和振铃怎么走？",
+      "question": "三次卷积插值核在 |t|≤1 用内部多项式、1<|t|<2 用 a 控制的旁瓣。改变 a，核曲线、W(1.5) 旁瓣和振铃幅度怎么变？",
+      "params": [
+        {
+          "key": "a",
+          "label": "三次核参数 a",
+          "min": -1,
+          "max": -0.25,
+          "step": 0.25,
+          "default": -0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "距采样点距离 |t|（样点）",
+        "yLabel": "插值核 W(|t|)",
+        "from": "0",
+        "to": "2",
+        "count": 21,
+        "curves": [
+          {
+            "label": "三次核 W(t)（a 可调）",
+            "expr": "(a+2)*pow(min(abs(x),1),3)-(a+3)*pow(min(abs(x),1),2)+1+(a*pow(abs(x),3)-5*a*pow(abs(x),2)+8*a*abs(x)-4*a)*max(abs(x)-1,0)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "线性插值核 max(1−t,0)",
+            "expr": "max(1-abs(x),0)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "W(1.5)=0.125a",
+            "expr": "0.125*a",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "W(0.5)",
+          "expr": "0.5-0.125*a",
+          "digits": 3
+        },
+        {
+          "label": "W(1.5)（负旁瓣）",
+          "expr": "0.125*a",
+          "digits": 3
+        },
+        {
+          "label": "振铃幅度 |W(1.5)|",
+          "expr": "abs(0.125*a)",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "W(t)=a t³−5a t²+8a t−4a（1<t<2），a<0 时旁瓣为负",
+            "when": "a >= -0.5"
+          }
+        }
+      ],
+      "conclusion": "双三次核在 0≤t≤1 保持 1→0 的平滑下降，1<t<2 的旁瓣由 a 决定：常见 a=-0.5 时 W(1.5)=-0.0625；a 越负旁瓣越深，锐度增加但振铃和负值过冲也更明显。",
+      "fail": {
+        "params": {
+          "a": -1
+        },
+        "when": "a <= -0.75",
+        "note": "a=-1 时负旁瓣最大，W(1.5)=-0.125，插值会出现明显振铃；想要更平滑应取 a=-0.5 附近。"
+      }
+    },
+    {
+      "no": 70,
+      "id": "img-jpeg420",
+      "title": "4:2:0 色度下采样：采样量和颜色误差怎么随倍数变？",
+      "question": "按每个方向 s 倍下采样两个色度通道，4:2:0 对应 s=2。改变 s 和色度细节 detail，每像素样本数、采样量比和颜色误差怎么变？",
+      "params": [
+        {
+          "key": "s",
+          "label": "每方向色度下采样倍数 s",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "default": 2,
+          "unit": "倍"
+        },
+        {
+          "key": "detail",
+          "label": "色度细节强度",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "default": 0.5,
+          "unit": "倍"
+        }
+      ],
+      "figure": {
+        "xLabel": "色度下采样倍数 s",
+        "yLabel": "相对 4:4:4 的比例",
+        "from": "1",
+        "to": "4",
+        "count": 13,
+        "curves": [
+          {
+            "label": "采样量比 (1+2/s²)/3",
+            "expr": "(1+2/pow(x,2))/3",
+            "color": "#2563eb"
+          },
+          {
+            "label": "色度样本保留比 1/s²",
+            "expr": "1/pow(x,2)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "颜色误差 ∝ detail(1−1/s²)",
+            "expr": "detail*(1-1/pow(x,2))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 s 的采样量比",
+            "expr": "(1+2/pow(s,2))/3",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相对 4:4:4 的采样量",
+          "expr": "(1+2/pow(s,2))/3",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "色度样本保留比",
+          "expr": "1/pow(s,2)",
+          "unit": "倍",
+          "digits": 2
+        },
+        {
+          "label": "相对 4:4:4 节省的采样量",
+          "expr": "1-(1+2/pow(s,2))/3",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "每像素样本数=1+2/s²；4:4:4 为 3，4:2:0(s=2) 为 1.5",
+            "when": "s > 1"
+          }
+        }
+      ],
+      "conclusion": "亮度全采样、色度每方向降 s 倍时，每像素样本数从 3 变成 1+2/s²：4:2:0(s=2) 只有 1.5/3=1/2 样本，且 s 越大色度细节丢失越严重（颜色误差随 detail 增大）。",
+      "fail": {
+        "params": {
+          "s": 1
+        },
+        "when": "s <= 1",
+        "note": "s=1 就是 4:4:4，没有色度下采样，节省为 0；只有 s≥2 才是 4:2:2/4:2:0 等色度压缩。"
+      }
     }
   ]
 }
