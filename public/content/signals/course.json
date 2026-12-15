@@ -7061,6 +7061,804 @@
         "note": "N 太小时基函数只有 8 个，频率分辨不足，边界延拓也会影响更多系数。"
       },
       "conclusion": "DCT 用实偶延拓把边界接顺，避免 DFT 周期延拓的边界跳变泄漏，能量集中在少数低频系数，所以 JPEG/MP3 等压缩都用它。"
+    },
+    {
+      "no": 91,
+      "id": "sig-coherent-demod",
+      "title": "相干解调：本振相位差 φ 怎样把 I 分量压小？",
+      "question": "接收 x(t)=A cos(2πf₀t+φ)，与同频本振 cos(2πf₀t) 相乘并低通，I 分量是多少？φ=π/2 时怎样？",
+      "params": [
+        {
+          "key": "phi",
+          "label": "相位差 φ",
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "unit": "rad",
+          "default": 0.5
+        },
+        {
+          "key": "A",
+          "label": "信号幅度 A",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "V",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度 (V)",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "输入 x(t)",
+            "expr": "A*cos(2*pi*5*x+phi)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "低通后 I(t) = A/2 cosφ",
+            "expr": "0.5*A*cos(phi)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "相乘输出（含 2f₀ 项）",
+            "expr": "A*cos(2*pi*5*x+phi)*cos(2*pi*5*x)",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "I 分量 A/2·cosφ",
+          "expr": "0.5*A*cos(phi)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "I = (A/2)cosφ",
+            "when": "与同频同相本振相乘后低通"
+          }
+        },
+        {
+          "label": "Q 分量 A/2·sinφ",
+          "expr": "0.5*A*sin(phi)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "包络 A/2",
+          "expr": "A/2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "相位误差损耗 cosφ",
+          "expr": "cos(phi)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "phi": 3
+        },
+        "when": "phi >= 3",
+        "note": "φ 接近 π 时 I 分量趋近 −A/2，解调极性反转；相位差 π/2 时 I=0、Q 最大。"
+      },
+      "conclusion": "相干解调把 I 分量乘上 cosφ、Q 分量乘上 sinφ；本振相位差 π/2 时有用信号全跑到 Q 支路，I 支路为零。"
+    },
+    {
+      "no": 92,
+      "id": "sig-dtft",
+      "title": "有限长几何序列的 DTFT：N 和 a 怎样把主瓣拉尖？",
+      "question": "x[n]=aⁿ, 0≤n≤N−1 的 DTFT 在 ω=0 的值是多少？N 增大、a 接近 1 时谱峰怎样变化？",
+      "params": [
+        {
+          "key": "a",
+          "label": "公比 a",
+          "min": 0.5,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "N",
+          "label": "序列长度 N",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "点",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad)",
+        "yLabel": "|X(e^{jω})|",
+        "from": "0",
+        "to": "3.14",
+        "count": 201,
+        "curves": [
+          {
+            "label": "|X(e^{jω})| 当前 a,N",
+            "expr": "sqrt((1+pow(a,2*N)-2*pow(a,N)*cos(N*x))/max(1+pow(a,2)-2*a*cos(x),0.0001))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "峰值上界 1/(1−a)",
+            "expr": "1/max(1-a,0.001)",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "X(e^{j0})",
+          "expr": "(1-pow(a,N))/max(1-a,0.001)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "X(1)=(1−a^N)/(1−a)",
+            "when": "n=0…N−1 的几何和"
+          }
+        },
+        {
+          "label": "序列项数",
+          "expr": "N",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "最末项幅度 a^(N−1)",
+          "expr": "pow(a,N-1)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "峰值上界 1/(1−a)",
+          "expr": "1/max(1-a,0.001)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.95
+        },
+        "when": "a >= 0.95",
+        "note": "a 接近 1 时零极点靠近单位圆，主瓣越来越尖，此时峰值趋近 N 而不是 1/(1−a)。"
+      },
+      "conclusion": "有限长序列 DTFT 是连续频谱：X(e^{j0})=Σaⁿ=(1−a^N)/(1−a)；N 越大主瓣越窄，a→1 时峰值趋于 N。"
+    },
+    {
+      "no": 93,
+      "id": "sig-laplace-roc",
+      "title": "拉普拉斯 ROC：e^{−at}u(t) 的收敛域为什么是 Re(s)>−a？",
+      "question": "x(t)=e^{−at}u(t) 的拉普拉斯变换 X(s)=1/(s+a)。它的收敛域左边界在哪？σ=0 和 σ=−a−0.5 时，|X(σ+jω)| 差别多大？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减率 a",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "sigma",
+          "label": "实部 σ",
+          "min": -3,
+          "max": 1,
+          "step": 0.25,
+          "unit": "",
+          "default": 0
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "|X(σ+jω)|",
+        "from": "-3",
+        "to": "3",
+        "count": 241,
+        "curves": [
+          {
+            "label": "当前 σ 的 |X(σ+jω)|",
+            "expr": "1/max(sqrt(pow(sigma+a,2)+pow(x,2)),0.001)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "ROC 内 σ=0 参考",
+            "expr": "1/max(sqrt(pow(a,2)+pow(x,2)),0.001)",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "ROC 左边界 Re(s)",
+          "expr": "-a",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "收敛要求 a+σ>0，即 σ>−a",
+            "when": "右边指数信号 e^{-at}u(t)"
+          }
+        },
+        {
+          "label": "极点位置 s=−a",
+          "expr": "-a",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "σ=0 时 |X(j0)|",
+          "expr": "1/max(a,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "当前 σ 处 |X(σ+j0)|",
+          "expr": "1/max(abs(sigma+a),0.001)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "sigma": -1.5
+        },
+        "when": "sigma <= -1.5",
+        "note": "σ 落到 ROC 外（σ≤−a）时拉普拉斯积分发散，1/(s+a) 不能代表该信号的变换。"
+      },
+      "conclusion": "右边指数信号的 ROC 是 σ>−a；极点 s=−a 落在 ROC 边界之外，σ=0 在 ROC 内所以 X(jω) 存在。"
+    },
+    {
+      "no": 94,
+      "id": "sig-minphase",
+      "title": "最小相位：把零点从 a 反射到 1/a，幅频相同，群时延差多少？",
+      "question": "H₁(z)=1−a z⁻¹ 的零点在单位圆内；把零点反射到 1/a 后幅频不变，群时延在 ω=0 处相差多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "零点位置 a",
+          "min": 0.2,
+          "max": 0.8,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad)",
+        "yLabel": "群时延 τ(ω)",
+        "from": "0",
+        "to": "3.14",
+        "count": 201,
+        "curves": [
+          {
+            "label": "H₁ 零点 a",
+            "expr": "(pow(a,2)-a*cos(x))/(1-2*a*cos(x)+pow(a,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "H₂ 零点 1/a",
+            "expr": "1-(pow(a,2)-a*cos(x))/(1-2*a*cos(x)+pow(a,2))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "零点位置 a",
+          "expr": "a",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "H₁ 零点在 z=a，H₂ 零点反射到 z=1/a",
+            "when": "最小相位零点在单位圆内"
+          }
+        },
+        {
+          "label": "ω=0 处群时延差 τ₂−τ₁",
+          "expr": "(1+a)/max(1-a,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "H₁ 在 ω=π 的群时延",
+          "expr": "(pow(a,2)+a)/(1+2*a+pow(a,2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "｜H₁(e^{jω})｜ 在 ω=0",
+          "expr": "1-a",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.8
+        },
+        "when": "a >= 0.8",
+        "note": "零点越靠近单位圆，群时延峰越尖，对 a 的读数越敏感。"
+      },
+      "conclusion": "零点在 a 与 1/a 的两个系统幅频完全相同，群时延却不同；零点在单位圆内时系统为最小相位，群时延不出现额外全通延迟。"
+    },
+    {
+      "no": 95,
+      "id": "sig-orthogonality",
+      "title": "OFDM 子载波正交：不同整数频点在一个符号周期内为什么积分为 0？",
+      "question": "子载波 1 和子载波 k（k=2,3,4）在 0≤t≤1 上相乘，积分为什么是 0？如果窗长变成 2 呢？",
+      "params": [
+        {
+          "key": "k",
+          "label": "子载波序号 k",
+          "min": 2,
+          "max": 4,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "3",
+        "count": 301,
+        "curves": [
+          {
+            "label": "子载波 1: cos(2πt)",
+            "expr": "cos(2*pi*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "子载波 k: cos(2πkt)",
+            "expr": "cos(2*pi*k*x)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "乘积",
+            "expr": "cos(2*pi*x)*cos(2*pi*k*x)",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "窗长 T=1 的相关积分",
+          "expr": "0.5*(sin(2*pi*(k-1))/max(2*pi*(k-1),0.001)+sin(2*pi*(k+1))/(2*pi*(k+1)))",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "∫₀¹cos(2πt)cos(2πkt)dt=0 (k≠1 整数)",
+            "when": "整数倍频在一个符号周期内"
+          }
+        },
+        {
+          "label": "窗长 T=2 的相关积分",
+          "expr": "0.5*(sin(2*pi*(k-1)*2)/max(2*pi*(k-1),0.001)+sin(2*pi*(k+1)*2)/(2*pi*(k+1)))",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "与子载波 1 的频差",
+          "expr": "k-1",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "主瓣零点间隔 1/T",
+          "expr": "1",
+          "unit": "Hz",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 4
+        },
+        "when": "k >= 4",
+        "note": "频差变大时乘积振荡更快，但整数倍周期仍让积分落回 0；非整数频差则不行。"
+      },
+      "conclusion": "cos(2πt) 与 cos(2πkt)（k 整数、k≠1）在 0≤t≤1 上正交；OFDM 用符号周期 T=1/Δf 保证子载波互不干扰。"
+    },
+    {
+      "no": 96,
+      "id": "sig-quant-noise",
+      "title": "均匀量化：B 位量化器每加 1 位，SQNR 为什么提高 6 dB？",
+      "question": "满量程 ±1 的 B 位均匀量化器，台阶 Δ 和量化噪声功率各是多少？B 加 1 位，理论 SQNR 提高多少 dB？",
+      "params": [
+        {
+          "key": "B",
+          "label": "量化位数 B",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "输入 x(t)",
+            "expr": "sin(2*pi*5*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "量化后 q[x(t)]",
+            "expr": "floor((sin(2*pi*5*x)+1)*pow(2,B)/2)*2/pow(2,B)-1",
+            "color": "#dc2626"
+          },
+          {
+            "label": "量化误差（放大 5 倍）",
+            "expr": "5*(sin(2*pi*5*x)-(floor((sin(2*pi*5*x)+1)*pow(2,B)/2)*2/pow(2,B)-1))",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化台阶 Δ",
+          "expr": "2/pow(2,B)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Δ=2/2^B（满量程 ±1）",
+            "when": "B 位均匀量化"
+          }
+        },
+        {
+          "label": "量化噪声功率 Δ²/12",
+          "expr": "pow(2/pow(2,B),2)/12",
+          "unit": "",
+          "digits": 6
+        },
+        {
+          "label": "理论 SQNR",
+          "expr": "6.02*B+1.76",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "最大量化误差 Δ/2",
+          "expr": "1/pow(2,B)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 2
+        },
+        "when": "B <= 2",
+        "note": "位数太少时量化台阶能和输入幅度相比，量化误差肉眼可见。"
+      },
+      "conclusion": "均匀量化台阶 Δ=2/2^B，噪声功率 Δ²/12；输入满幅正弦时 SQNR≈6.02B+1.76 dB，每增加 1 位提升约 6 dB。"
+    },
+    {
+      "no": 97,
+      "id": "sig-rayleigh",
+      "title": "瑞利包络：σ 变大时，均值、RMS 和峰值概率怎样一起变？",
+      "question": "窄带高斯噪声的包络 r=√(x²+y²) 服从瑞利分布。σ 变大时，E[r]、RMS 和超过 2σ 的概率各怎样变化？",
+      "params": [
+        {
+          "key": "s",
+          "label": "包络尺度 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "包络 r",
+        "yLabel": "PDF f(r)",
+        "from": "0",
+        "to": "8",
+        "count": 161,
+        "curves": [
+          {
+            "label": "当前 σ",
+            "expr": "x/pow(s,2)*exp(-pow(x,2)/(2*pow(s,2)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "σ=1 参考",
+            "expr": "x*exp(-pow(x,2)/2)",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "包络均值 E[r]",
+          "expr": "s*sqrt(pi/2)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "E[r] = σ√(π/2)",
+            "when": "r = √(x²+y²) 服从瑞利分布"
+          }
+        },
+        {
+          "label": "RMS 包络 √E[r²]",
+          "expr": "s*sqrt(2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "包络标准差 σ_r",
+          "expr": "s*sqrt(2-pi/2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "中位数 r_med",
+          "expr": "s*sqrt(2*ln(2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "超过 2σ 的概率",
+          "expr": "exp(-2)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "s": 3
+        },
+        "when": "s >= 3",
+        "note": "σ 越大包络越分散：均值、RMS 和尾部概率要一起看，不能只记一个数。"
+      },
+      "conclusion": "瑞利包络的均值 1.253σ、RMS 1.414σ、中位数 1.177σ；σ 增大时整条 PDF 展宽，尾部概率 P(r>2σ)=e^{-2} 与 σ 无关。"
+    },
+    {
+      "no": 98,
+      "id": "sig-spectrum-symmetry",
+      "title": "实信号频谱共轭对称：为什么幅频是偶函数、相频是奇函数？",
+      "question": "实指数信号 x(t)=e^{−at}u(t) 的频谱 X(f)=1/(a+j2πf)。它的幅频和相频在 f 与 −f 之间有什么关系？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减率 a",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅值 / 相位 (rad)",
+        "from": "-3",
+        "to": "3",
+        "count": 121,
+        "curves": [
+          {
+            "label": "幅频 |X(f)|",
+            "expr": "1/sqrt(pow(a,2)+pow(2*pi*x,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "相频 φ(f) (rad)",
+            "expr": "-atan(2*pi*x/max(a,0.001))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "|X(0)|",
+          "expr": "1/a",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "|X(0)|=1/a",
+            "when": "x(t)=e^{-at}u(t)"
+          }
+        },
+        {
+          "label": "|X(−f)| / |X(f)|",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "φ(f)+φ(−f)",
+          "expr": "(-atan(2*pi*0.5/max(a,0.001)))+atan(2*pi*0.5/max(a,0.001))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "3 dB 频率 f_c",
+          "expr": "a/(2*pi)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.2
+        },
+        "when": "a <= 0.2",
+        "note": "a 很小时频谱很宽，正负频率的峰值都集中在 0 附近，读数对 a 更敏感。"
+      },
+      "conclusion": "实信号频谱满足 X(−f)=X*(f)：幅频偶对称、相频奇对称；频谱负频率是正频率的共轭镜像。"
+    },
+    {
+      "no": 99,
+      "id": "sig-z-roc",
+      "title": "Z 变换的 ROC：为什么 aⁿu[n] 只在 |z|>|a| 收敛？",
+      "question": "右边序列 x[n]=aⁿu[n] 的 Z 变换 X(z)=1/(1−az⁻¹)（z/(z−a)）。它的收敛域边界在哪里？z=1 处 X(z) 等于多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "底数 a",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "z 平面半径 r=|z|",
+        "yLabel": "|X(z)|",
+        "from": "0",
+        "to": "2",
+        "count": 201,
+        "curves": [
+          {
+            "label": "|X| 沿 ω=0（r>a 收敛）",
+            "expr": "x/max(abs(x-a),0.001)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "|X| 沿 ω=π/2",
+            "expr": "x/max(sqrt(pow(x,2)+pow(a,2)),0.001)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "ROC 的边界 |a|",
+          "expr": "a",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "右边序列收敛要求 |z|>|a|",
+            "when": "x[n]=a^n u[n]"
+          }
+        },
+        {
+          "label": "z=1 处 X(z)",
+          "expr": "1/max(1-a,0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "z=0.5 处 X(z)",
+          "expr": "0.5/max(abs(0.5-a),0.001)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "极点位置 z=a",
+          "expr": "a",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.9
+        },
+        "when": "a >= 0.9",
+        "note": "a 接近 1 时 ROC 边界逼近单位圆，单位圆外的一层很薄。"
+      },
+      "conclusion": "Z 变换的收敛域由 |a z⁻¹|<1 决定：|z|>|a|；极点 z=a 在 ROC 之外，ROC 内 X(z) 解析。"
+    },
+    {
+      "no": 100,
+      "id": "sig-zero-pole-cancel",
+      "title": "零极点对消：零点 z 走到极点 p=0.6 时，系统为什么变平？",
+      "question": "系统 H(z)=(1−z z⁻¹)/(1−0.6z⁻¹)。当零点 z 调到等于极点 0.6 时，幅频会变成什么样？",
+      "params": [
+        {
+          "key": "z",
+          "label": "零点位置 z",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.6
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad)",
+        "yLabel": "幅频 |H(e^{jω})|",
+        "from": "0",
+        "to": "3.14",
+        "count": 201,
+        "curves": [
+          {
+            "label": "|H| 当前 z",
+            "expr": "sqrt((1-2*z*cos(x)+pow(z,2))/max(1-2*0.6*cos(x)+pow(0.6,2),0.0001))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "仅极点 1/(1−0.6z⁻¹)",
+            "expr": "1/sqrt(max(1-2*0.6*cos(x)+pow(0.6,2),0.0001))",
+            "color": "#9ca3af"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "零点 z",
+          "expr": "z",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "z 与 p 重合时分子分母相消",
+            "when": "z = p = 0.6"
+          }
+        },
+        {
+          "label": "极点 p",
+          "expr": "0.6",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "ω=0 的幅值",
+          "expr": "(1-z)/(1-0.6)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "ω=π 的幅值",
+          "expr": "(1+z)/(1+0.6)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "z": 0.9
+        },
+        "when": "z >= 0.9",
+        "note": "零点接近单位圆时，幅频出现尖锐凹陷；这时零点和极点不能随便抵消。"
+      },
+      "conclusion": "H(z) 的零点 z 与极点 p 相等时分子分母可约去，系统退化为常数（全通）；零点偏离极点时幅频随 ω 起伏。"
     }
   ]
 }
