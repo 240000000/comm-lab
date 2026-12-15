@@ -2897,6 +2897,765 @@
       },
       "conclusion": "相邻两屏重叠 o 时，N 屏拼出的总覆盖是 N − (N−1)·o：每多接一屏只多 1−o 屏新内容；重叠越多总宽越不划算，但给对齐留余量。",
       "no": 40
+    },
+    {
+      "no": 41,
+      "id": "img-avg-frames",
+      "title": "多帧平均：噪声能被压到多少",
+      "question": "把同一场景多拍几帧平均，噪声和信噪比怎么跟着帧数走？",
+      "params": [
+        {
+          "key": "n",
+          "label": "平均帧数",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "unit": "帧",
+          "default": 4
+        },
+        {
+          "key": "sigma",
+          "label": "单帧噪声",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "灰度级",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "平均帧数",
+        "yLabel": "噪声标准差",
+        "from": "1",
+        "to": "16",
+        "count": 16,
+        "curves": [
+          {
+            "label": "单帧噪声 σ",
+            "expr": "sigma",
+            "dashed": true
+          },
+          {
+            "label": "N 帧平均后 σ/√N",
+            "expr": "sigma/sqrt(n)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均后噪声",
+          "expr": "sigma/sqrt(n)",
+          "unit": "灰度级",
+          "digits": 1
+        },
+        {
+          "label": "残留噪声比例",
+          "expr": "sigma/sqrt(n)/sigma*100",
+          "unit": "%",
+          "digits": 1
+        },
+        {
+          "label": "信噪比提升",
+          "expr": "10*log10(n)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "10·log10(N)",
+            "when": "n>1"
+          }
+        }
+      ],
+      "conclusion": "把 N 帧独立噪声平均，标准差按 √N 下降，信噪比提高 10·log10(N) dB；帧数从 4 加到 16，噪声只再减半，收益递减。",
+      "fail": {
+        "params": {
+          "n": 1
+        },
+        "when": "n <= 1",
+        "note": "只平均一帧等于没降噪，信噪比提升 0 dB。"
+      }
+    },
+    {
+      "no": 42,
+      "id": "img-median-detail",
+      "title": "中值滤波窗口一大，细线先没",
+      "question": "中值窗口比细节还宽时，细节宽度和边缘位置会怎样？",
+      "params": [
+        {
+          "key": "k",
+          "label": "窗口大小",
+          "min": 3,
+          "max": 7,
+          "step": 2,
+          "unit": "像素",
+          "default": 3
+        },
+        {
+          "key": "w",
+          "label": "细节宽度",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "像素",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "细节宽度",
+        "yLabel": "输出宽度",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "curves": [
+          {
+            "label": "当前细节宽度 w",
+            "expr": "w",
+            "dashed": true
+          },
+          {
+            "label": "中值后保留宽度",
+            "expr": "max(x - k + 1, 0)"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "中值后保留宽度",
+          "expr": "max(w - k + 1, 0)",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "边缘位移",
+          "expr": "(k - 1)/2",
+          "unit": "像素",
+          "digits": 1
+        },
+        {
+          "label": "窗口大小",
+          "expr": "k",
+          "unit": "像素",
+          "digits": 0
+        }
+      ],
+      "conclusion": "中值滤波是排序后取中位；窗口 k 每加宽一格，最多吃掉 k−1 格宽的细节，边缘还会向外移 (k−1)/2 像素。",
+      "fail": {
+        "params": {
+          "k": 7,
+          "w": 3
+        },
+        "when": "k >= w + 2",
+        "note": "窗口 7 对 3 像素宽的线：细节整个被抹平，保留宽度变成 0。"
+      }
+    },
+    {
+      "no": 43,
+      "id": "img-canny",
+      "title": "Canny 双阈值：低阈值和高阈值各管什么",
+      "question": "高阈值定强边、低阈值定弱边，两者之间留出的带有多宽？",
+      "params": [
+        {
+          "key": "low",
+          "label": "低阈值",
+          "min": 10,
+          "max": 80,
+          "step": 5,
+          "unit": "梯度",
+          "default": 30
+        },
+        {
+          "key": "high",
+          "label": "高阈值",
+          "min": 30,
+          "max": 150,
+          "step": 5,
+          "unit": "梯度",
+          "default": 80
+        }
+      ],
+      "figure": {
+        "xLabel": "梯度幅值",
+        "yLabel": "阈值",
+        "from": "0",
+        "to": "160",
+        "count": 80,
+        "curves": [
+          {
+            "label": "强边阈值",
+            "expr": "high",
+            "color": "#e53e3e"
+          },
+          {
+            "label": "弱边阈值",
+            "expr": "low",
+            "dashed": true,
+            "color": "#3182ce"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "强边阈值",
+          "expr": "high",
+          "unit": "梯度",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "滞后带宽",
+          "expr": "high - low",
+          "unit": "梯度",
+          "digits": 0
+        },
+        {
+          "label": "高于强边比例",
+          "expr": "max(0, (160 - high)/160*100)",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "梯度高于高阈值的点必留作强边，落在低阈值与高阈值之间的弱边只有接上强边才保留；带宽 = high − low。",
+      "fail": {
+        "params": {
+          "low": 80,
+          "high": 40
+        },
+        "when": "high <= low",
+        "note": "高阈值反而不高于低阈值，滞后区间套反，弱边全被当成强边。"
+      }
+    },
+    {
+      "no": 44,
+      "id": "img-ycbcr",
+      "title": "RGB 转 YCbCr：亮度到底谁说了算",
+      "question": "红绿蓝三个通道各贡献多少亮度，色度又怎样偏离中性灰？",
+      "params": [
+        {
+          "key": "r",
+          "label": "红 R",
+          "min": 0,
+          "max": 255,
+          "step": 5,
+          "unit": "级",
+          "default": 120
+        },
+        {
+          "key": "g",
+          "label": "绿 G",
+          "min": 0,
+          "max": 255,
+          "step": 5,
+          "unit": "级",
+          "default": 140
+        },
+        {
+          "key": "b",
+          "label": "蓝 B",
+          "min": 0,
+          "max": 255,
+          "step": 5,
+          "unit": "级",
+          "default": 90
+        }
+      ],
+      "figure": {
+        "xLabel": "通道值",
+        "yLabel": "灰度级",
+        "from": "0",
+        "to": "255",
+        "count": 128,
+        "curves": [
+          {
+            "label": "当前 R",
+            "expr": "r",
+            "dashed": true,
+            "color": "#e53e3e"
+          },
+          {
+            "label": "当前 G",
+            "expr": "g",
+            "dashed": true,
+            "color": "#38a169"
+          },
+          {
+            "label": "当前 B",
+            "expr": "b",
+            "dashed": true,
+            "color": "#3182ce"
+          },
+          {
+            "label": "亮度 Y",
+            "expr": "0.299*r + 0.587*g + 0.114*b",
+            "color": "#805ad5"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "亮度 Y",
+          "expr": "0.299*r + 0.587*g + 0.114*b",
+          "unit": "级",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "色度 Cb",
+          "expr": "128 - 0.168736*r - 0.331264*g + 0.5*b",
+          "unit": "级",
+          "digits": 1
+        },
+        {
+          "label": "色度 Cr",
+          "expr": "128 + 0.5*r - 0.418688*g - 0.081312*b",
+          "unit": "级",
+          "digits": 1
+        }
+      ],
+      "conclusion": "YCbCr 把亮度 Y 和色度 Cb/Cr 分开；Y 里绿色权重最大（0.587），蓝色最小（0.114），所以同样数值的绿光更“亮”。",
+      "fail": {
+        "params": {
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        "when": "r > 240 && g > 240 && b > 240",
+        "note": "三通道都接近满值，亮度顶到上限，色度被压扁，颜色细节全挤在一起。"
+      }
+    },
+    {
+      "no": 45,
+      "id": "img-skeleton",
+      "title": "腐蚀到只剩骨架，笔画多细才会消失",
+      "question": "每次腐蚀削掉一层像素，笔画宽度还剩多少、最多能腐蚀几次？",
+      "params": [
+        {
+          "key": "w",
+          "label": "笔画宽度",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "像素",
+          "default": 8
+        },
+        {
+          "key": "n",
+          "label": "腐蚀次数",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "unit": "次",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "腐蚀次数",
+        "yLabel": "剩余笔画宽度",
+        "from": "0",
+        "to": "10",
+        "count": 11,
+        "curves": [
+          {
+            "label": "剩余宽度 max(w−2x,0)",
+            "expr": "max(w - 2*x, 0)"
+          },
+          {
+            "label": "原笔画宽度 w",
+            "expr": "w",
+            "dashed": true
+          },
+          {
+            "label": "n 次后剩余",
+            "expr": "max(w - 2*n, 0)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "剩余笔画宽度",
+          "expr": "max(w - 2*n, 0)",
+          "unit": "像素",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "最大腐蚀次数",
+          "expr": "floor((w - 1)/2)",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "每轮削掉",
+          "expr": "2",
+          "unit": "像素",
+          "digits": 0
+        }
+      ],
+      "conclusion": "二值腐蚀对两边各削一层，宽度每轮减 2；一直腐蚀到宽度变成 0，剩下的中轴就近似骨架，最大轮数是 floor((w−1)/2)。",
+      "fail": {
+        "params": {
+          "w": 6,
+          "n": 6
+        },
+        "when": "w - 2*n <= 0",
+        "note": "腐蚀次数超过笔画能承受的上限，整条笔画消失，骨架当然也没了。"
+      }
+    },
+    {
+      "no": 46,
+      "id": "img-tophat",
+      "title": "顶帽变换：结构元要比小目标更大",
+      "question": "结构元半径变小时，顶帽响应还能把小目标提出来吗？",
+      "params": [
+        {
+          "key": "r",
+          "label": "结构元半径",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "像素",
+          "default": 5
+        },
+        {
+          "key": "w",
+          "label": "目标宽度",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "像素",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "结构元半径",
+        "yLabel": "顶帽响应",
+        "from": "1",
+        "to": "10",
+        "count": 10,
+        "curves": [
+          {
+            "label": "响应强度",
+            "expr": "min(1, max(0, (2*x + 1 - w)/2))"
+          },
+          {
+            "label": "当前响应",
+            "expr": "min(1, max(0, (2*r + 1 - w)/2))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "顶帽响应",
+          "expr": "min(1, max(0, (2*r + 1 - w)/2))",
+          "digits": 2,
+          "answer": true
+        },
+        {
+          "label": "结构元直径",
+          "expr": "2*r + 1",
+          "unit": "像素",
+          "digits": 0
+        },
+        {
+          "label": "目标宽度",
+          "expr": "w",
+          "unit": "像素",
+          "digits": 0
+        }
+      ],
+      "conclusion": "顶帽 = 原图 − 开运算；开运算用直径 2r+1 的结构元把比它小的亮目标抹掉，相减后小目标被提出来。结构元半径不够时响应归零。",
+      "fail": {
+        "params": {
+          "r": 1,
+          "w": 5
+        },
+        "when": "2*r + 1 < w",
+        "note": "结构元直径 3 小于目标宽 5，开运算根本抹不掉目标，顶帽响应为 0。"
+      }
+    },
+    {
+      "no": 47,
+      "id": "img-rotate-bbox",
+      "title": "旋转之后外接框要放大多少",
+      "question": "正方形图像转 θ 角，外接框边长变成几倍、有效像素占比掉到多少？",
+      "params": [
+        {
+          "key": "angle",
+          "label": "旋转角",
+          "min": 0,
+          "max": 45,
+          "step": 1,
+          "unit": "°",
+          "default": 15
+        }
+      ],
+      "figure": {
+        "xLabel": "旋转角（度）",
+        "yLabel": "外接框放大倍数",
+        "from": "0",
+        "to": "45",
+        "count": 46,
+        "curves": [
+          {
+            "label": "cosθ+sinθ",
+            "expr": "cos(x*pi/180) + sin(x*pi/180)"
+          },
+          {
+            "label": "当前旋转角",
+            "expr": "cos(angle*pi/180) + sin(angle*pi/180)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "外接框放大倍数",
+          "expr": "cos(angle*pi/180) + sin(angle*pi/180)",
+          "unit": "倍",
+          "digits": 3
+        },
+        {
+          "label": "有效像素占比",
+          "expr": "1/((cos(angle*pi/180) + sin(angle*pi/180))*(cos(angle*pi/180) + sin(angle*pi/180)))*100",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        }
+      ],
+      "conclusion": "正方形转 θ 后外接框边长按 cosθ+sinθ 放大（45° 时 √2 倍），外接框面积按平方增长，原图像只占 1/(cosθ+sinθ)²。",
+      "fail": {
+        "params": {
+          "angle": 45
+        },
+        "when": "angle >= 40",
+        "note": "转过 40° 后外接框已放大四成多，边角空白显著，直接按外接框取景会把有效像素占比压到大约一半。"
+      }
+    },
+    {
+      "no": 48,
+      "id": "img-hough",
+      "title": "霍夫直线投票：阈值高于票数就漏检",
+      "question": "直线上有多少点、阈值设多高，这条线才会被判定出来？",
+      "params": [
+        {
+          "key": "n",
+          "label": "线上点数",
+          "min": 10,
+          "max": 60,
+          "step": 5,
+          "unit": "点",
+          "default": 30
+        },
+        {
+          "key": "t",
+          "label": "投票阈值",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "票",
+          "default": 20
+        }
+      ],
+      "figure": {
+        "xLabel": "线上点数",
+        "yLabel": "票数",
+        "from": "10",
+        "to": "60",
+        "count": 51,
+        "curves": [
+          {
+            "label": "得票数 = 线上点数",
+            "expr": "x"
+          },
+          {
+            "label": "投票阈值",
+            "expr": "t",
+            "dashed": true
+          },
+          {
+            "label": "当前线上点数",
+            "expr": "n",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "得票数",
+          "expr": "n",
+          "unit": "票",
+          "digits": 0,
+          "answer": true
+        },
+        {
+          "label": "阈值余量",
+          "expr": "n - t",
+          "unit": "票",
+          "digits": 0
+        },
+        {
+          "label": "投票阈值",
+          "expr": "t",
+          "unit": "票",
+          "digits": 0
+        }
+      ],
+      "conclusion": "霍夫变换让每个边缘点在参数空间给可能的直线投票；一条直线上有 n 个点，对应参数格就得到 n 票，过阈值 t 才被检出。",
+      "fail": {
+        "params": {
+          "n": 20,
+          "t": 35
+        },
+        "when": "t > n",
+        "note": "阈值 35 高于线上全部 20 票，这条直线在参数空间里永远过不了线，直接漏检。"
+      }
+    },
+    {
+      "no": 49,
+      "id": "img-ssim",
+      "title": "SSIM：亮度偏移和噪声各拉低哪一项",
+      "question": "亮度项与对比度项相乘，噪声越大 SSIM 掉到哪里？",
+      "params": [
+        {
+          "key": "b",
+          "label": "亮度偏移",
+          "min": 0,
+          "max": 40,
+          "step": 5,
+          "unit": "级",
+          "default": 0
+        },
+        {
+          "key": "s",
+          "label": "噪声标准差",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "灰度级",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "噪声标准差",
+        "yLabel": "SSIM",
+        "from": "0",
+        "to": "30",
+        "count": 31,
+        "curves": [
+          {
+            "label": "结构相似度 SSIM",
+            "expr": "((2*128*(128+b)+6.5025)/(128*128+(128+b)*(128+b)+6.5025))*((2*1600+58.5225)/(2*1600+x*x+58.5225))"
+          },
+          {
+            "label": "当前噪声下 SSIM",
+            "expr": "((2*128*(128+b)+6.5025)/(128*128+(128+b)*(128+b)+6.5025))*((2*1600+58.5225)/(2*1600+s*s+58.5225))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "SSIM",
+          "expr": "((2*128*(128+b)+6.5025)/(128*128+(128+b)*(128+b)+6.5025))*((2*1600+58.5225)/(2*1600+s*s+58.5225))",
+          "digits": 3,
+          "answer": true
+        },
+        {
+          "label": "亮度项",
+          "expr": "(2*128*(128+b)+6.5025)/(128*128+(128+b)*(128+b)+6.5025)",
+          "digits": 3
+        },
+        {
+          "label": "对比度项",
+          "expr": "(2*1600+58.5225)/(2*1600+s*s+58.5225)",
+          "digits": 3
+        }
+      ],
+      "conclusion": "SSIM 把亮度、对比度、结构三项相乘：亮度偏移只伤亮度项，噪声增大主要压低对比度项，所以 SSIM 能区分“整体变亮”和“细节变糊”。",
+      "fail": {
+        "params": {
+          "b": 35,
+          "s": 28
+        },
+        "when": "s >= 25 || b >= 32",
+        "note": "亮度偏移和噪声同时拉大，SSIM 明显跌破可用线，图像的主观质量已经很差。"
+      }
+    },
+    {
+      "no": 50,
+      "id": "img-close",
+      "title": "闭运算填暗孔：结构元盖得住才填满",
+      "question": "暗孔直径和结构元直径比较，闭运算能填上的比例是多少？",
+      "params": [
+        {
+          "key": "d",
+          "label": "暗孔直径",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "unit": "像素",
+          "default": 4
+        },
+        {
+          "key": "r",
+          "label": "结构元半径",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "像素",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "暗孔直径",
+        "yLabel": "填充率",
+        "from": "1",
+        "to": "12",
+        "count": 12,
+        "curves": [
+          {
+            "label": "填充率 min(100,(2r+1)/d×100)",
+            "expr": "min(100, (2*r + 1)/x*100)"
+          },
+          {
+            "label": "当前暗孔填充率",
+            "expr": "min(100, (2*r + 1)/d*100)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "填充率",
+          "expr": "min(100, (2*r + 1)/d*100)",
+          "unit": "%",
+          "digits": 1,
+          "answer": true
+        },
+        {
+          "label": "结构元直径",
+          "expr": "2*r + 1",
+          "unit": "像素",
+          "digits": 0
+        },
+        {
+          "label": "暗孔直径",
+          "expr": "d",
+          "unit": "像素",
+          "digits": 0
+        }
+      ],
+      "conclusion": "闭运算 = 先膨胀后腐蚀；直径 2r+1 的结构元能盖住并填平比它小的暗孔，孔比结构元大时只能填掉一部分，填充率约 (2r+1)/d。",
+      "fail": {
+        "params": {
+          "d": 8,
+          "r": 1
+        },
+        "when": "d > 2*r + 1",
+        "note": "结构元直径 3 对 8 像素的暗孔，盖不住，只能填掉一小部分。"
+      }
     }
   ]
 }

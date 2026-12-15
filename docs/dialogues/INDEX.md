@@ -3283,3 +3283,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/mit6003/course.json` 新增 10 点（no 41–50）：`mit-conv-theorem`、`mit-disturb`、`mit-fb-bandwidth`、`mit-harmonic-filter`、`mit-modulation`、`mit-phase-cascade`、`mit-phase-margin`、`mit-roc`、`mit-rootlocus`、`mit-timeshift`。content-batch 五检全过写盘，`index.json` 同步，`R298-反例体检.md` 自动重生（457 条全合格：450 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 行 40→50 并补 R615 判据附录；README 三处、works-intro:87（447→457 / 440→450）、App lede 与 hero-note、LimitsPage、home-copy 改 457 / MIT 6.003 50；tech-report 体积句按 build 清单更新。
 - 排错：10 份草稿一次通过五项检查，无需修改。
+
+### R616 数字图像处理扩充 10 点
+
+- 存档：`docs/dialogues/session-461.md`
+- `public/content/image/course.json` 新增 10 个知识点（no 41–50）：`img-avg-frames`、`img-median-detail`、`img-canny`、`img-ycbcr`、`img-skeleton`、`img-tophat`、`img-rotate-bbox`、`img-hough`、`img-ssim`、`img-close`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（467 条全合格：460 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字图像处理行 40→50 并补 R616 判据附录；README 三处、works-intro:87（467 屏 / 460 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 467 / 数字图像处理 50；tech-report 体积句按 build 清单更新。
+- 排错：初版 8 点参数没进画布（validator 滑块体检拦住），补 figure 曲线后 10/10 通过。
