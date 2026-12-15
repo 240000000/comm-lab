@@ -4469,6 +4469,825 @@
         "note": "K 太小稳态误差 91%，输出几乎没起来；加大 K 能压误差、加快响应，但会放大噪声并影响稳定性，要稳态无差需加积分环节。"
       },
       "conclusion": "比例反馈的闭环直流增益 K/(1+K)、稳态误差 1/(1+K)，时间常数缩为 τ/(1+K)：增益换来了更小的误差和更快的响应，但稳态误差只能逼近 0 不能等于 0。"
+    },
+    {
+      "no": 61,
+      "id": "mit-dft-leak",
+      "title": "DFT 泄漏：信号频率不在整数 bin 上，能量漏到旁边多少？",
+      "question": "有限长采样做 DFT 时，若信号频率偏离整数 bin 一个小数 δ，主瓣能量会按 Dirichlet 核漏到相邻 bin。泄漏幅度和点数 N、偏置 δ 是什么关系？",
+      "params": [
+        {
+          "key": "N",
+          "label": "采样点数 N",
+          "min": 16,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        },
+        {
+          "key": "delta",
+          "label": "频率偏置 δ",
+          "min": 0,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "bin",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "谱线偏离真实频率（bin）",
+        "yLabel": "相对幅度 |X(k)|",
+        "from": "0",
+        "to": "4",
+        "count": 81,
+        "curves": [
+          {
+            "label": "主瓣包络（N、δ 当前）",
+            "expr": "abs(sin(pi*(x+delta))/(N*abs(sin(pi*(x+delta)/N))+1e-12))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "泄漏到最近 bin 的比例",
+            "expr": "abs(sin(pi*delta))/(N*abs(sin(pi*delta/N))+1e-12)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "δ=0 无泄漏参考",
+            "expr": "abs(sin(pi*x))/(N*abs(sin(pi*x/N))+1e-12)",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最近 bin 的泄漏幅度",
+          "expr": "abs(sin(pi*delta))/(N*abs(sin(pi*delta/N))+1e-12)",
+          "unit": "倍主瓣",
+          "digits": 4,
+          "answer": true,
+          "hint": "泄漏比 = |sin(πδ)| / (N·|sin(πδ/N)|)，δ=0 时为 0"
+        },
+        {
+          "label": "主瓣零点宽度",
+          "expr": "2/N",
+          "unit": "×fs",
+          "digits": 4
+        },
+        {
+          "label": "最长记录 1/(N·Ts)",
+          "expr": "1/N",
+          "unit": "×fs",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 32,
+          "delta": 0
+        },
+        "when": "delta < 0.001",
+        "note": "δ=0 时信号正好落在整数 bin 上，泄漏为 0；非同步采样才会漏。"
+      },
+      "conclusion": "DFT 的谱是 Dirichlet 核，频率落在整数 bin 时无泄漏；偏 δ 后泄漏幅度约 |sin(πδ)|/(N|sin(πδ/N)|)，N 越大主瓣越窄、泄漏的绝对影响越小，但旁瓣形状不变。"
+    },
+    {
+      "no": 62,
+      "id": "mit-fft-complexity",
+      "title": "FFT 复杂度：为什么 N 点 FFT 只要 N·log₂N 量级的乘法？",
+      "question": "直接算 N 点 DFT 需要 N² 次复数乘法，基 2 FFT 用分治把运算量降到 (N/2)·log₂N。点数 N 翻倍时，FFT 比直接 DFT 省多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "FFT 点数 N",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        }
+      ],
+      "figure": {
+        "xLabel": "点数 N",
+        "yLabel": "复数乘法次数",
+        "from": "16",
+        "to": "256",
+        "count": 121,
+        "curves": [
+          {
+            "label": "直接 DFT：N²",
+            "expr": "x*x",
+            "color": "#dc2626"
+          },
+          {
+            "label": "基 2 FFT：N·log₂N/2",
+            "expr": "x/2*log2(max(x,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 N 的 FFT 乘法",
+            "expr": "N/2*log2(max(N,2))",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "FFT 复数乘法次数",
+          "expr": "N/2*log2(max(N,2))",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": "基 2 FFT 复数乘法 ≈ (N/2)·log₂N"
+        },
+        {
+          "label": "相对直接 DFT 的加速比",
+          "expr": "N*N/(N/2*log2(max(N,2))+1e-12)",
+          "unit": "倍",
+          "digits": 1
+        },
+        {
+          "label": "级数 log₂N",
+          "expr": "log2(max(N,2))",
+          "unit": "级",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 16
+        },
+        "when": "N <= 16",
+        "note": "N=16 时只有 4 级蝶形，FFT 优势还不算大；N 越大 N/log₂N 的加速比越显著。"
+      },
+      "conclusion": "基 2 FFT 把 N 点 DFT 分解为 log₂N 级、每级 N/2 个蝶形，复数乘法为 (N/2)log₂N；相对直接 DFT 的 N² 次乘法，加速比 N/(0.5 log₂N)，随 N 增大越明显。"
+    },
+    {
+      "no": 63,
+      "id": "mit-sampling-jitter",
+      "title": "采样时钟抖动：频率越高，抖动把 SNR 压到多少？",
+      "question": "采样时钟有 RMS 抖动 σ_t，输入正弦频率 f 时，采样时刻误差会变成幅度误差。抖动限制的信噪比 SNR_jitter ≈ −20·log₁₀(2π f σ_t) 随 f 和 σ_t 怎么变？",
+      "params": [
+        {
+          "key": "f",
+          "label": "输入频率 f",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "MHz",
+          "default": 1
+        },
+        {
+          "key": "sigma",
+          "label": "时钟抖动 RMS σ_t",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "ns",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入频率 f（MHz）",
+        "yLabel": "抖动限制 SNR（dB）",
+        "from": "0.1",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "抖动 SNR（σ 当前）",
+            "expr": "-20*log10(2*pi*x*sigma*1e-3+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "σ=0.1 ns 基准",
+            "expr": "-20*log10(2*pi*x*0.1*1e-3+1e-9)",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "当前 f、σ 工作点",
+            "expr": "-20*log10(2*pi*f*sigma*1e-3+1e-9)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "抖动理论 SNR",
+          "expr": "-20*log10(2*pi*f*sigma*1e-3+1e-9)",
+          "unit": "dB",
+          "digits": 1,
+          "answer": true,
+          "hint": "SNR_jitter ≈ −20·log₁₀(2π f σ_t)；f 用 MHz、σ_t 用 ns 时 2π f σ_t = 2π·f·σ·10⁻³"
+        },
+        {
+          "label": "每周期抖动占比",
+          "expr": "2*pi*f*sigma*1e-3*100",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "抖动频率比例",
+          "expr": "2*pi*f*sigma*1e-3",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "f": 10,
+          "sigma": 10
+        },
+        "when": "f*sigma >= 50",
+        "note": "高频加大抖动时每周期抖动已超过 30%，小抖动近似失效，SNR 跌到个位数。"
+      },
+      "conclusion": "采样抖动把时间误差变成相位误差 2π f σ_t，因此 SNR_jitter ≈ −20·log₁₀(2π f σ_t)（dB）：输入频率每升 10 倍，SNR 恶化约 20 dB；要保高 SNR，必须限 f 或降 σ_t。"
+    },
+    {
+      "no": 64,
+      "id": "mit-pole-zero-cancel",
+      "title": "零极点相消：极点和零点约掉后，响应还留下什么？",
+      "question": "两个指数响应 e^{−at} 与 e^{−(a+d)t} 相减，当 d→0 时看起来完全抵消；可如果只差一点点 d，响应反而先升后降。峰值时刻和幅度怎么随 a、d 走？",
+      "params": [
+        {
+          "key": "a",
+          "label": "主衰减率 a",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "1/样点",
+          "default": 0.5
+        },
+        {
+          "key": "d",
+          "label": "零极点间隔 d",
+          "min": 0,
+          "max": 0.2,
+          "step": 0.05,
+          "unit": "1/样点",
+          "default": 0.05
+        }
+      ],
+      "figure": {
+        "xLabel": "样点 n",
+        "yLabel": "响应幅度",
+        "from": "0",
+        "to": "20",
+        "count": 41,
+        "curves": [
+          {
+            "label": "总响应 y[n]=e^{−an}−e^{−(a+d)n}",
+            "expr": "exp(-a*x)-exp(-(a+d)*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "主极点贡献 e^{−an}",
+            "expr": "exp(-a*x)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "被零点抵消的极点贡献",
+            "expr": "exp(-(a+d)*x)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值时刻 n*",
+          "expr": "ln((a+max(d,1e-3))/a)/max(d,1e-3)",
+          "unit": "样点",
+          "digits": 2,
+          "answer": true,
+          "hint": "d→0 极限 n*≈1/a：两个指数斜率差 d 造成差拍"
+        },
+        {
+          "label": "峰值幅度（小 d 近似）",
+          "expr": "exp(-1)-exp(-(a+d)/a)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "d=0 时的总响应",
+          "expr": "exp(-a*0)-exp(-(a+d)*0)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.5,
+          "d": 0
+        },
+        "when": "d < 1e-6",
+        "note": "d=0 时两个极点完全重合，指数项逐点相消，总响应为 0，零点把极点约掉了。"
+      },
+      "conclusion": "两个极点靠得越近（d 越小），差拍响应峰值时刻 n*≈ln((a+d)/a)/d→1/a，峰值幅度约 (d/a)e^{−1}；d=0 时零极点精确相消、响应归零，但相消只对完全重合的参数成立。"
+    },
+    {
+      "no": 65,
+      "id": "mit-state-transition",
+      "title": "状态转移：矩阵特征值 a 怎样决定状态随时间怎么变？",
+      "question": "一阶状态空间系统 dx/dt = a x 的状态是 x(t)=e^{at}x(0)。特征值 a 的正负和大小、观察时刻 t，怎样决定它是衰减、保持还是发散？",
+      "params": [
+        {
+          "key": "a",
+          "label": "状态矩阵特征值 a",
+          "min": -2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "1/s",
+          "default": -1
+        },
+        {
+          "key": "t",
+          "label": "观察时刻 t",
+          "min": 0,
+          "max": 5,
+          "step": 0.5,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "状态幅度",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "状态 x(t)=e^{at}",
+            "expr": "exp(a*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "x(0)=1 的初值线",
+            "expr": "1",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "当前 t 的工作点 e^{at}",
+            "expr": "exp(a*t)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "t 时刻状态 x(t)",
+          "expr": "exp(a*t)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": "x(t)=e^{at}，a 的实部决定指数包络"
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "1/max(abs(a),0.1)",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "2τ 后剩余幅度",
+          "expr": "exp(-2)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0,
+          "t": 1
+        },
+        "when": "abs(a) < 0.05",
+        "note": "a=0 时状态既不衰减也不增长，时间常数无穷大（临界稳定）。"
+      },
+      "conclusion": "状态转移 x(t)=e^{at}：特征值 a<0 时按时间常数 τ=1/|a| 衰减，a>0 时发散，a=0 时保持初值；状态空间把高阶系统化为多个这样的一阶模式，特征值就是全部自然频率。"
+    },
+    {
+      "no": 66,
+      "id": "mit-wiener",
+      "title": "维纳滤波：信号功率 S 和噪声 N 一动，最小 MSE 怎么变？",
+      "question": "对加性噪声观测 y=s+n，维纳滤波器让均方误差最小。最小 MSE 是 S·N/(S+N)，它和信号功率 S、噪声方差 N 是什么关系？",
+      "params": [
+        {
+          "key": "S",
+          "label": "信号功率 S",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "N",
+          "label": "噪声方差 N",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "噪声方差 N",
+        "yLabel": "均方误差 MSE",
+        "from": "0.1",
+        "to": "10",
+        "count": 100,
+        "curves": [
+          {
+            "label": "维纳最小 MSE = S·N/(S+N)",
+            "expr": "S*x/(S+x+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "不滤波 MSE = N",
+            "expr": "x",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 S、N 的 MSE",
+            "expr": "S*N/(S+N+1e-9)",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "维纳最小 MSE",
+          "expr": "S*N/(S+N+1e-9)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "并联形式：MSE_min = S·N/(S+N)，N→0 时为 0，N→∞ 时趋近 S"
+        },
+        {
+          "label": "不滤波的 MSE",
+          "expr": "N",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "SNR 提升",
+          "expr": "10*log10((S+N+1e-9)/(N+1e-9))",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "S": 4,
+          "N": 0.1
+        },
+        "when": "N <= 0.1",
+        "note": "噪声趋近 0 时维纳滤波退化为直通，MSE 也趋近 0，滤波不再带来增益。"
+      },
+      "conclusion": "维纳滤波器的最小 MSE 是 S·N/(S+N)：噪声很小时直通即可，噪声很大时滤波器尽量压小输出，MSE 上界趋于 S；改善量是 10·log₁₀(1+S/N)。"
+    },
+    {
+      "no": 67,
+      "id": "mit-quantization",
+      "title": "量化位数与过采样：SQNR = 6.02B+1.76 + 10log₁₀OSR 是怎么来的？",
+      "question": "满幅正弦经 B 位量化，理论 SQNR 约为 6.02B+1.76 dB；若用过采样 OSR，带内量化噪声再降 10log₁₀OSR。位数和 OSR 各贡献多少？",
+      "params": [
+        {
+          "key": "B",
+          "label": "ADC 位数 B",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "bit",
+          "default": 8
+        },
+        {
+          "key": "osr",
+          "label": "过采样率 OSR",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "unit": "×",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "位数 B",
+        "yLabel": "SQNR（dB）",
+        "from": "2",
+        "to": "16",
+        "count": 15,
+        "curves": [
+          {
+            "label": "SQNR = 6.02B+1.76+10log₁₀OSR",
+            "expr": "6.02*x+1.76+10*log10(max(osr,1))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "OSR=1 基准",
+            "expr": "6.02*x+1.76",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "当前 B 档的 SQNR",
+            "expr": "6.02*B+1.76+10*log10(max(osr,1))",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "理论 SQNR",
+          "expr": "6.02*B+1.76+10*log10(max(osr,1))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": "满幅正弦：SQNR ≈ 6.02B + 1.76 + 10·log₁₀OSR（dB）"
+        },
+        {
+          "label": "有效位数 ENOB",
+          "expr": "B+10*log10(max(osr,1))/6.02",
+          "unit": "bit",
+          "digits": 2
+        },
+        {
+          "label": "每加 1 bit 的增益",
+          "expr": "6.02",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 2,
+          "osr": 1
+        },
+        "when": "B <= 2",
+        "note": "B=2 时只有约 14 dB，量化台阶占主导；要 6 dB 一档，B 每加 1 位才多 6.02 dB。"
+      },
+      "conclusion": "均匀量化噪声功率为 Δ²/12，满幅正弦的 SQNR=6.02B+1.76 dB；过采样把噪声摊到更宽频带，带内再降 10log₁₀OSR，只有配合后续数字滤波才真正利用了这部分余量。"
+    },
+    {
+      "no": 68,
+      "id": "mit-hilbert",
+      "title": "希尔伯特变换：解析信号的包络为什么是常数 A？",
+      "question": "对单频余弦 A·cos(2πft) 做希尔伯特变换得到 A·sin(2πft)，解析信号 x+jH{x} 的包络是 √(x²+H²)。这个包络怎么随 A、f 变？",
+      "params": [
+        {
+          "key": "A",
+          "label": "载波幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "f",
+          "label": "载波频率 f",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "Hz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "原信号 A·cos(2πft)",
+            "expr": "A*cos(2*pi*f*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "希尔伯特变换 A·sin(2πft)",
+            "expr": "A*sin(2*pi*f*x)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "解析信号包络 √(x²+H²)",
+            "expr": "sqrt(pow(A*cos(2*pi*f*x),2)+pow(A*sin(2*pi*f*x),2))",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "解析信号包络幅度",
+          "expr": "A",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "单频解析信号包络为常数 A，cos²+sin²=1"
+        },
+        {
+          "label": "瞬时频率",
+          "expr": "f",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "周期",
+          "expr": "1/f",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 0.5,
+          "f": 0.1
+        },
+        "when": "f <= 0.1",
+        "note": "f 很小时一个周期很长，画面里几乎只剩直流附近的缓慢变化，瞬时频率接近 0。"
+      },
+      "conclusion": "希尔伯特变换把 cos 变成 sin（相移 90°），解析信号 A·e^{j2πft} 的包络恒为 A，相位随时间旋转给出瞬时频率 f；对多分量信号包络不再恒定，正好可以用来解调。"
+    },
+    {
+      "no": 69,
+      "id": "mit-autocorr",
+      "title": "自相关：周期信号的自相关为什么一直不衰减？",
+      "question": "自相关 R(τ) 衡量信号和延迟 τ 后的自己有多像。纯周期信号与带指数衰减的周期信号，两者的 R(τ) 包络有什么区别？f 和衰减 d 各管什么？",
+      "params": [
+        {
+          "key": "f",
+          "label": "信号频率 f",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "Hz",
+          "default": 1
+        },
+        {
+          "key": "d",
+          "label": "衰减系数 d",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "1/s",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "时延 τ（s）",
+        "yLabel": "自相关 R(τ)",
+        "from": "0",
+        "to": "5",
+        "count": 201,
+        "curves": [
+          {
+            "label": "纯周期 cos(2πfτ)",
+            "expr": "cos(2*pi*f*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "衰减余弦 e^{−dτ}cos(2πfτ)",
+            "expr": "exp(-d*x)*cos(2*pi*f*x)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "包络 e^{−dτ}",
+            "expr": "exp(-d*x)",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "自相关峰值间隔",
+          "expr": "1/f",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": "周期信号自相关的峰值间隔等于原信号周期 1/f"
+        },
+        {
+          "label": "τ=0 处 R(0)",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "包络降到 1/e 的时延",
+          "expr": "1/max(d,1e-3)",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "f": 1,
+          "d": 0
+        },
+        "when": "d <= 0",
+        "note": "d=0 时是纯周期信号，自相关包络恒为 1，永不衰减。"
+      },
+      "conclusion": "周期信号的自相关也是同频周期信号、包络不衰减（峰间隔 1/f）；加入衰减 e^{−dτ} 后包络按时间常数 1/d 衰减。维纳-辛钦定理：R(τ) 的傅里叶变换就是功率谱密度。"
+    },
+    {
+      "no": 70,
+      "id": "mit-uncertainty",
+      "title": "时频不确定性：时域压窄，频域为什么必然展宽？",
+      "question": "高斯脉冲 x(t)=e^{−t²/(2σ²)} 的傅里叶变换还是高斯形，但频域宽度变成 σ_f=1/(2πσ)。σ 越小（时域越窄），频域怎么变？时频积是多少？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "时域高斯宽度 σ_t",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "unit": "s",
+          "default": 0.2
+        },
+        {
+          "key": "A",
+          "label": "脉冲幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（Hz）",
+        "yLabel": "频谱幅度",
+        "from": "0",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "幅频谱 A·σ·√(2π)·e^{−2π²σ²f²}",
+            "expr": "A*sigma*sqrt(2*pi)*exp(-2*pow(pi,2)*pow(sigma*x,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "σ=0.55 对照",
+            "expr": "A*0.55*sqrt(2*pi)*exp(-2*pow(pi,2)*pow(0.55*x,2))",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "峰值 A·σ·√(2π)",
+            "expr": "A*sigma*sqrt(2*pi)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频域 RMS 宽度 σ_f",
+          "expr": "1/(2*pi*sigma)",
+          "unit": "Hz",
+          "digits": 3,
+          "answer": true,
+          "hint": "高斯脉冲 σ_t·σ_f=1/(2π)，时域越窄频域越宽"
+        },
+        {
+          "label": "时频积 σ_t·σ_f",
+          "expr": "1/(2*pi)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "频谱峰值",
+          "expr": "A*sigma*sqrt(2*pi)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "sigma": 0.05,
+          "A": 1
+        },
+        "when": "sigma <= 0.05",
+        "note": "σ 最小时频域最宽；继续压时域只会继续展宽频域。幅度 A 只缩放高度，不改变宽度。"
+      },
+      "conclusion": "高斯脉冲的傅里叶变换仍是高斯，宽度满足 σ_t·σ_f=1/(2π)；把时域压窄（σ 小）就等价于把频域展宽，这是 FFT/时频分析里无法绕开的时频不确定性。"
     }
   ]
 }

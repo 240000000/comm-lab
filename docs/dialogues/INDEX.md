@@ -3351,3 +3351,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp-downey/course.json` 新增 10 个知识点（no 61–70）：`dspd-levinson`、`dspd-ar-psd`、`dspd-wiener-deconv`、`dspd-rls`、`dspd-noise-shaping`、`dspd-dds`、`dspd-cordic`、`dspd-iq-cal`、`dspd-cma`、`dspd-farrow`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（557 条全合格：550 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字信号处理（换教材）行 60→70 并补 R625 判据附录；README 总数一处与分项三处、works-intro:87（557 屏 / 550 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 557 / 数字信号处理（换教材）70；tech-report 体积句按 build 清单更新。
 - 排错：首轮 10 份均被拦——figure.from/to 用数字被判空表达式（改字符串），4 份 question 不以问号结尾（dspd-rls、dspd-dds、dspd-cordic、dspd-farrow 补「？」）；修后 10/10 过五检。
+
+### R626 MIT 6.003 扩充 10 点
+
+- 存档：`docs/dialogues/session-471.md`
+- `public/content/mit6003/course.json` 新增 10 个知识点（no 61–70）：`mit-dft-leak`、`mit-fft-complexity`、`mit-sampling-jitter`、`mit-pole-zero-cancel`、`mit-state-transition`、`mit-wiener`、`mit-quantization`、`mit-hilbert`、`mit-autocorr`、`mit-uncertainty`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（567 条全合格：560 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 MIT 6.003 行 60→70 并补 R626 判据附录；README 三处、works-intro:87（567 屏 / 560 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 567 / MIT 6.003 70；tech-report 体积句按 build 清单更新。
+- 排错：首轮 9/10，mit-61 delta 默认值 0.25 不在滑块档位（min 0 step 0.1），改默认 0.2 后 10/10 通过五项检查。
