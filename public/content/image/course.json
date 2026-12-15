@@ -7199,6 +7199,920 @@
         "when": "noise/sqrt(max(n,1)) > 5",
         "note": "单帧噪声过大、帧数太少，平均后噪声仍超过 5。"
       }
+    },
+    {
+      "no": 91,
+      "id": "img-arith-coding",
+      "title": "算术编码的区间宽度和码长怎么随概率变化？",
+      "question": "符号概率 p 与序列长度 n 已知时，算术编码区间宽度与所需比特数如何计算？",
+      "params": [
+        {
+          "key": "p",
+          "label": "符号概率 p",
+          "min": 0.1,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "n",
+          "label": "序列长度 n",
+          "min": 4,
+          "max": 32,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "序列长度 n 的取值",
+        "yLabel": "对数区间宽度",
+        "from": "0",
+        "to": "32",
+        "count": 65,
+        "curves": [
+          {
+            "label": "ln(p^n)",
+            "expr": "x*ln(max(p,1e-3))",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "ln((1−p)^n)",
+            "expr": "x*ln(max(1-p,1e-3))",
+            "color": "#16a34a",
+            "dashed": false
+          },
+          {
+            "label": "当前 n 的 ln(p^n)",
+            "expr": "n*ln(max(p,1e-3))",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "区间宽度 p^n",
+          "expr": "pow(p,n)",
+          "unit": "",
+          "digits": 6,
+          "answer": true,
+          "hint": {
+            "formula": "宽度 = p^n",
+            "when": "n 个概率为 p 的符号后累计区间长度"
+          }
+        },
+        {
+          "label": "所需比特 L",
+          "expr": "ceil(-n*ln(max(p,1e-3))/ln(2))",
+          "unit": "bit",
+          "digits": 0
+        },
+        {
+          "label": "每符号熵",
+          "expr": "-ln(max(p,1e-3))/ln(2)",
+          "unit": "bit",
+          "digits": 3
+        },
+        {
+          "label": "补区间宽度",
+          "expr": "pow(1-p,n)",
+          "unit": "",
+          "digits": 6
+        }
+      ],
+      "conclusion": "算术编码每读一个符号就把当前区间乘以该符号的概率；p 越小或 n 越长，区间越窄、需要越多比特。",
+      "fail": {
+        "params": {
+          "p": 0.1,
+          "n": 32
+        },
+        "when": "p < 0.12",
+        "note": "低概率符号使区间急剧变窄，需要显著更多比特。"
+      }
+    },
+    {
+      "no": 92,
+      "id": "img-hadamard",
+      "title": "Hadamard 变换的运算量和能量怎么算？",
+      "question": "阶数 p（点数 N=2^p）与输入幅度 amp 已知时，Hadamard 变换的蝶形运算量和输出总能量如何计算？",
+      "params": [
+        {
+          "key": "p",
+          "label": "阶数 p",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "amp",
+          "label": "输入幅度 amp",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "阶数 m",
+        "yLabel": "运算量 / 能量",
+        "from": "0",
+        "to": "8",
+        "count": 81,
+        "curves": [
+          {
+            "label": "m·2^m 运算量",
+            "expr": "x*pow(2,x)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "当前 p 的运算量",
+            "expr": "p*pow(2,p)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前输出能量/10",
+            "expr": "pow(2,2*p)*pow(amp,2)/10",
+            "color": "#16a34a",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "点数 N",
+          "expr": "pow(2,p)",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "蝶形运算量 N log2 N",
+          "expr": "p*pow(2,p)",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "O(N log₂ N)",
+            "when": "快速 Hadamard 变换蝶形结构"
+          }
+        },
+        {
+          "label": "输出总能量",
+          "expr": "pow(2,2*p)*pow(amp,2)",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "直流输出",
+          "expr": "pow(2,p)*amp",
+          "unit": "",
+          "digits": 0
+        }
+      ],
+      "conclusion": "Hadamard 变换能量守恒且由蝶形网络完成，运算量为 N log₂ N，输出总能量为 N 倍输入总能量。",
+      "fail": {
+        "params": {
+          "p": 1,
+          "amp": 4
+        },
+        "when": "p < 2",
+        "note": "阶数太低时变换增益有限，通常需要更长的码字或更大 N。"
+      }
+    },
+    {
+      "no": 93,
+      "id": "img-hessian-blob",
+      "title": "Hessian 行列式斑点响应在什么尺度最大？",
+      "question": "斑点半径 r 与检测尺度 σ 已知时，Hessian 行列式尺度归一化响应如何随 σ 变化？",
+      "params": [
+        {
+          "key": "r",
+          "label": "斑点半径 r",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "检测尺度 σ",
+        "yLabel": "归一化斑点响应",
+        "from": "0.2",
+        "to": "3",
+        "count": 81,
+        "curves": [
+          {
+            "label": "归一化响应",
+            "expr": "pow(r/x,2)*exp(-pow(r/x,2))",
+            "color": "#2563eb",
+            "dashed": false
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最佳尺度 σ*",
+          "expr": "r",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "σ* = r",
+            "when": "响应 (r/σ)²e^(−r²/σ²) 取最大"
+          }
+        },
+        {
+          "label": "峰值响应",
+          "expr": "exp(-1)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "σ=r/2 响应",
+          "expr": "pow(2,2)*exp(-pow(2,2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "σ=2r 响应",
+          "expr": "pow(0.5,2)*exp(-pow(0.5,2))",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "尺度归一化的 Hessian 行列式响应在 σ=r 处取最大，响应峰值约 0.368，尺度偏离斑点半径时迅速下降。",
+      "fail": {
+        "params": {
+          "r": 2
+        },
+        "when": "r >= 1.5",
+        "note": "斑点半径较大时需要更大的检测尺度才能达到峰值响应。"
+      }
+    },
+    {
+      "no": 94,
+      "id": "img-huffman",
+      "title": "Huffman 编码的平均码长和压缩比怎么算？",
+      "question": "三符号信源中主符号概率为 p、另两个等概率时，Huffman 平均码长、熵和压缩比如何计算？",
+      "params": [
+        {
+          "key": "p",
+          "label": "主符号概率 p",
+          "min": 0.4,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "主符号概率 p",
+        "yLabel": "码长 / 熵 / 压缩比",
+        "from": "0.4",
+        "to": "0.9",
+        "count": 101,
+        "curves": [
+          {
+            "label": "平均码长 2−p",
+            "expr": "2-x",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "熵 H(p)",
+            "expr": "-(max(x,1e-3)*ln(max(x,1e-3))+(max(1-x,1e-3))*ln(max((1-x)/2,1e-3)))",
+            "color": "#16a34a",
+            "dashed": false
+          },
+          {
+            "label": "8 位压缩比",
+            "expr": "8/(2-x)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 p 平均码长",
+            "expr": "2-p",
+            "color": "#7c3aed",
+            "dashed": true
+          },
+          {
+            "label": "当前 p 压缩比",
+            "expr": "8/(2-p)",
+            "color": "#7c3aed",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "平均码长 L",
+          "expr": "2-p",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "L = p·1 + (1−p)·2 = 2−p",
+            "when": "三符号且 p ≥ 1/3 的 Huffman 树"
+          }
+        },
+        {
+          "label": "信息熵 H",
+          "expr": "-(max(p,1e-3)*ln(max(p,1e-3))+(max(1-p,1e-3))*ln(max((1-p)/2,1e-3)))",
+          "unit": "bit",
+          "digits": 3
+        },
+        {
+          "label": "编码效率 η",
+          "expr": "-(max(p,1e-3)*ln(max(p,1e-3))+(max(1-p,1e-3))*ln(max((1-p)/2,1e-3)))/max(2-p,1e-3)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "压缩比 CR",
+          "expr": "8/(2-p)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "三符号信源中另两符号合并为 0.5(1−p)×2 的分支，Huffman 平均码长为 2−p，p 越大概率越集中、压缩比越高。",
+      "fail": {
+        "params": {
+          "p": 0.4
+        },
+        "when": "p <= 0.4",
+        "note": "p 低于 1/3 时另两符号先合并且主符号码长会发生变化，2−p 不再成立。"
+      }
+    },
+    {
+      "no": 95,
+      "id": "img-jpeg-deblock",
+      "title": "JPEG 去块滤波的边界软化阈值怎么算？",
+      "question": "块边界两侧像素差 d 与去块阈值 t 已知时，去块后的阶跃、衰减量和残余误差如何计算？",
+      "params": [
+        {
+          "key": "d",
+          "label": "边界差 d",
+          "min": 2,
+          "max": 30,
+          "step": 2,
+          "unit": "",
+          "default": 8
+        },
+        {
+          "key": "t",
+          "label": "去块阈值 t",
+          "min": 2,
+          "max": 15,
+          "step": 1,
+          "unit": "",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "块边界差 d",
+        "yLabel": "去块后阶跃",
+        "from": "0",
+        "to": "30",
+        "count": 61,
+        "curves": [
+          {
+            "label": "去块输出 max(d−t,0)",
+            "expr": "max(x-t,0)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "原始阶跃 d",
+            "expr": "x",
+            "color": "#94a3b8",
+            "dashed": true
+          },
+          {
+            "label": "当前 d 的残差",
+            "expr": "max(d-t,0)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "去块后阶跃",
+          "expr": "max(d-t,0)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "d′ = max(d−t, 0)",
+            "when": "边界差超过阈值才平滑"
+          }
+        },
+        {
+          "label": "衰减量 min(d,t)",
+          "expr": "min(d,t)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "改善比例",
+          "expr": "min(d,t)/max(d,1e-3)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "残余 MSE 估算",
+          "expr": "pow(max(d-t,0),2)/4",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "去块滤波在边界差大于阈值 t 时减去 t 的阶跃，小于 t 时认为差异不显著；t 越大平滑越强但可能抹掉真实纹理。",
+      "fail": {
+        "params": {
+          "d": 4,
+          "t": 12
+        },
+        "when": "d < t",
+        "note": "阈值高于边界差时会把本不明显的边界也视作块效应而强行平滑。"
+      }
+    },
+    {
+      "no": 96,
+      "id": "img-klt",
+      "title": "KLT 的主方差占比与编码增益怎么算？",
+      "question": "二维协方差矩阵特征值 λ1、λ2 已知时，KLT 的主方差占比、编码增益和量化总失真如何计算？",
+      "params": [
+        {
+          "key": "l1",
+          "label": "主特征值 λ1",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "",
+          "default": 5
+        },
+        {
+          "key": "l2",
+          "label": "次特征值 λ2",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "量化步长 Δ",
+        "yLabel": "失真 / 增益",
+        "from": "0.5",
+        "to": "4",
+        "count": 36,
+        "curves": [
+          {
+            "label": "KLT 总失真 Δ²(l1+l2)/12",
+            "expr": "pow(x,2)/12*(l1+l2)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "主成分失真 Δ²l1/12",
+            "expr": "pow(x,2)/12*l1",
+            "color": "#16a34a",
+            "dashed": false
+          },
+          {
+            "label": "编码增益",
+            "expr": "(l1+l2)/(2*sqrt(max(l1*l2,1e-3)))",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总方差 tr(C)",
+          "expr": "l1+l2",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "tr(C)=λ1+λ2",
+            "when": "KLT 不改变总方差"
+          }
+        },
+        {
+          "label": "主方差占比",
+          "expr": "l1/(l1+l2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "编码增益 G",
+          "expr": "(l1+l2)/(2*sqrt(max(l1*l2,1e-3)))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "Δ=2 总失真",
+          "expr": "pow(2,2)/12*(l1+l2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "KLT 把协方差矩阵对角化：总方差守恒，主方差占比与特征值比相关；编码增益衡量变换前后几何平均失真的优势。",
+      "fail": {
+        "params": {
+          "l1": 1,
+          "l2": 2
+        },
+        "when": "l2 > l1",
+        "note": "特征值必须按 λ1≥λ2 降序排列，否则主次分量会颠倒。"
+      }
+    },
+    {
+      "no": 97,
+      "id": "img-psf-mtf",
+      "title": "高斯 PSF 的 MTF 在什么频率降到一半？",
+      "question": "高斯点扩散函数标准差 σ 已知时，调制传递函数 MTF 随空间频率如何变化？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "点扩散 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "pixel",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "空间频率 f (cycles/pixel)",
+        "yLabel": "MTF",
+        "from": "0",
+        "to": "1",
+        "count": 51,
+        "curves": [
+          {
+            "label": "高斯 MTF",
+            "expr": "exp(-2*pow(pi,2)*pow(sigma,2)*pow(x,2))",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "50% 参考",
+            "expr": "0.5",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "MTF@0.25",
+          "expr": "exp(-2*pow(pi,2)*pow(sigma,2)*pow(0.25,2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "50% 截止频率 f50",
+          "expr": "sqrt(ln(2)/(2*pi*pi*pow(sigma,2)))",
+          "unit": "cycles/pixel",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "f50 = √(ln2/(2π²σ²))",
+            "when": "高斯 MTF 降至 0.5 的频率"
+          }
+        },
+        {
+          "label": "PSF 峰值",
+          "expr": "1/(sqrt(2*pi)*sigma)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "MTF@1",
+          "expr": "exp(-2*pow(pi,2)*pow(sigma,2))",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "conclusion": "高斯 PSF 的傅里叶变换仍是高斯，σ 越大，MTF 随频率衰减越快、50% 截止频率越低。",
+      "fail": {
+        "params": {
+          "sigma": 3
+        },
+        "when": "sigma >= 2.5",
+        "note": "σ 过大时高频 MTF 迅速衰减，图像会严重模糊。"
+      }
+    },
+    {
+      "no": 98,
+      "id": "img-radon",
+      "title": "Radon 投影的中心位移与宽度怎么随角度变化？",
+      "question": "偏心距 d、目标宽度 t 与投影角度 θ 已知时，Radon 投影中心和宽度如何变化？",
+      "params": [
+        {
+          "key": "d",
+          "label": "偏心距 d",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "",
+          "default": 4
+        },
+        {
+          "key": "t",
+          "label": "目标宽度 t",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "投影角 θ (°)",
+        "yLabel": "投影位置 / 宽度",
+        "from": "0",
+        "to": "180",
+        "count": 181,
+        "curves": [
+          {
+            "label": "中心位移 d·cosθ",
+            "expr": "d*cos(x*pi/180)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "投影半宽 t/2",
+            "expr": "t/2",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "中心+半宽",
+            "expr": "d*cos(x*pi/180)+t/2",
+            "color": "#16a34a",
+            "dashed": false
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "θ=0 中心位移",
+          "expr": "d",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "θ=45 中心位移",
+          "expr": "d*cos(pi/4)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "x(θ) = d·cosθ",
+            "when": "偏心点按 Radon 投影到角度轴"
+          }
+        },
+        {
+          "label": "投影宽度",
+          "expr": "t",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "最大投影位置",
+          "expr": "d+t/2",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "Radon 把目标位置投到角度轴上的 d·cosθ，目标宽度 t 决定投影半宽 t/2；θ=0 时位移最大、θ=90° 时归零。",
+      "fail": {
+        "params": {
+          "d": 10,
+          "t": 4
+        },
+        "when": "d >= 8",
+        "note": "偏心距过大时投影会接近或超出探测器边界。"
+      }
+    },
+    {
+      "no": 99,
+      "id": "img-tv-denoise",
+      "title": "全变分去噪的单边收缩阈值怎么算？",
+      "question": "TV 正则化强度 λ 与噪声尺度 σ 已知时，观测跳变 d 经去噪后的输出跳变如何计算？",
+      "params": [
+        {
+          "key": "lam",
+          "label": "正则强度 λ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.25,
+          "unit": "",
+          "default": 1.5
+        },
+        {
+          "key": "sigma",
+          "label": "噪声尺度 σ",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "观测跳变 d",
+        "yLabel": "去噪后跳变",
+        "from": "0",
+        "to": "8",
+        "count": 81,
+        "curves": [
+          {
+            "label": "TV 输出 max(d−λσ,0)",
+            "expr": "max(x-lam*sigma,0)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "恒等输出 d",
+            "expr": "x",
+            "color": "#94a3b8",
+            "dashed": true
+          },
+          {
+            "label": "阈值 λσ",
+            "expr": "lam*sigma",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "有效正则 λσ",
+          "expr": "lam*sigma",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "λ_eff = λ·σ",
+            "when": "噪声尺度归一化的 TV 阈值"
+          }
+        },
+        {
+          "label": "d=5 输出",
+          "expr": "max(5-lam*sigma,0)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "d=5 保留率",
+          "expr": "max(5-lam*sigma,0)/5",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "收缩量 min(d,λσ)",
+          "expr": "min(5,lam*sigma)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "一维全变分去噪对边界跳变做软阈值收缩：小于 λσ 的真实跳变被压到 0，大于阈值的部分保留并整体减去 λσ。",
+      "fail": {
+        "params": {
+          "lam": 3,
+          "sigma": 2
+        },
+        "when": "lam*sigma >= 5",
+        "note": "阈值达到 5 时会把中等强度的真实边缘完全抹平。"
+      }
+    },
+    {
+      "no": 100,
+      "id": "img-wavelet-denoise",
+      "title": "小波软阈值去噪的阈值和收缩量怎么算？",
+      "question": "信号标准差 σ、噪声标准差 σn、阈值系数 k 和样本数 N 已知时，通用阈值与软阈值输出如何计算？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "信号标准差 σ",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "sigman",
+          "label": "噪声标准差 σn",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "k",
+          "label": "阈值系数 k",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "N",
+          "label": "样本数 N",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "unit": "",
+          "default": 256
+        }
+      ],
+      "figure": {
+        "xLabel": "小波系数 |w|",
+        "yLabel": "收缩后幅度",
+        "from": "0",
+        "to": "6",
+        "count": 121,
+        "curves": [
+          {
+            "label": "软阈值输出",
+            "expr": "max(abs(x)-k*sigman*sqrt(2*ln(N)),0)",
+            "color": "#2563eb",
+            "dashed": false
+          },
+          {
+            "label": "信号幅度 σ",
+            "expr": "sigma",
+            "color": "#16a34a",
+            "dashed": true
+          },
+          {
+            "label": "噪声幅度 σn",
+            "expr": "sigman",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "阈值 λ",
+          "expr": "k*sigman*sqrt(2*ln(N))",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "λ = k·σn·√(2 ln N)",
+            "when": "Donoho 通用小波阈值"
+          }
+        },
+        {
+          "label": "信号幅度 σ",
+          "expr": "sigma",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "噪声幅度 σn",
+          "expr": "sigman",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "SNR σ/σn",
+          "expr": "sigma/max(sigman,1e-3)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "小波软阈值把小于 λ 的系数置零、大于 λ 的系数向零收缩；阈值随 σn、k 和 ln N 增大。",
+      "fail": {
+        "params": {
+          "sigma": 0.5,
+          "sigman": 2,
+          "k": 4,
+          "N": 1024
+        },
+        "when": "k*sigman*sqrt(2*ln(N)) > 6",
+        "note": "阈值高于 6 时会过度抹平真实信号细节。"
+      }
     }
   ]
 }
