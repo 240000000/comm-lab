@@ -3358,3 +3358,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/mit6003/course.json` 新增 10 个知识点（no 61–70）：`mit-dft-leak`、`mit-fft-complexity`、`mit-sampling-jitter`、`mit-pole-zero-cancel`、`mit-state-transition`、`mit-wiener`、`mit-quantization`、`mit-hilbert`、`mit-autocorr`、`mit-uncertainty`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（567 条全合格：560 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 MIT 6.003 行 60→70 并补 R626 判据附录；README 三处、works-intro:87（567 屏 / 560 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 567 / MIT 6.003 70；tech-report 体积句按 build 清单更新。
 - 排错：首轮 9/10，mit-61 delta 默认值 0.25 不在滑块档位（min 0 step 0.1），改默认 0.2 后 10/10 通过五项检查。
+
+### R627 电路分析扩充 10 点
+
+- 存档：`docs/dialogues/session-472.md`
+- `public/content/circuit/course.json` 新增 10 个知识点（no 61–70）：`circuit-cb`、`circuit-allpass`、`circuit-bridge`、`circuit-bias`、`circuit-class-b`、`circuit-opderiv`、`circuit-track-hold`、`circuit-esr`、`circuit-noise`、`circuit-bjt-switch`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（577 条全合格：570 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 电路分析行 60→70 并补 R627 判据附录；README 三处、works-intro:87（577 屏 / 570 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 577 / 电路分析 70；tech-report 体积句按 build 清单更新。
+- 排错：首轮 5/10 过，按体检改 5 处（circuit-cb 的 Rc、circuit-bias 的 β、circuit-bridge 的 R 需进图；circuit-allpass C 默认 30、circuit-bridge C 默认 500、circuit-esr L 默认 50 对齐档位）后 10/10 通过。

@@ -5613,6 +5613,969 @@
         "note": "双 T 的元件失配超过 10%，陷波底从 0 抬到约 −26 dB，不再干净"
       },
       "conclusion": "双 T 陷波器的 f0=1/(2πRC)、Q=0.25；R、C 决定陷波频点，元件失配 δ 会让陷波底抬高到约 δ/4，深处不再归零。"
+    },
+    {
+      "no": 61,
+      "id": "circuit-cb",
+      "title": "共基放大器：输入从发射极进，为什么输入阻抗低、输出不反相？",
+      "question": "共基极放大器信号从发射极注入、集电极输出，电流增益近似 1、电压增益约 gmRc，输入阻抗只有 rbe/(1+β)。Ie、Rc 和 β 怎样影响增益与输入阻抗？",
+      "params": [
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 50,
+          "max": 300,
+          "step": 50,
+          "unit": "",
+          "default": 100
+        },
+        {
+          "key": "Ie",
+          "label": "发射极电流 Ie",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "mA",
+          "default": 2
+        },
+        {
+          "key": "Rc",
+          "label": "集电极电阻 Rc",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "集电极电阻 Rc（kΩ）",
+        "yLabel": "电压增益 |Av|",
+        "from": "1",
+        "to": "10",
+        "count": 61,
+        "curves": [
+          {
+            "label": "|Av| = gm·Rc ≈ Ie·Rc/26mV",
+            "expr": "Ie*x/26",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输入阻抗 Zin ≈ rbe/(1+β)（kΩ）",
+            "expr": "26*beta/(Ie*(1+beta))",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 Rc 的增益基准",
+            "expr": "Ie*Rc/26",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "电压增益 |Av|",
+          "expr": "Ie*Rc/26",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "共基：|Av|≈gmRc=Ie·Rc/26mV，同相输出"
+        },
+        {
+          "label": "输入阻抗 Zin",
+          "expr": "26*beta/(Ie*(1+beta))",
+          "unit": "kΩ",
+          "digits": 3
+        },
+        {
+          "label": "输出阻抗 Zout",
+          "expr": "Rc",
+          "unit": "kΩ",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "beta": 50,
+          "Ie": 0.5,
+          "Rc": 10
+        },
+        "when": "Ie <= 0.5",
+        "note": "Ie 最小时 gm 只有约 0.019 S，增益偏低；共基输入阻抗反而随 Ie 减小而升高。"
+      },
+      "conclusion": "共基放大器输入从发射极进、输出从集电极出，|Av|≈gmRc=Ie·Rc/26mV（不反相），输入阻抗 rbe/(1+β) 很低、输出阻抗≈Rc；它没有密勒倍增效应，常做宽带/高频放大级。"
+    },
+    {
+      "no": 62,
+      "id": "circuit-allpass",
+      "title": "全通移相器：频率一变，相位怎么从 0 转到 −180°？",
+      "question": "一阶全通滤波器的幅度恒为 1，但相位 φ=−2·atan(f/fc) 随频率从 0 转到 −180°。R、C 和当前频率 f 怎样决定 fc 与相位？",
+      "params": [
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 3
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "nF",
+          "default": 30
+        },
+        {
+          "key": "f",
+          "label": "当前频率 f",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "输出相位（°）",
+        "from": "0.1",
+        "to": "10",
+        "count": 101,
+        "curves": [
+          {
+            "label": "相位 φ = −2·atan(f/fc)",
+            "expr": "-360/pi*atan(x*2*pi*R*C/1000)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 f 的相位",
+            "expr": "-360/pi*atan(f*2*pi*R*C/1000)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "幅度 |H| = 1（全通）",
+            "expr": "1",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "当前相位 φ",
+          "expr": "-360/pi*atan(f*2*pi*R*C/1000)",
+          "unit": "°",
+          "digits": 0,
+          "answer": true,
+          "hint": "φ=−2·atan(f/fc)，fc=1/(2πRC)；f=fc 时相位 −90°"
+        },
+        {
+          "label": "截止频率 fc",
+          "expr": "1000/(2*pi*R*C)",
+          "unit": "kHz",
+          "digits": 3
+        },
+        {
+          "label": "群时延 τg",
+          "expr": "2*R*C/(1+pow(f*2*pi*R*C/1000,2))",
+          "unit": "µs",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 1,
+          "C": 10,
+          "f": 10
+        },
+        "when": "f >= 5",
+        "note": "f 远高于 fc 时相位接近 −180°，全通退化成反相器，但幅度仍然不变。"
+      },
+      "conclusion": "一阶全通幅度恒为 1，相位 φ=−2·atan(f/fc)，fc=1/(2πRC)；f=fc 时相移 −90°，群时延最大 2RC。它常用来做相位均衡或延时，而不改变各频率幅度。"
+    },
+    {
+      "no": 63,
+      "id": "circuit-bridge",
+      "title": "桥式全波整流：电容滤波后纹波和二极管耐压怎么选？",
+      "question": "全波桥式整流每半个周期给电容充电一次（100 Hz 纹波）。峰压 Vp、滤波电容 C 和负载 R 变动时，纹波 ΔV≈Vp/(2·f·R·C) 怎么变？",
+      "params": [
+        {
+          "key": "Vp",
+          "label": "峰值电压 Vp",
+          "min": 6,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "C",
+          "label": "滤波电容 C",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "unit": "µF",
+          "default": 500
+        },
+        {
+          "key": "R",
+          "label": "负载电阻 R",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "unit": "Ω",
+          "default": 500
+        }
+      ],
+      "figure": {
+        "xLabel": "负载电阻 R（Ω）",
+        "yLabel": "输出纹波峰峰值 ΔV（V）",
+        "from": "100",
+        "to": "2000",
+        "count": 81,
+        "curves": [
+          {
+            "label": "总纹波 ΔV（当前 C）",
+            "expr": "Vp*10000/(x*C)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "C=100 µF 参考",
+            "expr": "Vp*10000/(x*100)",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "纹波比例 ΔV/Vp（%）",
+            "expr": "10000/(x*C)",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 R 的纹波",
+            "expr": "Vp*10000/(R*C)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "纹波峰峰值 ΔV",
+          "expr": "Vp*10000/(R*C)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": "全波整流纹波 ΔV≈Vp/(2f·R·C)=Vp/(100·R·C)，R Ω、C µF 时系数为 10000"
+        },
+        {
+          "label": "纹波百分比",
+          "expr": "10000/(R*C)*100",
+          "unit": "%",
+          "digits": 2
+        },
+        {
+          "label": "直流输出平均值",
+          "expr": "max(Vp-1.4-Vp*5000/(R*C),0)",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Vp": 24,
+          "C": 100,
+          "R": 100
+        },
+        "when": "C <= 100 && R <= 100",
+        "note": "C 最小、负载最重时纹波大到接近电源电压，滤波失效，直流输出被拉塌。"
+      },
+      "conclusion": "桥式整流每 10 ms（50 Hz 电网）充一次电，纹波 ΔV≈Vp/(2fRC)=Vp/(100RC)（R Ω、C F），C 越大或 R 越大纹波越小；每个二极管承受的反向峰值约 Vp−1.4 V（桥式两管串联压降）。"
+    },
+    {
+      "no": 64,
+      "id": "circuit-bias",
+      "title": "分压偏置：β 和温度变化，Q 点为什么还能稳住？",
+      "question": "固定分压 Vb=Vcc/3（R1=20kΩ、R2=10kΩ），发射极电阻 Re 决定 Ie=(Vb−0.7)/Re。Ie、Ic 和 Vce 对 β、Vcc 与 Re 的敏感度如何？",
+      "params": [
+        {
+          "key": "Vcc",
+          "label": "电源 Vcc",
+          "min": 5,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "Re",
+          "label": "发射极电阻 Re",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 0.5
+        },
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 50,
+          "max": 300,
+          "step": 50,
+          "unit": "",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "电流增益 β",
+        "yLabel": "Ie / Ic（mA）",
+        "from": "50",
+        "to": "300",
+        "count": 101,
+        "curves": [
+          {
+            "label": "Ie≈(Vcc/3−0.7)/Re",
+            "expr": "(Vcc/3-0.7)/Re",
+            "color": "#2563eb"
+          },
+          {
+            "label": "Ic=β/(1+β)·Ie",
+            "expr": "x/(1+x)*(Vcc/3-0.7)/Re",
+            "color": "#dc2626"
+          },
+          {
+            "label": "Ib=Ie/(β+1)",
+            "expr": "(Vcc/3-0.7)/Re/(x+1)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 β 的 Ic",
+            "expr": "beta/(1+beta)*(Vcc/3-0.7)/Re",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "静态电流 Ie",
+          "expr": "(Vcc/3-0.7)/Re",
+          "unit": "mA",
+          "digits": 2,
+          "answer": true,
+          "hint": "分压偏置 Vb≈Vcc/3，Ie≈(Vb−0.7)/Re，基本不看 β"
+        },
+        {
+          "label": "集电极电流 Ic",
+          "expr": "beta/(1+beta)*(Vcc/3-0.7)/Re",
+          "unit": "mA",
+          "digits": 2
+        },
+        {
+          "label": "Vce（Rc=0.5kΩ）",
+          "expr": "Vcc-beta/(1+beta)*(Vcc/3-0.7)/Re*(0.5+Re)",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Vcc": 5,
+          "Re": 2,
+          "beta": 50
+        },
+        "when": "Vcc <= 5",
+        "note": "Vcc 最低、Re 最大时 Vb 只比 0.7 V 的开启电压高一点，偏置电流跌到 0.5 mA 以下，Q 点很容易被温度和 β 带偏。"
+      },
+      "conclusion": "分压偏置把基极电位 Vb 钉在 Vcc/3（R1=20k、R2=10k）；只要 Ie·Re 远大于 ΔVBE，Ie≈(Vb−0.7)/Re 几乎与 β 无关，Ic=β/(1+β)Ie 变化不到 1%，这就是共射电路稳定 Q 点的关键。"
+    },
+    {
+      "no": 65,
+      "id": "circuit-class-b",
+      "title": "乙类推挽功放：效率为什么最高只有 78.5%？",
+      "question": "乙类推挽输出级半周导通，输出功率 Pout=Vp²/(2R)，直流功耗 Pdc=2VccVp/(πR)。Vcc、R 和输出峰值 Vp 怎样决定效率 η=πVp/(4Vcc)？",
+      "params": [
+        {
+          "key": "Vcc",
+          "label": "电源电压 Vcc",
+          "min": 5,
+          "max": 24,
+          "step": 1,
+          "unit": "V",
+          "default": 12
+        },
+        {
+          "key": "R",
+          "label": "负载电阻 R",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "Ω",
+          "default": 8
+        },
+        {
+          "key": "Vp",
+          "label": "输出峰值 Vp",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "unit": "V",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "输出峰值 Vp（V）",
+        "yLabel": "效率 η（%）/ 功率（W）",
+        "from": "1",
+        "to": "12",
+        "count": 45,
+        "curves": [
+          {
+            "label": "效率 η=πVp/(4Vcc)（%）",
+            "expr": "100*pi*x/(4*Vcc)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出功率 Pout=Vp²/(2R)",
+            "expr": "x*x/(2*R)",
+            "color": "#059669"
+          },
+          {
+            "label": "直流功耗 Pdc=2VccVp/(πR)",
+            "expr": "2*Vcc*x/(pi*R)",
+            "color": "#d97706",
+            "dashed": true
+          },
+          {
+            "label": "当前 Vp 的效率",
+            "expr": "100*pi*Vp/(4*Vcc)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出功率 Pout",
+          "expr": "Vp*Vp/(2*R)",
+          "unit": "W",
+          "digits": 3,
+          "answer": true,
+          "hint": "乙类：Pout=Vp²/(2R)，Pdc=2Vcc·Vp/(πR)，η=Pout/Pdc=πVp/(4Vcc)"
+        },
+        {
+          "label": "直流功耗 Pdc",
+          "expr": "2*Vcc*Vp/(pi*R)",
+          "unit": "W",
+          "digits": 3
+        },
+        {
+          "label": "效率 η",
+          "expr": "100*pi*Vp/(4*Vcc)",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "Vcc": 12,
+          "R": 8,
+          "Vp": 12
+        },
+        "when": "Vp >= Vcc",
+        "note": "输出峰值顶到电源轨，理想乙类效率到 π/4≈78.5% 的天花板，再上去会削波；实际还要扣交越失真与压降。"
+      },
+      "conclusion": "乙类推挽半周导通：Pout=Vp²/(2R)，Pdc=2Vcc·Vp/(πR)，η=πVp/(4Vcc)；Vp=Vcc 时理想最高效率 π/4≈78.5%，实际因交越失真和 Vce(sat) 更低，而且小信号时效率按 Vp/Vcc 线性下降。"
+    },
+    {
+      "no": 66,
+      "id": "circuit-opderiv",
+      "title": "运放微分器：频率越高增益越大，为什么容易放大噪声？",
+      "question": "反相微分器输入电容 C、反馈电阻 R，增益幅度 |Av|=2πfRC。频率、R 和 C 一动，增益涨得多快？高频为什么难用？",
+      "params": [
+        {
+          "key": "R",
+          "label": "反馈电阻 R",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "输入电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        },
+        {
+          "key": "f",
+          "label": "当前频率 f",
+          "min": 0.1,
+          "max": 100,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（kHz）",
+        "yLabel": "增益幅度 |Av|",
+        "from": "0.1",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "|Av| = 2πfRC",
+            "expr": "2*pi*x*R*C/1000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 f 的增益",
+            "expr": "2*pi*f*R*C/1000",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "单位增益参考 1",
+            "expr": "1",
+            "color": "#6b7280",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "增益幅度 |Av|",
+          "expr": "2*pi*f*R*C/1000",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": "微分器 |Av|=2πfRC，相位 +90°；f 每升 10 倍增益也升 10 倍"
+        },
+        {
+          "label": "单位增益频率 1/(2πRC)",
+          "expr": "1000/(2*pi*R*C)",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "相位",
+          "expr": "90",
+          "unit": "°",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 20,
+          "C": 100,
+          "f": 100
+        },
+        "when": "f >= 50",
+        "note": "f 到 50 kHz 以上时增益已超千倍，开环增益和电源轨根本给不出，实际输出饱和；高频噪声也被同样放大。"
+      },
+      "conclusion": "理想微分器 |Av|=2πfRC，增益随 f 线性上升、相位 +90°；因此高频噪声和干扰被成倍放大、还容易不稳定，实际电路要在反馈电阻上并小电容限带宽，或改用有源微分器的补偿拓扑。"
+    },
+    {
+      "no": 67,
+      "id": "circuit-track-hold",
+      "title": "采样保持：捕获时间和保持降额怎么由 Ron、C 与漏电流决定？",
+      "question": "采样保持电路靠开关 Ron 给保持电容 C 充电，捕获时间约 5RonC；保持阶段漏电流 Ileak 使电压按 dV/dt=Ileak/C 下降。三个参数各卡哪一头？",
+      "params": [
+        {
+          "key": "C",
+          "label": "保持电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        },
+        {
+          "key": "Ron",
+          "label": "开关导通电阻 Ron",
+          "min": 10,
+          "max": 500,
+          "step": 10,
+          "unit": "Ω",
+          "default": 100
+        },
+        {
+          "key": "Ileak",
+          "label": "保持漏电流 Ileak",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "nA",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "保持电容 C（nF）",
+        "yLabel": "5τ（ns）/ 垂降率（V/s）",
+        "from": "1",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "采集时间 5τ = 5RonC（ns）",
+            "expr": "5*Ron*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "垂降率 Ileak/C（V/s）",
+            "expr": "Ileak/x",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "当前 C 的 5τ（ns）",
+            "expr": "5*Ron*C",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "采集时间 5τ",
+          "expr": "5*Ron*C",
+          "unit": "ns",
+          "digits": 1,
+          "answer": true,
+          "hint": "τ=Ron·C；5τ 充电到 99.3%，C 越大捕获越慢"
+        },
+        {
+          "label": "垂降率 dV/dt",
+          "expr": "Ileak/C",
+          "unit": "V/s",
+          "digits": 2
+        },
+        {
+          "label": "保持 1 µs 的电压下降",
+          "expr": "Ileak/C*1e-6",
+          "unit": "V",
+          "digits": 6
+        }
+      ],
+      "fail": {
+        "params": {
+          "C": 1,
+          "Ron": 500,
+          "Ileak": 10
+        },
+        "when": "C <= 1",
+        "note": "保持电容最小时漏电流把它拉得最快：1 nF、10 nA 下每秒跌 10 V，保持阶段很快失真。"
+      },
+      "conclusion": "采样阶段 τ=Ron·C、5τ 到 99.3%；保持阶段 Ileak 造成 dV/dt=Ileak/C。C 越大保持越稳但捕获越慢，所以采样保持要在 speed 与 droop 之间折中，并用低漏电开关/缓冲器。"
+    },
+    {
+      "no": 68,
+      "id": "circuit-esr",
+      "title": "Buck 输出纹波：电容 ESR 和容性纹波各占多少？",
+      "question": "Buck 电感纹波 ΔIL=Vin·D(1−D)/(L·fs)=30/L A（Vin=12V、D=0.5、fs=100kHz 时）；输出纹波 ΔV=ΔIL·(ESR+1/(8fsC))。L、C、ESR 各贡献多少？",
+      "params": [
+        {
+          "key": "L",
+          "label": "电感 L",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "µH",
+          "default": 50
+        },
+        {
+          "key": "C",
+          "label": "输出电容 C",
+          "min": 10,
+          "max": 200,
+          "step": 10,
+          "unit": "µF",
+          "default": 100
+        },
+        {
+          "key": "ESR",
+          "label": "电容 ESR",
+          "min": 0.01,
+          "max": 0.5,
+          "step": 0.01,
+          "unit": "Ω",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "输出电容 C（µF）",
+        "yLabel": "输出纹波 ΔV（mV）",
+        "from": "10",
+        "to": "200",
+        "count": 101,
+        "curves": [
+          {
+            "label": "总纹波 ΔV（ESR+容性）",
+            "expr": "(30/L)*(ESR+1.25/x)*1000",
+            "color": "#2563eb"
+          },
+          {
+            "label": "仅容性纹波",
+            "expr": "(30/L)*(1.25/x)*1000",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 C 的总纹波",
+            "expr": "(30/L)*(ESR+1.25/C)*1000",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出纹波 ΔV",
+          "expr": "(30/L)*(ESR+1.25/C)",
+          "unit": "V",
+          "digits": 4,
+          "answer": true,
+          "hint": "ΔV=ΔIL·(ESR+1/(8fsC))，ΔIL≈Vin·D(1−D)/(L·fs)=30/L A"
+        },
+        {
+          "label": "电感纹波电流 ΔIL",
+          "expr": "30/L",
+          "unit": "A",
+          "digits": 3
+        },
+        {
+          "label": "ESR 纹波占比",
+          "expr": "ESR/(ESR+1.25/C)*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "L": 100,
+          "C": 10,
+          "ESR": 0.5
+        },
+        "when": "ESR >= 0.5",
+        "note": "ESR 取最大时 ESR 项 0.5 Ω 远大过容性项 1/(8fsC)=1.25/C Ω，纹波几乎全由电容 ESR 决定，换大 C 也压不下去。"
+      },
+      "conclusion": "Buck 输出纹波由电感电流纹波穿过电容阻抗产生：ESR 项 ΔIL·ESR 与容性项 ΔIL/(8fsC) 相加。大 ESR 的电解电容靠堆容量没用，得选低 ESR 或并联多个电容；增大 L 或提高 fs 直接压低 ΔIL。"
+    },
+    {
+      "no": 69,
+      "id": "circuit-noise",
+      "title": "RC 热噪声：为什么总噪声是 √(kT/C)，与电阻 R 无关？",
+      "question": "电阻 R 的热噪声密度 √(4kTR)，经电容 C 限带后积分得到总 RMS 噪声 √(kT/C)。R、C 和温度 T 分别影响密度、带宽和总噪声哪一部分？",
+      "params": [
+        {
+          "key": "R",
+          "label": "电阻 R",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "C",
+          "label": "电容 C",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "nF",
+          "default": 10
+        },
+        {
+          "key": "T",
+          "label": "绝对温度 T",
+          "min": 300,
+          "max": 400,
+          "step": 5,
+          "unit": "K",
+          "default": 300
+        }
+      ],
+      "figure": {
+        "xLabel": "电阻 R（kΩ）",
+        "yLabel": "噪声密度 nV/√Hz / 总噪声 µV",
+        "from": "1",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "热噪声密度 √(4kTR)（nV/√Hz）",
+            "expr": "sqrt(4*1.380649e-23*T*x*1e3)*1e9",
+            "color": "#2563eb"
+          },
+          {
+            "label": "kTC 总噪声 √(kT/C)（µV）",
+            "expr": "sqrt(1.380649e-23*T/(C*1e-9))*1e6",
+            "color": "#dc2626",
+            "dashed": true
+          },
+          {
+            "label": "噪声带宽 1/(4RC)（Hz）",
+            "expr": "1/(4*x*1e3*C*1e-9)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 R 的噪声密度",
+            "expr": "sqrt(4*1.380649e-23*T*R*1e3)*1e9",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "kTC 总噪声 RMS",
+          "expr": "sqrt(1.380649e-23*T/(C*1e-9))*1e6",
+          "unit": "µV",
+          "digits": 3,
+          "answer": true,
+          "hint": "RC 低通总积分噪声 √(kT/C)，与 R 无关；R 只决定带宽 1/(4RC) 与密度"
+        },
+        {
+          "label": "热噪声密度",
+          "expr": "sqrt(4*1.380649e-23*T*R*1e3)*1e9",
+          "unit": "nV/√Hz",
+          "digits": 3
+        },
+        {
+          "label": "噪声带宽",
+          "expr": "1/(4*R*1e3*C*1.1e-9)",
+          "unit": "Hz",
+          "digits": 0,
+          "hint": "按单极点等效噪声带宽 1/(4RC) 估算"
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 1,
+          "C": 1,
+          "T": 300
+        },
+        "when": "C <= 1",
+        "note": "保持/积分电容最小时 √(kT/C) 最大（10 nF 时约 0.64 µV，1 nF 约 2 µV）；继续减小电容只会抬高总噪声。"
+      },
+      "conclusion": "电阻热噪声密度 √(4kTR) 随 R 增大，但 RC 低通的等效噪声带宽 1/(4RC) 同步减小，积分总噪声固定为 √(kT/C)，与 R 无关。要降总噪声就增大 C，或者降低温度；加大 R 只降低带宽不降总噪声。"
+    },
+    {
+      "no": 70,
+      "id": "circuit-bjt-switch",
+      "title": "BJT 开关：基极驱动到多大，三极管才算饱和导通？",
+      "question": "BJT 开关的饱和条件是 βIb ≥ Ic(sat)=(Vcc−0.2)/Rc，其中 Ib=(Vin−0.7)/Rb。Vin、Rb、Rc 和 β 怎样决定过驱动比？",
+      "params": [
+        {
+          "key": "Vin",
+          "label": "输入电压 Vin",
+          "min": 0.5,
+          "max": 12,
+          "step": 0.5,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "Rb",
+          "label": "基极电阻 Rb",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kΩ",
+          "default": 10
+        },
+        {
+          "key": "Rc",
+          "label": "集电极电阻 Rc",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kΩ",
+          "default": 1
+        },
+        {
+          "key": "beta",
+          "label": "电流增益 β",
+          "min": 20,
+          "max": 300,
+          "step": 10,
+          "unit": "",
+          "default": 100
+        }
+      ],
+      "figure": {
+        "xLabel": "基极电阻 Rb（kΩ）",
+        "yLabel": "过驱动比 βIb/Ic(sat)",
+        "from": "1",
+        "to": "100",
+        "count": 101,
+        "curves": [
+          {
+            "label": "过驱动比（Vin 当前）",
+            "expr": "beta*max(Vin-0.7,0)/x/max((12-0.2)/Rc,1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "饱和临界线 = 1",
+            "expr": "1",
+            "color": "#6b7280",
+            "dashed": true
+          },
+          {
+            "label": "当前 Rb 的过驱动比",
+            "expr": "beta*max(Vin-0.7,0)/Rb/max((12-0.2)/Rc,1e-9)",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "过驱动比 βIb/Ic(sat)",
+          "expr": "beta*max(Vin-0.7,0)/Rb/max((12-0.2)/Rc,1e-9)",
+          "unit": "×",
+          "digits": 2,
+          "answer": true,
+          "hint": "Ib=(Vin−0.7)/Rb；Ic(sat)=(Vcc−0.2)/Rc；饱和要求 βIb≥Ic(sat)，过驱动比≥1"
+        },
+        {
+          "label": "基极电流 Ib",
+          "expr": "max(Vin-0.7,0)/Rb",
+          "unit": "mA",
+          "digits": 3
+        },
+        {
+          "label": "集电极饱和电流 Ic(sat)",
+          "expr": "12/Rc",
+          "unit": "mA",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "Vin": 0.5,
+          "Rb": 10,
+          "Rc": 1,
+          "beta": 100
+        },
+        "when": "Vin <= 0.7",
+        "note": "Vin 低于 0.7 V 的 BE 开启电压时 Ib=0，三极管完全截止，负载上得不到电流。"
+      },
+      "conclusion": "BJT 开关的两个状态：Vin<0.7 V 时截止（Ib=0）；Vin>0.7 V 后 Ib=(Vin−0.7)/Rb，只有当 βIb≥Ic(sat)=(Vcc−0.2)/Rc 时才进饱和（过驱动比≥1）；饱和后 Vce≈0.2 V 低损耗导通。"
     }
   ]
 }
