@@ -3757,6 +3757,718 @@
         "note": "t0=1 ms 时 1 kHz 处相移 −360°，与零延迟同相；只比较相位差会误以为没有延迟，实际晚了一整个周期"
       },
       "conclusion": "时移 x(t−t0) 的傅里叶变换是 X(f)·e^{−j2πf t0}：|X(f)| 一字不动，相位多了一条斜率 −360°·t0 的直线，斜率正好等于群时延。"
+    },
+    {
+      "no": 51,
+      "id": "mit-integration",
+      "title": "理想积分器：频率越低，增益为什么越大？",
+      "question": "理想积分器对正弦输入的频率响应是 H(jω)=1/(jω)。输入幅度 A、频率 f 时，输出幅度和相位各是多少？",
+      "params": [
+        {
+          "key": "f",
+          "label": "输入频率 f",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "Hz",
+          "default": 1
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "V",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (Hz)",
+        "yLabel": "幅度",
+        "from": "0.1",
+        "to": "5",
+        "count": 400,
+        "curves": [
+          {
+            "label": "|H|=1/(2πf)",
+            "expr": "1/(2*pi*x+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出幅度 A/(2πx)",
+            "expr": "A/(2*pi*x+1e-9)",
+            "color": "#059669",
+            "dashed": true
+          },
+          {
+            "label": "当前 f 处输出幅度 A/(2πf)",
+            "expr": "A/(2*pi*f+1e-9)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "积分器幅度增益",
+          "expr": "1/(2*pi*f)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "输出正弦幅度",
+          "expr": "A/(2*pi*f)",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": "H(jω)=1/(jω)，ω=2πf，幅度 |H|=1/(2πf)，相位滞后 90°"
+        },
+        {
+          "label": "相位滞后",
+          "expr": "90",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "f": 0.1
+        },
+        "when": "2*pi*f < 1",
+        "note": "f=0.1 Hz 时 1/(2πf)=1.59 看似很大，但理想积分器的直流增益理论无穷、实际会饱和；积分器不是低频放大器。"
+      },
+      "conclusion": "积分器 H(jω)=1/(jω) 的幅度随频率按 1/f 下降，相位恒滞后 90°；频率越低增益越大，直流分量理论上无穷大。"
+    },
+    {
+      "no": 52,
+      "id": "mit-conj-sym",
+      "title": "实信号的频谱：负频率为什么不是另一份信息？",
+      "question": "实信号 x(t)=e^(−at)u(t) 的傅里叶变换 X(ω)=1/(a+jω)。它的实部、虚部分别是什么对称性？正负频率的幅度和相位有什么关系？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减率 a",
+          "min": 0.2,
+          "max": 3,
+          "step": 0.1,
+          "unit": "s⁻¹",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad/s)",
+        "yLabel": "实部 / 虚部",
+        "from": "-6",
+        "to": "6",
+        "count": 500,
+        "curves": [
+          {
+            "label": "实部 Re{X}=a/(a²+ω²)",
+            "expr": "a/(a*a+x*x+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "虚部 Im{X}=−ω/(a²+ω²)",
+            "expr": "-x/(a*a+x*x+1e-9)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "|X(+1 rad/s)|",
+          "expr": "1/sqrt(a*a+1)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "|X(−1 rad/s)|",
+          "expr": "1/sqrt(a*a+1)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "实信号满足 X(−ω)=X*(ω)：幅度是偶函数、相位是奇函数，负频率只提供共轭信息"
+        },
+        {
+          "label": "相位差 ∠X(+1)−∠X(−1)",
+          "expr": "2*atan(1/a)",
+          "unit": "rad",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.2
+        },
+        "when": "a <= 0.3",
+        "note": "a 很小时拖尾很长，谱线在零频附近很尖且正负频率谱翼接近；对称关系仍成立，但分辨两根谱线更难。"
+      },
+      "conclusion": "实信号的频谱满足共轭对称：实部偶对称、虚部奇对称，幅度偶对称、相位奇对称，所以负频率不是额外信息。"
+    },
+    {
+      "no": 53,
+      "id": "mit-final-value",
+      "title": "拉普拉斯终值定理：阶跃响应最后停在哪？",
+      "question": "一阶系统 H(s)=1/(τs+1) 接单位阶跃，Y(s)=1/[s(τs+1)]。时间常数 τ 变化时终值会变吗？终值定理为什么只取 s→0？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "t (s)",
+        "yLabel": "y(t)",
+        "from": "0",
+        "to": "10",
+        "count": 500,
+        "curves": [
+          {
+            "label": "阶跃响应 1−e^(−t/τ)",
+            "expr": "1-exp(-x/tau)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "终值 1",
+            "expr": "1",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "终值 y(∞)",
+          "expr": "1",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "终值定理：lim_{s→0} sY(s)=lim 1/(τs+1)=1，与 τ 无关"
+        },
+        {
+          "label": "上升到 63% 的时间",
+          "expr": "tau",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "t=τ 时 y",
+          "expr": "1-exp(-1)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "tau": 0.1
+        },
+        "when": "tau <= 0.2",
+        "note": "τ=0.1 s 时响应很快，但终值仍为 1；终值只由 sY(s) 在 s→0 的极限决定，若 sY(s) 在虚轴有极点（如积分器）极限不存在，不能直接用。"
+      },
+      "conclusion": "终值定理：若 sY(s) 的所有极点都在左半平面，则 y(∞)=lim_{s→0} sY(s)；一阶系统的阶跃终值恒为 1，τ 只改变过渡快慢。"
+    },
+    {
+      "no": 54,
+      "id": "mit-fir-linear-phase",
+      "title": "线性相位 FIR：为什么群时延恰好是 (N−1)/2 个样点？",
+      "question": "实系数对称 FIR 滤波器长度 N（奇数），冲激响应关于中心对称。相位为什么是直线？群时延和 Nyquist 处的相位滞后各是多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "滤波器长度 N",
+          "min": 3,
+          "max": 21,
+          "step": 2,
+          "unit": "点",
+          "default": 9
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 Ω (rad)",
+        "yLabel": "相位 / 群时延",
+        "from": "0",
+        "to": "3.14159",
+        "count": 400,
+        "curves": [
+          {
+            "label": "线性相位 ∠H=−(N−1)/2·Ω",
+            "expr": "-((N-1)/2)*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "群时延（样点）",
+            "expr": "(N-1)/2",
+            "color": "#059669",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "群时延",
+          "expr": "(N-1)/2",
+          "unit": "样点",
+          "digits": 1,
+          "answer": true,
+          "hint": "对称 FIR 的冲激响应关于 (N−1)/2 对称，相位斜率恒为 −(N−1)/2，群时延就是中心位置"
+        },
+        {
+          "label": "Nyquist 相位",
+          "expr": "-pi*(N-1)/2",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "时延（fs=8 kHz）",
+          "expr": "(N-1)/2/8000*1000",
+          "unit": "ms",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 3
+        },
+        "when": "N <= 3",
+        "note": "3 点滑动平均只有 1 个样点延迟，过渡带很宽；阶数越高选择性越好但延迟越长，而且对称性一旦被破坏就不再是线性相位。"
+      },
+      "conclusion": "实系数对称 FIR 的相位是严格的线性函数，群时延恒为 (N−1)/2 个样点；不同频率分量晚同样的时间，所以波形不产生相位失真。"
+    },
+    {
+      "no": 55,
+      "id": "mit-butterworth",
+      "title": "巴特沃斯低通：阶数一加，通带为什么更平、滚降更陡？",
+      "question": "N 阶巴特沃斯低通的幅度平方为 |H|²=1/[1+(ω/ωc)^(2N)]。在截止频率处幅度是多少？阶数如何影响 2ωc 处幅度和高频滚降？",
+      "params": [
+        {
+          "key": "N",
+          "label": "阶数 N",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "阶",
+          "default": 3
+        },
+        {
+          "key": "fc",
+          "label": "截止角频率 ωc",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad/s)",
+        "yLabel": "|H|",
+        "from": "0.1",
+        "to": "10",
+        "count": 500,
+        "curves": [
+          {
+            "label": "|H|=1/√(1+(ω/ωc)^(2N))",
+            "expr": "1/sqrt(1+pow(x/fc,2*N))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "−3 dB 参考",
+            "expr": "0.70710678",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "ω=ωc 处幅度",
+          "expr": "0.70710678",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "在 ω=ωc 处 (ω/ωc)^(2N)=1，所以 |H|=1/√2，与阶数 N 无关"
+        },
+        {
+          "label": "2ωc 处幅度",
+          "expr": "1/sqrt(1+pow(2,2*N))",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "高频滚降",
+          "expr": "-20*N",
+          "unit": "dB/dec",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 1
+        },
+        "when": "N <= 1",
+        "note": "N=1 时每十倍频程只掉 20 dB，离“砖墙”很远；加阶数能变陡，但通带相位和群时延也会增大。"
+      },
+      "conclusion": "巴特沃斯低通在 ωc 处恒为 −3 dB，阶数 N 越高过渡带越窄、阻带滚降越陡（−20N dB/dec），代价是相位非线性与群时延增大。"
+    },
+    {
+      "no": 56,
+      "id": "mit-double-pole",
+      "title": "重极点：为什么两个相同极点会多出一个 n 因子？",
+      "question": "H(z)=1/(1−a z⁻¹)² 的逆 z 变换为 h[n]=(n+1)aⁿu[n]。峰值出现在哪？和单极点 aⁿ 比，衰减为什么变慢？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点半径 a",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.7
+        }
+      ],
+      "figure": {
+        "xLabel": "n (样点)",
+        "yLabel": "h[n]",
+        "from": "0",
+        "to": "30",
+        "count": 300,
+        "curves": [
+          {
+            "label": "重极点 (n+1)aⁿ",
+            "expr": "(x+1)*pow(a,x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "单极点 aⁿ",
+            "expr": "pow(a,x)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值位置 n*",
+          "expr": "-1/(ln(max(a,0.05))+1e-9)-1",
+          "unit": "样点",
+          "digits": 2,
+          "answer": true,
+          "hint": "ln h=(ln(n+1)+n ln a)，令 1/(n+1)+ln a=0 得 n*=−1/ln a−1"
+        },
+        {
+          "label": "峰值",
+          "expr": "(-1/(ln(max(a,0.05))+1e-9))*pow(max(a,0.05),-1/(ln(max(a,0.05))+1e-9)-1)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "h[0]",
+          "expr": "1",
+          "unit": "",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.9
+        },
+        "when": "a >= 0.9",
+        "note": "a=0.9 时峰值拖到约 9.5 个样点，重极点的 n 因子让衰减明显慢于单极点；再靠近单位圆就接近临界稳定。"
+      },
+      "conclusion": "重极点 (1−a z⁻¹)⁻² 的逆变换含 n·aⁿ 因子；极点在单位圆内时 n 因子让峰值右移、衰减变慢，a 越接近 1 拖尾越长。"
+    },
+    {
+      "no": 57,
+      "id": "mit-resolution",
+      "title": "观测越久频率越准：1/T 的分辨率极限",
+      "question": "两路单音的频率间隔为 Δf。用矩形窗观测 T 秒，频谱能分辨的最小间隔是多少？想分开这两个音至少要看多久？",
+      "params": [
+        {
+          "key": "df",
+          "label": "两音间隔 Δf",
+          "min": 0.25,
+          "max": 4,
+          "step": 0.25,
+          "unit": "Hz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "观测时长 T (s)",
+        "yLabel": "频率间隔 (Hz)",
+        "from": "0.1",
+        "to": "5",
+        "count": 500,
+        "curves": [
+          {
+            "label": "可分辨的最小间隔 1/T",
+            "expr": "1/(x+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "两音间隔 Δf",
+            "expr": "df",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "两音间隔",
+          "expr": "df",
+          "unit": "Hz",
+          "digits": 2
+        },
+        {
+          "label": "分辨所需最短观测时长",
+          "expr": "1/df",
+          "unit": "s",
+          "digits": 2,
+          "answer": true,
+          "hint": "矩形窗主瓣宽约 2/T，两音间隔至少约 1/T 才能分辨，所以最短观测 T=1/Δf"
+        },
+        {
+          "label": "T=1 s 时的分辨率",
+          "expr": "1",
+          "unit": "Hz",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "df": 0.25
+        },
+        "when": "1/df >= 4",
+        "note": "Δf=0.25 Hz 需要至少 4 s 观测；补零只加密频点，不会凭空增加分辨率，真正决定分辨率的是观测时长 T。"
+      },
+      "conclusion": "频率分辨率由观测时长决定，约 1/T；要分开间隔 Δf 的两根谱线必须观测够 T≈1/Δf，补零不能提高物理分辨率。"
+    },
+    {
+      "no": 58,
+      "id": "mit-bilinear",
+      "title": "双线性变换：数字频率被 tan 弯折成什么样？",
+      "question": "双线性变换把 s 平面映射到 z 平面，数字角频率 Ω 对应的等效模拟角频率是 ω=(2/T)tan(Ω/2)。采样周期 T 变了，这条曲线怎么动？",
+      "params": [
+        {
+          "key": "T",
+          "label": "采样周期 T",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "s",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 Ω (rad)",
+        "yLabel": "等效模拟频率 (rad/s)",
+        "from": "0",
+        "to": "3.14159",
+        "count": 400,
+        "curves": [
+          {
+            "label": "ω=(2/T)tan(Ω/2)",
+            "expr": "2/T*tan(x/2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "线性参考 ω=Ω/T",
+            "expr": "x/T",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Ω=π/2 处等效模拟频率",
+          "expr": "2/T",
+          "unit": "rad/s",
+          "digits": 2,
+          "answer": true,
+          "hint": "Ω=π/2 时 tan(Ω/2)=tan(π/4)=1，故 ω=2/T；数字频率接近 π 时对应模拟频率趋于无穷"
+        },
+        {
+          "label": "Ω=π/4 处等效频率",
+          "expr": "2/T*tan(pi/8)",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "Ω=3π/4 处等效频率",
+          "expr": "2/T*tan(3*pi/8)",
+          "unit": "rad/s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "T": 0.01
+        },
+        "when": "2/T > 100",
+        "note": "T 很小时 2/T 很大，看似能覆盖很高频率，但 Ω→π 时 tan 发散、整个虚轴被压进有限频段，预畸变必须按 ω=2/T·tan(Ω/2) 算。"
+      },
+      "conclusion": "双线性变换的映射为 ω=(2/T)tan(Ω/2)：低频近似线性，越靠近 Ω=π 非线性越强（ω→∞），所以数字滤波器设计要做频率预畸变。"
+    },
+    {
+      "no": 59,
+      "id": "mit-minphase",
+      "title": "最小相位系统：幅频相同，相位为什么不同？",
+      "question": "H_min=(s+z)/(s+p) 与 H_nmp=(s−z)/(s+p)（z,p>0）有完全相同的幅频响应。它们的相位差是多少？哪个是最小相位系统？",
+      "params": [
+        {
+          "key": "z",
+          "label": "零点大小 z",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "s⁻¹",
+          "default": 1
+        },
+        {
+          "key": "p",
+          "label": "极点大小 p",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "s⁻¹",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "ω (rad/s)",
+        "yLabel": "相位 (rad)",
+        "from": "0.1",
+        "to": "10",
+        "count": 500,
+        "curves": [
+          {
+            "label": "最小相位 ±(jω+z)/(jω+p)",
+            "expr": "atan(x/z)-atan(x/p)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "非最小相位 ∠(jω−z)/(jω+p)",
+            "expr": "pi-atan(x/z)-atan(x/p)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "两者幅频(ω=1)",
+          "expr": "sqrt(1+z*z)/sqrt(1+p*p)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "|jω+z|=|jω−z|，所以传递函数零点在左半平面还是右半平面不改变幅频，只改变相位与群时延"
+        },
+        {
+          "label": "最小相位相位(ω=1)",
+          "expr": "atan(1/z)-atan(1/p)",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "非最小相位多出的相位(ω=1)",
+          "expr": "pi-2*atan(1/z)",
+          "unit": "rad",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "z": 5
+        },
+        "when": "z >= 3",
+        "note": "零点在右半平面（z 大）时幅频不变但相位多出 π−2atan(ω/z)，群时延更大甚至为负；最小相位要求所有零极点都在左半平面。"
+      },
+      "conclusion": "最小相位系统的零极点都在左半平面：相同幅频下它的相位滞后最小、群时延最小，也是唯一存在稳定因果逆系统的选择。"
+    },
+    {
+      "no": 60,
+      "id": "mit-steady-error",
+      "title": "比例反馈：稳态误差 1/(1+K) 是哪里来的？",
+      "question": "一阶对象 H(s)=1/(τs+1) 加单位反馈和比例增益 K。闭环阶跃响应的终值是多少？稳态误差和时间常数随 K 怎么变？",
+      "params": [
+        {
+          "key": "K",
+          "label": "比例增益 K",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "tau",
+          "label": "对象时间常数 τ",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "t (s)",
+        "yLabel": "阶跃响应 y(t)",
+        "from": "0",
+        "to": "10",
+        "count": 500,
+        "curves": [
+          {
+            "label": "y(t)=K/(1+K)(1−e^(−t(1+K)/τ))",
+            "expr": "K/(1+K)*(1-exp(-x*(1+K)/tau))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "稳态值 K/(1+K)",
+            "expr": "K/(1+K)",
+            "color": "#d97706",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳态误差 e(∞)",
+          "expr": "1/(1+K)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": "闭环 H_cl=K/(τs+1+K)，阶跃终值 K/(1+K)，单位输入下误差 1−K/(1+K)=1/(1+K)"
+        },
+        {
+          "label": "稳态输出",
+          "expr": "K/(1+K)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "闭环时间常数",
+          "expr": "tau/(1+K)",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "K": 0.1
+        },
+        "when": "1/(1+K) > 0.7",
+        "note": "K 太小稳态误差 91%，输出几乎没起来；加大 K 能压误差、加快响应，但会放大噪声并影响稳定性，要稳态无差需加积分环节。"
+      },
+      "conclusion": "比例反馈的闭环直流增益 K/(1+K)、稳态误差 1/(1+K)，时间常数缩为 τ/(1+K)：增益换来了更小的误差和更快的响应，但稳态误差只能逼近 0 不能等于 0。"
     }
   ]
 }
