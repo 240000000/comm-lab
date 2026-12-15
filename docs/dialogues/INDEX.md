@@ -3302,3 +3302,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/signals/course.json` 新增 10 个知识点（no 51–60）：`sig-spectral-leakage`、`sig-cyclic-conv`、`sig-alias-fold`、`sig-hp-rc`、`sig-phase-group`、`sig-exp-spectrum`、`sig-decimation`、`sig-interp`、`sig-fir-delay`、`sig-jitter`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（487 条全合格：480 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 信号与系统行 50→60 并补 R618 判据附录；README 三处、works-intro:87（487 屏 / 480 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 487 / 信号与系统 60；tech-report 体积句按 build 清单更新。
 - 排错：首轮生成草稿缺顶层 `pack` 字段，补 `"pack": "signals"` 后 10/10 通过五项检查写盘。
+
+### R619 数字信号处理（换教材）扩充 10 点
+
+- 存档：`docs/dialogues/session-464.md`
+- `public/content/dsp-downey/course.json` 新增 10 个知识点（no 51–60）：`td-welch`、`td-bandpass`、`td-iir-phase`、`td-fm-carson`、`td-integrator`、`td-adc-snr`、`td-im3`、`td-bilinear`、`td-blackman`、`td-lpc`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（497 条全合格：490 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理（换教材）行 50→60 并补 R619 判据附录；README 三处、works-intro:87（497 屏 / 490 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 497 / 数字信号处理（换教材）60；tech-report 体积句按 build 清单更新。
+- 排错：首轮 4/10 通过；修复滑块只进读数没进图（L/fs、B、fs、N）、探针 a=1 时 1/(1−a) 等除零（加 max(...,1e-6)）与双线性 f_a 读数写错后 10/10 通过五项检查写盘。

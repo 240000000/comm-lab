@@ -3949,6 +3949,822 @@
         "note": "Q=50 时带宽只有 20 Hz，冲激响应要振铃约 16 ms"
       },
       "conclusion": "品质因数 Q 把谐振频率、带宽和振铃时间绑在一起：Q 越高，峰越尖（带宽 f0/Q），振铃衰减时间常数 Q/(πf0) 越长。"
+    },
+    {
+      "no": 51,
+      "id": "td-welch",
+      "title": "Welch 平均：分段数 M 把谱估计标准差压低多少？",
+      "question": "把一段 1024 点数据分成 M 段做平均，周期图的标准差（相对均值）是多少？",
+      "params": [
+        {
+          "key": "M",
+          "label": "分段数 M",
+          "min": 1,
+          "max": 32,
+          "step": 1,
+          "unit": "段",
+          "default": 8
+        },
+        {
+          "key": "L",
+          "label": "每段长度 L",
+          "min": 64,
+          "max": 1024,
+          "step": 64,
+          "unit": "点",
+          "default": 256
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "unit": "Hz",
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "每段长度 L（点）",
+        "yLabel": "频率分辨率 Δf（Hz）",
+        "from": "64",
+        "to": "1024",
+        "count": 16,
+        "markerX": "L",
+        "markerLabel": "当前 L",
+        "curves": [
+          {
+            "label": "Δf=fs/L",
+            "expr": "fs/x"
+          },
+          {
+            "label": "平均后等效 Δf/√M",
+            "expr": "fs/x/sqrt(M)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相对标准差 1/√M",
+          "expr": "1/sqrt(M)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "σ/μ≈1/√M",
+            "when": "M>0"
+          }
+        },
+        {
+          "label": "频率分辨率 Δf=fs/L",
+          "expr": "fs/L",
+          "unit": "Hz",
+          "digits": 3
+        },
+        {
+          "label": "50% 重叠时的段数",
+          "expr": "2*M-1",
+          "unit": "段",
+          "digits": 1
+        }
+      ],
+      "conclusion": "把数据分成 M 段做平均，周期图的方差约降为 1/M，标准差降为 1/√M；段数越多越稳，但每段变短、Δf=fs/L 会变粗，这是方差与分辨率的交换。",
+      "fail": {
+        "params": {
+          "M": 1
+        },
+        "when": "M<=1",
+        "note": "只分一段等于没有平均，标准差还是 1；要压低方差必须多分段或做平滑。"
+      }
+    },
+    {
+      "no": 52,
+      "id": "td-bandpass",
+      "title": "带通采样：中频 f0、带宽 B 和 fs 怎么选？",
+      "question": "中频 f0=30 kHz、带宽 B=4 kHz 的带通信号，采样率选 2B 也能行？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "中心频率 f0",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "kHz",
+          "default": 30
+        },
+        {
+          "key": "B",
+          "label": "带宽 B",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kHz",
+          "default": 4
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 4,
+          "max": 30,
+          "step": 2,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "采样率 fs（kHz）",
+        "yLabel": "频率（kHz）",
+        "from": "4",
+        "to": "30",
+        "count": 27,
+        "markerX": "fs",
+        "markerLabel": "当前 fs",
+        "curves": [
+          {
+            "label": "混叠后中心 |f0−round(f0/fs)·fs|",
+            "expr": "abs(f0-round(f0/x)*x)"
+          },
+          {
+            "label": "原中心 f0",
+            "expr": "f0",
+            "dashed": true
+          },
+          {
+            "label": "带宽 B",
+            "expr": "B",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "带通采样最低速率 2B",
+          "expr": "2*B",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "折叠后的中心频率",
+          "expr": "abs(f0-round(f0/fs)*fs)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "|f0 − round(f0/fs)·fs|",
+            "when": "fs>0"
+          }
+        },
+        {
+          "label": "占用带宽比例 2B/fs",
+          "expr": "2*B/fs",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "带通信号不必按 2f0 采样，只要采样后各次搬移的频带不重叠，fs 取 2B~2f0 之间的合适值即可；但 fs 不能低于 2B，且中频会被折叠到 |f0−round(f0/fs)·fs|。",
+      "fail": {
+        "params": {
+          "f0": 30,
+          "B": 10,
+          "fs": 4
+        },
+        "when": "fs<2*B",
+        "note": "采样率 4 kHz 小于 2B=20 kHz，带通信号本身也采不回来。"
+      }
+    },
+    {
+      "no": 53,
+      "id": "td-iir-phase",
+      "title": "一阶 IIR：极点靠近单位圆，群延迟峰有多高？",
+      "question": "一阶低通 H(z)=(1−a)/(1−a z⁻¹)，a=0.8 时群延迟在直流是多少个采样？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点半径 a",
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "采样率 fs（kHz）",
+        "yLabel": "峰值群延迟（ms）",
+        "from": "2",
+        "to": "16",
+        "count": 100,
+        "markerX": "fs",
+        "markerLabel": "当前 fs",
+        "curves": [
+          {
+            "label": "峰值 (1+a)/((1−a)·fs)",
+            "expr": "(1+a)/max(1-a,1e-6)/x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值群延迟",
+          "expr": "(1+a)/max(1-a,1e-6)",
+          "unit": "采样",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "τg,max=(1+a)/(1−a)",
+            "when": "a<1"
+          }
+        },
+        {
+          "label": "峰值折合时间",
+          "expr": "(1+a)/max(1-a,1e-6)/fs",
+          "unit": "ms",
+          "digits": 2
+        },
+        {
+          "label": "ω=π/2 处群延迟",
+          "expr": "(1-pow(a,2))/(1+pow(a,2))",
+          "unit": "采样",
+          "digits": 2
+        }
+      ],
+      "conclusion": "一阶 IIR 的群延迟在直流最大、等于 (1+a)/(1−a) 个采样；a 越接近 1，极点和零点都贴近单位圆，群延迟峰和振铃时间一起变长。",
+      "fail": {
+        "params": {
+          "a": 0.95
+        },
+        "when": "a>=0.95",
+        "note": "a=0.95 时群延迟峰约 39 个采样，极点逼近单位圆，阶跃响应会拖很久。"
+      }
+    },
+    {
+      "no": 54,
+      "id": "td-fm-carson",
+      "title": "调频带宽：卡森公式 2(Δf+fm) 为什么看最大频偏？",
+      "question": "调制频率 fm=1 kHz、频偏 Δf=5 kHz，卡森公式给出多少带宽？",
+      "params": [
+        {
+          "key": "df",
+          "label": "最大频偏 Δf",
+          "min": 0.1,
+          "max": 20,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 5
+        },
+        {
+          "key": "fm",
+          "label": "调制频率 fm",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "kHz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频偏 Δf（kHz）",
+        "yLabel": "卡森带宽（kHz）",
+        "from": "0.1",
+        "to": "20",
+        "count": 100,
+        "markerX": "df",
+        "markerLabel": "当前 Δf",
+        "curves": [
+          {
+            "label": "卡森 2(Δf+fm)",
+            "expr": "2*(x+fm)"
+          },
+          {
+            "label": "窄带近似 2fm",
+            "expr": "2*fm",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "调制指数 β=Δf/fm",
+          "expr": "df/fm",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "卡森带宽",
+          "expr": "2*(df+fm)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "B≈2(Δf+fm)",
+            "when": "fm>0"
+          }
+        },
+        {
+          "label": "窄带带宽 2fm",
+          "expr": "2*fm",
+          "unit": "kHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "调频波的主要边带落在 fc±(Δf+fm) 内，卡森公式给出约 98% 功率的带宽 B≈2(Δf+fm)；β=Δf/fm 越大，带宽越接近 2Δf。",
+      "fail": {
+        "params": {
+          "df": 20,
+          "fm": 0.1
+        },
+        "when": "df/fm>=10",
+        "note": "β=200 时卡森带宽主要看 2Δf，调制频率 fm 几乎可忽略。"
+      }
+    },
+    {
+      "no": 55,
+      "id": "td-integrator",
+      "title": "漏积分器：极点离 1 越近，直流增益和记忆有多长？",
+      "question": "一阶漏积分器 H(z)=1/(1−a z⁻¹)，a=0.99 时直流增益多少、时间常数多少采样？",
+      "params": [
+        {
+          "key": "a",
+          "label": "记忆系数 a",
+          "min": 0.5,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.9
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 100,
+          "max": 10000,
+          "step": 100,
+          "unit": "Hz",
+          "default": 1000
+        }
+      ],
+      "figure": {
+        "xLabel": "采样率 fs（Hz）",
+        "yLabel": "时间常数 τ（ms）",
+        "from": "100",
+        "to": "10000",
+        "count": 100,
+        "markerX": "fs",
+        "markerLabel": "当前 fs",
+        "curves": [
+          {
+            "label": "τ=1/((1−a)·fs)",
+            "expr": "1/max(1-a,1e-6)/x*1000"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流增益",
+          "expr": "1/max(1-a,1e-6)",
+          "unit": "倍",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "H(0)=1/(1−a)",
+            "when": "a<1"
+          }
+        },
+        {
+          "label": "时间常数 τ",
+          "expr": "1/max(1-a,1e-6)",
+          "unit": "采样",
+          "digits": 1
+        },
+        {
+          "label": "直流增益 dB",
+          "expr": "20*log10(1/max(1-a,1e-6))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "conclusion": "漏积分器把极点放在 a<1 处，直流增益为 1/(1−a)，时间常数约为 1/(1−a) 个采样；a 越接近 1，低频增益越高、记忆越长，但极点不能越过单位圆。",
+      "fail": {
+        "params": {
+          "a": 0.99
+        },
+        "when": "a>=0.99",
+        "note": "a=0.99 时直流增益 100 倍（40 dB），时间常数约 100 个采样，缓慢衰减几乎要上百点。"
+      }
+    },
+    {
+      "no": 56,
+      "id": "td-adc-snr",
+      "title": "满度正弦的量化 SNR：6.02B+1.76 dB 怎么来的？",
+      "question": "理想 B 位 ADC 对满度正弦采样，理论信噪比是多少？输入回退 12 dB 后又剩多少？",
+      "params": [
+        {
+          "key": "B",
+          "label": "量化位数 B",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "位",
+          "default": 12
+        },
+        {
+          "key": "backoff",
+          "label": "输入回退",
+          "min": 0,
+          "max": 20,
+          "step": 1,
+          "unit": "dB",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "量化位数 B（位）",
+        "yLabel": "SNR（dB）",
+        "from": "4",
+        "to": "16",
+        "count": 13,
+        "markerX": "B",
+        "markerLabel": "当前 B",
+        "curves": [
+          {
+            "label": "满度 6.02B+1.76",
+            "expr": "6.02*x+1.76"
+          },
+          {
+            "label": "回退 backoff dB",
+            "expr": "6.02*x+1.76-backoff",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "满度 SNR",
+          "expr": "6.02*B+1.76",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "SNR=6.02B+1.76",
+            "when": "B>=1"
+          }
+        },
+        {
+          "label": "回退后 SNR",
+          "expr": "6.02*B+1.76-backoff",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "量化台阶（相对满度）",
+          "expr": "1/pow(2,B)",
+          "unit": "",
+          "digits": 5
+        }
+      ],
+      "conclusion": "满度正弦的量化噪声均方值为 q²/12，正弦功率为 (q·2^B/2)²/2，合起来 SNR=6.02B+1.76 dB；输入回退多少 dB，SNR 就掉多少 dB，因为量化台阶没有变小。",
+      "fail": {
+        "params": {
+          "backoff": 20
+        },
+        "when": "backoff>=20",
+        "note": "输入比满度小 20 dB，大部分量化台阶用不上，SNR 被回退吃掉 20 dB。"
+      }
+    },
+    {
+      "no": 57,
+      "id": "td-im3",
+      "title": "三阶非线性：输入幅度 A 翻倍，IM3 抬多少 dB？",
+      "question": "放大器 y=x+αx³，α=0.01、输入幅度 A=0.5 时，三阶交调 2f1−f2 相对基波低多少 dB？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "三阶系数 α",
+          "min": 0.001,
+          "max": 0.1,
+          "step": 0.001,
+          "unit": "",
+          "default": 0.01
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "输入幅度 A",
+        "yLabel": "IM3 相对基波（dBc）",
+        "from": "0.05",
+        "to": "1",
+        "count": 100,
+        "markerX": "A",
+        "markerLabel": "当前 A",
+        "curves": [
+          {
+            "label": "IM3≈(3/4)αA²",
+            "expr": "20*log10(max(0.75*alpha*x*x,1e-12))"
+          },
+          {
+            "label": "−20 dBc 参考线",
+            "expr": "-20",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "IM3 相对幅度",
+          "expr": "0.75*alpha*A*A",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "IM3 dBc",
+          "expr": "20*log10(max(0.75*alpha*A*A,1e-12))",
+          "unit": "dBc",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "IM3/fund≈(3/4)αA²",
+            "when": "alpha>0"
+          }
+        },
+        {
+          "label": "输入减半后的 IM3",
+          "expr": "20*log10(max(0.75*alpha*pow(A/2,2),1e-12))",
+          "unit": "dBc",
+          "digits": 2
+        }
+      ],
+      "conclusion": "立方非线性使输入幅度 A 的三次项产生三阶交调，IM3 相对基波约 (3/4)αA²；A 每翻倍，IM3 抬高 12 dB，所以大信号下必须回退输入。",
+      "fail": {
+        "params": {
+          "alpha": 0.1,
+          "A": 1
+        },
+        "when": "0.75*alpha*A*A>=0.05",
+        "note": "0.75αA²≥0.05 时三阶交调已超过 −26 dBc，小信号近似开始打折扣。"
+      }
+    },
+    {
+      "no": 58,
+      "id": "td-bilinear",
+      "title": "双线性变换：频率轴被 tan(ω/2) 拉弯了多少？",
+      "question": "双线性变换把数字频率 f_d 映到模拟频率 f_a=(fs/π)tan(π f_d/fs)，在 f_d/fs=0.25 时预畸变比是多少？",
+      "params": [
+        {
+          "key": "ratio",
+          "label": "数字/采样频率比",
+          "min": 0.01,
+          "max": 0.49,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.25
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 48
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化数字频率 f_d/fs",
+        "yLabel": "模拟频率 f_a（kHz）",
+        "from": "0.01",
+        "to": "0.49",
+        "count": 100,
+        "markerX": "ratio",
+        "markerLabel": "当前比",
+        "curves": [
+          {
+            "label": "f_a=(fs/π)tan(πx)",
+            "expr": "fs/3.141592653589793*tan(3.141592653589793*x)"
+          },
+          {
+            "label": "线性近似 f_a=fs·x",
+            "expr": "fs*x",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "模拟频率 f_a",
+          "expr": "fs/3.141592653589793*tan(3.141592653589793*ratio)",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "预畸变比",
+          "expr": "tan(3.141592653589793*ratio)/(3.141592653589793*ratio)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "f_a/f_d=tan(π f_d/fs)/(π f_d/fs)",
+            "when": "ratio>0"
+          }
+        },
+        {
+          "label": "误差百分比",
+          "expr": "(tan(3.141592653589793*ratio)/(3.141592653589793*ratio)-1)*100",
+          "unit": "%",
+          "digits": 2
+        }
+      ],
+      "conclusion": "双线性变换映射 f_a=(fs/π)tan(π f_d/fs)，不是线性的；f_d/fs 越接近 0.5，tan 越大、预畸变比越离谱，所以设计 IIR 滤波器必须先对截止频率预畸变。",
+      "fail": {
+        "params": {
+          "ratio": 0.49
+        },
+        "when": "ratio>=0.49",
+        "note": "f_d/fs=0.49 时预畸变比超过 20，频率轴在 Nyquist 附近被极度拉伸，必须先预畸变。"
+      }
+    },
+    {
+      "no": 59,
+      "id": "td-blackman",
+      "title": "Blackman 窗：旁瓣压到 −58 dB，主瓣宽了多少？",
+      "question": "N 点 Hann 窗主瓣宽约 4·fs/N、Blackman 窗约 6·fs/N，N=64、fs=8 kHz 时各是多少 Hz？",
+      "params": [
+        {
+          "key": "N",
+          "label": "窗长 N",
+          "min": 16,
+          "max": 256,
+          "step": 16,
+          "unit": "点",
+          "default": 64
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "窗长 N（点）",
+        "yLabel": "主瓣宽度（Hz）",
+        "from": "16",
+        "to": "256",
+        "count": 16,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "矩形 2·fs/N",
+            "expr": "2*fs*1000/x",
+            "dashed": true
+          },
+          {
+            "label": "Hann 4·fs/N",
+            "expr": "4*fs*1000/x"
+          },
+          {
+            "label": "Blackman 6·fs/N",
+            "expr": "6*fs*1000/x"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "Hann 主瓣宽",
+          "expr": "4*fs*1000/N",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "Blackman 主瓣宽",
+          "expr": "6*fs*1000/N",
+          "unit": "Hz",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "B≈6·fs/N（Blackman）",
+            "when": "N>0"
+          }
+        },
+        {
+          "label": "Blackman 第一旁瓣",
+          "expr": "-58",
+          "unit": "dB",
+          "digits": 0
+        }
+      ],
+      "conclusion": "Blackman 窗把第一旁瓣从 Hann 的 −31 dB 压到约 −58 dB，代价是主瓣宽度从 ≈4·fs/N 增到 ≈6·fs/N；窗长 N 翻倍，主瓣宽度减半。",
+      "fail": {
+        "params": {
+          "N": 16
+        },
+        "when": "N<=16",
+        "note": "N=16 时 Blackman 主瓣宽达 fs/2 以上，频率分辨率非常差。"
+      }
+    },
+    {
+      "no": 60,
+      "id": "td-lpc",
+      "title": "一阶线性预测：相关系数 ρ 越强，残差能压多低？",
+      "question": "相邻采样相关系数 ρ=0.8 时，一阶线性预测的残差方差比和预测增益各是多少？",
+      "params": [
+        {
+          "key": "rho",
+          "label": "相关系数 ρ",
+          "min": 0,
+          "max": 0.99,
+          "step": 0.01,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "N",
+          "label": "帧长 N",
+          "min": 16,
+          "max": 1024,
+          "step": 16,
+          "unit": "点",
+          "default": 256
+        }
+      ],
+      "figure": {
+        "xLabel": "相关系数 ρ",
+        "yLabel": "残差方差比",
+        "from": "0",
+        "to": "0.99",
+        "count": 100,
+        "markerX": "rho",
+        "markerLabel": "当前 ρ",
+        "curves": [
+          {
+            "label": "1−ρ²",
+            "expr": "1-pow(x,2)"
+          },
+          {
+            "label": "ρ=0.5 时 0.75",
+            "expr": "0.75",
+            "dashed": true
+          },
+          {
+            "label": "有限帧修正 1−ρ²+1/N",
+            "expr": "1-pow(x,2)+1/N",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "残差方差比",
+          "expr": "1-pow(rho,2)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "σ_e²/σ_x²=1−ρ²",
+            "when": "rho<1"
+          }
+        },
+        {
+          "label": "预测增益",
+          "expr": "-10*log10(max(1-pow(rho,2),1e-6))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "每帧可预测样点数",
+          "expr": "N-1",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "AR(1) 信号用一阶线性预测，最佳预测系数等于 ρ，预测误差方差只剩原信号的 1−ρ²；ρ 越接近 1，可预测性越强，压缩增益越大。",
+      "fail": {
+        "params": {
+          "rho": 0.99
+        },
+        "when": "rho>=0.99",
+        "note": "ρ=0.99 时残差方差比只剩 0.02、预测增益约 17 dB，但模型失配或量化噪声会把残差抬高。"
+      }
     }
   ]
 }
