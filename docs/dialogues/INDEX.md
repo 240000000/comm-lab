@@ -3379,3 +3379,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/signals/course.json` 新增 10 个知识点（no 71–80）：`sig-sinc-recon`、`sig-gain-margin`、`sig-causal`、`sig-allpass-phase`、`sig-dft-bin`、`sig-bibo`、`sig-energy-power`、`sig-phasor`、`sig-notch-zero`、`sig-inverse-ft`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（597 条全合格：590 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 信号与系统行 70→80 并补 R629 判据附录；README 三处、works-intro:87（597 屏 / 590 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 597 / 信号与系统 80；tech-report 体积句按 build 清单更新。
 - 排错：figure.from/to 原先写成数字导致首轮全报“横轴起点/终点算不了：表达式是空的”，改为字符串表达式后 10/10 通过五项检查。
+
+### R630 数字信号处理（程佩青）扩充 10 点
+
+- 存档：`docs/dialogues/session-475.md`
+- `public/content/dsp/course.json` 新增 10 个知识点（no 71–80）：`dsp-iir-direct2`、`dsp-fir-symmetry`、`dsp-real-fft`、`dsp-wiener-filter`、`dsp-savgol`、`dsp-cross-correlation`、`dsp-ar1`、`dsp-freq-sampling`、`dsp-qformat`、`dsp-dct`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（607 条全合格：600 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 数字信号处理（程佩青）行 70→80 并补 R630 判据附录；README 三处、works-intro:87（607 屏 / 600 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 607 / 数字信号处理（程佩青）80；tech-report 体积句按 build 清单更新。
+- 排错：首轮 10 份 question 缺「？」且 dsp-77 探针 a=1 除零；二轮 dsp-71 反例参数与 when 不符、dsp-75 参数 M 未入图且缺 warnWhen；修正后 10/10 通过。

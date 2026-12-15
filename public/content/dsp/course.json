@@ -5326,6 +5326,837 @@
         "when": "r >= 0.99",
         "note": "r=0.99 时 16 点窗内幅度几乎不掉，Prony 拟合会把噪声误当成另一对慢极点；需要长窗或者先做 SVD 截断。"
       }
+    },
+    {
+      "no": 71,
+      "id": "dsp-iir-direct2",
+      "title": "直接 II 型：状态变量为什么能减半？",
+      "question": "拖动阶数和位宽，比较直接 I 型与直接 II 型的延迟单元数与系数存储量？",
+      "params": [
+        {
+          "key": "N",
+          "label": "分母阶数 N",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "阶",
+          "default": 4
+        },
+        {
+          "key": "M",
+          "label": "分子阶数 M",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "阶",
+          "default": 3
+        },
+        {
+          "key": "b",
+          "label": "系数位宽",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "位",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "样本块长度 L（结构与块长无关）",
+        "yLabel": "延迟单元数 / 系数存储（字节）",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "curves": [
+          {
+            "label": "直接 I 型：N+M 个延迟",
+            "expr": "N+M",
+            "color": "#2563eb"
+          },
+          {
+            "label": "直接 II 型：max(N,M) 个延迟",
+            "expr": "max(N,M)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "系数存储 (N+M+1)·b/8 字节",
+            "expr": "(N+M+1)*b/8",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直接 I 型延迟单元",
+          "expr": "N+M",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "直接 II 型延迟单元",
+          "expr": "max(N,M)",
+          "unit": "个",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "直接 II 型延迟数 = max(N,M)",
+            "when": "N+M >= max(N,M)"
+          },
+          "warnWhen": "N <= 2 && M <= 2"
+        },
+        {
+          "label": "节省的延迟比例",
+          "expr": "(1-max(N,M)/(N+M))*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "直接 I 型需要把分子和分母的延迟线分开，延迟单元共 N+M 个；直接 II 型先做极点再做零点，只需要 max(N,M) 个延迟单元，因此状态变量（延迟）数减半左右。",
+      "fail": {
+        "params": {
+          "N": 2,
+          "M": 2,
+          "b": 16
+        },
+        "when": "N <= 2 && M <= 2",
+        "note": "阶数很低时直接 I/II 的差别只有 1–2 个延迟单元，不会减半。"
+      }
+    },
+    {
+      "no": 72,
+      "id": "dsp-fir-symmetry",
+      "title": "对称 FIR：为什么乘法能比直接卷积少一半？",
+      "question": "拖动抽头数和通道数，看每块所需的乘法次数如何变化？",
+      "params": [
+        {
+          "key": "N",
+          "label": "抽头数 N",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "unit": "个",
+          "default": 16
+        },
+        {
+          "key": "ch",
+          "label": "通道数",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "路",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "每块样本数 L",
+        "yLabel": "每块乘法次数",
+        "from": "1",
+        "to": "64",
+        "count": 64,
+        "curves": [
+          {
+            "label": "直接型：L·N·ch",
+            "expr": "x*N*ch",
+            "color": "#dc2626"
+          },
+          {
+            "label": "对称型：L·⌈N/2⌉·ch",
+            "expr": "x*ceil(N/2)*ch",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直接型每输出乘法",
+          "expr": "N*ch",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "对称型每输出乘法",
+          "expr": "ceil(N/2)*ch",
+          "unit": "次",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "对称系数配对相加后再乘，乘法数为 ⌈N/2⌉/输出/通道",
+            "when": "N >= 1"
+          }
+        },
+        {
+          "label": "乘法节省比例",
+          "expr": "(1-ceil(N/2)/N)*100",
+          "unit": "%",
+          "digits": 1
+        }
+      ],
+      "conclusion": "线性相位 FIR 的冲激响应关于中心对称（或反对称），第 k 项和第 N−1−k 项可以先相加再乘同一个系数，乘法次数从每输出 N 次降到 ⌈N/2⌉ 次。",
+      "fail": {
+        "params": {
+          "N": 1,
+          "ch": 1
+        },
+        "when": "N <= 1",
+        "note": "只有 1 个抽头时没有可配对的系数，对称结构不会减少乘法。"
+      }
+    },
+    {
+      "no": 73,
+      "id": "dsp-real-fft",
+      "title": "实信号 FFT：共轭对称怎么让 N 点 FFT 干 2N 点的活？",
+      "question": "拖动 FFT 长度的 log2 值，看复数 FFT 与实信号 FFT 的运算量差距？",
+      "params": [
+        {
+          "key": "L",
+          "label": "FFT 长度 N=2^L 的 L",
+          "min": 6,
+          "max": 12,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "批处理帧数 K",
+        "yLabel": "总运算量（N·log2N 的倍数）",
+        "from": "1",
+        "to": "20",
+        "count": 20,
+        "curves": [
+          {
+            "label": "复数 FFT：K·N·L",
+            "expr": "x*pow(2,L)*L",
+            "color": "#dc2626"
+          },
+          {
+            "label": "实信号 FFT：约一半",
+            "expr": "0.5*x*pow(2,L)*L",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "一帧复数 FFT 运算量",
+          "expr": "pow(2,L)*L",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "一帧实信号 FFT 运算量",
+          "expr": "0.5*pow(2,L)*L",
+          "unit": "次",
+          "digits": 0
+        },
+        {
+          "label": "2N 点实数转用 N 点复数 FFT 的节省",
+          "expr": "(1-L/(2*(L+1)))*100",
+          "unit": "%",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "2N 点实数 FFT 可用一次 N 点复数 FFT 实现，相比 2N 点复数 FFT 节省约 L/(2(L+1))",
+            "when": "L >= 6"
+          },
+          "warnWhen": "L >= 6"
+        }
+      ],
+      "conclusion": "实序列的 DFT 满足共轭对称 X[N−k]=X*[k]，只需存一半频谱；把 2N 点实数信号打包成 N 点复数 FFT 再拆分，可把运算量从 2N 点复数 FFT 降到 N 点复数 FFT，约省一半。",
+      "fail": {
+        "params": {
+          "L": 6
+        },
+        "when": "L <= 6",
+        "note": "N=64 时打包/拆分和共轭对称合并的额外开销占比大，实际收益低于理论上限。"
+      }
+    },
+    {
+      "no": 74,
+      "id": "dsp-wiener-filter",
+      "title": "维纳滤波：SNR 与信号谱怎样决定最佳增益？",
+      "question": "拖动输入信噪比与信号带宽，观察维纳增益的频域形状？",
+      "params": [
+        {
+          "key": "snr",
+          "label": "输入信噪比",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "dB",
+          "default": 10
+        },
+        {
+          "key": "wc",
+          "label": "信号归一化带宽",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "fs",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "归一化功率 / 增益",
+        "from": "0",
+        "to": "0.5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "信号谱 S(f)",
+            "expr": "1/(1+pow(x/wc,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "维纳增益 H(f)",
+            "expr": "(1/(1+pow(x/wc,2)))/(1/(1+pow(x/wc,2))+wc*atan(0.5/wc)/pow(10,snr/10))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "白噪声谱 N（常数）",
+            "expr": "wc*atan(0.5/wc)/pow(10,snr/10)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输入线性信噪比",
+          "expr": "pow(10,snr/10)",
+          "unit": "",
+          "digits": 1
+        },
+        {
+          "label": "直流处维纳增益",
+          "expr": "1/(1+wc*atan(0.5/wc)/pow(10,snr/10))",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "H(f)=S(f)/(S(f)+S_n)，白噪声下 H(0)=1/[1+N/S(0)]",
+            "when": "snr >= 0"
+          },
+          "warnWhen": "snr >= 0"
+        },
+        {
+          "label": "0.5fs 处维纳增益",
+          "expr": "(1/(1+pow(0.5/wc,2)))/(1/(1+pow(0.5/wc,2))+wc*atan(0.5/wc)/pow(10,snr/10))",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "维纳滤波在频域上让 H(f)=S(f)/(S(f)+S_n(f))：信噪比越高（噪声谱越小），增益越接近 1；信号谱越弱处增益越小，相当于按信噪比逐频点收缩。",
+      "fail": {
+        "params": {
+          "snr": 0,
+          "wc": 0.05
+        },
+        "when": "snr <= 0",
+        "note": "SNR≤0 dB 时信号与噪声同量级，最佳增益最多约 0.5，频率选择性已非常弱。"
+      }
+    },
+    {
+      "no": 75,
+      "id": "dsp-savgol",
+      "title": "Savitzky–Golay 平滑：为什么抑制噪声还能保留峰形？",
+      "question": "拖动窗口长度、拟合阶数与峰宽，看移动平均与 SG 对抛物线峰顶的保留？",
+      "params": [
+        {
+          "key": "M",
+          "label": "窗口长度 M",
+          "min": 5,
+          "max": 51,
+          "step": 2,
+          "unit": "点",
+          "default": 11
+        },
+        {
+          "key": "p",
+          "label": "拟合阶数 p",
+          "min": 0,
+          "max": 4,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "sigma",
+          "label": "峰宽 σ",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "点",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "窗口长度 M（横轴扫描）",
+        "yLabel": "峰顶保留值",
+        "from": "5",
+        "to": "51",
+        "count": 47,
+        "curves": [
+          {
+            "label": "移动平均（p=0）：峰顶被压低",
+            "expr": "1-((x*x-1)/12)/pow(sigma,2)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "SG 拟合：p≥2 时保留峰顶",
+            "expr": "1-(1-min(1,floor(p/2)))*((x*x-1)/12)/pow(sigma,2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 M 下的移动平均峰顶",
+            "expr": "1-((M*M-1)/12)/pow(sigma,2)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "移动平均峰顶偏差",
+          "expr": "((pow(M,2)-1)/12)/pow(sigma,2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "SG 保留二次峰形（%）",
+          "expr": "min(1,floor(p/2))*100",
+          "unit": "%",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "p≥2 的多项式拟合能精确表示抛物线；p=0/1 时峰顶仍被窗口平均掉一部分",
+            "when": "p > 0"
+          },
+          "warnWhen": "p <= 1"
+        },
+        {
+          "label": "窗口内样点数",
+          "expr": "M",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "Savitzky–Golay 在窗口内拟合 p 阶多项式并取中心值；当 p≥2 时，抛物线峰顶被精确保留（无偏），而相同窗口长度的移动平均（p=0）会把峰顶压低，偏差为 (M²−1)/(12σ²)。",
+      "fail": {
+        "params": {
+          "M": 5,
+          "p": 0,
+          "sigma": 3
+        },
+        "when": "p <= 1",
+        "note": "p=0/1 时 SG 退化成移动平均或线性拟合，抛物线峰顶仍会被压低。"
+      }
+    },
+    {
+      "no": 76,
+      "id": "dsp-cross-correlation",
+      "title": "互相关：时延估计为什么用相关而不是卷积？",
+      "question": "拖动脉冲宽度与真实时延，看互相关峰值怎么落在时差处？",
+      "params": [
+        {
+          "key": "T",
+          "label": "脉冲宽度 T",
+          "min": 5,
+          "max": 50,
+          "step": 5,
+          "unit": "ms",
+          "default": 20
+        },
+        {
+          "key": "d",
+          "label": "真实时延 d",
+          "min": 0,
+          "max": 50,
+          "step": 5,
+          "unit": "ms",
+          "default": 15
+        }
+      ],
+      "figure": {
+        "xLabel": "时延 τ（ms）",
+        "yLabel": "归一化互相关",
+        "from": "-50",
+        "to": "50",
+        "count": 201,
+        "curves": [
+          {
+            "label": "R(τ)=max(0,1−|τ−d|/T)",
+            "expr": "max(0,1-abs(x-d)/T)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "自相关参考（d=0）",
+            "expr": "max(0,1-abs(x)/T)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "互相关峰位置",
+          "expr": "d",
+          "unit": "ms",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "R(τ) 峰值出现在两信号时差 τ=d",
+            "when": "T > 0"
+          }
+        },
+        {
+          "label": "主瓣全宽",
+          "expr": "2*T",
+          "unit": "ms",
+          "digits": 0
+        },
+        {
+          "label": "峰值大小",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "两个矩形脉冲的互相关是中心在时差 d、底宽 2T 的三角形；峰值位置直接给出时延估计，脉冲越窄（T 越小）主瓣越窄、时延分辨力越高。",
+      "fail": {
+        "params": {
+          "T": 20,
+          "d": 0
+        },
+        "when": "d <= 0",
+        "note": "d=0 时互相关退化为自相关，峰在零点，无法区分正时延。"
+      }
+    },
+    {
+      "no": 77,
+      "id": "dsp-ar1",
+      "title": "AR(1) 过程：极点越靠近单位圆，功率谱峰越尖？",
+      "question": "拖动极点半径与驱动噪声强度，看功率谱在低频处如何隆起？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点半径 a",
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.8
+        },
+        {
+          "key": "sigma",
+          "label": "驱动噪声标准差 σ",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化频率 f/fs",
+        "yLabel": "功率谱（归一化）",
+        "from": "0",
+        "to": "0.5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "PSD / σ²",
+            "expr": "(1-pow(a,2))/(1-2*a*cos(2*pi*x)+pow(a,2)+1e-9)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "PSD（含 σ²）",
+            "expr": "pow(sigma,2)*(1-pow(a,2))/(1-2*a*cos(2*pi*x)+pow(a,2)+1e-9)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "零频谱峰 / σ²",
+          "expr": "(1+a)/max(1-a,1e-3)",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "P(0)/σ²=(1+a)/(1−a)",
+            "when": "a > 0"
+          }
+        },
+        {
+          "label": "零频与 0.5fs 之比",
+          "expr": "pow((1+a)/max(1-a,1e-3),2)",
+          "unit": "",
+          "digits": 1
+        },
+        {
+          "label": "一阶自相关 ρ(1)",
+          "expr": "a",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "conclusion": "AR(1) 的功率谱 P(f)=σ²(1−a²)/[1−2a cos(2πf)+a²]；a 越接近 1，极点越贴近单位圆，零频附近谱峰越高越尖，ρ(1)=a 的慢衰减也对应长相关时间。",
+      "fail": {
+        "params": {
+          "a": 0.95,
+          "sigma": 1
+        },
+        "when": "a >= 0.95",
+        "note": "a=0.95 时谱峰缺口很窄，有限样本的周期图估计会很不稳定，需要更长数据或参数化模型。"
+      }
+    },
+    {
+      "no": 78,
+      "id": "dsp-freq-sampling",
+      "title": "频率采样法 FIR：为什么点数 N 决定最小过渡带？",
+      "question": "拖动滤波器长度 N 与截止频率 fc，看频率格点怎样夹住截止频率？",
+      "params": [
+        {
+          "key": "N",
+          "label": "滤波器长度 N",
+          "min": 8,
+          "max": 64,
+          "step": 4,
+          "unit": "点",
+          "default": 16
+        },
+        {
+          "key": "fc",
+          "label": "截止频率 fc",
+          "min": 0.05,
+          "max": 0.45,
+          "step": 0.05,
+          "unit": "fs",
+          "default": 0.2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率格点序号 k",
+        "yLabel": "归一化频率 f/fs",
+        "from": "0",
+        "to": "8",
+        "count": 9,
+        "curves": [
+          {
+            "label": "格点频率 k/N",
+            "expr": "x/N",
+            "color": "#2563eb"
+          },
+          {
+            "label": "通带截止 fc",
+            "expr": "fc",
+            "color": "#dc2626"
+          },
+          {
+            "label": "最近阻带格点 ⌈fc·N⌉/N",
+            "expr": "ceil(fc*N)/N",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "频率格点间隔",
+          "expr": "1/N",
+          "unit": "fs",
+          "digits": 4
+        },
+        {
+          "label": "通带格点数",
+          "expr": "floor(fc*N)+1",
+          "unit": "个",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "k/N ≤ fc 的格点数为 floor(fc·N)+1",
+            "when": "fc*N >= 0"
+          }
+        },
+        {
+          "label": "到下一格点的过渡带",
+          "expr": "ceil(fc*N)/N-fc",
+          "unit": "fs",
+          "digits": 3
+        }
+      ],
+      "conclusion": "频率采样法只能在 k/N 的格点上指定频率响应，截止频率夹在相邻格点之间，因此过渡带宽度至少为到下一个格点的距离；N 越大格点越密，最小过渡带越窄。",
+      "fail": {
+        "params": {
+          "N": 8,
+          "fc": 0.05
+        },
+        "when": "fc*N < 1",
+        "note": "fc<1/N 时通带内连一个格点都没有，过渡带会占满整个频带。"
+      }
+    },
+    {
+      "no": 79,
+      "id": "dsp-qformat",
+      "title": "Q 格式定点数：总位数 N 少一位，量化噪声抬多少？",
+      "question": "拖动整数位与小数位，看满幅 SQNR 与量化台阶怎样随位数变化？",
+      "params": [
+        {
+          "key": "I",
+          "label": "整数位（不含符号）",
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 4
+        },
+        {
+          "key": "F",
+          "label": "小数位",
+          "min": 4,
+          "max": 20,
+          "step": 1,
+          "unit": "位",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "输入正弦峰值（dBFS）",
+        "yLabel": "电平（dB）",
+        "from": "-40",
+        "to": "0",
+        "count": 81,
+        "curves": [
+          {
+            "label": "SQNR 上限 6.02N+1.76",
+            "expr": "6.02*(1+I+F)+1.76",
+            "color": "#dc2626"
+          },
+          {
+            "label": "随峰值下降的 SQNR",
+            "expr": "6.02*(1+I+F)+1.76+x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "量化台阶相对满度（dB）",
+            "expr": "-6.02*(I+F)",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总位数 N（含符号）",
+          "expr": "1+I+F",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "量化台阶相对满度",
+          "expr": "-6.02*(I+F)",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "满幅正弦 SQNR",
+          "expr": "6.02*(1+I+F)+1.76",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "满幅正弦的量化信噪比 SQNR_dB = 6.02N + 1.76（N 为总位数）",
+            "when": "I+F >= 2"
+          },
+          "warnWhen": "I+F >= 2"
+        }
+      ],
+      "conclusion": "总位数 N=1+I+F（含符号位），量化台阶 LSB=2^−F，相对满度 2^I 为 2^−(I+F)，对应 −6.02(I+F) dB；满幅正弦的 SQNR 约 6.02N+1.76 dB，总位数每加 1 位约好 6 dB。",
+      "fail": {
+        "params": {
+          "I": 1,
+          "F": 4
+        },
+        "when": "1+I+F <= 6",
+        "note": "总位数 ≤6 位时 SQNR 只有约 38 dB，6.02N+1.76 公式已到极限，实际还要扣峰值因数和过载余量。"
+      }
+    },
+    {
+      "no": 80,
+      "id": "dsp-dct",
+      "title": "DCT 与 DFT：周期延拓和偶延拓为什么差这么多？",
+      "question": "拖动块长 N 与频率序号 k，比较 DFT 与 DCT 基函数的边界行为？",
+      "params": [
+        {
+          "key": "N",
+          "label": "块长 N",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        },
+        {
+          "key": "k",
+          "label": "频率序号 k",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "样点序号 n",
+        "yLabel": "基函数值",
+        "from": "0",
+        "to": "63",
+        "count": 129,
+        "curves": [
+          {
+            "label": "DFT 基 cos(2πkn/N)（周期延拓）",
+            "expr": "cos(2*pi*k*x/N)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "DCT 基 cos(πk(n+0.5)/N)（偶延拓）",
+            "expr": "cos(pi*k*(x+0.5)/N)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "DFT 频率间隔",
+          "expr": "2*pi/N",
+          "unit": "rad/样点",
+          "digits": 4
+        },
+        {
+          "label": "DCT 频率间隔",
+          "expr": "pi/N",
+          "unit": "rad/样点",
+          "digits": 4
+        },
+        {
+          "label": "DCT 对应偶延拓后的等效 DFT 长度",
+          "expr": "2*N",
+          "unit": "样点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "DCT 把 N 点块偶对称延拓成 2N 点后做 DFT，所以频率间隔减半、边界不再跳变",
+            "when": "N >= 8"
+          },
+          "warnWhen": "N >= 8"
+        }
+      ],
+      "conclusion": "DFT 把有限长序列按 N 点周期延拓，块边界处容易出现跳变、造成泄漏；DCT 先做偶对称延拓成 2N 点再做 DFT，边界连续、频率间隔变为 π/N，能量更集中在低频，因此适合图像/音频压缩。",
+      "fail": {
+        "params": {
+          "N": 8,
+          "k": 1
+        },
+        "when": "N <= 8",
+        "note": "N=8 时块长过短，偶延拓的边界优势被离散化掩盖，需要更大块长才能体现能量集中。"
+      }
     }
   ]
 }
