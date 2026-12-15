@@ -3296,3 +3296,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `public/content/dsp/course.json` 新增 10 个知识点（no 51–60）：`dsp-dither`、`dsp-overlap-save`、`dsp-stft`、`dsp-rational`、`dsp-zoom-fft`、`dsp-peak-interp`、`dsp-rls`、`dsp-halfband`、`dsp-sos`、`dsp-kaiser`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（477 条全合格：470 条读数真红、7 条只推曲线、0 条无读数）。
 - 文档联动：R267 数字信号处理行 50→60 并补 R617 判据附录；README 三处、works-intro:87（477 屏 / 470 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 477 / 数字信号处理 60；tech-report 体积句按 build 清单更新。
 - 排错：RLS 在 schema 校验（变量占位=1）下 `1/(1−λ)`/`log10(λ)` 除零，加 `max(...,0.001)`/`min(λ,0.999999)` 保护后 10/10 通过五项检查。
+### R618 信号与系统扩充 10 点
+
+- 存档：`docs/dialogues/session-463.md`
+- `public/content/signals/course.json` 新增 10 个知识点（no 51–60）：`sig-spectral-leakage`、`sig-cyclic-conv`、`sig-alias-fold`、`sig-hp-rc`、`sig-phase-group`、`sig-exp-spectrum`、`sig-decimation`、`sig-interp`、`sig-fir-delay`、`sig-jitter`；content-batch 五检全过写盘，`public/content/index.json` 同步，`docs/criteria/R298-反例体检.md` 自动重生（487 条全合格：480 条读数真红、7 条只推曲线、0 条无读数）。
+- 文档联动：R267 信号与系统行 50→60 并补 R618 判据附录；README 三处、works-intro:87（487 屏 / 480 屏真红 / 7 屏只推曲线）、App lede 与 hero-note、LimitsPage、home-copy 改 487 / 信号与系统 60；tech-report 体积句按 build 清单更新。
+- 排错：首轮生成草稿缺顶层 `pack` 字段，补 `"pack": "signals"` 后 10/10 通过五项检查写盘。

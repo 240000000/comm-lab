@@ -3850,6 +3850,858 @@
         "note": "τc=0.1 ms 时谱宽 1.59 kHz，对 5 kHz 的观察窗口来说几乎占了 1/3，相关结构很快被滤掉"
       },
       "conclusion": "维纳-辛钦定理：自相关 R(τ) 与功率谱 S(f) 是一对傅里叶变换。RC 低通的白噪声自相关按 τc 指数衰减，对应洛伦兹功率谱，−3 dB 带宽 B=1/(2πτc)：相关时间越短，带宽越宽。"
+    },
+    {
+      "no": 51,
+      "id": "sig-spectral-leakage",
+      "title": "频谱泄漏：非整周期截断，能量泄到相邻谱线",
+      "question": "用矩形窗截一段正弦，若截断长度不是整周期，谱峰能保住多少？相邻谱线漏进多少？",
+      "params": [
+        {
+          "key": "delta",
+          "label": "谱线偏移 δ",
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.05,
+          "unit": "bin",
+          "default": 0.25
+        },
+        {
+          "key": "N",
+          "label": "截断点数 N",
+          "min": 32,
+          "max": 256,
+          "step": 32,
+          "unit": "点",
+          "default": 128
+        }
+      ],
+      "figure": {
+        "xLabel": "截断点数 N（点）",
+        "yLabel": "归一化谱线幅度",
+        "from": "32",
+        "to": "256",
+        "count": 15,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "真峰值 sinc(δ)",
+            "expr": "abs(sin(3.141592653589793*delta)/(3.141592653589793*delta))",
+            "dashed": true
+          },
+          {
+            "label": "最大谱线 |X(k)|/N",
+            "expr": "abs(sin(pi*delta)/max(x*sin(pi*delta/x),1e-9))"
+          },
+          {
+            "label": "相邻谱线 |X(k+1)|/N",
+            "expr": "abs(sin(pi*(1-delta))/max(x*sin(pi*(1-delta)/x),1e-9))"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相邻谱线泄漏（dB）",
+          "expr": "20*log10(max(abs(sin(pi*(1-delta))/max(N*sin(pi*(1-delta)/N),1e-9))/max(abs(sin(pi*delta)/max(N*sin(pi*delta/N),1e-9)),1e-9),1e-9))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "扇贝损失（dB）",
+          "expr": "20*log10(max(abs(sin(3.141592653589793*delta)/(3.141592653589793*delta)),1e-9))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "20log10|sin(πδ)/(πδ)|",
+            "when": "delta>0"
+          }
+        },
+        {
+          "label": "频率格点宽度 1/N",
+          "expr": "1/N",
+          "unit": "bin",
+          "digits": 3
+        }
+      ],
+      "conclusion": "矩形窗截断非整周期信号会频谱泄漏：相邻谱线相对幅度约为 δ/(1−δ)；δ=0.5 时信号落在两 bin 正中，峰值扇贝损失 3.9 dB，两边各分一半能量。",
+      "fail": {
+        "params": {
+          "delta": 0.5,
+          "N": 32
+        },
+        "when": "delta>=0.5",
+        "note": "正好落在两根谱线中间，单线峰值损失 3.9 dB，相邻谱线与主谱线一样高。"
+      }
+    },
+    {
+      "no": 52,
+      "id": "sig-cyclic-conv",
+      "title": "圆周卷积：DFT 点数不够时首尾怎么混叠",
+      "question": "两个数列做 N 点圆周卷积，N 小于线性卷积长度 Lx+Ly−1 时会混进多少样本？要补零到多少？",
+      "params": [
+        {
+          "key": "Lx",
+          "label": "序列 x 长度 Lx",
+          "min": 4,
+          "max": 32,
+          "step": 4,
+          "unit": "点",
+          "default": 8
+        },
+        {
+          "key": "Ly",
+          "label": "序列 h 长度 Ly",
+          "min": 4,
+          "max": 32,
+          "step": 4,
+          "unit": "点",
+          "default": 8
+        },
+        {
+          "key": "N",
+          "label": "DFT 点数 N",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "DFT 点数 N（点）",
+        "yLabel": "长度 / 混叠样本数（点）",
+        "from": "8",
+        "to": "64",
+        "count": 57,
+        "markerX": "N",
+        "markerLabel": "当前 N",
+        "curves": [
+          {
+            "label": "线性卷积长度 Lx+Ly−1",
+            "expr": "Lx+Ly-1",
+            "dashed": true
+          },
+          {
+            "label": "混叠样本数 max(0,Lx+Ly−1−N)",
+            "expr": "max(0,Lx+Ly-1-x)"
+          },
+          {
+            "label": "恰好无混叠的 N（最小值）",
+            "expr": "Lx+Ly-1"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "线性卷积长度",
+          "expr": "Lx+Ly-1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "圆周卷积混叠样本数",
+          "expr": "max(0,Lx+Ly-1-N)",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "补零到 2 的幂所需点数",
+          "expr": "pow(2,ceil(log2(Lx+Ly-1)))",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "2^ceil(log2(Lx+Ly−1))",
+            "when": "Lx>0"
+          }
+        }
+      ],
+      "conclusion": "N 点圆周卷积把线性卷积结果按 N 取模叠加：只要 N 小于 Lx+Ly−1，超出部分就折回开头；做线性卷积必须补零到至少 Lx+Ly−1，工程上通常取 2 的幂。",
+      "fail": {
+        "params": {
+          "Lx": 8,
+          "Ly": 8,
+          "N": 8
+        },
+        "when": "N<Lx+Ly-1",
+        "note": "8 点 DFT 装不下 15 点线性卷积，首尾 7 个样本直接叠到前面样本上。"
+      }
+    },
+    {
+      "no": 53,
+      "id": "sig-alias-fold",
+      "title": "欠采样折叠：高频信号采样后折到哪个频率",
+      "question": "高频正弦用低于 2f0 的采样率采，折叠后的频率落在 0 到 fs/2 的什么位置？",
+      "params": [
+        {
+          "key": "f0",
+          "label": "信号频率 f0",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "MHz",
+          "default": 7
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "MHz",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "采样率 fs（MHz）",
+        "yLabel": "折叠频率（MHz）",
+        "from": "1",
+        "to": "10",
+        "count": 10,
+        "markerX": "fs",
+        "markerLabel": "当前 fs",
+        "curves": [
+          {
+            "label": "折叠频率 f_alias",
+            "expr": "min(f0-x*floor(f0/x),x-(f0-x*floor(f0/x)))"
+          },
+          {
+            "label": "奈奎斯特频率 fs/2",
+            "expr": "x/2",
+            "dashed": true
+          },
+          {
+            "label": "当前折叠频率",
+            "expr": "min(f0-fs*floor(f0/fs),fs-(f0-fs*floor(f0/fs)))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "折叠后的频率 f_alias",
+          "expr": "min(f0-fs*floor(f0/fs),fs-(f0-fs*floor(f0/fs)))",
+          "unit": "MHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "r=f0 mod fs；f_alias=min(r, fs−r)",
+            "when": "fs>0"
+          }
+        },
+        {
+          "label": "信号频率 f0",
+          "expr": "f0",
+          "unit": "MHz",
+          "digits": 1
+        },
+        {
+          "label": "折叠前的奈奎斯特需求 2f0",
+          "expr": "2*f0",
+          "unit": "MHz",
+          "digits": 1
+        }
+      ],
+      "conclusion": "采样后频谱按 fs 周期复制，实信号再关于 fs/2 折叠：先把 f0 对 fs 取余 r，再取 min(r, fs−r)。f0 正好是 fs 的整数倍时折到直流，交流信息全丢。",
+      "fail": {
+        "params": {
+          "f0": 10,
+          "fs": 5
+        },
+        "when": "f0>=2*fs",
+        "note": "10 MHz 正好等于 5 MHz 采样率的 2 倍，折叠后变成直流，信号交流成分完全丢失。"
+      }
+    },
+    {
+      "no": 54,
+      "id": "sig-hp-rc",
+      "title": "RC 高通：截止频率、低频衰减和方波下坠",
+      "question": "一阶 RC 高通在 fc=1/(2πRC) 处幅度衰减多少？工作频率只有 fc/10 时还剩多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "截止频率 fc",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "Hz",
+          "default": 20
+        },
+        {
+          "key": "f",
+          "label": "工作频率 f",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "unit": "Hz",
+          "default": 50
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（Hz）",
+        "yLabel": "幅度增益 |H|",
+        "from": "1",
+        "to": "200",
+        "count": 100,
+        "markerX": "f",
+        "markerLabel": "当前 f",
+        "curves": [
+          {
+            "label": "高通幅度 f/√(f²+fc²)",
+            "expr": "x/sqrt(x*x+fc*fc)"
+          },
+          {
+            "label": "−3dB 幅度 0.707",
+            "expr": "0.70710678",
+            "dashed": true
+          },
+          {
+            "label": "当前工作点幅度",
+            "expr": "f/sqrt(f*f+fc*fc)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "截止频率 fc",
+          "expr": "fc",
+          "unit": "Hz",
+          "digits": 1
+        },
+        {
+          "label": "f 处幅度增益",
+          "expr": "f/sqrt(fc*fc+f*f)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "|H|=f/√(fc²+f²)",
+            "when": "f>0"
+          }
+        },
+        {
+          "label": "f 处相位滞后",
+          "expr": "180/pi*atan(fc/f)",
+          "unit": "°",
+          "digits": 1
+        }
+      ],
+      "conclusion": "RC 高通幅度 |H|=f/√(f²+fc²)，截止处为 0.707（−3 dB）；f≪fc 时近似 f/fc，幅度随频率线性下降（低频每十倍频程掉 20 dB），方波顶部会下坠。",
+      "fail": {
+        "params": {
+          "fc": 100,
+          "f": 10
+        },
+        "when": "f<=fc/10",
+        "note": "信号频率只有截止频率的 1/10，幅度被压到约 0.1（−20 dB），方波顶部会明显下坠。"
+      }
+    },
+    {
+      "no": 55,
+      "id": "sig-phase-group",
+      "title": "相时延 vs 群时延：RC 低通里两者差多远",
+      "question": "同一个 RC 低通，载波峰值延迟（相时延）和包络延迟（群时延）是一回事吗？",
+      "params": [
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        },
+        {
+          "key": "f",
+          "label": "工作频率 f",
+          "min": 0.1,
+          "max": 5,
+          "step": 0.1,
+          "unit": "Hz",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f（Hz）",
+        "yLabel": "时延（s）",
+        "from": "0.1",
+        "to": "5",
+        "count": 50,
+        "markerX": "f",
+        "markerLabel": "当前 f",
+        "curves": [
+          {
+            "label": "群时延 τg=τ/(1+(ωτ)²)",
+            "expr": "tau/(1+pow(2*pi*x*tau,2))"
+          },
+          {
+            "label": "相时延 τp=atan(ωτ)/ω",
+            "expr": "atan(2*pi*x*tau)/max(2*pi*x,1e-9)"
+          },
+          {
+            "label": "低频极限 τ",
+            "expr": "tau",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "ωτ",
+          "expr": "2*pi*f*tau",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "群时延 τg",
+          "expr": "tau/(1+pow(2*pi*f*tau,2))",
+          "unit": "s",
+          "digits": 4
+        },
+        {
+          "label": "相时延 τp",
+          "expr": "atan(2*pi*f*tau)/max(2*pi*f,1e-9)",
+          "unit": "s",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "τp=atan(ωτ)/ω",
+            "when": "f>0"
+          }
+        }
+      ],
+      "conclusion": "低频时两者都趋于 τ，但高频时群时延按 1/ω² 下降、相时延只按 1/ω 下降：宽带信号各频率的延迟不同，包络会失真，不能只拿相时延或单一群时延当整段信号的延迟。",
+      "fail": {
+        "params": {
+          "tau": 2,
+          "f": 5
+        },
+        "when": "2*pi*f*tau>=20",
+        "note": "ωτ=62.8，群时延和相时延相差一个量级，宽带信号不能拿相时延当延迟。"
+      }
+    },
+    {
+      "no": 56,
+      "id": "sig-exp-spectrum",
+      "title": "单边指数信号的傅里叶变换：幅度和相位怎么随 ω 变",
+      "question": "x(t)=e^(−at)u(t) 的频谱幅度、相位和 3 dB 带宽怎么随 a 变？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减系数 a",
+          "min": 0.2,
+          "max": 5,
+          "step": 0.4,
+          "unit": "rad/s",
+          "default": 1
+        },
+        {
+          "key": "w",
+          "label": "角频率 ω",
+          "min": 0,
+          "max": 10,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω（rad/s）",
+        "yLabel": "幅度 |X(jω)|",
+        "from": "0",
+        "to": "10",
+        "count": 21,
+        "markerX": "w",
+        "markerLabel": "当前 ω",
+        "curves": [
+          {
+            "label": "幅度 1/√(a²+ω²)",
+            "expr": "1/sqrt(a*a+x*x)"
+          },
+          {
+            "label": "−3dB 幅度 1/(√2 a)",
+            "expr": "1/(sqrt(2)*a)",
+            "dashed": true
+          },
+          {
+            "label": "当前 ω 处幅度",
+            "expr": "1/sqrt(a*a+w*w)",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "直流幅度 X(0)=1/a",
+          "expr": "1/a",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "ω 处幅度 |X(jω)|",
+          "expr": "1/sqrt(a*a+w*w)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "|X|=1/√(a²+ω²)",
+            "when": "a>0"
+          }
+        },
+        {
+          "label": "ω 处相位",
+          "expr": "-atan(w/a)",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "3 dB 角频率",
+          "expr": "a",
+          "unit": "rad/s",
+          "digits": 2
+        }
+      ],
+      "conclusion": "单边指数 e^(−at)u(t) 的傅里叶变换是 1/(a+jω)：幅度 1/√(a²+ω²)，相位 −atan(ω/a)，−3 dB 角频率正好是 a。a 越大衰减越快，频谱越宽，时间常数与带宽成反比。",
+      "fail": {
+        "params": {
+          "a": 5,
+          "w": 0.5
+        },
+        "when": "w<=a/10",
+        "note": "ω 远低于 a 时频谱还近似平坦（1/a），量不到 3 dB 点；要测带宽至少要扫到 ω=a 附近。"
+      }
+    },
+    {
+      "no": 57,
+      "id": "sig-decimation",
+      "title": "下采样 M 倍：输出采样率、抗混叠截止和直接抽取的后果",
+      "question": "每 M 个样本取 1 个做下采样，输出采样率、可用带宽和抗混叠滤波截止频率怎么定？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "原采样率 fs",
+          "min": 8,
+          "max": 96,
+          "step": 8,
+          "unit": "kHz",
+          "default": 48
+        },
+        {
+          "key": "M",
+          "label": "下采样倍数 M",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "下采样倍数 M",
+        "yLabel": "频率（kHz）",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "markerX": "M",
+        "markerLabel": "当前 M",
+        "curves": [
+          {
+            "label": "输出采样率 fs/M",
+            "expr": "fs/x"
+          },
+          {
+            "label": "抗混叠截止 fs/(2M)",
+            "expr": "fs/(2*x)"
+          },
+          {
+            "label": "原 Nyquist fs/2",
+            "expr": "fs/2",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出采样率 fs/M",
+          "expr": "fs/M",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "可用带宽 / 抗混叠截止 fs/(2M)",
+          "expr": "fs/(2*M)",
+          "unit": "kHz",
+          "digits": 1,
+          "answer": true,
+          "hint": {
+            "formula": "fc=fs/(2M)",
+            "when": "M>0"
+          }
+        },
+        {
+          "label": "每个输出样本对应输入样本",
+          "expr": "M",
+          "unit": "点",
+          "digits": 0
+        }
+      ],
+      "conclusion": "M 倍下采样把采样率降到 fs/M，新奈奎斯特是 fs/(2M)；抽取前必须用截止 fs/(2M) 的低通滤掉高频，否则高频会折进基带。",
+      "fail": {
+        "params": {
+          "fs": 48,
+          "M": 8
+        },
+        "when": "M>=8",
+        "note": "48 kHz 直接 8 倍抽取而不先低通，3 kHz 以上的分量会整个折进 3 kHz 基带。"
+      }
+    },
+    {
+      "no": 58,
+      "id": "sig-interp",
+      "title": "插值上采样：中间补零后采样率先涨多少",
+      "question": "在每两个输入样本间插 L−1 个零，采样率与镜像低通的截止频率怎么变？",
+      "params": [
+        {
+          "key": "fs",
+          "label": "输入采样率 fs",
+          "min": 8,
+          "max": 96,
+          "step": 8,
+          "unit": "kHz",
+          "default": 48
+        },
+        {
+          "key": "L",
+          "label": "上采样倍数 L",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "倍",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "上采样倍数 L",
+        "yLabel": "采样率 / 截止频率（kHz）",
+        "from": "1",
+        "to": "8",
+        "count": 8,
+        "markerX": "L",
+        "markerLabel": "当前 L",
+        "curves": [
+          {
+            "label": "补零后采样率 L·fs",
+            "expr": "fs*x"
+          },
+          {
+            "label": "抗镜像低通截止 fs/2",
+            "expr": "fs/2",
+            "dashed": true
+          },
+          {
+            "label": "当前采样率 L·fs",
+            "expr": "fs*L",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "补零后采样率",
+          "expr": "fs*L",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "抗镜像低通截止",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "每两个输入样本间插入的零数",
+          "expr": "L-1",
+          "unit": "个",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "L−1",
+            "when": "L>0"
+          }
+        }
+      ],
+      "conclusion": "L 倍插值先在样本间补 L−1 个零，采样率升到 L·fs；补零会在原采样率整数倍处产生镜像，必须用截止 fs/2 的低通滤掉镜像，只留基带。",
+      "fail": {
+        "params": {
+          "fs": 48,
+          "L": 1
+        },
+        "when": "L<=1",
+        "note": "L=1 等于没上采样，补零后还是原采样率，镜像没有余量可滤。"
+      }
+    },
+    {
+      "no": 59,
+      "id": "sig-fir-delay",
+      "title": "线性相位 FIR：阶数越高，群时延多少样本",
+      "question": "一个 M 阶线性相位 FIR 的抽头数、样本群时延和毫秒延迟怎么算？",
+      "params": [
+        {
+          "key": "M",
+          "label": "FIR 阶数 M",
+          "min": 2,
+          "max": 64,
+          "step": 2,
+          "unit": "阶",
+          "default": 16
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "unit": "kHz",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "FIR 阶数 M（阶）",
+        "yLabel": "群时延（ms）",
+        "from": "2",
+        "to": "64",
+        "count": 32,
+        "markerX": "M",
+        "markerLabel": "当前 M",
+        "curves": [
+          {
+            "label": "群时延 (M/2)/fs",
+            "expr": "x/2/fs"
+          },
+          {
+            "label": "当前 M 的时延",
+            "expr": "M/2/fs",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "抽头数（长度）M+1",
+          "expr": "M+1",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "群时延（样本）",
+          "expr": "M/2",
+          "unit": "样本",
+          "digits": 1
+        },
+        {
+          "label": "群时延（ms）",
+          "expr": "M/2/fs",
+          "unit": "ms",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "τg=(M/2)/fs",
+            "when": "fs>0"
+          }
+        }
+      ],
+      "conclusion": "线性相位 FIR 的群时延恒为 M/2 个样本（M 为阶数、长度 M+1）；阶数越高选择性和过渡带越好，但延迟也越大。",
+      "fail": {
+        "params": {
+          "M": 2,
+          "fs": 16
+        },
+        "when": "M<=2",
+        "note": "2 阶 FIR 只有 3 个抽头，延迟 1 个样本，过渡带极宽，选频基本靠不住。"
+      }
+    },
+    {
+      "no": 60,
+      "id": "sig-jitter",
+      "title": "采样时钟抖动：采样时刻晃一点，信噪比掉多少",
+      "question": "采样时钟有 σt 的抖动，对满度正弦采样时信噪比上限 20log10(2πfσt) 怎么随频率和抖动变？",
+      "params": [
+        {
+          "key": "f",
+          "label": "信号频率 f",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "kHz",
+          "default": 10
+        },
+        {
+          "key": "tj",
+          "label": "时钟抖动 σt",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1,
+          "unit": "ns",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "信号频率 f（kHz）",
+        "yLabel": "抖动限制 SNR（dB）",
+        "from": "1",
+        "to": "100",
+        "count": 100,
+        "markerX": "f",
+        "markerLabel": "当前 f",
+        "curves": [
+          {
+            "label": "抖动 SNR 上限",
+            "expr": "-20*log10(max(2*pi*x*1000*tj*1e-9,1e-12))"
+          },
+          {
+            "label": "当前 f 的 SNR",
+            "expr": "-20*log10(max(2*pi*f*1000*tj*1e-9,1e-12))",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "抖动限制 SNR",
+          "expr": "-20*log10(max(2*pi*f*1000*tj*1e-9,1e-12))",
+          "unit": "dB",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "−20log10(2πfσt)",
+            "when": "f>0"
+          }
+        },
+        {
+          "label": "等效 ENOB",
+          "expr": "((-20*log10(max(2*pi*f*1000*tj*1e-9,1e-12)))-1.76)/6.02",
+          "unit": "位",
+          "digits": 2
+        },
+        {
+          "label": "2πfσt（满度归一误差）",
+          "expr": "2*pi*f*1000*tj*1e-9",
+          "unit": "",
+          "digits": 5
+        }
+      ],
+      "conclusion": "时钟抖动让采样时刻产生随机误差，等效幅度误差与信号斜率成正比：SNR≈−20log10(2πfσt)。频率越高、抖动越大，SNR 掉得越快；100 kHz 下 10 ns 抖动就只有约 44 dB。",
+      "fail": {
+        "params": {
+          "f": 100,
+          "tj": 10
+        },
+        "when": "2*pi*f*1000*tj*1e-9>=0.001",
+        "note": "100 kHz 下 10 ns 抖动把 SNR 压到约 44 dB，12 位 ADC 的 74 dB 根本用不上。"
+      }
     }
   ]
 }
