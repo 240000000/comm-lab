@@ -3478,3 +3478,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 内容：电路分析新增 10 点（Colpitts、Hartley、π 型衰减器、BJT Early、三节 RC 相移振荡、全波整流滤波、四分之一波长、二阶 RLC 阶跃响应、二极管温度特性、运放输入偏置电流补偿）
 - 文档联动：README / works-intro / App / LimitsPage / R267 / rounds 同步 747
 - 排错：十点首轮五检全过；文档门禁后通过
+
+### R645 MIT 6.003 90→100（全站 757）
+- 存档：docs/dialogues/session-490.md
+- public/content/mit6003/course.json 新增 10 个知识点（no 91–100）：傅里叶级数奇对称、圆周卷积、矩形窗主瓣、升余弦滚降、Bode 斜率、互相关、状态矩阵特征值、二阶系统谐振、白噪声输出功率、拉普拉斯与傅里叶关系；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（757 条全合格，750 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line119 MIT 6.003 90→100 并追加 R645 附录；README、works-intro:87（757 屏/750 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 7/10；mit-laplace 的 w0 只进读数没进图、mit-raised-cosine 的 alpha 只进读数没进图、mit-state-eigen 的 a 默认值 0.5 不在档位；修复后 10/10 通过。

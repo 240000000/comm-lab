@@ -6864,6 +6864,857 @@
         "note": "K=2 时 sin(π)=0，二次谐波幅值恰好为 0；半波对称把所有偶次谐波都压成零。"
       },
       "conclusion": "半波对称 x(t+T/2)=−x(t) 使傅里叶系数满足 a_k=b_k=0（k 为偶数）；方波只剩奇次谐波，幅值为 4/(πK)。"
+    },
+    {
+      "no": 91,
+      "id": "mit-laplace-fourier",
+      "title": "拉普拉斯变换的收敛域包含虚轴时如何退化到傅里叶变换？",
+      "question": "信号 x(t)=e^{-at}u(t)，其拉普拉斯变换的极点位置、ROC 及在 ω0 处的傅里叶变换幅度与相位是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减系数 a",
+          "min": 0.2,
+          "max": 4,
+          "step": 0.2,
+          "unit": "1/s",
+          "default": 2
+        },
+        {
+          "key": "w0",
+          "label": "观察角频率 ω0",
+          "min": 0,
+          "max": 6,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω (rad/s)",
+        "yLabel": "|X(jω)|",
+        "from": "0",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "|X(jω)| = 1/√(a²+ω²)",
+            "expr": "1/sqrt(pow(a,2)+pow(x,2))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "ω0 处标记",
+            "expr": "exp(-pow((x-w0)/0.35,2))/sqrt(pow(a,2)+pow(w0,2))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点位置",
+          "expr": "-a",
+          "unit": "1/s",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "X(s)=1/(s+a)，极点 s=−a；当 a>0 时 ROC 包含虚轴",
+            "when": "a>0"
+          }
+        },
+        {
+          "label": "ω0 处幅度",
+          "expr": "1/sqrt(pow(a,2)+pow(w0,2))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "ω0 处相位",
+          "expr": "-atan(w0/a)",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "衰减时间常数",
+          "expr": "1/a",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.2,
+          "w0": 2
+        },
+        "when": "a <= 0.2",
+        "note": "a 取最小值时极点贴近虚轴，傅里叶变换收敛很慢"
+      },
+      "conclusion": "x(t)=e^{-at}u(t) 的 X(s)=1/(s+a)，ROC 为 Re(s)>−a；a>0 时 ROC 含虚轴，令 s=jω 得 CTFT。"
+    },
+    {
+      "no": 92,
+      "id": "mit-fs-symmetry",
+      "title": "奇对称方波的傅里叶级数为什么只含奇次正弦项？",
+      "question": "周期为 T、幅度为 A 的奇对称方波，在傅里叶级数中直流分量、基波与三次谐波幅度各是多少？",
+      "params": [
+        {
+          "key": "A",
+          "label": "方波幅度 A",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "T",
+          "label": "周期 T",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "8",
+        "count": 241,
+        "curves": [
+          {
+            "label": "方波 x(t)",
+            "expr": "A*sign(sin(2*pi*x/T))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "基波 b1",
+            "expr": "(4*A/pi)*sin(2*pi*x/T)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "三次谐波 b3",
+            "expr": "(4*A/(3*pi))*sin(6*pi*x/T)",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "基波幅度 b1",
+          "expr": "4*A/pi",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "奇对称方波只有正弦项：bₙ = 4A/(nπ)，n 为奇数",
+            "when": "x(t) 是奇函数且半波对称"
+          }
+        },
+        {
+          "label": "三次谐波幅度 b3",
+          "expr": "4*A/(3*pi)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "直流分量 a0",
+          "expr": "0",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "余弦项系数 a1",
+          "expr": "0",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "T": 2
+        },
+        "when": "A <= 1",
+        "note": "A 取滑块下限，谐波幅度变小；若波形不是奇函数，余弦项就不再为零"
+      },
+      "conclusion": "奇对称方波只含奇次正弦项，bₙ=4A/(nπ)；偶次项与余弦项系数为零。"
+    },
+    {
+      "no": 93,
+      "id": "mit-circular-conv",
+      "title": "两个矩形序列做 N 点圆周卷积，怎样避免时域混叠？",
+      "question": "长度分别为 L、M 的矩形序列做 N 点圆周卷积，线性卷积长度、峰值以及无混叠所需最小 N 是多少？",
+      "params": [
+        {
+          "key": "L",
+          "label": "序列 x 长度 L",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "点",
+          "default": 4
+        },
+        {
+          "key": "M",
+          "label": "序列 h 长度 M",
+          "min": 2,
+          "max": 8,
+          "step": 1,
+          "unit": "点",
+          "default": 3
+        },
+        {
+          "key": "N",
+          "label": "圆周卷积点数 N",
+          "min": 4,
+          "max": 16,
+          "step": 1,
+          "unit": "点",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "n",
+        "yLabel": "幅度 / 点数",
+        "from": "0",
+        "to": "16",
+        "count": 161,
+        "curves": [
+          {
+            "label": "线性卷积 y_lin[n]",
+            "expr": "max(0, min(min(x+1, L), min(M, L+M-1-x)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "无混叠最小 N",
+            "expr": "L+M-1",
+            "color": "#dc2626"
+          },
+          {
+            "label": "圆周卷积点数 N",
+            "expr": "N",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "线性卷积长度",
+          "expr": "L+M-1",
+          "unit": "点",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "线性卷积长度 = L+M−1",
+            "when": "两序列长度 L、M"
+          }
+        },
+        {
+          "label": "圆周卷积长度",
+          "expr": "N",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "无混叠最小 N",
+          "expr": "L+M-1",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "线性卷积峰值",
+          "expr": "min(L,M)",
+          "unit": "",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "L": 4,
+          "M": 3,
+          "N": 4
+        },
+        "when": "N < L+M-1",
+        "note": "N < L+M−1 时圆周卷积发生时域混叠，不能直接替代线性卷积"
+      },
+      "conclusion": "线性卷积长度 L+M−1；N 点圆周卷积等于线性卷积当且仅当 N ≥ L+M−1，否则尾部会折叠回前段。"
+    },
+    {
+      "no": 94,
+      "id": "mit-rect-window",
+      "title": "N 点矩形窗的主瓣宽度和第一零点在哪里？",
+      "question": "长度 N 的矩形窗，其幅度谱主瓣宽度、第一零点位置和旁瓣峰值各是多少？",
+      "params": [
+        {
+          "key": "N",
+          "label": "窗长 N",
+          "min": 8,
+          "max": 64,
+          "step": 8,
+          "unit": "点",
+          "default": 32
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 ω (rad)",
+        "yLabel": "|W(e^{jω})|",
+        "from": "0.01",
+        "to": "3.14",
+        "count": 201,
+        "curves": [
+          {
+            "label": "矩形窗幅度谱",
+            "expr": "abs(sin(x*N/2 + 1e-9)/sin(x/2 + 1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "主瓣宽度",
+          "expr": "4*pi/N",
+          "unit": "rad",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "矩形窗主瓣宽 4π/N",
+            "when": "N 点矩形窗"
+          }
+        },
+        {
+          "label": "第一零点位置",
+          "expr": "2*pi/N",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "零点间隔",
+          "expr": "2*pi/N",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "旁瓣峰值",
+          "expr": "20*log10(0.2172)",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 8
+        },
+        "when": "N <= 8",
+        "note": "N 取滑块下限时主瓣最宽，频率分辨能力最低"
+      },
+      "conclusion": "矩形窗主瓣宽 4π/N、第一零点 2π/N、旁瓣峰值约 −13.3 dB；N 越大主瓣越窄。"
+    },
+    {
+      "no": 95,
+      "id": "mit-raised-cosine",
+      "title": "符号速率 R 与滚降系数 α 如何决定升余弦带宽？",
+      "question": "升余弦滚降系统的符号速率为 R、滚降系数为 α，其实际带宽、最低带宽与冗余带宽各是多少？",
+      "params": [
+        {
+          "key": "R",
+          "label": "符号速率 R",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "kBd",
+          "default": 4
+        },
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0.1,
+          "max": 1.2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "滚降系数 α",
+        "yLabel": "带宽 (kHz)",
+        "from": "0",
+        "to": "1.2",
+        "count": 121,
+        "curves": [
+          {
+            "label": "带宽 (1+α)R/2",
+            "expr": "(1+x)*R/2",
+            "color": "#2563eb"
+          },
+          {
+            "label": "最低带宽 R/2",
+            "expr": "R/2",
+            "color": "#dc2626"
+          },
+          {
+            "label": "当前 α 对应带宽",
+            "expr": "(1+alpha)*R/2 + 0*x",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最低带宽",
+          "expr": "R/2",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "B_min = R/2",
+            "when": "升余弦滚降系统 α→0 的极限"
+          }
+        },
+        {
+          "label": "实际带宽",
+          "expr": "(1+alpha)*R/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "冗余带宽",
+          "expr": "alpha*R/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "频带利用率",
+          "expr": "2/(1+alpha)",
+          "unit": "Bd/Hz",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "R": 4,
+          "alpha": 1.1
+        },
+        "when": "alpha > 1",
+        "note": "α > 1 超出常用升余弦滚降的可实现范围（α∈[0,1]）"
+      },
+      "conclusion": "升余弦带宽 B=(1+α)R/2，最低 R/2，冗余 αR/2，频带利用率 2/(1+α) Bd/Hz。"
+    },
+    {
+      "no": 96,
+      "id": "mit-bode-slope",
+      "title": "p 个相同单极点系统的 Bode 幅频斜率是多少？",
+      "question": "转折频率为 fc、p 个相同单极点串联，其 Bode 幅频高频斜率、fc 处衰减和相移各是多少？",
+      "params": [
+        {
+          "key": "fc",
+          "label": "转折频率 fc",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "p",
+          "label": "极点数 p",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "个",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 (kHz)",
+        "yLabel": "幅度 (dB)",
+        "from": "0.1",
+        "to": "100",
+        "count": 161,
+        "curves": [
+          {
+            "label": "幅频 (dB)",
+            "expr": "-10*p*log10(1+pow(x/fc,2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "高频斜率",
+          "expr": "-20*p",
+          "unit": "dB/dec",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "每个单极点贡献 −20 dB/dec",
+            "when": "p 个相同单极点"
+          }
+        },
+        {
+          "label": "fc 处衰减",
+          "expr": "-10*p*log10(2)",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "100 kHz 处幅度",
+          "expr": "-10*p*log10(1+pow(100/fc,2))",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "fc 处总相移",
+          "expr": "-45*p",
+          "unit": "deg",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "fc": 5,
+          "p": 2
+        },
+        "when": "fc >= 5",
+        "note": "fc 取上限时观察频带内曲线几乎未进入高频渐近区"
+      },
+      "conclusion": "p 个相同单极点的幅频高频斜率为 −20p dB/dec，fc 处单极点衰减约 3 dB、相移 −45°。"
+    },
+    {
+      "no": 97,
+      "id": "mit-crosscorr",
+      "title": "互相关峰的滞后与 3 dB 宽度如何随参数变化？",
+      "question": "两个只差时延 d 的高斯脉冲做互相关，归一化互相关函数的峰值位置、峰值和 3 dB 宽度是多少？",
+      "params": [
+        {
+          "key": "d",
+          "label": "时延 d",
+          "min": 0,
+          "max": 5,
+          "step": 0.5,
+          "unit": "s",
+          "default": 2
+        },
+        {
+          "key": "sigma",
+          "label": "相关峰宽度 σ",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.25,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "滞后 τ (s)",
+        "yLabel": "归一化互相关",
+        "from": "0",
+        "to": "8",
+        "count": 161,
+        "curves": [
+          {
+            "label": "R_xh(τ)",
+            "expr": "exp(-pow(x-d,2)/(2*pow(sigma,2)))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "峰值位置",
+          "expr": "d",
+          "unit": "s",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "互相关峰值滞后等于时延 d",
+            "when": "x(t) 与 h(t) 只差时移 d"
+          }
+        },
+        {
+          "label": "归一化峰值",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "3 dB 宽度",
+          "expr": "2*sigma*sqrt(2*ln(2))",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "半 3 dB 宽度",
+          "expr": "sigma*sqrt(2*ln(2))",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "d": 2,
+          "sigma": 0.5
+        },
+        "when": "sigma <= 0.5",
+        "note": "σ 取最小值时相关峰极窄，时延估计对采样率要求更高"
+      },
+      "conclusion": "互相关峰位于滞后 d，归一化峰值 1；3 dB 宽度 2σ√(2ln2)，峰越窄时延分辨越高。"
+    },
+    {
+      "no": 98,
+      "id": "mit-state-eigen",
+      "title": "二阶状态矩阵的自然频率、阻尼比与特征值如何求？",
+      "question": "状态矩阵 A=[[0,1],[-b,-a]] 的自然频率、阻尼比、特征值实部和衰减时间常数各是多少？",
+      "params": [
+        {
+          "key": "a",
+          "label": "阻尼参数 a",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "",
+          "default": 0.6
+        },
+        {
+          "key": "b",
+          "label": "刚度参数 b",
+          "min": 1,
+          "max": 4,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "归一化响应",
+        "from": "0",
+        "to": "12",
+        "count": 241,
+        "curves": [
+          {
+            "label": "状态响应 x1(t)",
+            "expr": "exp(-a*x/2)*cos(x*sqrt(max(b - a*a/4, 0)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "上包络",
+            "expr": "exp(-a*x/2)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "下包络",
+            "expr": "-exp(-a*x/2)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "自然频率 ωn",
+          "expr": "sqrt(b)",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "阻尼比 ζ",
+          "expr": "a/(2*sqrt(b))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ζ = a/(2√b)",
+            "when": "A=[[0,1],[-b,-a]]"
+          }
+        },
+        {
+          "label": "特征值实部",
+          "expr": "-a/2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "阻尼振荡频率",
+          "expr": "sqrt(max(b - a*a/4, 0))",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "衰减时间常数",
+          "expr": "2/a",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 2,
+          "b": 1
+        },
+        "when": "a >= 2*sqrt(b)",
+        "note": "a ≥ 2√b 时为临界/过阻尼，无振荡，余弦响应模型不适用"
+      },
+      "conclusion": "特征值 λ=(-a±√(a²−4b))/2；ωn=√b，ζ=a/(2√b)；ζ<1 欠阻尼振荡，ζ≥1 单调衰减。"
+    },
+    {
+      "no": 99,
+      "id": "mit-resonance",
+      "title": "二阶系统在什么条件下出现谐振峰？峰值有多大？",
+      "question": "自然频率为 ωn、阻尼比为 ζ 的二阶系统，其谐振频率、谐振峰值与品质因数各是多少？",
+      "params": [
+        {
+          "key": "wn",
+          "label": "自然频率 ωn",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        },
+        {
+          "key": "z",
+          "label": "阻尼比 ζ",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 ω (rad/s)",
+        "yLabel": "|H(jω)|",
+        "from": "0",
+        "to": "10",
+        "count": 201,
+        "curves": [
+          {
+            "label": "幅频 |H(jω)|",
+            "expr": "1/sqrt(pow(1-pow(x/wn,2),2)+pow(2*z*x/wn,2))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "谐振频率 ωr",
+          "expr": "wn*sqrt(max(1-2*z*z,0))",
+          "unit": "rad/s",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ωr=ωn√(1−2ζ²)，仅 ζ<1/√2 有谐峰",
+            "when": "ζ < 0.707"
+          }
+        },
+        {
+          "label": "谐振峰值 Mr",
+          "expr": "1/(2*z*sqrt(max(1-z*z,1e-6)))",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "品质因数 Q",
+          "expr": "1/(2*z)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "直流增益",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "wn": 2,
+          "z": 0.8
+        },
+        "when": "z >= 0.707",
+        "note": "ζ ≥ 1/√2 时没有谐振峰，ωr 公式给 0、峰值公式不适用"
+      },
+      "conclusion": "ζ<1/√2 时出现谐振峰 ωr=ωn√(1−2ζ²)，峰值 Mr=1/(2ζ√(1−ζ²))；Q=1/(2ζ)。"
+    },
+    {
+      "no": 100,
+      "id": "mit-noise-power",
+      "title": "白噪声通过带宽 B 的理想低通，输出功率是多少？",
+      "question": "单边功率谱密度为 N0 的白噪声通过带宽为 B 的理想低通滤波器，输出噪声功率和均方根值各是多少？",
+      "params": [
+        {
+          "key": "N0",
+          "label": "单边 PSD N0",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "W/Hz",
+          "default": 2
+        },
+        {
+          "key": "B",
+          "label": "理想低通带宽 B",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "单边 PSD (W/Hz)",
+        "from": "0",
+        "to": "12",
+        "count": 161,
+        "curves": [
+          {
+            "label": "LPF 后单边 PSD",
+            "expr": "N0/(1+pow(x/B,20))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "输出噪声功率",
+          "expr": "N0*B",
+          "unit": "W",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "P = N0 · B（单边 PSD）",
+            "when": "理想低通带宽 B"
+          }
+        },
+        {
+          "label": "输出噪声 RMS",
+          "expr": "sqrt(N0*B)",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "噪声等效带宽",
+          "expr": "B",
+          "unit": "kHz",
+          "digits": 1
+        },
+        {
+          "label": "直流处 PSD",
+          "expr": "N0",
+          "unit": "W/Hz",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "N0": 2,
+          "B": 10
+        },
+        "when": "B >= 10",
+        "note": "B 取上限时输出功率较大，实际测量需注意量程"
+      },
+      "conclusion": "单边 PSD 为 N0 的白噪声通过理想低通 B，输出功率 P=N0B，RMS=√(N0B)。"
     }
   ]
 }
