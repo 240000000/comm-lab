@@ -6452,6 +6452,840 @@
         "when": "hop >= N",
         "note": "帧移大于等于帧长时相邻帧没有重叠，谱通量在帧间跳变，端点检测会漏掉短音。"
       }
+    },
+    {
+      "no": 81,
+      "id": "dspd-pll",
+      "title": "二阶锁相环：阻尼比 ζ 和自然频率 ωn 怎样决定超调与锁定时间？",
+      "question": "二阶锁相环的相位误差按二阶系统衰减，阻尼比和自然频率怎样共同决定超调与锁定时间？",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比 ζ",
+          "min": 0.3,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "wn",
+          "label": "自然频率 rad/s",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "rad/s",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "相位误差 e(t)",
+        "from": "0",
+        "to": "6",
+        "count": 161,
+        "curves": [
+          {
+            "label": "相位误差 e(t)",
+            "expr": "exp(-zeta*wn*x)*(cos(wn*sqrt(max(1-zeta*zeta,1e-6))*x) + zeta/sqrt(max(1-zeta*zeta,1e-6))*sin(wn*sqrt(max(1-zeta*zeta,1e-6))*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "±2% 包络",
+            "expr": "0.02*exp(-zeta*wn*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "超调量 Mp",
+          "expr": "exp(-pi*zeta/sqrt(max(1-zeta*zeta,1e-6)))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "exp(-πζ/√(1−ζ²))",
+            "when": "欠阻尼二阶系统"
+          }
+        },
+        {
+          "label": "峰值时间 tp",
+          "expr": "pi/(wn*sqrt(max(1-zeta*zeta,1e-6)))",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "2% 调节时间 ts",
+          "expr": "4/(zeta*wn)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "阻尼振荡频率 ωd",
+          "expr": "wn*sqrt(max(1-zeta*zeta,1e-6))",
+          "unit": "rad/s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "zeta": 0.3,
+          "wn": 3
+        },
+        "when": "zeta < 0.4",
+        "note": "阻尼过小时超调超过 37%，相位误差来回振荡难锁定"
+      },
+      "conclusion": "二阶锁相环的阻尼比决定超调、自然频率决定速度；ζ 越小超调越大，ωn 越大锁定越快但带宽也越宽。"
+    },
+    {
+      "no": 82,
+      "id": "dspd-agc",
+      "title": "自动增益控制：环路步长 μ 怎样决定输出多快稳定？",
+      "question": "输入幅度 A 偏离目标电平 1 时，一阶 AGC 环路的步长 μ 如何决定输出幅度稳定所需时间？",
+      "params": [
+        {
+          "key": "mu",
+          "label": "AGC 步长 μ（1/s）",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "1/s",
+          "default": 0.6
+        },
+        {
+          "key": "A",
+          "label": "输入幅度 A",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 1.5
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t（s）",
+        "yLabel": "输出幅度 y(t)",
+        "from": "0",
+        "to": "8",
+        "count": 161,
+        "curves": [
+          {
+            "label": "AGC 输出 y(t)",
+            "expr": "1 + (A-1)*exp(-mu*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "目标电平 1",
+            "expr": "1",
+            "color": "#94a3b8"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "稳态输出",
+          "expr": "1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "初始输出",
+          "expr": "A",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "63% 建立时间 τ",
+          "expr": "1/mu",
+          "unit": "s",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "τ=1/μ",
+            "when": "一阶环路"
+          }
+        },
+        {
+          "label": "10%→90% 建立时间",
+          "expr": "ln(9)/mu",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "3τ 时剩余误差",
+          "expr": "(A-1)*exp(-3)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "mu": 2,
+          "A": 1.5
+        },
+        "when": "mu > 1.5",
+        "note": "步长过大时一阶近似失效、环路会过冲振荡"
+      },
+      "conclusion": "AGC 的建立时间与环路步长成反比；μ 越大恢复越快，但太大时环路会振荡，实际要在速度和稳定之间折中。"
+    },
+    {
+      "no": 83,
+      "id": "dspd-wrap",
+      "title": "定点溢出：回绕和饱和差在哪，输入超过满量程后会怎样？",
+      "question": "当输入幅度超过满量程 1 时，定点回绕和饱和限幅对同一个信号分别做了什么？",
+      "params": [
+        {
+          "key": "A",
+          "label": "输入幅度（满量程=1）",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.9
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化输入 x",
+        "yLabel": "输出",
+        "from": "-1",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "理想线性",
+            "expr": "A*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "饱和限幅 ±1",
+            "expr": "min(max(A*x,-1),1)",
+            "color": "#dc2626"
+          },
+          {
+            "label": "定点回绕（模 2）",
+            "expr": "A*x - 2*floor((A*x+1)/2)",
+            "color": "#16a34a"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "满量程输入时的理想值",
+          "expr": "A",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "y=A·x|x=1",
+            "when": "满量程"
+          }
+        },
+        {
+          "label": "饱和输出（x=1）",
+          "expr": "min(A,1)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "回绕输出（x=1）",
+          "expr": "A - 2*floor((A+1)/2)",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "超出满量程的部分",
+          "expr": "max(A-1,0)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1.5
+        },
+        "when": "A > 1",
+        "note": "输入超过满量程 1 时，回绕会把峰值折到负半轴，饱和只削顶"
+      },
+      "conclusion": "定点溢出有两种处理：回绕会把大正数翻成大负数，造成严重失真；饱和限幅只削顶，幅度误差大但符号和波形结构更安全。"
+    },
+    {
+      "no": 84,
+      "id": "dspd-fir-lattice",
+      "title": "FIR 格型：反射系数 k1、k2 怎样决定两个零点？",
+      "question": "两级 FIR 格型滤波器的反射系数 k1、k2 与多项式系数、零点位置之间是什么关系？",
+      "params": [
+        {
+          "key": "k1",
+          "label": "反射系数 k1",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "k2",
+          "label": "反射系数 k2",
+          "min": -0.9,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化角频率 ω（rad）",
+        "yLabel": "|H(e^{jω})|",
+        "from": "0",
+        "to": "3.1416",
+        "count": 181,
+        "curves": [
+          {
+            "label": "FIR 格型幅频",
+            "expr": "sqrt(max(1 + pow(k1*(1+k2),2) + k2*k2 + 2*k1*(1+k2)*(1+k2)*cos(x) + 2*k2*cos(2*x), 0))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "一阶系数 a1",
+          "expr": "k1*(1+k2)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "a1=k1(1+k2)",
+            "when": "两级 FIR 格型"
+          }
+        },
+        {
+          "label": "二阶系数 a2",
+          "expr": "k2",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "直流增益 |H(1)|",
+          "expr": "abs(1 + k1*(1+k2) + k2)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "奈奎斯特增益 |H(e^{jπ})|",
+          "expr": "abs(1 - k1*(1+k2) + k2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "k1": 0.9,
+          "k2": 0.9
+        },
+        "when": "k1 >= 0.9",
+        "note": "反射系数接近 1 时零点逼近单位圆，系数量化会明显移动零点"
+      },
+      "conclusion": "FIR 格型用反射系数直接参数化，反射系数越接近 ±1，零点越靠近单位圆，幅频起伏和系数量化敏感度都会增大。"
+    },
+    {
+      "no": 85,
+      "id": "dspd-rounding-bias",
+      "title": "定点截断与四舍五入：量化误差为什么一个带直流偏置？",
+      "question": "同样把输入量化到 B 位，截断和四舍五入的误差均值为什么不同？",
+      "params": [
+        {
+          "key": "B",
+          "label": "字长 B（位）",
+          "min": 3,
+          "max": 8,
+          "step": 1,
+          "unit": "bit",
+          "default": 6
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化输入 x∈[0,1)",
+        "yLabel": "量化误差（满量程）",
+        "from": "0",
+        "to": "1",
+        "count": 201,
+        "curves": [
+          {
+            "label": "截断误差（向 −∞ 取整）",
+            "expr": "x - (1/pow(2,B))*floor(x*pow(2,B))",
+            "color": "#dc2626"
+          },
+          {
+            "label": "四舍五入误差",
+            "expr": "x - (1/pow(2,B))*round(x*pow(2,B))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "量化步长 Q",
+          "expr": "1/pow(2,B)",
+          "unit": "",
+          "digits": 4,
+          "answer": true,
+          "hint": {
+            "formula": "Q=1/2^B",
+            "when": "满量程归一化"
+          }
+        },
+        {
+          "label": "截断误差均值",
+          "expr": "0.5/pow(2,B)",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "舍入误差均值",
+          "expr": "0",
+          "unit": "",
+          "digits": 4
+        },
+        {
+          "label": "舍入误差 RMS",
+          "expr": "1/(sqrt(12)*pow(2,B))",
+          "unit": "",
+          "digits": 5
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 3
+        },
+        "when": "B <= 3",
+        "note": "3 位量化时截断均值偏置达到 0.5 LSB 的 1/16 满量程，不能当零均值噪声"
+      },
+      "conclusion": "截断误差总偏向负方向，给系统引入直流偏置；四舍五入对称，均值为零，但两者 RMS 误差都是 Q/√12。"
+    },
+    {
+      "no": 86,
+      "id": "dspd-state-scaling",
+      "title": "状态变量缩放：二阶节内部节点为什么比输出更容易溢出？",
+      "question": "二阶节内部状态节点的增益与输出节点不同，缩放系数 s 怎样影响内部最大幅度？",
+      "params": [
+        {
+          "key": "r",
+          "label": "极点半径 r",
+          "min": 0.2,
+          "max": 0.9,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.7
+        },
+        {
+          "key": "s",
+          "label": "状态缩放系数 s",
+          "min": 0.25,
+          "max": 2,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "归一化角频率 ω（rad）",
+        "yLabel": "内部节点增益",
+        "from": "0",
+        "to": "3.1416",
+        "count": 181,
+        "curves": [
+          {
+            "label": "内部节点 |s/(1−r e^{−jω})|",
+            "expr": "s/sqrt(max(1 + r*r - 2*r*cos(x), 1e-4))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "溢出阈值 1",
+            "expr": "1",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "内部节点最大增益",
+          "expr": "s/max(1-r,1e-6)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "s/(1−r)",
+            "when": "ω=0 处"
+          }
+        },
+        {
+          "label": "输出节点最大增益",
+          "expr": "1/max(1-r,1e-6)",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "内部/输出增益比",
+          "expr": "s",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "r": 0.9,
+          "s": 1
+        },
+        "when": "r >= 0.9",
+        "note": "极点靠近单位圆时内部节点最大增益升到 10，定点实现必须先缩放"
+      },
+      "conclusion": "极点接近单位圆时内部状态幅度会远大于输出幅度；状态变量缩放把内部增益压回 1 附近，是二阶节定点实现防溢出的关键。"
+    },
+    {
+      "no": 87,
+      "id": "dspd-digital-mixer",
+      "title": "数字混频：乘上 cos(ω0 n) 后，为什么多出和频与差频两条谱线？",
+      "question": "把输入余弦 cos(ωs n) 乘以本振余弦 cos(ω0 n)，时域输出包含哪两个角频率分量？",
+      "params": [
+        {
+          "key": "ws",
+          "label": "输入角频率 ωs（rad/sample）",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "rad/sample",
+          "default": 0.2
+        },
+        {
+          "key": "w0",
+          "label": "本振角频率 ω0（rad/sample）",
+          "min": 0.2,
+          "max": 2.8,
+          "step": 0.2,
+          "unit": "rad/sample",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "采样点 n",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "80",
+        "count": 161,
+        "curves": [
+          {
+            "label": "输入 cos(ωs n)",
+            "expr": "cos(ws*x)",
+            "color": "#94a3b8"
+          },
+          {
+            "label": "混频输出 cos(ωs n)cos(ω0 n)",
+            "expr": "cos(ws*x)*cos(w0*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "下边带频率 |ω0−ωs|",
+          "expr": "abs(w0-ws)",
+          "unit": "rad/sample",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ω0−ωs",
+            "when": "差频"
+          }
+        },
+        {
+          "label": "上边带频率 ω0+ωs",
+          "expr": "w0+ws",
+          "unit": "rad/sample",
+          "digits": 3
+        },
+        {
+          "label": "上边带折叠后的角频率",
+          "expr": "abs(w0 + ws - 2*pi*round((w0+ws)/(2*pi)))",
+          "unit": "rad/sample",
+          "digits": 3
+        },
+        {
+          "label": "和频/差频间隔",
+          "expr": "2*ws",
+          "unit": "rad/sample",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "ws": 0.8,
+          "w0": 2.8
+        },
+        "when": "w0 + ws > pi",
+        "note": "和频越过 π 后折叠回带内，两条边带会混在一起"
+      },
+      "conclusion": "数字混频利用 cos 乘积展开产生和频与差频；若和频超过奈奎斯特频率 π，它会在采样后折叠成镜像，必须用抗混叠滤波或提高采样率。"
+    },
+    {
+      "no": 88,
+      "id": "dspd-parseval",
+      "title": "Parseval 定理：时域只取前 N 点，频谱能量为什么少了一块？",
+      "question": "对无限长指数序列只在时域取前 N 点做 DFT，被截掉的尾部能量怎样反映到频谱能量上？",
+      "params": [
+        {
+          "key": "a",
+          "label": "衰减系数 a",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "N",
+          "label": "截断长度 N",
+          "min": 4,
+          "max": 32,
+          "step": 4,
+          "unit": "样本",
+          "default": 16
+        }
+      ],
+      "figure": {
+        "xLabel": "样本索引 n",
+        "yLabel": "能量占比",
+        "from": "0",
+        "to": "32",
+        "count": 161,
+        "curves": [
+          {
+            "label": "累计能量（无限序列）",
+            "expr": "(1-exp(-2*a*x))/(1-exp(-2*a))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "前 N 点截断能量",
+            "expr": "(1-exp(-2*a*N))/(1-exp(-2*a))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总能量 Σ e^{−2an}",
+          "expr": "1/(1-exp(-2*a))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "1/(1−e^{−2a})",
+            "when": "n≥0"
+          }
+        },
+        {
+          "label": "前 N 点能量",
+          "expr": "(1-exp(-2*a*N))/(1-exp(-2*a))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "(1−e^{−2aN})/(1−e^{−2a})",
+            "when": "几何级数求和"
+          }
+        },
+        {
+          "label": "截断尾部占比",
+          "expr": "exp(-2*a*N)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.1,
+          "N": 4
+        },
+        "when": "a*N < 1",
+        "note": "衰减慢且窗短时尾部能量占比接近 45%，Parseval 频域求和会被截断误差放大"
+      },
+      "conclusion": "Parseval 说明时域与频域能量相等，但只在完整时域序列上成立；时域截断会漏掉尾部，频域求和再准也只能得到截断后的能量。"
+    },
+    {
+      "no": 89,
+      "id": "dspd-enob",
+      "title": "有效位数：SINAD 每提高 6 dB，为什么 ENOB 才多一位？",
+      "question": "信纳比 SINAD 与有效位数 ENOB 之间的换算关系是怎么来的？",
+      "params": [
+        {
+          "key": "SINAD",
+          "label": "信纳比 SINAD（dB）",
+          "min": 30,
+          "max": 80,
+          "step": 2,
+          "unit": "dB",
+          "default": 60
+        }
+      ],
+      "figure": {
+        "xLabel": "有效位数 ENOB（bit）",
+        "yLabel": "SINAD（dB）",
+        "from": "0",
+        "to": "12",
+        "count": 121,
+        "curves": [
+          {
+            "label": "理想关系 SINAD=6.02·ENOB+1.76",
+            "expr": "6.02*x + 1.76",
+            "color": "#2563eb"
+          },
+          {
+            "label": "当前 SINAD 水平线",
+            "expr": "SINAD",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "有效位数 ENOB",
+          "expr": "(SINAD - 1.76)/6.02",
+          "unit": "bit",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "(SINAD−1.76)/6.02",
+            "when": "SINAD 以 dB 计"
+          }
+        },
+        {
+          "label": "理想 SNR 每 bit 提升",
+          "expr": "6.02",
+          "unit": "dB/bit",
+          "digits": 2
+        },
+        {
+          "label": "12 位理想满量程 SNR",
+          "expr": "6.02*12 + 1.76",
+          "unit": "dB",
+          "digits": 2
+        },
+        {
+          "label": "距 12 位满量程差",
+          "expr": "6.02*12 + 1.76 - SINAD",
+          "unit": "dB",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "SINAD": 30
+        },
+        "when": "SINAD <= 30",
+        "note": "SINAD 太低时 ENOB 不足 5 位，12 位 ADC 实际只剩低有效位"
+      },
+      "conclusion": "理想 ADC 的量化噪声每 bit 给出约 6.02 dB SINAD，因此 ENOB=(SINAD−1.76)/6.02；噪声、谐波和时钟抖动都会把有效位数拉低。"
+    },
+    {
+      "no": 90,
+      "id": "dspd-cic-bits",
+      "title": "CIC 位宽增长：R 倍抽取、N 级积分器，内部需要多少位？",
+      "question": "CIC 抽取器由 N 级积分器和梳状器组成，抽取因子 R 与级数 N 怎样决定内部字长增长？",
+      "params": [
+        {
+          "key": "M",
+          "label": "抽取因子 log2 R（R=2^M）",
+          "min": 1,
+          "max": 3,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "N",
+          "label": "CIC 级数 N",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "",
+          "default": 3
+        },
+        {
+          "key": "B",
+          "label": "输入字长 B（位）",
+          "min": 8,
+          "max": 20,
+          "step": 2,
+          "unit": "bit",
+          "default": 12
+        }
+      ],
+      "figure": {
+        "xLabel": "积分/梳状级数 k",
+        "yLabel": "内部字长（位）",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "第 k 级累计位宽",
+            "expr": "B + x*M",
+            "color": "#2563eb"
+          },
+          {
+            "label": "输出字长 B+N·M",
+            "expr": "B + N*M",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "抽取因子 R",
+          "expr": "pow(2,M)",
+          "unit": "",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "R=2^M",
+            "when": "M 为 log2 R"
+          }
+        },
+        {
+          "label": "每级增长位数",
+          "expr": "M",
+          "unit": "bit",
+          "digits": 0
+        },
+        {
+          "label": "N 级总增长",
+          "expr": "N*M",
+          "unit": "bit",
+          "digits": 0,
+          "answer": true,
+          "hint": {
+            "formula": "N·M",
+            "when": "CIC 最坏情况位宽增长"
+          }
+        },
+        {
+          "label": "输出所需字长",
+          "expr": "B + N*M",
+          "unit": "bit",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "M": 3,
+          "N": 5,
+          "B": 20
+        },
+        "when": "B + N*M > 32",
+        "note": "高抽取因子、五级 CIC 会把字长推到 35 位，超出 32 位定点字长"
+      },
+      "conclusion": "CIC 的每级积分器会累积 R 倍增益，N 级总增长约 N log2 R 位；设计时要按最坏情况预留字长，或在梳状级之间分配位宽。"
     }
   ]
 }

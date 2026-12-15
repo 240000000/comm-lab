@@ -29,7 +29,7 @@
       "course": "数字信号处理",
       "textbook": "Downey《Think DSP》",
       "path": "dsp-downey/course.json",
-      "points": 80
+      "points": 90
     },
     {
       "id": "comm",
