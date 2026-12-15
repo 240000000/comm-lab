@@ -3453,3 +3453,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/circuit/course.json 新增 10 个知识点（no 81–90）：导线压降、趋肤效应、电流镜、压摆率、桥式整流滤波、热噪声、电荷泵、PWM 滤波、齐纳稳压、开关损耗；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（707 条全合格，700 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line117 电路分析 80→90 并追加 R640 附录；README、works-intro:87（707 屏/700 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 8/10，circuit-norton、circuit-cascode 两个 id 已被占用，替换为导线压降与趋肤效应主题后 10/10 通过。
+
+### R641 MIT 6.003 80→90（全站 717）
+- 存档：docs/dialogues/session-486.md
+- public/content/mit6003/course.json 新增 10 个知识点（no 81–90）：理想低通、劳斯判据、增益裕度、状态可控性、状态可观性、反拉普拉斯、PD 控制、一阶差分方程、循环移位、半波对称；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（717 条全合格，710 条读数真红，7 条只推曲线，0 条无读数）。
+- 文档联动：R267 line119 MIT 6.003 80→90 并追加 R641 附录；README、works-intro:87（717 屏/710 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
+- 排错：content-batch 首轮 8/10，mit-inverse-laplace 的 1/(b−a) 与 mit-diffeq-z 的 1/(1−a)、1/ln(a) 在参数探针=1 出现 Infinity，加 max 保护后 10/10 通过。

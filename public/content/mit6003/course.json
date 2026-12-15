@@ -6048,6 +6048,822 @@
         "note": "频域抽得太稀（Δω 大）时 T 很短，时域副本会互相重叠，产生时域混叠。"
       },
       "conclusion": "时域采样周期化频域，频域采样周期化时域；间隔 Δω 的频域抽样对应时域周期 2π/Δω，Δω 过大时副本重叠。"
+    },
+    {
+      "no": 81,
+      "id": "mit-ideal-lpf",
+      "title": "理想低通滤波器：为什么冲激响应会伸到负时间？",
+      "question": "截止角频率 Wc 的理想低通，其冲激响应在 t<0 时还不为零说明了什么？",
+      "params": [
+        {
+          "key": "Wc",
+          "label": "截止角频率 Wc",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "冲激响应 h(t)",
+        "from": "-8",
+        "to": "8",
+        "count": 161,
+        "curves": [
+          {
+            "label": "h(t)=Wc·sinc(Wc·t)/π",
+            "expr": "Wc/pi*sin(Wc*x)/(Wc*x+1e-9)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "冲激响应峰值 h(0)",
+          "expr": "Wc/pi",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "h(0)=Wc/π",
+            "when": "理想低通幅频为矩形"
+          }
+        },
+        {
+          "label": "第一零点位置",
+          "expr": "pi/Wc",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "负时刻 h(-1/Wc) 的尾值",
+          "expr": "Wc/pi*sin(1)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "Wc": 0.5
+        },
+        "when": "Wc < 1",
+        "note": "即使把截止频率压到 0.5 rad/s，sinc 尾巴仍延伸到 t<0，理想低通永远非因果。"
+      },
+      "conclusion": "理想低通的冲激响应是 sinc 函数，左右无限延伸；任何物理可实现滤波器只能逼近它，不能真正实现为零相位或任意陡峭的矩形。"
+    },
+    {
+      "no": 82,
+      "id": "mit-routh",
+      "title": "劳斯判据：三阶特征方程的系数要满足什么条件？",
+      "question": "特征多项式 s³+a2s²+a1s+a0 的全部系数为正，系统就一定稳定吗？",
+      "params": [
+        {
+          "key": "a2",
+          "label": "s² 系数 a2",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "a1",
+          "label": "s 系数 a1",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "a0",
+          "label": "常数项 a0",
+          "min": 0.5,
+          "max": 8,
+          "step": 0.5,
+          "unit": "",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "闭环幅频 |1/p(jω)|",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "1/|p(jω)|",
+            "expr": "1/sqrt(max(pow(a0-a2*x*x,2)+pow(a1*x-x*x*x,2),1e-9))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "劳斯边界 a2·a1",
+          "expr": "a2*a1",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "常数项 a0",
+          "expr": "a0",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "稳定余量 a2·a1−a0",
+          "expr": "a2*a1-a0",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "a2a1>a0 且 a2,a1,a0>0",
+            "when": "三阶特征多项式"
+          }
+        }
+      ],
+      "fail": {
+        "params": {
+          "a2": 2,
+          "a1": 2,
+          "a0": 5
+        },
+        "when": "a2*a1 <= a0",
+        "note": "a2a1=4<a0=5 时劳斯表第一列变号，尽管三个系数都为正，系统仍不稳定。"
+      },
+      "conclusion": "三阶系统稳定的充要条件是 a2,a1,a0>0 且 a2·a1>a0；只看系数全正不够，劳斯判据补上了交叉乘积这一项。"
+    },
+    {
+      "no": 83,
+      "id": "mit-gain-margin",
+      "title": "增益裕度：开环增益还能加几倍而不振荡？",
+      "question": "环路 L(s)=K/(1+τs)³ 的相位穿越频率和临界增益各是多少？",
+      "params": [
+        {
+          "key": "K",
+          "label": "开环增益 K",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "tau",
+          "label": "时间常数 τ",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "环路幅值 |L(jω)|",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "|L(jω)|=K/(1+ω²τ²)^1.5",
+            "expr": "K/pow(1+pow(x*tau,2),1.5)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "临界线 |L|=1",
+            "expr": "1",
+            "color": "#dc2626",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位穿越频率 ωpc",
+          "expr": "sqrt(3)/tau",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "穿越处幅值 |L(jωpc)|",
+          "expr": "K/8",
+          "unit": "",
+          "digits": 3
+        },
+        {
+          "label": "增益裕度 GM",
+          "expr": "8/max(K,1e-6)",
+          "unit": "×",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "GM=8/K",
+            "when": "三阶惯性环路相位到 -180°"
+          }
+        },
+        {
+          "label": "增益裕度 GM (dB)",
+          "expr": "20*log10(max(8/max(K,1e-6),1e-6))",
+          "unit": "dB",
+          "digits": 1
+        }
+      ],
+      "fail": {
+        "params": {
+          "K": 9,
+          "tau": 1
+        },
+        "when": "K >= 8",
+        "note": "K=9 时 |L(jωpc)|=9/8>1，增益裕度不足 1，闭环进入不稳定。"
+      },
+      "conclusion": "三阶环路在 ωpc=√3/τ 处相位到 -180°，幅值为 K/8；临界增益为 8，增益裕度 GM=8/K，越大越稳定。"
+    },
+    {
+      "no": 84,
+      "id": "mit-controllability",
+      "title": "状态可控性：两个模态为什么会被输入漏掉？",
+      "question": "对角状态矩阵 A=diag(a1,a2)、输入向量 B=[b1,b2] 时，可控性矩阵何时降秩？",
+      "params": [
+        {
+          "key": "a1",
+          "label": "模态1 特征值 a1",
+          "min": -3,
+          "max": -0.25,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": -1
+        },
+        {
+          "key": "a2",
+          "label": "模态2 特征值 a2",
+          "min": -3,
+          "max": -0.25,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": -2
+        },
+        {
+          "key": "b1",
+          "label": "输入分量 b1",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "b2",
+          "label": "输入分量 b2",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "加权状态响应",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "|b1e^{a1t}+b2e^{a2t}|",
+            "expr": "abs(b1*exp(a1*x)+b2*exp(a2*x))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "可控性矩阵行列式 |Qc|",
+          "expr": "abs(b1*b2*(a2-a1))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "det Qc = b1b2(a2−a1)",
+            "when": "A=diag(a1,a2)"
+          }
+        },
+        {
+          "label": "模态差 a2−a1",
+          "expr": "a2-a1",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "模态1 时间常数",
+          "expr": "1/abs(a1)",
+          "unit": "s",
+          "digits": 3
+        },
+        {
+          "label": "模态2 时间常数",
+          "expr": "1/abs(a2)",
+          "unit": "s",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a1": -1,
+          "a2": -1
+        },
+        "when": "abs(a1-a2) < 1e-9",
+        "note": "两个模态特征值相同，Qc 的两列共线，行列式为 0，输入只能激励一个组合模态。"
+      },
+      "conclusion": "可控性矩阵 Qc=[B AB] 的行列式 b1b2(a2−a1) 必须非零：输入要同时驱动两个模态，且特征值不能重合。"
+    },
+    {
+      "no": 85,
+      "id": "mit-observability",
+      "title": "状态可观性：只测输出能反推出两个初始状态吗？",
+      "question": "对角系统 A=diag(a1,a2)、输出 C=[c1,c2] 时，可观性矩阵何时不可逆？",
+      "params": [
+        {
+          "key": "a1",
+          "label": "模态1 特征值 a1",
+          "min": -3,
+          "max": -0.25,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": -1
+        },
+        {
+          "key": "a2",
+          "label": "模态2 特征值 a2",
+          "min": -3,
+          "max": -0.25,
+          "step": 0.25,
+          "unit": "1/s",
+          "default": -2
+        },
+        {
+          "key": "c1",
+          "label": "输出分量 c1",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "c2",
+          "label": "输出分量 c2",
+          "min": 0.5,
+          "max": 2,
+          "step": 0.5,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "输出 y(t)",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "c1e^{a1t}+c2e^{a2t}",
+            "expr": "c1*exp(a1*x)+c2*exp(a2*x)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "可观性矩阵行列式 |O|",
+          "expr": "abs(c1*c2*(a2-a1))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "det O = c1c2(a2−a1)",
+            "when": "A=diag(a1,a2)"
+          }
+        },
+        {
+          "label": "观测模态差 a2−a1",
+          "expr": "a2-a1",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "输出初值 y(0)",
+          "expr": "c1+c2",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "观测能量权重",
+          "expr": "sqrt(c1*c1+c2*c2)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a1": -1,
+          "a2": -1
+        },
+        "when": "abs(a1-a2) < 1e-9",
+        "note": "两个模态衰减率相同，输出中它们完全混在一起，O 的行列式为 0，无法分开反推初值。"
+      },
+      "conclusion": "观测器能用输出反推状态的前提是 O=[C; CA] 满秩；对角系统要求 c1c2(a2−a1) 不为 0，即两个模态都要在输出里可见。"
+    },
+    {
+      "no": 86,
+      "id": "mit-inverse-laplace",
+      "title": "反拉普拉斯：部分分式系数如何决定冲激响应？",
+      "question": "H(s)=1/((s+a)(s+b)) 的部分分式展开与 h(t) 分别是什么？",
+      "params": [
+        {
+          "key": "a",
+          "label": "左极点 a",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "1/s",
+          "default": 1
+        },
+        {
+          "key": "b",
+          "label": "右极点 b",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "1/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "冲激响应 h(t)",
+        "from": "0",
+        "to": "6",
+        "count": 121,
+        "curves": [
+          {
+            "label": "(e^{-at}−e^{-bt})/(b−a)",
+            "expr": "(exp(-a*x)-exp(-b*x))/(b-a+1e-9)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点1 s=−a",
+          "expr": "-a",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "极点2 s=−b",
+          "expr": "-b",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "部分分式系数 A",
+          "expr": "(b-a)/pow(max(abs(b-a),1e-3),2)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "A=1/(b−a)",
+            "when": "H(s)=1/((s+a)(s+b))"
+          }
+        },
+        {
+          "label": "t=1 时 h(1)",
+          "expr": "(exp(-a)-exp(-b))/(b-a+1e-9)",
+          "unit": "",
+          "digits": 4
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 1,
+          "b": 1
+        },
+        "when": "abs(b-a) < 1e-9",
+        "note": "a=b 时出现二重极点，1/(b−a) 失效，冲激响应变为 t·e^{-at}。"
+      },
+      "conclusion": "部分分式展开 H(s)=1/(b−a)·[1/(s+a)−1/(s+b)]，逐项反变换得到 h(t)=(e^{-at}−e^{-bt})/(b−a)；两极点重合时要换成二重极点形式。"
+    },
+    {
+      "no": 87,
+      "id": "mit-pd-control",
+      "title": "PD 控制：微分项为什么相当于增加阻尼？",
+      "question": "被控对象 1/(s(s+1)) 加 PD 控制器 Kp+Kd·s 后，闭环阻尼比怎样计算？",
+      "params": [
+        {
+          "key": "Kp",
+          "label": "比例增益 Kp",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.25,
+          "unit": "",
+          "default": 1
+        },
+        {
+          "key": "Kd",
+          "label": "微分增益 Kd",
+          "min": 0,
+          "max": 3,
+          "step": 0.25,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "角频率 ω (rad/s)",
+        "yLabel": "闭环幅频 |T(jω)|",
+        "from": "0.1",
+        "to": "5",
+        "count": 99,
+        "curves": [
+          {
+            "label": "|T(jω)|",
+            "expr": "sqrt(pow(Kp,2)+pow(Kd*x,2))/sqrt(max(pow(Kp-x*x,2)+pow((1+Kd)*x,2),1e-12))",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "自然频率 ωn",
+          "expr": "sqrt(Kp)",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "阻尼比 ζ",
+          "expr": "(1+Kd)/(2*sqrt(max(Kp,1e-3)))",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "ζ=(1+Kd)/(2√Kp)",
+            "when": "特征式 s²+(1+Kd)s+Kp"
+          }
+        },
+        {
+          "label": "阻尼振荡频率 ωd",
+          "expr": "sqrt(Kp)*sqrt(max(1-pow((1+Kd)/(2*sqrt(max(Kp,1e-3))),2),0))",
+          "unit": "rad/s",
+          "digits": 3
+        },
+        {
+          "label": "超调量 Mp",
+          "expr": "100*exp(-pi*(1+Kd)/(2*sqrt(max(Kp,1e-3)))/sqrt(max(1-pow((1+Kd)/(2*sqrt(max(Kp,1e-3))),2),1e-4)))",
+          "unit": "%",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "Kp": 4,
+          "Kd": 0
+        },
+        "when": "Kd < 0.25",
+        "note": "没有微分项时 ζ=0.25，超调接近 44%；微分项进入 (1+Kd) 的阻尼项，直接提高阻尼比。"
+      },
+      "conclusion": "闭环特征式为 s²+(1+Kd)s+Kp，ζ=(1+Kd)/(2√Kp)、ωn=√Kp；微分项把阻尼从 1 提到 1+Kd，比例项决定自然频率。"
+    },
+    {
+      "no": 88,
+      "id": "mit-diffeq-z",
+      "title": "一阶差分方程：极点 a 如何决定阶跃终值和建立时间？",
+      "question": "y[n]=a·y[n−1]+x[n] 在单位阶跃输入下，稳态值和时间常数怎样随 a 变化？",
+      "params": [
+        {
+          "key": "a",
+          "label": "极点 a",
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.5
+        }
+      ],
+      "figure": {
+        "xLabel": "样本序号 n",
+        "yLabel": "阶跃响应 y[n]",
+        "from": "0",
+        "to": "15",
+        "count": 61,
+        "curves": [
+          {
+            "label": "y[n]=(1−a^{n+1})/(1−a)",
+            "expr": "(1-pow(a,floor(x)+1))/(1-a+1e-9)",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "极点位置 z=a",
+          "expr": "a",
+          "unit": "",
+          "digits": 2
+        },
+        {
+          "label": "稳态值 y∞",
+          "expr": "1/max(1-a,1e-3)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "y∞=1/(1−a)",
+            "when": "0<a<1 且稳定"
+          }
+        },
+        {
+          "label": "63% 建立时间 n63",
+          "expr": "1/max(abs(ln(a)),1e-3)",
+          "unit": "样本",
+          "digits": 2
+        },
+        {
+          "label": "第 10 拍 y[10]",
+          "expr": "(1-pow(a,11))/(1-a+1e-9)",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "a": 0.95
+        },
+        "when": "a >= 0.9",
+        "note": "a 越靠近 1，极点越靠近单位圆，y∞=1/(1−a) 越大、建立时间越长；a→1 时变成累加器。"
+      },
+      "conclusion": "一阶差分方程的极点 a 决定响应包络 a^n：稳态值 1/(1−a)，时间常数约 −1/ln a；a 越靠近 1 系统越慢。"
+    },
+    {
+      "no": 89,
+      "id": "mit-circular-shift",
+      "title": "循环移位：为什么在 DFT 中变成线性相位？",
+      "question": "长度为 N 的序列循环移位 d 拍后，DFT 的相位斜率是什么？",
+      "params": [
+        {
+          "key": "N",
+          "label": "序列长度 N",
+          "min": 4,
+          "max": 8,
+          "step": 1,
+          "unit": "点",
+          "default": 8
+        },
+        {
+          "key": "d",
+          "label": "循环移位 d",
+          "min": 0,
+          "max": 5,
+          "step": 1,
+          "unit": "拍",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频点 k",
+        "yLabel": "相位 (rad)",
+        "from": "0",
+        "to": "8",
+        "count": 81,
+        "curves": [
+          {
+            "label": "arg Y[k]=−2πdk/N",
+            "expr": "-2*pi*d*x/N",
+            "color": "#2563eb"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "相位斜率",
+          "expr": "-2*pi*d/N",
+          "unit": "rad/bin",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "arg Y[k]=−2πdk/N",
+            "when": "循环移位 d 拍"
+          }
+        },
+        {
+          "label": "k=1 处相位",
+          "expr": "-2*pi*d/N",
+          "unit": "rad",
+          "digits": 3
+        },
+        {
+          "label": "k=N 处总相位",
+          "expr": "-2*pi*d",
+          "unit": "rad",
+          "digits": 2
+        },
+        {
+          "label": "幅度因子",
+          "expr": "1",
+          "unit": "",
+          "digits": 0
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 4,
+          "d": 5
+        },
+        "when": "d >= N",
+        "note": "移位 d 超过序列长度时按模 N 环绕，实际移位是 d mod N，但相位公式仍按 d 连续倾斜。"
+      },
+      "conclusion": "循环移位 x[(n−d) mod N] 对应 DFT 乘以 e^{-j2πdk/N}：幅度不变，相位随 k 线性变化，斜率 −2πd/N。"
+    },
+    {
+      "no": 90,
+      "id": "mit-half-wave",
+      "title": "半波对称：为什么方波的偶次谐波全部消失？",
+      "question": "半波对称方波的傅里叶级数中，偶次谐波系数一定是多少？",
+      "params": [
+        {
+          "key": "K",
+          "label": "谐波次数 K",
+          "min": 1,
+          "max": 9,
+          "step": 1,
+          "unit": "次",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "相位 ωt (rad)",
+        "yLabel": "幅度",
+        "from": "0",
+        "to": "6.4",
+        "count": 129,
+        "curves": [
+          {
+            "label": "K 次谐波分量",
+            "expr": "abs(sin(pi*K/2))*4/(pi*K)*sin(K*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "方波参考 sign(sin ωt)",
+            "expr": "sign(sin(x))",
+            "color": "#94a3b8",
+            "dashed": true
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "K 次谐波幅值 A_K",
+          "expr": "abs(sin(pi*K/2))*4/(pi*K)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "A_K=4/(πK)（K 奇数），偶数为 0",
+            "when": "半波对称方波"
+          }
+        },
+        {
+          "label": "奇次指示（1=奇次）",
+          "expr": "abs(sin(pi*K/2))",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "直流分量",
+          "expr": "0",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "基波幅值 A_1",
+          "expr": "4/pi",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "K": 2
+        },
+        "when": "abs(K-2) < 0.1",
+        "note": "K=2 时 sin(π)=0，二次谐波幅值恰好为 0；半波对称把所有偶次谐波都压成零。"
+      },
+      "conclusion": "半波对称 x(t+T/2)=−x(t) 使傅里叶系数满足 a_k=b_k=0（k 为偶数）；方波只剩奇次谐波，幅值为 4/(πK)。"
     }
   ]
 }
