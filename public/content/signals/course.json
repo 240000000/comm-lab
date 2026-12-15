@@ -6261,6 +6261,806 @@
         "note": "相位谱全为 0 时逆变换只剩偶对称分量，时移信息被丢掉了；幅度谱相同不代表波形相同。"
       },
       "no": 80
+    },
+    {
+      "no": 81,
+      "id": "sig-impulse-invariance",
+      "title": "脉冲响应不变法：模拟极点 s 怎么映到数字极点 e^{sT}？",
+      "question": "用冲激响应不变法把模拟极点 s=σ 映射到 z 域时，数字极点模长为什么是 e^{σT}？",
+      "params": [
+        {
+          "key": "sigma",
+          "label": "模拟极点实部 σ",
+          "min": -3,
+          "max": -0.2,
+          "step": 0.2,
+          "unit": "1/s",
+          "default": -1
+        },
+        {
+          "key": "T",
+          "label": "采样周期 T",
+          "min": 0.02,
+          "max": 0.2,
+          "step": 0.02,
+          "unit": "s",
+          "default": 0.1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "冲激响应",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "模拟 h_a(t)=e^{σt}",
+            "expr": "exp(sigma*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "数字 h[n]=e^{σT n}",
+            "expr": "exp(sigma*T*floor(x/T))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "模拟极点 s",
+          "expr": "sigma",
+          "unit": "1/s",
+          "digits": 2
+        },
+        {
+          "label": "数字极点模 |z|",
+          "expr": "exp(sigma*T)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "z = e^{sT} ⇒ |z| = e^{σT}",
+            "when": "采样周期 T 固定时，σ 越负数字极点越靠近原点"
+          }
+        },
+        {
+          "label": "时间常数 τ=-1/σ",
+          "expr": "-1/sigma",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "sigma": -0.2,
+          "T": 0.2
+        },
+        "when": "T > 0.15",
+        "note": "T 太大时 e^{σT} 接近 1，数字极点靠近单位圆，冲激响应拖尾且混叠明显。"
+      },
+      "conclusion": "脉冲响应不变法的 s→z 映射是 z=e^{sT}：极点模长 e^{σT}、角度 2πf0T；T 太大时数字极点贴近单位圆并产生混叠。"
+    },
+    {
+      "no": 82,
+      "id": "sig-bilinear-warp",
+      "title": "双线性变换：为什么数字频率要被 tan 预畸变？",
+      "question": "双线性变换 s=(2/T)·(1−z⁻¹)/(1+z⁻¹) 把数字频率 ω 映到模拟频率 Ω=(2/T)tan(ω/2)，为什么必须预畸变？",
+      "params": [
+        {
+          "key": "T",
+          "label": "采样周期 T",
+          "min": 0.01,
+          "max": 0.2,
+          "step": 0.01,
+          "unit": "s",
+          "default": 0.1
+        },
+        {
+          "key": "fa",
+          "label": "模拟频率 Ωa",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "数字角频率 ω (rad)",
+        "yLabel": "模拟角频率 Ω (rad/s)",
+        "from": "0",
+        "to": "3.141592653589793",
+        "count": 121,
+        "curves": [
+          {
+            "label": "Ω=(2/T)·tan(ω/2)",
+            "expr": "(2/T)*tan(x/2)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "线性参考 Ω=ω/T",
+            "expr": "x/T",
+            "color": "#6b7280"
+          },
+          {
+            "label": "设计目标 Ωa",
+            "expr": "fa",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "ω=π/2 处的预畸变 Ω",
+          "expr": "(2/T)*tan(pi/4)",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "线性对应 ω/T",
+          "expr": "(pi/2)/T",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "预畸变比 tan(ω/2)/(ω/2)",
+          "expr": "tan(pi/4)/(pi/4)",
+          "unit": "",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "Ω = (2/T)·tan(ω/2)，ω→π 时 tan 发散",
+            "when": "T 越大或 ω 越接近 π，弯曲越严重，要先按目标 Ω 反算 ω=2atan(ΩT/2)"
+          }
+        }
+      ],
+      "fail": {
+        "params": {
+          "T": 0.2,
+          "fa": 1
+        },
+        "when": "T > 0.15",
+        "note": "T 大时频率弯曲严重，ω 接近 π 处 tan(ω/2) 发散，必须预畸变后再设计。"
+      },
+      "conclusion": "双线性变换把整个 jΩ 轴压进单位圆，数字频率与模拟频率的关系是 Ω=(2/T)tan(ω/2)；设计截止频率前须做 ω=2atan(ΩT/2) 预畸变。"
+    },
+    {
+      "no": 83,
+      "id": "sig-bandpass-sample",
+      "title": "带通采样：为什么中心频率很高也能用低采样率？",
+      "question": "中心频率 f0 很高、带宽只有 B 的带通信号，为什么采样率只要 ≥2B 就能避免混叠？",
+      "params": [
+        {
+          "key": "B",
+          "label": "信号带宽 B",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "kHz",
+          "default": 1
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "带通中心频率 f0 (kHz)",
+        "yLabel": "采样后折叠中心 (kHz)",
+        "from": "4",
+        "to": "20",
+        "count": 161,
+        "curves": [
+          {
+            "label": "折叠后中心 |f0−round(f0/fs)·fs|",
+            "expr": "abs(x-round(x/fs)*fs)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "最小采样率 2B",
+            "expr": "2*B",
+            "color": "#dc2626"
+          },
+          {
+            "label": "Nyquist 上界 fs/2",
+            "expr": "fs/2",
+            "color": "#059669"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "最小采样率 2B",
+          "expr": "2*B",
+          "unit": "kHz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "带通采样要求 fs≥2B，且 f0 要落在合适的奈奎斯特区",
+            "when": "fs 低于 2B 时基带 Nyquist 不够，带内必混叠"
+          }
+        },
+        {
+          "label": "采样后 Nyquist 上界 fs/2",
+          "expr": "fs/2",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "过采样比 fs/(2B)",
+          "expr": "fs/(2*B)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "B": 2,
+          "fs": 1.5
+        },
+        "when": "fs < 2*B",
+        "note": "fs=1.5 kHz 小于 2B=4 kHz，带宽本身已经超过采样 Nyquist，带通采样也会混叠。"
+      },
+      "conclusion": "带通信号的最小采样率由带宽决定：fs≥2B，但采样率必须落在让 f0 折叠进何合适奈奎斯特区的区间；fs<2B 仍会混叠。"
+    },
+    {
+      "no": 84,
+      "id": "sig-nyquist-pulse",
+      "title": "奈奎斯特无码间串扰：升余弦滚降 α 怎么换带宽？",
+      "question": "升余弦滚降滤波器用 (1+α)Rs/2 的带宽换来无码间串扰，α 变大带宽怎么变？",
+      "params": [
+        {
+          "key": "alpha",
+          "label": "滚降系数 α",
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "unit": "",
+          "default": 0.25
+        },
+        {
+          "key": "Rs",
+          "label": "符号率 Rs",
+          "min": 0.5,
+          "max": 4,
+          "step": 0.5,
+          "unit": "MBaud",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (MHz)",
+        "yLabel": "占用带宽 (MHz)",
+        "from": "0",
+        "to": "6",
+        "count": 121,
+        "curves": [
+          {
+            "label": "占用带宽 (1+α)Rs/2",
+            "expr": "(1+alpha)*Rs/2",
+            "color": "#2563eb"
+          },
+          {
+            "label": "理想 Nyquist 带宽 Rs/2",
+            "expr": "Rs/2",
+            "color": "#6b7280"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "占用带宽 (1+α)Rs/2",
+          "expr": "(1+alpha)*Rs/2",
+          "unit": "MHz",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "滚降后总带宽 = (1+α)·Rs/2，α=0 时是理想 Nyquist 带宽 Rs/2",
+            "when": "α 越大频带越宽，但时域拖尾收敛更快、对定时误差更不敏感"
+          }
+        },
+        {
+          "label": "滚降区宽度 αRs/2",
+          "expr": "alpha*Rs/2",
+          "unit": "MHz",
+          "digits": 3
+        },
+        {
+          "label": "理想 Nyquist 带宽 Rs/2",
+          "expr": "Rs/2",
+          "unit": "MHz",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "alpha": 1,
+          "Rs": 1
+        },
+        "when": "alpha > 0.8",
+        "note": "α=1 时带宽是理想 Nyquist 的 2 倍，频带利用率最低，但拖尾最好。"
+      },
+      "conclusion": "奈奎斯特第一准则要求符号率 Rs 的脉冲频谱满足无码间串扰条件；升余弦滚降用 (1+α)Rs/2 的带宽把拖尾压下去，α 是带宽与拖尾收敛的折中。"
+    },
+    {
+      "no": 85,
+      "id": "sig-chirp",
+      "title": "线性调频（Chirp）：瞬时频率怎么随时间线性变？",
+      "question": "Chirp 信号 f(t)=f0+k·t 的时宽带宽积 BT 由什么决定？为什么它决定脉冲压缩比？",
+      "params": [
+        {
+          "key": "k",
+          "label": "调频率 k",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz/s",
+          "default": 2
+        },
+        {
+          "key": "T",
+          "label": "脉宽 T",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.2,
+          "unit": "s",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "瞬时频率 (kHz)",
+        "from": "0",
+        "to": "2",
+        "count": 81,
+        "curves": [
+          {
+            "label": "瞬时频率 f(t)=k·t",
+            "expr": "k*x",
+            "color": "#2563eb"
+          },
+          {
+            "label": "总带宽 kT",
+            "expr": "k*T",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "总带宽 B=kT",
+          "expr": "k*T",
+          "unit": "kHz",
+          "digits": 2
+        },
+        {
+          "label": "时宽带宽积 BT",
+          "expr": "k*T*T",
+          "unit": "",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "B=kT，BT=kT²；BT 越大，匹配滤波后的脉冲越窄、压缩比越高",
+            "when": "T 越大或调频率 k 越高，BT 越大"
+          }
+        },
+        {
+          "label": "T 时刻瞬时频率",
+          "expr": "k*T",
+          "unit": "kHz",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "k": 0.5,
+          "T": 0.2
+        },
+        "when": "k*T < 0.2",
+        "note": "BT 太小（B=0.1 kHz、T=0.2 s）时脉冲压缩增益接近 1，分辨不出差频。"
+      },
+      "conclusion": "线性调频信号的瞬时频率 f(t)=f0+kt，带宽 B=kT，时宽带宽积 BT=kT²；BT 越大，匹配滤波压缩后脉宽越窄（约 1/B）。"
+    },
+    {
+      "no": 86,
+      "id": "sig-duality",
+      "title": "傅里叶对偶性：为什么 sinc 的频谱是矩形，而矩形的是 sinc？",
+      "question": "矩形脉冲 rect(t/T) 的傅里叶变换是 T·sinc(fT)，时域和频域互换时波形为什么会互换？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "V",
+          "default": 1
+        },
+        {
+          "key": "T",
+          "label": "脉宽/尺度 T",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.5,
+          "unit": "s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "归一化幅度",
+        "from": "-3",
+        "to": "3",
+        "count": 121,
+        "curves": [
+          {
+            "label": "rect(t/T)·A（平滑近似）",
+            "expr": "A/(1+exp(20*(abs(x)-T/2)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "对偶 sinc(t/T)·A",
+            "expr": "A*sin(pi*x/T)/(pi*x/T+1e-12)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "时宽 T",
+          "expr": "T",
+          "unit": "s",
+          "digits": 2
+        },
+        {
+          "label": "对偶频谱宽 1/T",
+          "expr": "1/T",
+          "unit": "Hz",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "rect(t/T)↔T sinc(fT)；时域 sinc(t/T)↔T rect(fT) ⇒ 时宽带宽积=1",
+            "when": "时域越窄（T 越小），对偶频域越宽"
+          }
+        },
+        {
+          "label": "时宽带宽积 T·(1/T)",
+          "expr": "T*(1/T)",
+          "unit": "",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "T": 0.5
+        },
+        "when": "T < 1",
+        "note": "T 很小时时域极窄、频域极宽，对偶性把“窄时宽”换成“宽频带”。"
+      },
+      "conclusion": "傅里叶变换满足对偶性：rect(t/T)↔T sinc(fT)，所以 sinc(t/T)↔T rect(fT)（差归一化系数）；时宽带宽积为常数 1。"
+    },
+    {
+      "no": 87,
+      "id": "sig-state-eigen",
+      "title": "状态方程：系统矩阵特征值就是自然模态频率？",
+      "question": "二阶系统 dx/dt=Ax 的状态矩阵特征值为什么决定自由响应的衰减和振荡频率？",
+      "params": [
+        {
+          "key": "zeta",
+          "label": "阻尼比 ζ",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "unit": "",
+          "default": 0.5
+        },
+        {
+          "key": "wn",
+          "label": "自然频率 ωn",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "rad/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "归一化模态",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "包络 e^{−ζωn t}",
+            "expr": "exp(-zeta*wn*x)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "阻尼振荡 e^{−ζωn t}cos(ωd t)",
+            "expr": "exp(-zeta*wn*x)*cos(wn*sqrt(max(1-zeta*zeta,0))*x)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "特征值实部 σ=-ζωn",
+          "expr": "-zeta*wn",
+          "unit": "rad/s",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "A=[[0,1],[-ωn²,-2ζωn]] ⇒ λ=−ζωn±jωn√(1−ζ²)",
+            "when": "ζ 决定实部（衰减快慢），ωn 决定特征值模长"
+          }
+        },
+        {
+          "label": "阻尼角频率 ωd",
+          "expr": "wn*sqrt(max(1-zeta*zeta,0))",
+          "unit": "rad/s",
+          "digits": 2
+        },
+        {
+          "label": "特征值模 |λ|",
+          "expr": "wn",
+          "unit": "rad/s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "zeta": 0.9,
+          "wn": 2
+        },
+        "when": "zeta >= 0.9",
+        "note": "ζ 接近 1 时两个特征值靠得很近（临界阻尼），振荡几乎消失。"
+      },
+      "conclusion": "状态方程的解由矩阵指数 e^{At} 给出；A 的特征值 λ=−ζωn±jωn√(1−ζ²) 直接决定自然模态的衰减率（实部）和振荡频率（虚部）。"
+    },
+    {
+      "no": 88,
+      "id": "sig-fvt",
+      "title": "拉普拉斯终值定理：终值为什么是 s→0 的极限？",
+      "question": "一阶系统阶跃响应 F(s)=A/(s(s+a)) 的稳态终值为什么等于 A/a，而不是 A？",
+      "params": [
+        {
+          "key": "A",
+          "label": "阶跃幅度 A",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "V",
+          "default": 5
+        },
+        {
+          "key": "a",
+          "label": "极点参数 a",
+          "min": 0.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "1/s",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 t (s)",
+        "yLabel": "响应 y(t) (V)",
+        "from": "0",
+        "to": "5",
+        "count": 101,
+        "curves": [
+          {
+            "label": "y(t)=(A/a)(1−e^{−at})",
+            "expr": "A/a*(1-exp(-a*x))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "终值 A/a",
+            "expr": "A/a",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "初值 y(0⁺)",
+          "expr": "0",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "终值 y(∞)=A/a",
+          "expr": "A/a",
+          "unit": "V",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "终值定理：y(∞)=lim_{s→0} sY(s)=lim_{s→0} s·A/[s(s+a)]=A/a",
+            "when": "所有极点都在左半平面时终值定理才成立"
+          }
+        },
+        {
+          "label": "时间常数 1/a",
+          "expr": "1/a",
+          "unit": "s",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "a": 0.5
+        },
+        "when": "a <= 0.5",
+        "note": "a=0.5 时终值 A/a=2 远大于 A 且收敛很慢，极点靠近原点。"
+      },
+      "conclusion": "拉普拉斯终值定理：y(∞)=lim_{s→0} sY(s)，前提是 sY(s) 的极点全在左半平面；阶跃响应终值为 A/a 而非 A。"
+    },
+    {
+      "no": 89,
+      "id": "sig-iq",
+      "title": "复信号 I/Q：为什么实信号需要正交两路？",
+      "question": "实带通信号 cos(ωc t) 的频谱在 ±fc 都有分量，为什么复信号只用一路就能表示？",
+      "params": [
+        {
+          "key": "A",
+          "label": "幅度 A",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "unit": "V",
+          "default": 2
+        },
+        {
+          "key": "fc",
+          "label": "载频 fc",
+          "min": 1,
+          "max": 5,
+          "step": 0.5,
+          "unit": "kHz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 f (kHz)",
+        "yLabel": "谱包络",
+        "from": "-6",
+        "to": "6",
+        "count": 241,
+        "curves": [
+          {
+            "label": "实信号双边谱（±fc）",
+            "expr": "A/2*(1/(1+pow((x-fc)/0.2,2))+1/(1+pow((x+fc)/0.2,2)))",
+            "color": "#2563eb"
+          },
+          {
+            "label": "复信号单边谱（fc）",
+            "expr": "A/(1+pow((x-fc)/0.2,2))",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "正频率幅度 A",
+          "expr": "A",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "实信号负频率幅度 A/2",
+          "expr": "A/2",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": {
+            "formula": "实信号频谱共轭对称：X(−f)=X*(f)，负频率不携带独立信息；复信号/IQ 只保留单边",
+            "when": "带通实信号可写 Re{s(t)e^{j2πfc t}}，I/Q 两路就是复包络的实部与虚部"
+          }
+        },
+        {
+          "label": "复信号频谱效率",
+          "expr": "2",
+          "unit": "×",
+          "digits": 2
+        }
+      ],
+      "fail": {
+        "params": {
+          "A": 1,
+          "fc": 1
+        },
+        "when": "fc < 1.5",
+        "note": "载频很低时正负边带靠得太近，宽带复包络的边带会折叠/重叠。"
+      },
+      "conclusion": "实信号 X(f) 共轭对称，正负频率不是两份独立信息；用复信号或 I/Q 两路只保留单边谱，可在同样带宽里传送两路独立基带信号。"
+    },
+    {
+      "no": 90,
+      "id": "sig-dct",
+      "title": "DCT：为什么图像/音频压缩偏爱离散余弦变换？",
+      "question": "DCT 的基函数 cos(πk(n+1/2)/N) 为什么比 DFT 的复指数更会把能量集中到少数系数？",
+      "params": [
+        {
+          "key": "N",
+          "label": "序列长度 N",
+          "min": 8,
+          "max": 32,
+          "step": 4,
+          "unit": "",
+          "default": 16
+        },
+        {
+          "key": "k",
+          "label": "基函数序号 k",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "样点序号 n",
+        "yLabel": "基函数值",
+        "from": "0",
+        "to": "32",
+        "count": 161,
+        "curves": [
+          {
+            "label": "DCT 基 cos(πk(n+0.5)/N)",
+            "expr": "cos(pi*k*(x+0.5)/N)",
+            "color": "#2563eb"
+          },
+          {
+            "label": "DFT 实部 cos(2πkn/N)",
+            "expr": "cos(2*pi*k*x/N)",
+            "color": "#dc2626"
+          }
+        ]
+      },
+      "readouts": [
+        {
+          "label": "DCT 正交基个数",
+          "expr": "N",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "DCT 基频率 πk/N",
+          "expr": "pi/N",
+          "unit": "rad/样点",
+          "digits": 3,
+          "answer": true,
+          "hint": {
+            "formula": "DCT 做偶对称延拓（边界连续），能量更集中；DFT 隐含周期延拓，边界跳变会泄漏",
+            "when": "N 越大频率分辨越细，但基函数个数也越多"
+          }
+        },
+        {
+          "label": "DFT 频率间隔 2π/N",
+          "expr": "2*pi/N",
+          "unit": "rad/样点",
+          "digits": 3
+        }
+      ],
+      "fail": {
+        "params": {
+          "N": 8,
+          "k": 1
+        },
+        "when": "N <= 8",
+        "note": "N 太小时基函数只有 8 个，频率分辨不足，边界延拓也会影响更多系数。"
+      },
+      "conclusion": "DCT 用实偶延拓把边界接顺，避免 DFT 周期延拓的边界跳变泄漏，能量集中在少数低频系数，所以 JPEG/MP3 等压缩都用它。"
     }
   ]
 }
