@@ -113,6 +113,21 @@ function pdfFirstPageText(file) {
     return python(code, [file]);
 }
 
+function removeZipEntries(zipPath, entries) {
+    const code = [
+        'import os, sys, zipfile',
+        'zpath = sys.argv[1]',
+        'removes = set(sys.argv[2:])',
+        'tmp = zpath + ".tmp"',
+        'with zipfile.ZipFile(zpath, "r") as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:',
+        '    for item in src.infolist():',
+        '        if item.filename in removes: continue',
+        '        dst.writestr(item, src.read(item.filename))',
+        'os.replace(tmp, zpath)',
+    ].join('\n');
+    python(code, [zipPath, ...entries]);
+}
+
 function appendToRoot(zipPath, entries) {
     const code = [
         'import os, sys, zipfile',
@@ -207,7 +222,8 @@ function main() {
     const assertions = countAssertions();
     const pagesReport = pdfPages(opts.report);
     const pagesIntro = pdfPages(opts.intro);
-    const sourceFiles = Number(git(['ls-tree', '-r', '--name-only', tag]).split(/\r?\n/).filter(Boolean).length);
+    removeZipEntries(outZip, ['comm-lab/docs/提交说明.md']);
+const sourceFiles = git(['ls-tree', '-r', '--name-only', tag]).split(/\r?\n/).filter((f) => f && f !== 'docs/提交说明.md').length;
     const totalFiles = sourceFiles + 3; // 两份 PDF + 提交说明.txt
 
     const values = {
@@ -271,7 +287,10 @@ function main() {
     console.log(`  tag ${tag}｜测试 ${tests} 条｜断言 ${assertions} 条｜报告 ${pagesReport} 页｜介绍 ${pagesIntro} 页`);
     console.log(`  条目 ${listed.entries} 个（文件 ${listed.files} 个，目录 ${listed.entries - listed.files} 个）｜zip ${stat.size} 字节｜解压 ${listed.unpacked} 字节｜sha256 前 16 位 ${sha}`);
 
-    if (problems.length) {
+    if (listZip(outZip).names.some((n) => n.endsWith('docs/提交说明.md'))) {
+    problems.push('包里不应出现模板 docs/提交说明.md');
+}
+if (problems.length) {
         console.error('自检未通过：');
         for (const p of problems) console.error(`  - ${p}`);
         process.exit(1);

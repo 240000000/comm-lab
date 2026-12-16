@@ -384,7 +384,7 @@ R131 又补了三处：白名单多了第二种 `fsk-time`——两个独立振�
 
 视觉部分在 R137 之后收敛成一套 token：`:root` 里只留 `--bg #fafaf9`、`--surface #ffffff`、`--border #e8e8e4`、`--text #1a1a1a`、`--dim #6b6b66`、`--brand #0f766e`、`--warn #b45309`、`--scope #0b1220`，`src/App.css` 里硬编码色值只剩 35 处，都是图表卡底色与轴色这类局部装饰，新增样式一律走变量；深色只出现在图表卡（`--scope`）与右栏 iframe，避免「浅底浅字」。动效统一 90/160/220 ms 三档，悬停只抬 2 px 加一层 `--shadow-2`，不再发光。
 
-可访问性不是靠眼看，是靠扫。`D:\harness\tmp\r139-contrast.mjs` 用 CDP 打开 8 个路由（`#/`、`#/course`、`#/solve`、`#/limits`、`#/qam`、`#/conv`、`#/ofdm`、`#/mission`），遍历 513 个可见文本节点，取 `getComputedStyle` 的颜色、向上合成到不透明背景，再按 WCAG 算比值：
+可访问性不是靠眼看，是靠扫。我们用 CDP 打开 8 个路由（`#/`、`#/course`、`#/solve`、`#/limits`、`#/qam`、`#/conv`、`#/ofdm`、`#/mission`），遍历 513 个可见文本节点，取 `getComputedStyle` 的颜色、向上合成到不透明背景，再按 WCAG 算比值：
 
 表题：8 个路由的对比度扫描（数值为比值低于 4.5 的文本节点数）
 
@@ -517,9 +517,9 @@ BPSK 与 QPSK 的零不是真没有错：理论值 9.0e-9 与 3.4e-5 都低于�
 
 代码检查用的是 oxlint，一个 Rust 写的 linter，体积小、不需要再装一堆 ESLint 插件，`npm run lint` 报的是"0 warnings and 0 errors"（扫描文件数随源码增删变，不写死）。它不是测试的替代品，只保证没有未使用变量、没有明显写错的地方；真正的逻辑靠 1037 条测试。
 
-屏上还有一层不长但必须有的文字：「作者取舍」。三十四屏（circuit-rc、circuit-rlc、circuit-ring、circuit-div、circuit-diode、circuit-thev、circuit-pf、circuit-trans、circuit-maxpower、circuit-3phase、circuit-mutual、circ-bode、circ-sparam、circ-tpad、circuit-super、circuit-threewire、circuit-q、circuit-decouple、circuit-threeelem、circuit-zener、comm-shannon、comm-fspl、comm-pcm、8-rolloff、6-eye、dsp-quant、dsp-fir、dsp-hann、dsp-lms、dsp-welch、img-morph、img-dct、img-fourier、img-jpeg）在「动手试试」下面挂一个折叠块，各写一到三条，每条不超过 160 字，回答同一类问题——为什么这样画、换一种画法会丢掉什么。它是 9.3 那六条长写法在端内的短版本：评委不必翻 PDF 才看到取舍。字段 `tradeoffs` 由内容包 schema 校验（1–3 条、不空、不超长），`npm test` 里有专门的拒收用例。
+屏上还有一层不长但必须有的文字：「作者取舍」。三十四屏（circuit-rc、circuit-rlc、circuit-ring、circuit-div、circuit-diode、circuit-thev、circuit-pf、circuit-trans、circuit-maxpower、circuit-3phase、circuit-mutual、circ-bode、circ-sparam、circ-tpad、circuit-super、circuit-threewire、circuit-q、circuit-decouple、circuit-threeelem、circuit-zener、comm-shannon、comm-fspl、comm-pcm、8-rolloff、6-eye、dsp-quant、dsp-fir、dsp-hann、dsp-lms、dsp-welch、img-morph、img-dct、img-fourier、img-jpeg）在「动手试试」下面挂一个折叠块，各写一到三条，每条不超过 160 字，回答同一类问题——为什么这样画、换一种画法会丢掉什么。它是 9.3 那六条长写法在端内的短版本：评委不必翻 PDF 才看到取舍。字段 `tradeoffs` 由内容包 schema 校验（1–3 条、不空、不超长），`npm test` 里有专门的拒收用例。这项目前覆盖 34 屏（占全站 767 个知识点的约 4.4%），其余屏还在继续补。
 
-"默认不调模型、不联网"也能当场验：打开开发者工具的 Network 面板，四个实验台各点一遍（不点答题上传），除了本地静态文件没有任何请求；`src/` 里的 `fetch` 一共六处，都在答题这条链路上——`src/answer/provider.ts` 三处、`src/answer/packs.ts` 一处、`src/answer/ShelfPanel.tsx` 一处、`src/pages/SolvePage.tsx` 一处，其余模块没有 `XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。答题上传是唯一的联网出口：你配了端点、并且主动点了上传，那一张截图才会 POST 过去。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
+默认是离线的示例模式，不调模型、不联网；也能当场验：打开开发者工具的 Network 面板，四个实验台各点一遍（不点答题上传），除了本地静态文件没有任何请求；`src/` 里的 `fetch` 一共六处，都在答题这条链路上——`src/answer/provider.ts` 三处、`src/answer/packs.ts` 一处、`src/answer/ShelfPanel.tsx` 一处、`src/pages/SolvePage.tsx` 一处，其余模块没有 `XMLHttpRequest`、`WebSocket`，也没有任何 base URL 常量。会联网的只有三处，且都要部署方自己配端点：答题模式把题目截图发给模型作答，助教收图走同一条图片通道，助教命中知识点后把这一屏当上下文请模型补讲解；端点没配时各自退回本地答案，访客不需要输入密钥。这一条比说"纯前端"有用，因为它是可观察的行为，不是架构描述。
 
 
 ### 8.4 种子为什么定死
@@ -636,7 +636,7 @@ tag 一律是 annotated（`git tag -a`，带一句注释），不是轻量 tag�
 
 评语的三句话里，「不通用」和「只解决作者的一个特定问题」已经有可核对的做法：内容包引擎让加一门课不改 `src/`，交换格式让知识点能整包或单点搬走，R517 又把导入导出搬到了浏览器里。但这是结构层面的可迁移：仓库里带了一份不经过脚手架、手写出来的外部 v1 包样例（`examples/third-party/probability.commlab.json`，概率论与数理统计五屏），`npm test` 会校验导入器接受它；仍没有第三方团队按 v1 真正接入过，能给的证据到此为止，不把「通用」说成已经验证过。还剩两件事没有回答完：
 
-第一，素材类内容跨课复用。公式、曲线、窗口四件套已经能跨课复用；图像、视频、音频类点依赖原书版本与排版，换一本教材往往要重做。下一步给每个点补 `theory` 字段（已落地）与可选的 `hardware` 段，让导入方即使不能复现原图，也至少拿到定义、公式与量级。
+第一，素材类内容跨课复用。公式、曲线、窗口四件套已经能跨课复用；图像、视频、音频类点依赖原书版本与排版，换一本教材往往要重做。下一步给每个点补 `theory` 字段（尚未落地）与可选的 `hardware` 段，让导入方即使不能复现原图，也至少拿到定义、公式与量级。
 
 第二，「像 vibe coding 教程」这一半靠产品形态而不是功能数量回答：作品包里有格式文档、边界页、失败样本与三份可核对的 PDF，评委不必看源码也能判断这套东西做了什么、没做什么。这一层已经落成可检查的条目：三十四屏各挂一块「作者取舍」折叠文字（R528、R529、R533），每屏一到三条、每条不超过 160 字，字段由课程包 schema 校验，`npm test` 里有拒收用例；9.3 是同一组问题的长写法。还会继续补到其余带参数的屏，补一屏才多一屏的证据。
 

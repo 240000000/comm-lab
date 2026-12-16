@@ -4,7 +4,7 @@
 
 在线地址：https://240000000.github.io/comm-lab/
 
-本文件对应仓库 tag `R140`，仓库地址：https://github.com/240000000/comm-lab。要看具体某一轮的改动，`git show <tag>` 就能展开那一轮的完整差异；轮次与 tag 的全量对照在 `docs/rounds.md`。
+本文件对应仓库 tag `R647`，仓库地址：https://github.com/240000000/comm-lab。要看具体某一轮的改动，`git show <tag>` 就能展开那一轮的完整差异；轮次与 tag 的全量对照在 `docs/rounds.md`。
 
 ---
 

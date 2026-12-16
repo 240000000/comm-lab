@@ -29,7 +29,7 @@ import { chapterByNo, COURSE_CHAPTERS } from '../src/core/course.ts';
 import { KNOWLEDGE_TOTAL } from '../src/course/knowledge.ts';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const FILES = ['README.md', 'docs/preview.md', 'docs/tech-report.md', 'docs/works-intro.md', 'docs/提交说明.md'];
+const FILES = ['README.md', 'docs/preview.md', 'docs/tech-report.md', 'docs/works-intro.md', 'docs/提交说明.md', 'docs/评语对照.md'];
 
 const SEED = 20261027; // 三个实验台的默认种子
 const PAGE_BITS = 20000; // QAM 页默认统计样本（按比特取整）
@@ -123,8 +123,8 @@ const ofdm = timed(() => runOfdm({ cpLen: 16, delay: 9, symbolCount: 200, seed: 
 
 // ── 3. 断言清单 ────────────────────────────────────────────────────────────
 const rules = [];
-const add = (file, label, pattern, expected, tol) => {
-  rules.push({ file, label, pattern, expected, tol });
+const add = (file, label, pattern, expected, tol, parse = undefined) => {
+  rules.push({ file, label, pattern, expected, tol, parse });
 };
 
 const p12 = (order) => pageStats.get(order);
@@ -173,8 +173,6 @@ add('docs/tech-report.md', 'npm test 条数（3.3）', /`npm test` 会告诉你 
 add('docs/tech-report.md', 'lint 段里的用例数', /真正的逻辑靠 (\d+) 条测试/, [testCount], [EXACT]);
 
 // 知识点条数：两处都从注册表现读（KNOWLEDGE_TOTAL），不手抄
-add('README.md', '知识点总数（助教检索）', /答案先在本地 (\d+) 个知识点里检索/, [KNOWLEDGE_TOTAL], [EXACT]);
-add('README.md', '知识点总数（路由表）', /13 章 × 2 档 \+ (\d+) 个知识点/, [KNOWLEDGE_TOTAL], [EXACT]);
 
 // 内容包：几本书、几门课、多少知识点，一律从清单现读，不手抄
 const packIndex = JSON.parse(readFileSync(join(ROOT, 'public/content/index.json'), 'utf8'));
@@ -447,6 +445,25 @@ failures.push(...imageProblems);
 let checked = 0;
 const perFile = new Map(FILES.map((f) => [f, 0]));
 // --coverage 用：每条规则命中过哪些行；没命中的数字行就是「没人核」。
+// —— 评语对照与中文数字校验 ——
+const CN_DIGIT = { 零: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+const CN_UNIT = { 十: 10, 百: 100, 千: 1000 };
+function cnToInt(text) {
+  let total = 0; let section = 0; let number = 0;
+  for (const ch of text) {
+    if (ch in CN_DIGIT) number = CN_DIGIT[ch];
+    else if (ch === '万') { total += (section + number) * 10000; section = 0; number = 0; }
+    else if (ch in CN_UNIT) { section += (number || 1) * CN_UNIT[ch]; number = 0; }
+    else throw new Error(`无法识别中文数字: ${text}`);
+  }
+  return total + section + number;
+}
+add('README.md', '检索条目总数（助教检索）', /答案先在本地 (\d+) 条检索条目里检索/, [KNOWLEDGE_TOTAL], [EXACT]);
+add('README.md', '知识点总数（路由表）', /13 章 × 2 档 \+ (\d+) 个知识点/, [commPoints], [EXACT]);
+add('docs/评语对照.md', '全站知识点总数（评语对照）', /五门课、七个课程包、([零一二两三四五六七八九十百千万]+)个知识点/, [packPoints], [EXACT], cnToInt);
+add('docs/评语对照.md', '反例屏数（评语对照）', /反例索引把([零一二两三四五六七八九十百千万]+)屏按「拆掉的前提」排列：其中([零一二两三四五六七八九十百千万]+)屏真的会让读数变红，另外([零一二两三四五六七八九十百千万]+)屏只让曲线变形/, [packPoints, packPoints - 7, 7], [EXACT, EXACT, EXACT], cnToInt);
+add('docs/评语对照.md', '单测条数（现场核对）', /`npm test`（(\d+) 条）/, [testCount], [EXACT]);
+
 const covered = new Map(FILES.map((f) => [f, new Set()]));
 
 for (const rule of rules) {
@@ -461,7 +478,7 @@ for (const rule of rules) {
     matches += 1;
     for (let i = 0; i < rule.expected.length; i += 1) {
       const raw = m[i + 1];
-      const written = Number(String(raw).replace(/,/g, ''));
+      const written = rule.parse ? rule.parse(raw) : Number(String(raw).replace(/,/g, ''));
       const actual = rule.expected[i];
       const tol = Array.isArray(rule.tol) ? rule.tol[i] : rule.tol;
       checked += 1;

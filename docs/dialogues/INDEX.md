@@ -3490,3 +3490,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - public/content/image/course.json 新增 10 个知识点（no 91–100）：小波软阈值去噪、Huffman 编码、算术编码、PSF/MTF、Hessian 斑点尺度、Hadamard 变换、Radon 投影、全变分去噪、KLT 主成分、JPEG 去块；content-batch 五检全过写盘，public/content/index.json 同步，docs/criteria/R298-反例体检.md 自动重生（767 条全合格，760 条读数真红，7 条只推曲线，0 条无读数）。
 - 文档联动：R267 line120 数字图像处理 90→100 并追加 R646 附录；README、works-intro:87（767 屏/760 屏真红/7 屏只推曲线）、App.tsx:453/467、LimitsPage:30、home-copy:32/35。
 - 排错：content-batch 首轮 9/10；img-huffman 的 p 滑块只进读数没进图，补当前 p 码长/压缩比水平线后 10/10 通过。
+
+### R647 评审修复与交付口径统一（全站 767）
+- 存档：docs/dialogues/session-492.md
+- 评审修复：README 检索条目口径、评语对照中文数字/断言数、preview tag、技术报告 theory 与离线口径、works-intro 联网说明；check-docs 纳入评语对照并新增中文数字断言（238 条）；pack 排除 docs/提交说明.md 模板。
+- 交付：deliverables 归档旧版，保留 R647 技术报告/作品介绍/参评作品 zip 并补交付清单；主视频不动。
