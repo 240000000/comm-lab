@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CourseSeries } from '../core/course'
 import { CourseChart } from './CourseChart'
+import { ReadoutHint } from './ReadoutHint'
 import { dateLabel, handsOnJump, handsOnText } from '../course/dates'
 import {
   defaultsOf,
@@ -1056,7 +1057,7 @@ export function PackPage() {
               >
                 <div className="readout-head">{readout.label}</div>
                 <p className="readout-value">{readout.value}</p>
-                {readout.hint ? <p className="readout-note">{readout.hint}</p> : null}
+                <ReadoutHint hint={readout.hint} />
               </div>
             ))}
           </div>

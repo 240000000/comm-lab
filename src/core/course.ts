@@ -45,11 +45,25 @@ export type CourseSeries = {
   points: Array<[number, number]>;
 };
 
+/** 读数解释：老内容包写一句话；新内容包可以给「公式 + 适用条件」两段。 */
+export type ReadoutHint = string | { formula: string; when?: string };
+
+/** 把两种形态的读数解释都收成能直接放进 JSX 的一句话。 */
+export function hintText(hint: ReadoutHint | undefined): string | undefined {
+  if (hint === undefined) return undefined;
+  if (typeof hint === "string") return hint.trim() || undefined;
+  const formula = hint.formula?.trim();
+  const when = hint.when?.trim();
+  if (formula && when) return `公式：${formula}；适用：${when}`;
+  if (formula) return `公式：${formula}`;
+  return when || undefined;
+}
+
 export type CourseReadout = {
   label: string;
   value: string;
   /** 一句解释：这条数是怎么算的。知识点那些只报一个数的读数可以省略。 */
-  hint?: string;
+  hint?: ReadoutHint;
   /** 反例触发时标红。 */
   warn?: boolean;
   /** 这条读数就是题目要的答案（做题版），渲染时高亮。 */

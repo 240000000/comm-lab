@@ -7,6 +7,7 @@
 
 import { checkExpr } from "./expr.ts";
 import type { PackSequence } from "./sequence.ts";
+import type { ReadoutHint } from "../core/course.ts";
 
 export const PACK_SCHEMA_VERSION = 1;
 
@@ -139,7 +140,7 @@ export interface PackReadout {
   unit?: string;
   /** 小数位，缺省 2；用 `auto` 时按量级自动挑（10^-3 以下用科学计数）。 */
   digits?: number;
-  hint?: string;
+  hint?: ReadoutHint;
   /** 这条读数是不是「回答题目问的量」。 */
   answer?: boolean;
   /** 这条读数什么时候标红；缺省跟随整屏的 failed。 */
@@ -320,6 +321,25 @@ function validateReadouts(
     if (readout?.nonFinite !== undefined && !nonEmpty(readout.nonFinite)) {
       problems.push(`${rAt} 的 nonFinite 要么不写，写了就得是给人看的一句话`);
     }
+    const hint: unknown = readout?.hint;
+    if (hint !== undefined) {
+      if (typeof hint === "string") {
+        if (!hint.trim()) problems.push(`${rAt} 的 hint 是空字符串`);
+      } else if (typeof hint === "object" && hint !== null) {
+        const formula = (hint as { formula?: unknown }).formula;
+        const when = (hint as { when?: unknown }).when;
+        if (typeof formula !== "string" || !formula.trim()) {
+          problems.push(`${rAt} 的 hint.formula 要写成非空字符串`);
+        }
+        if (when !== undefined && typeof when !== "string") {
+          problems.push(`${rAt} 的 hint.when 要么不写，写了就得是字符串`);
+        }
+        const extra = Object.keys(hint).filter((key) => key !== "formula" && key !== "when");
+        if (extra.length > 0) problems.push(`${rAt} 的 hint 有认不得的键：${extra.join("、")}`);
+      } else {
+        problems.push(`${rAt} 的 hint 只能是字符串或 { formula, when }`);
+      }
+    }
   }
 }
 
@@ -416,6 +436,9 @@ export function validatePack(pack: CoursePack): string[] {
       if (param.step > param.max - param.min) problems.push(`${pAt} 的 step 比整个区间还大`);
       if (!onGrid(param, param.default)) {
         problems.push(`${pAt} 的默认值 ${param.default} 不在档位上（min=${param.min} step=${param.step}）`);
+      }
+      if (!onGrid(param, param.max)) {
+        problems.push(`${pAt} 的 max ${param.max} 不在档位上（min=${param.min} step=${param.step}）`);
       }
     }
 

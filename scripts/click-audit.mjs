@@ -26,6 +26,7 @@ const CASES = [
   { page: "#/conv", click: "翻一片 4 位", what: "卷积码页：翻一片 4 位，突发错该撑不住" },
   { page: "#/ofdm", click: "换一颗", what: "OFDM 页：换一颗种子，星座与读数该重画" },
   { page: "#/course?no=7&kp=7-threshold", click: "让它失效", what: "课程视图：让这一条失效，标红读数该出现" },
+  { page: "#/pack?id=signals&kp=sig-jitter", click: "让它失效", what: "课包页：带公式提示的读数不该把整页渲染崩掉" },
 ];
 
 const dist = fileURLToPath(new URL("dist/index.html", ROOT));

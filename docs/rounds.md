@@ -646,4 +646,5 @@
 | R645 | MIT 6.003 90→100：傅里叶级数奇对称、圆周卷积、矩形窗主瓣、升余弦滚降、Bode 斜率、互相关、状态矩阵特征值、二阶系统谐振、白噪声输出功率、拉普拉斯与傅里叶关系十点 | public/content/mit6003/course.json 新增 10 点，全站 757（red 750 / curveOnly 7 / noReadout 0） | 十点五检全过；文档/PDF/打包已同步 |                                              
 | R646 | 数字图像处理 90→100：小波软阈值、Huffman、算术编码、PSF/MTF、Hessian 斑点尺度、Hadamard、Radon、全变分去噪、KLT、JPEG 去块十点 | public/content/image/course.json 新增 10 点，全站 767（red 760 / curveOnly 7 / noReadout 0） | 十点五检全过；文档/PDF/打包已同步 |                                                                                 
 | R647 | 评审修复：数字口径、评语对照、check-docs、pack 排除模板 | README.md、docs/评语对照.md、docs/preview.md、docs/tech-report.md、docs/works-intro.md、docs/content-pipeline.md、scripts/check-docs.mjs、scripts/pack.mjs | 测试 1037，check:docs 238，tsc/lint 0，build 通过 |                                                                          
+| R648 | 读数提示对象渲染修复：251 个知识点白屏 | src/core/course.ts、src/labs/ReadoutHint.tsx、CoursePage/PackPage、schema、packs、challenge、content-hint 测试、click-audit、spot-extremes、mit-dtft 内容 | 测试 1039，check:docs 238，极值 767/767，点击 12/12，题型 19/19 |                                                                              
 

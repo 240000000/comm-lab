@@ -8,6 +8,7 @@
 import type { CoursePack, PackManifest, PackManifestEntry, PackPoint } from "./schema.ts";
 import { validateManifest, validatePack } from "./schema.ts";
 import { validateGlossary, type GlossaryEntry } from "../course/glossary.ts";
+import { hintText } from "../core/course.ts";
 
 function contentBase(): string {
   const base = import.meta.env.BASE_URL || "/";
@@ -98,10 +99,10 @@ export function groupPacks(packs: PackManifestEntry[]): PackGroup[] {
 /** 一屏里所有能被人搜到的字：标题、题干、结论、动手提示、读数标签、另讲的文案与读数、参数名。 */
 function searchText(point: PackPoint): string {
   const parts = [point.title, point.question, point.conclusion, ...(point.handsOn ?? [])];
-  for (const readout of point.readouts) parts.push(readout.label, readout.hint ?? "");
+  for (const readout of point.readouts) parts.push(readout.label, hintText(readout.hint) ?? "");
   for (const alternate of point.alternates ?? []) {
     parts.push(alternate.title, alternate.conclusion);
-    for (const readout of alternate.readouts) parts.push(readout.label, readout.hint ?? "");
+    for (const readout of alternate.readouts) parts.push(readout.label, hintText(readout.hint) ?? "");
   }
   for (const param of point.params) parts.push(param.label);
   return parts.join("\n").toLowerCase();

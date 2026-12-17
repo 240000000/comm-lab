@@ -2,6 +2,7 @@
 
 import type { CoursePack, PackPoint } from "../content/schema.ts";
 import { viewOfPoint } from "../content/engine.ts";
+import { hintText } from "../core/course.ts";
 
 export type ChallengeQuestion = {
   pointId: string;
@@ -57,7 +58,8 @@ function questionOf(point: PackPoint): ChallengeQuestion | null {
       tolerance: Math.max(Math.abs(parts.value) * 0.02, 1e-9),
       conclusion: view.conclusion,
     };
-    if (readout.hint) question.hint = readout.hint;
+    const hint = hintText(readout.hint);
+    if (hint) question.hint = hint;
     return question;
   }
   return null;

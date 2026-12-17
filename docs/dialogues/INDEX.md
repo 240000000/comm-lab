@@ -3495,3 +3495,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 存档：docs/dialogues/session-492.md
 - 评审修复：README 检索条目口径、评语对照中文数字/断言数、preview tag、技术报告 theory 与离线口径、works-intro 联网说明；check-docs 纳入评语对照并新增中文数字断言（238 条）；pack 排除 docs/提交说明.md 模板。
 - 交付：deliverables 归档旧版，保留 R647 技术报告/作品介绍/参评作品 zip 并补交付清单；主视频不动。
+
+### R648 读数提示对象渲染白屏修复（全站 767）
+- 存档：docs/dialogues/session-493.md
+- 根因：251 个知识点的 `readout.hint` 是 `{ formula, when }`，CoursePage/PackPage 直接把它当 React 子节点渲染，抛 `Objects are not valid as a React child`，整页白屏。
+- 修复：核心新增 `ReadoutHint` 与 `hintText()` 统一两种形态；schema 校验 hint 形态与 max 档位；两个页面改用 `ReadoutHint` 组件；搜索与挑战题同步；`mit-dtft` 的 `w` 步长 0.1→0.01。
+- 回归：新增 content-hint 两条测试、click-audit 课包页用例、spot-extremes `--out`；真页极值 767/767，点击 12/12，题型 19/19，助教链路通过。

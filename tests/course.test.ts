@@ -21,6 +21,7 @@ import {
   channelCapacity,
   channelLimit,
   chapterByNo,
+  hintText,
   pllLockStep,
   pllResidual,
   pllTheoryResidual,
@@ -1323,7 +1324,7 @@ test('第 2 章：相关峰宽度按半高全宽报，读数和 hint 里的脉�
     const readout = view.readouts.find((r) => r.label === '相关峰宽度')!
     const width = Number(readout.value.replace(' ms', ''))
     assert.ok(Math.abs(width - 1.5) < 0.05, `kind=${kind} 半高全宽应≈1.50 ms，实际 ${width}`)
-    const theory = Number(readout.hint.match(/脉宽 ([\d.]+) ms/)![1])
+    const theory = Number((hintText(readout.hint) ?? '').match(/脉宽 ([\d.]+) ms/)![1])
     assert.ok(
       Math.abs(width - theory) / theory < 0.05,
       `kind=${kind} 读数 ${width} 与 hint 里的 ${theory} 差超过 5%`,
@@ -1339,7 +1340,7 @@ test('第 2 章：τ = 0.5 与 τ = 2.0 也自洽，不是只有默认档凑对'
       const readout = view.readouts.find((r) => r.label === '相关峰宽度')!
       const width = Number(readout.value.replace(' ms', ''))
       assert.ok(Math.abs(width - tau) < tau * 0.05, `τ=${tau} kind=${kind} 半高全宽应≈${tau} ms，实际 ${width}`)
-      const theory = Number(readout.hint.match(/脉宽 ([\d.]+) ms/)![1])
+      const theory = Number((hintText(readout.hint) ?? '').match(/脉宽 ([\d.]+) ms/)![1])
       assert.ok(
         Math.abs(width - theory) / theory < 0.05,
         `τ=${tau} kind=${kind} 读数 ${width} 与 hint 里的 ${theory} 差超过 5%`,

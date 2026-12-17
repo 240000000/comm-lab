@@ -41,6 +41,7 @@ import { chartLabel } from "./chartLabel.ts";
 import { CourseChart } from "./CourseChart.tsx";
 import { CourseLegend } from "./CourseLegend.tsx";
 import { ParamSlider } from "./ParamSlider.tsx";
+import { ReadoutHint } from "./ReadoutHint.tsx";
 import { PdfPane, type PdfScale } from "./PdfPane.tsx";
 import { getBookPdf, loadDoc } from "../course/pdfSource.ts";
 import { parseScanCache, scanCacheKey } from "../course/scanCache.ts";
@@ -476,7 +477,7 @@ const ChapterScreen = memo(function ChapterScreen({
               <h2>{readout.label}</h2>
               <p className="readout-value">{readout.value}</p>
             </div>
-            <p className="readout-note">{readout.hint}</p>
+            <ReadoutHint hint={readout.hint} />
           </article>
         ))}
       </div>

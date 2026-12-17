@@ -5,9 +5,10 @@
 // 同向拉满（先全部 min，再全部 max）。证据落 docs/criteria/R311-极值档.json。
 //
 // 用法（先 npm run dev 起在 5173）：
-//   node scripts/spot-extremes.mjs                 # 六包 163 点全跑
+//   node scripts/spot-extremes.mjs                 # 七个包全跑
 //   node scripts/spot-extremes.mjs --pack comm     # 只跑一个包
 //   node scripts/spot-extremes.mjs --limit 3       # 冒烟
+//   node scripts/spot-extremes.mjs --out docs/criteria/R648-极值档.json  # 本轮证据另存
 
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -24,6 +25,7 @@ function argOf(name) {
 
 const ONLY_PACK = argOf('--pack')
 const LIMIT = Number(argOf('--limit') ?? 0)
+const OUT = argOf('--out') || OUT_FILE
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 
@@ -214,7 +216,7 @@ const summary = {
   failed: bad.length,
   rows,
 }
-writeFileSync(OUT_FILE, `${JSON.stringify(summary, null, 2)}\n`)
+writeFileSync(OUT, `${JSON.stringify(summary, null, 2)}\n`)
 console.log(`极值档 ${rows.length} 个点：${summary.passed} 通过，${bad.length} 有问题。`)
 if (bad.length) {
   console.log(bad.slice(0, 20).map((row) => `${row.pack}/${row.kp}: ${row.problems.join('；')}`).join('\n'))
