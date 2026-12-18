@@ -180,6 +180,17 @@ export interface PackTheory {
   magnitude?: string;
 }
 
+/**
+ * 硬件落点：这一屏的算法落到真实器件上，最受什么约束、量级是多少。
+ * 可选；谈不到硬件的点不写，不写就不渲染。
+ */
+export interface PackHardware {
+  /** 一句话：最关键的那条硬件约束。 */
+  constraint: string;
+  /** 可选：硬件量级（位宽、主频、资源、延迟之类），1–4 条，每条不超过 120 字。 */
+  figures?: string[];
+}
+
 /** 知识点在书里的出处：导入时自动带书与章，节/页可后补。 */
 export interface PackOrigin {
   book?: string;
@@ -219,6 +230,8 @@ export interface PackPoint {
   tradeoffs?: string[];
   /** 理论要点：定义、公式与量级（可选）。原图复现不了时，导入方靠它带走内容。 */
   theory?: PackTheory;
+  /** 硬件落点：落到器件上的关键约束与量级（可选）。 */
+  hardware?: PackHardware;
   /** 同一张图的第二种讲法：换一组读数与一句结论（可选，最多 4 种）。 */
   alternates?: PackAlternate[];
   /** 外来点的出处（可选）：只由导入写，作者手写的内容不填。 */
@@ -443,6 +456,28 @@ export function validatePack(pack: CoursePack): string[] {
           if (value === undefined) continue;
           if (!nonEmpty(value)) problems.push(`${at} 的 theory.${key} 要么不写，写了就得是一句非空的话`);
           else if (value.length > 120) problems.push(`${at} 的 theory.${key} 超过 120 字`);
+        }
+      }
+    }
+    if (point.hardware !== undefined) {
+      const hardware: unknown = point.hardware;
+      if (!hardware || typeof hardware !== "object" || Array.isArray(hardware)) {
+        problems.push(`${at} 的 hardware 要是 { constraint, figures? } 对象`);
+      } else {
+        const record = hardware as Record<string, unknown>;
+        const extra = Object.keys(record).filter((key) => key !== "constraint" && key !== "figures");
+        if (extra.length > 0) problems.push(`${at} 的 hardware 有认不得的键：${extra.join("、")}`);
+        if (!nonEmpty(record.constraint)) problems.push(`${at} 的 hardware 缺少 constraint（一句硬件约束）`);
+        else if (record.constraint.length > 120) problems.push(`${at} 的 hardware.constraint 超过 120 字`);
+        if (record.figures !== undefined) {
+          if (!Array.isArray(record.figures) || record.figures.length === 0 || record.figures.length > 4) {
+            problems.push(`${at} 的 hardware.figures 要是 1–4 条`);
+          } else {
+            record.figures.forEach((line, index) => {
+              if (!nonEmpty(line)) problems.push(`${at} 的 hardware 第 ${index + 1} 条是空的`);
+              else if (line.length > 120) problems.push(`${at} 的 hardware 第 ${index + 1} 条超过 120 字`);
+            });
+          }
         }
       }
     }

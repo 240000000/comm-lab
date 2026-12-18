@@ -1289,6 +1289,24 @@ export function PackPage() {
             </section>
           ) : null}
 
+          {view.hardware ? (
+            <section className="pack-theory pack-hardware" aria-label="硬件落点">
+              <h3>硬件落点</h3>
+              <dl>
+                <div>
+                  <dt>约束</dt>
+                  <dd>{view.hardware.constraint}</dd>
+                </div>
+                {(view.hardware.figures ?? []).length > 0 ? (
+                  <div>
+                    <dt>量级</dt>
+                    <dd>{(view.hardware.figures ?? []).join("；")}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
+
           {(view.handsOn ?? []).length > 0 ? (
             <section className="hands-on" aria-label="动手试试">
               <h3>动手试试</h3>

@@ -145,6 +145,9 @@ function searchText(point: PackPoint): string {
   if (point.theory) {
     parts.push(point.theory.definition, point.theory.formula ?? "", point.theory.magnitude ?? "");
   }
+  if (point.hardware) {
+    parts.push(point.hardware.constraint, ...(point.hardware.figures ?? []));
+  }
   for (const readout of point.readouts) parts.push(readout.label, hintText(readout.hint) ?? "");
   for (const alternate of point.alternates ?? []) {
     parts.push(alternate.title, alternate.conclusion);

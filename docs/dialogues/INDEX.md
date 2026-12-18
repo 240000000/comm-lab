@@ -3573,3 +3573,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 新增 `src/course/synonyms.ts`（26 组同义词：误码率↔BER、循环前缀↔CP、码间串扰↔ISI、抽样↔采样等）；`knowledgeSearch.ts` 查询扩展：命中任一词把同组词二元组补进查询；英文缩写按整词，避免 am 命中 same。
 - LimitsPage 把同义词从「下一步」挪进「现在」；`tests/knowledgeSearch.test.ts` 新增 3 条（缩写命中、中英别称、整词边界）。
 - 回归：1056 测试、238 断言。
+
+### R661 内容包新增 hardware 硬件落点字段（课包页）
+- 存档：docs/dialogues/session-506.md
+- `hardware` 可选对象进 schema：`constraint` 必填、`figures` 可选 1–4 条，各不超过 120 字，多余键报错；viewOfPoint 透传，PackPage 渲染「硬件落点」块，搜索纳入约束与量级，交换格式文档补字段行。
+- 首批 12 屏补 hardware（通信原理 shannon/isi/sync/eq/ofdm、DSP quant/fft、td-signal、circuit-rc、mit-fs、img-level、sig-sampling），量级数字与引擎读数一致；技术报告 9.2 的「hardware 尚未落地」同步改写。
+- 回归：1058 测试、238 断言。

@@ -230,6 +230,7 @@ export function viewOfPoint(
   view.conclusion = fillConclusion(view.conclusion, view.readouts);
   if (point.tradeoffs !== undefined && point.tradeoffs.length > 0) view.tradeoffs = point.tradeoffs;
   if (point.theory !== undefined) view.theory = point.theory;
+  if (point.hardware !== undefined) view.hardware = point.hardware;
   if (point.figure.labels !== undefined && point.figure.labels.length > 0) {
     const bits = Math.max(0, Math.min(8, Math.round(point.figure.bits ?? 0)));
     view.labels = point.figure.labels.map((label) => {

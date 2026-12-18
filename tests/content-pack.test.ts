@@ -489,6 +489,45 @@ test("内容包：理论要点跟着这一屏走，没写的就不出现；定�
   assert.equal(matchPoints([{ ...point, theory }], "香农容量").length, 1);
 });
 
+test("内容包：硬件落点要写 constraint，figures 可选 1–4 条；超长与多余键都要报", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const withHardware = (hardware: unknown) => {
+    const copy = JSON.parse(JSON.stringify(pack)) as CoursePack;
+    (copy.points[0] as unknown as Record<string, unknown>).hardware = hardware;
+    return validatePack(copy);
+  };
+  assert.ok(withHardware("FPGA").some((one) => one.includes("hardware 要是")));
+  assert.ok(withHardware({}).some((one) => one.includes("hardware 缺少 constraint")));
+  assert.ok(
+    withHardware({ constraint: "约束".repeat(70) }).some((one) => one.includes("hardware.constraint 超过 120 字")),
+  );
+  assert.ok(withHardware({ constraint: "一句约束", figures: [] }).some((one) => one.includes("hardware.figures 要是 1–4 条")));
+  assert.ok(
+    withHardware({ constraint: "一句约束", figures: ["1", "2", "3", "4", "5"] }).some((one) =>
+      one.includes("hardware.figures 要是 1–4 条"),
+    ),
+  );
+  assert.ok(
+    withHardware({ constraint: "一句约束", figures: ["量级".repeat(70)] }).some((one) =>
+      one.includes("hardware 第 1 条超过 120 字"),
+    ),
+  );
+  assert.ok(withHardware({ constraint: "一句约束", note: "多余" }).some((one) => one.includes("hardware 有认不得的键")));
+  assert.deepEqual(withHardware({ constraint: "采样率须 ≥ 2f0，前端要抗混叠。", figures: ["f0=5 kHz → fs ≥ 10 kHz"] }), []);
+});
+
+test("内容包：硬件落点跟着这一屏走，没写的就不出现；约束也能被搜到", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  assert.equal(viewOfPoint({ ...point, hardware: undefined }).hardware, undefined);
+  const hardware = { constraint: "采样率须 ≥ 2f0，前端要抗混叠。", figures: ["f0=5 kHz → fs ≥ 10 kHz"] };
+  assert.deepEqual(viewOfPoint({ ...point, hardware }).hardware, hardware);
+  assert.equal(matchPoints([{ ...point, hardware: undefined }], "抗混叠").length, 0);
+  assert.equal(matchPoints([{ ...point, hardware }], "抗混叠").length, 1);
+});
+
 test("内容包：767 屏都补了理论要点，定义、公式与量级都不超 120 字", () => {
   let total = 0;
   let withFormula = 0;

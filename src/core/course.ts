@@ -100,6 +100,8 @@ export type CourseView = {
   tradeoffs?: string[];
   /** 理论要点：定义、公式与量级；内容包写了 theory 才有。 */
   theory?: { definition: string; formula?: string; magnitude?: string };
+  /** 硬件落点：关键约束与量级；内容包写了 hardware 才有。 */
+  hardware?: { constraint: string; figures?: string[] };
   failed: boolean;
   /** 做题版把这一屏当一道题在问什么（「给定…求…」）。 */
   problem?: string;

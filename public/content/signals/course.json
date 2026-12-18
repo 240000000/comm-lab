@@ -118,6 +118,13 @@
         "definition": "奈奎斯特抽样定理：采样率 fs 不低于 2f0 才能无混叠地还原频率 f0 的正弦。",
         "formula": "fs ≥ 2f0；混叠后频率 = |f0 − round(f0/fs)·fs|",
         "magnitude": "f0=5 kHz：fs≥10 kHz 正常；fs=8 kHz 时混叠到 3 kHz"
+      },
+      "hardware": {
+        "constraint": "ADC 采样率须 ≥ 2f0，前端抗混叠滤波器把带外压进 fs/2；位数决定动态范围。",
+        "figures": [
+          "f0=5 kHz → fs ≥ 10 kHz",
+          "12 bit ADC → 理论 SNR ≈ 74 dB"
+        ]
       }
     },
     {
