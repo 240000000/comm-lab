@@ -3627,3 +3627,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `tests/course.test.ts`：周期测试与 τ 上限期望扩到七档（508/22、1020/40、2044/28），新增 1 条高阶非本原反例测试；tau 遍历扩到 level 0–6。
 - LimitsPage：第 12 章 next 改为「到 n=10 为止，n≥11 在评估」，chapters now 加一条七档说明。
 - 回归：1067 测试、238 断言；构建体积未变（course 为独立 chunk）。
+
+### R669 答题卡自动绘图新增眼图（答题）
+- 存档：docs/dialogues/session-514.md
+- `diagram.ts` 白名单加 `eye`：`{ kind:'eye', alpha }`，alpha 只收 0–1 的数；新增 `raisedCosinePulse`、`EYE_SYMBOLS`（16 个 ±1）、`eyeTraces(alpha, symbols, samples=32)`（每条 65 点、中心码元值精确 ±1）、`eyeFootnote`。
+- `AnswerDiagram.tsx` 加 `drawEye`（±1 电平线、码元边界虚线、轨迹半透明叠画），图注说明横轴码元、理想无噪声；provider 提示词加 D 项并保留「频谱图/框图别编」；LimitsPage 改为「波形 + 四档星座图 + 眼图，频谱图与框图仍缺」。
+- `tests/diagram.test.ts` 新增 1 条（alpha 边界与非法值、脉冲整数点、轨迹条数/长度/中心值、底注）。
+- 回归：1068 测试、238 断言；体积 JS 216.06 kB / gzip 80.94 kB / CSS 91,955 B。

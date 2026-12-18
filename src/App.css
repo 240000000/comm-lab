@@ -6357,3 +6357,70 @@ video::-webkit-media-controls-overlay-play-button {
   font-size: 12px;
   line-height: 1.65;
 }
+
+/* R657：实验页不是海报，标题收小，第一屏尽快露出交互。 */
+.lab-head-compact {
+  margin-bottom: 18px;
+}
+
+.lab-head-compact h1 {
+  margin-bottom: 12px;
+  font-size: clamp(34px, 4vw, 44px);
+}
+
+.lab-head-compact .lede {
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+
+/* 课包页桌面：书目在左、舞台在右；点知识点后自动收起，舞台独占一行。 */
+.pack-workbench {
+  display: block;
+}
+
+.pack-workbench.is-open {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.pack-workbench.is-open > .course-tree-wrap {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+@media (max-width: 900px) {
+  .pack-workbench.is-open {
+    display: block;
+  }
+
+  .pack-workbench.is-open > .course-tree-wrap {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.course-no {
+  font-size: 12px;
+}
+
+.course-textbook {
+  font-size: 12px;
+}
+
+.course-spec {
+  font-size: 11px;
+}
+
+.pack-pill-course,
+.pack-pill-count {
+  font-size: 12px;
+}
+
+.pack-switcher-points {
+  font-size: 12px;
+}

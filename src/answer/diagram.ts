@@ -6,7 +6,7 @@
  * 「什么样的数才算数」。
  */
 
-export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation'] as const
+export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation', 'eye'] as const
 
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 
@@ -37,7 +37,54 @@ export type ConstellationDiagram = {
   order: 2 | 4 | 16 | 64
 }
 
-export type DiagramSpec = TimeDiagram | ConstellationDiagram
+/** 眼图：一段极性码元经升余弦成形后，按码元边界对齐叠画的 2 个码元窗口（理想、无噪声）。 */
+export type EyeDiagram = {
+  kind: 'eye'
+  /** 滚降系数 α，0–1；越小越省带宽、拖尾越长、眼越窄。 */
+  alpha: number
+}
+
+export type DiagramSpec = TimeDiagram | ConstellationDiagram | EyeDiagram
+
+/** 升余弦脉冲的时域值，t 以码元周期为单位（与课程视图同一公式）。 */
+export function raisedCosinePulse(t: number, alpha: number): number {
+  if (Math.abs(t) < 1e-9) return 1
+  const sinc = Math.sin(Math.PI * t) / (Math.PI * t)
+  const denom = 1 - (2 * alpha * t) ** 2
+  if (Math.abs(denom) < 1e-9) return (Math.PI / 4) * sinc
+  return (sinc * Math.cos(Math.PI * alpha * t)) / denom
+}
+
+/** 眼图用的默认极性序列（±1），覆盖连续同号与翻转，叠出来眼图自然张开。 */
+export const EYE_SYMBOLS: readonly number[] = [1, -1, -1, 1, 1, 1, -1, 1, -1, -1, 1, 1, -1, 1, 1, -1]
+
+/**
+ * 逐条叠画的眼图轨迹：每条以第 k 个码元为中心，横轴 t ∈ [k−1, k+1]，
+ * 纵轴是 Σ symbols[j]·h(t−j)。返回 symbols.length−2 条，每条 samples*2+1 个点。
+ */
+export function eyeTraces(
+  alpha: number,
+  symbols: readonly number[] = EYE_SYMBOLS,
+  samples = 32,
+): Array<Array<[number, number]>> {
+  const traces: Array<Array<[number, number]>> = []
+  for (let center = 1; center + 1 < symbols.length; center += 1) {
+    const line: Array<[number, number]> = []
+    for (let step = -samples; step <= samples; step += 1) {
+      const t = center + step / samples
+      let sum = 0
+      for (let j = 0; j < symbols.length; j += 1) sum += symbols[j]! * raisedCosinePulse(t - j, alpha)
+      line.push([t - center, sum])
+    }
+    traces.push(line)
+  }
+  return traces
+}
+
+/** 底注：滚降系数与采样点。 */
+export function eyeFootnote(spec: EyeDiagram): string {
+  return `升余弦眼图 α = ${spec.alpha.toFixed(2)}：码元中心采到 ±1，理想眼高 2；α 越小拖尾越长、眼越窄`
+}
 
 export const CONSTELLATION_ORDERS = [2, 4, 16, 64] as const
 
@@ -94,6 +141,10 @@ export function parseDiagram(value: unknown): DiagramSpec | null {
   if (row.kind === 'constellation') {
     if (!CONSTELLATION_ORDERS.includes(row.order as 2 | 4 | 16 | 64)) return null
     return { kind: 'constellation', order: row.order as 2 | 4 | 16 | 64 }
+  }
+  if (row.kind === 'eye') {
+    if (!inRange(row.alpha, 0, 1)) return null
+    return { kind: 'eye', alpha: row.alpha }
   }
   if (!bitsOk(row.bits)) return null
   if (!inRange(row.bitRate, DIAGRAM_LIMITS.bitRateMin, DIAGRAM_LIMITS.bitRateMax)) return null

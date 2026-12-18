@@ -6,11 +6,14 @@ import {
   CONSTELLATION_NAMES,
   diagramFootnote,
   diagramSeconds,
+  eyeFootnote,
+  eyeTraces,
   fskFootnote,
   parseDiagram,
   symbolSeconds,
   type ConstellationDiagram,
   type DiagramSpec,
+  type EyeDiagram,
   type FskTimeDiagram,
   type PskTimeDiagram,
 } from '../answer/diagram.ts'
@@ -373,6 +376,91 @@ function drawConstellation(canvas: HTMLCanvasElement, spec: ConstellationDiagram
   ctx.restore()
 }
 
+/** 眼图：升余弦成形后按码元中心对齐叠画，理想无噪声。 */
+function drawEye(canvas: HTMLCanvasElement, spec: EyeDiagram) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const W = 720
+  const H = 420
+  canvas.width = Math.round(W * dpr)
+  canvas.height = Math.round(H * dpr)
+  canvas.style.width = '100%'
+  canvas.style.height = 'auto'
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = '#0c1424'
+  ctx.fillRect(0, 0, W, H)
+
+  const left = 56
+  const right = W - 24
+  const top = 40
+  const bottom = H - 44
+  const midY = (top + bottom) / 2
+  const amp = (bottom - top) / 2 / 1.6 // 纵轴留到 ±1.6
+  const scaleX = (t: number) => left + ((t + 1) / 2) * (right - left)
+  const plotY = (v: number) => midY - v * amp
+
+  // 网格：±1 实线（采样目标电平）、码元边界（t=±1、0）虚线
+  ctx.save()
+  ctx.strokeStyle = GRID
+  ctx.lineWidth = 1
+  for (const level of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(left, plotY(level))
+    ctx.lineTo(right, plotY(level))
+    ctx.stroke()
+  }
+  ctx.setLineDash([5, 5])
+  for (const t of [-1, 0, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(scaleX(t), top)
+    ctx.lineTo(scaleX(t), bottom)
+    ctx.stroke()
+  }
+  ctx.setLineDash([])
+  ctx.strokeStyle = DIM
+  ctx.beginPath()
+  ctx.moveTo(left, midY)
+  ctx.lineTo(right, midY)
+  ctx.stroke()
+  ctx.fillStyle = DIM
+  ctx.font = '12px "Consolas", "Microsoft YaHei", monospace'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('+1', left - 8, plotY(1))
+  ctx.fillText('0', left - 8, midY)
+  ctx.fillText('-1', left - 8, plotY(-1))
+  ctx.textAlign = 'center'
+  ctx.fillText('-1T', scaleX(-1), bottom + 18)
+  ctx.fillText('0', scaleX(0), bottom + 18)
+  ctx.fillText('+1T', scaleX(1), bottom + 18)
+  ctx.restore()
+
+  // 轨迹：同色半透明叠画，眼张开的地方自然留白
+  ctx.save()
+  ctx.strokeStyle = ACCENT
+  ctx.lineWidth = 1.3
+  ctx.globalAlpha = 0.55
+  for (const trace of eyeTraces(spec.alpha)) {
+    ctx.beginPath()
+    trace.forEach(([t, v], index) => {
+      const x = scaleX(t)
+      const y = plotY(v)
+      if (index === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    })
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  ctx.save()
+  ctx.fillStyle = ACCENT
+  ctx.font = '600 14px "Microsoft YaHei", "PingFang SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText(`眼图 · 升余弦 α = ${spec.alpha.toFixed(2)}`, 16, 26)
+  ctx.restore()
+}
+
 function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramScheme) {
   if (spec.kind === 'fsk-time') {
     drawFsk(canvas, spec)
@@ -380,6 +468,10 @@ function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramSchem
   }
   if (spec.kind === 'constellation') {
     drawConstellation(canvas, spec)
+    return
+  }
+  if (spec.kind === 'eye') {
+    drawEye(canvas, spec)
     return
   }
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -593,6 +685,7 @@ function schemeNote(scheme: DiagramScheme, fsk = false): string {
 /** 底注：三种图各说各的物理量。 */
 function footnoteOf(diagram: DiagramSpec): string {
   if (diagram.kind === 'constellation') return constellationFootnote(diagram)
+  if (diagram.kind === 'eye') return eyeFootnote(diagram)
   return diagram.kind === 'fsk-time' ? fskFootnote(diagram) : diagramFootnote(diagram)
 }
 
@@ -605,7 +698,9 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
     ? '波形'
     : diagram.kind === 'constellation'
       ? `${CONSTELLATION_NAMES[diagram.order]} 星座图（${diagram.order} 点）`
-      : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
+      : diagram.kind === 'eye'
+        ? `眼图（升余弦 α=${diagram.alpha.toFixed(2)}）`
+        : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -626,6 +721,8 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
         <span>{footnoteOf(diagram)}</span>
         {diagram.kind === 'constellation' ? (
           <span>横轴 I（同相）、纵轴 Q（正交），每格等幅；理想点，判决门限在相邻点中线</span>
+        ) : diagram.kind === 'eye' ? (
+          <span>横轴是相对时间（码元），纵轴是幅度；多条码元轨迹对齐叠加，理想无噪声</span>
         ) : (
           <>
             <span>{schemeNote(scheme, isFsk)}</span>

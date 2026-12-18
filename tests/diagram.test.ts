@@ -4,10 +4,14 @@ import {
   bitBoundariesMs,
   cyclesPerSymbol,
   diagramFootnote,
+  EYE_SYMBOLS,
   constellationFootnote,
   constellationPoints,
   diagramSeconds,
+  eyeFootnote,
+  eyeTraces,
   parseDiagram,
+  raisedCosinePulse,
   symbolSeconds,
 } from '../src/answer/diagram.ts'
 
@@ -86,4 +90,27 @@ test('星座图：只收 2 / 4 / 16 / 64 四档，格点数与点数对得上', 
   assert.deepEqual(sixteen[0], { i: -3, q: -3 })
   assert.deepEqual(sixteen[15], { i: 3, q: 3 })
   assert.match(constellationFootnote({ kind: 'constellation', order: 16 }), /16QAM 星座图：16 个点（4×4 格点），每符号 4 bit/)
+})
+
+test('眼图：alpha 只收 0–1 的数，脉冲在整数时刻只有 t=0 非零，码元中心采到 ±1', () => {
+  assert.deepEqual(parseDiagram({ kind: 'eye', alpha: 0.35 }), { kind: 'eye', alpha: 0.35 })
+  assert.deepEqual(parseDiagram({ kind: 'eye', alpha: 0 }), { kind: 'eye', alpha: 0 })
+  assert.deepEqual(parseDiagram({ kind: 'eye', alpha: 1 }), { kind: 'eye', alpha: 1 })
+  for (const bad of [-0.1, 1.1, '0.35', null, Number.NaN]) {
+    assert.equal(parseDiagram({ kind: 'eye', alpha: bad }), null)
+  }
+  assert.equal(parseDiagram({ kind: 'eye' }), null)
+
+  assert.equal(raisedCosinePulse(0, 0.35), 1)
+  for (const k of [-2, -1, 1, 2]) assert.ok(Math.abs(raisedCosinePulse(k, 0.35)) < 1e-9)
+
+  const traces = eyeTraces(0.35)
+  assert.equal(traces.length, EYE_SYMBOLS.length - 2)
+  assert.equal(traces[0].length, 65)
+  // 每条轨迹的中间点（t=0，码元中心）应精确等于被测量的那个符号
+  for (let index = 0; index < traces.length; index += 1) {
+    const center = traces[index][32]
+    assert.ok(Math.abs(center[1] - EYE_SYMBOLS[index + 1]!) < 1e-9, `第 ${index} 条轨迹中心是 ${center[1]}`)
+  }
+  assert.match(eyeFootnote({ kind: 'eye', alpha: 0.35 }), /α = 0\.35/)
 })

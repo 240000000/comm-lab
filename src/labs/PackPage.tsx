@@ -502,7 +502,7 @@ export function PackPage() {
       <a className="back" href="#/">
         ← 返回首页
       </a>
-      <header className="lab-head">
+      <header className="lab-head lab-head-compact">
         <p className="eyebrow">
           {pack.major ? `${pack.major} · ` : ''}
           {pack.course}
@@ -838,6 +838,7 @@ export function PackPage() {
       >
         {treeOpen ? '收起书目与知识点' : `换教材 / 换知识点（${pack.points.length} 个点）`}
       </button>
+      <div className={'pack-workbench' + (treeOpen ? ' is-open' : '')}>
       <div className={'course-tree-wrap' + (treeOpen ? ' open' : '')}>
       <nav className="course-tree" aria-label="课程与知识点">
         {groups.map((group) => (
@@ -902,7 +903,9 @@ export function PackPage() {
             >
               <span className="course-no">{item.no}</span>
               <span className="course-title">{item.title}</span>
-              <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+              {item.id === shown?.id ? (
+                <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+              ) : null}
             </a>
           )
         })}
@@ -1368,6 +1371,7 @@ export function PackPage() {
           </div>
         </section>
       ) : null}
+      </div>
       {pendingImport ? (
         <div className="import-dialog" role="dialog" aria-label="导入复习记录">
           <div className="import-dialog-head">

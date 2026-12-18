@@ -463,7 +463,9 @@ const ChapterScreen = memo(function ChapterScreen({
               >
                 <span className="course-preset-id">知识点</span>
                 {item.title}
-                <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+                {item.id === point?.id ? (
+                  <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+                ) : null}
               </button>
             );
           })}
@@ -1495,7 +1497,7 @@ export function CoursePage() {
           <a className="back" href="#/">
             ← 返回首页
           </a>
-          <header className="lab-head">
+          <header className="lab-head lab-head-compact">
             <p className="eyebrow">
               课程视图 · {usingDefault ? "13 章" : book.title}
             </p>
