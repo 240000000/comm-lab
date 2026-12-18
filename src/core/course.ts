@@ -2567,40 +2567,47 @@ function computeMatch(params: Record<string, number>): CourseView {
 
 /* ---------- 第 12 章：m 序列的自相关为什么只有 1 和 −1/N ---------- */
 
-/** 四档级数，各配一个本原多项式（抽头写成 x 的幂次，含最高次）。 */
+/** 七档级数，各配一个本原多项式（抽头写成 x 的幂次，含最高次）。 */
 const MSEO_TAPS: Record<number, number[]> = {
   4: [4, 1],
   5: [5, 2],
   6: [6, 1],
   7: [7, 3],
+  8: [8, 4, 3, 2],
+  9: [9, 4],
+  10: [10, 3],
 };
 /**
- * 反例抽头：四档都换成一个非本原（或可约）多项式，周期分别掉到 6 / 21 / 9 / 35。
+ * 反例抽头：七档都换成一个非本原（或可约）多项式，周期分别掉到 6 / 21 / 9 / 35 / 12 / 21 / 15。
  * n=4 用 1+x²+x⁴ = (x²+x+1)²，它不是生成多项式；周期 6，自相关取值 1 / ±1/3。
  * n=6 用 1+x³+x⁶，同样不可约但非本原，周期 9；自相关取值 1 / 5/9 / 1/9 / −1/3。
  * n=5 用 1+x⁵（周期 21）。不能取全 1 的 1+x+…+x⁵——奇数级全 1 多项式在全 1 初态下
  * 每拍只翻一次符号，序列锁死成 1,0,1,0…，周期没有讨论价值。
  * n=7 用 1+x+x³+x⁴+x⁷（周期 35）。
+ * n=8 用 1+x⁴+x⁸（可约，周期 12）；n=9 用 1+x³+x⁹（周期 21）；n=10 用 1+x⁵+x¹⁰（周期 15）。
  */
 const MSEO_BAD_TAPS: Record<number, number[]> = {
   4: [2, 4],
   5: [1, 5],
   6: [3, 6],
   7: [1, 3, 4, 7],
+  8: [4, 8],
+  9: [3, 9],
+  10: [5, 10],
 };
-const MSEO_LEVELS = [4, 5, 6, 7];
-/** 初始状态三档，默认全 1。 */
+const MSEO_LEVELS = [4, 5, 6, 7, 8, 9, 10];
+/** 初始状态三档，默认全 1；每档补齐到 10 位，高阶级数按前 level 位切片。 */
 const MSEO_INITS: number[][] = [
-  [1, 1, 1, 1, 1, 1, 1],
-  [1, 0, 0, 0, 0, 0, 0],
-  [1, 0, 1, 0, 1, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
 ];
 
 const mseqLevelParam: CourseParam = {
   key: "level",
   label: "级数 n",
   min: 0,
-  max: 3,
+  max: MSEO_LEVELS.length - 1,
   step: 1,
   unit: "",
   options: MSEO_LEVELS.map((n) => `n=${n}（N=${2 ** n - 1}）`),
@@ -2683,7 +2690,7 @@ function mseqAuto(bits: number[]): number[] {
 }
 
 function computeMseq(params: Record<string, number>): CourseView {
-  const levelIdx = Math.min(3, Math.max(0, Math.round(params.level ?? 3)));
+  const levelIdx = Math.min(MSEO_LEVELS.length - 1, Math.max(0, Math.round(params.level ?? 3)));
   const level = MSEO_LEVELS[levelIdx];
   // 抽头两档：本原多项式给出满周期 m 序列；非本原多项式给出短周期序列，这才是本章真正的反例。
   const tapsIdx = Math.min(1, Math.max(0, Math.round(params.taps ?? 0)));

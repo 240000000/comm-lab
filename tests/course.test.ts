@@ -433,11 +433,27 @@ test('第 9 章：采样点信噪比按 10·log10(2ρ²γ) 现算，峰值那条
   }
 })
 
-test('第 12 章：四档级数的周期都等于 2^n−1', () => {
+test('第 12 章：七档级数的周期都等于 2^n−1', () => {
   const chapter = chapterByNo(12)
-  for (const [index, n] of [4, 5, 6, 7].entries()) {
+  for (const [index, n] of [4, 5, 6, 7, 8, 9, 10].entries()) {
     const view = chapter.compute({ ...chapter.defaults, level: index })
     assert.equal(Number(view.readouts[0].value), 2 ** n - 1, `n=${n} 的周期不对：${view.readouts[0].value}`)
+  }
+})
+
+test('第 12 章：高阶级数的非本原抽头周期掉到 12 / 21 / 15，自相关不再只有两个值', () => {
+  const chapter = chapterByNo(12)
+  const expected: Array<[number, number]> = [
+    [4, 12],
+    [5, 21],
+    [6, 15],
+  ]
+  for (const [index, period] of expected) {
+    const view = chapter.compute({ ...chapter.defaults, level: index, taps: 1 })
+    assert.equal(Number(view.readouts[0].value), period, `level=${index} 非本原周期应为 ${period}`)
+    assert.equal(view.failed, true)
+    const distinct = new Set(view.series[0].points.map(([, v]) => v.toFixed(6)))
+    assert.ok(distinct.size > 2, `level=${index} 非本原抽头要冒出更多自相关值，实际 ${distinct.size} 种`)
   }
 })
 
@@ -529,7 +545,7 @@ test('第 12 章：竖参考线只有这一章有，别的章不传就没有', (
 test('第 12 章：四个级数乘两个抽头，τ 取上限时不许抛错，R(τ) 是有限数', () => {
   const chapter = chapterByNo(12)
   const tau = chapter.params.find((p) => p.key === 'tau')!
-  for (const level of [0, 1, 2, 3]) {
+  for (const level of [0, 1, 2, 3, 4, 5, 6]) {
     for (const taps of [0, 1]) {
       const base = { ...chapter.defaults, level, taps }
       const max = tau.maxFor!(base)
@@ -578,8 +594,14 @@ test('第 12 章：τ 的上限恒等于 2 × 实际周期 − 2', () => {
     '2-1': 16,
     '3-0': 252,
     '3-1': 68,
+    '4-0': 508,
+    '4-1': 22,
+    '5-0': 1020,
+    '5-1': 40,
+    '6-0': 2044,
+    '6-1': 28,
   }
-  for (const level of [0, 1, 2, 3]) {
+  for (const level of [0, 1, 2, 3, 4, 5, 6]) {
     for (const taps of [0, 1]) {
       const base = { ...chapter.defaults, level, taps }
       const max = tau.maxFor!(base)

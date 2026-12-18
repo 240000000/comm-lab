@@ -3620,3 +3620,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 把扫描出的 15 条「结论式」定义（不以概念开头、带默认参数例子或祈使句）改写为「概念是……」的定义式：8-papr、4-diversity、dsp-polyphase、dsp-minphase、td-fir、td-welch、td-fm-carson、img-sharpen、img-avg-frames、img-laplacian、img-superres、mit-laplace、mit-roc、sig-fm、sig-fvt；每条仍 ≤120 字。
 - 其余 752 条保持一致（均为带主语的陈述句，长度 23–120 字）；全站 767 屏 theory 不变。
 - 回归：1066 测试、238 断言。
+
+### R668 第 12 章 m 序列扩到七档级数（课程视图）
+- 存档：docs/dialogues/session-513.md
+- `course.ts`：`MSEO_LEVELS` 由 [4,5,6,7] 扩到 [4,5,6,7,8,9,10]；`MSEO_TAPS` 加 8:[8,4,3,2]、9:[9,4]、10:[10,3]（周期 255/511/1023）；`MSEO_BAD_TAPS` 加 8:[4,8]、9:[3,9]、10:[5,10]（周期 12/21/15）；`MSEO_INITS` 补到 10 位；level 参数 max 与 computeMseq 的钳位从写死 3 改为 MSEO_LEVELS.length−1。
+- `tests/course.test.ts`：周期测试与 τ 上限期望扩到七档（508/22、1020/40、2044/28），新增 1 条高阶非本原反例测试；tau 遍历扩到 level 0–6。
+- LimitsPage：第 12 章 next 改为「到 n=10 为止，n≥11 在评估」，chapters now 加一条七档说明。
+- 回归：1067 测试、238 断言；构建体积未变（course 为独立 chunk）。
