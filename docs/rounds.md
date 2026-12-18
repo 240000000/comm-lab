@@ -657,3 +657,4 @@
 | R656 | 本机课包进入首页/换课滑块；767 点反空壳体检（fail 必须失效、滑块必须牵动） | packs.ts、Shelf/Switcher/Entry、groundtruth 测试 | 1046 测试，238 断言 |                                                                                                                                                                                               
 
 | R657 | 内容包新增 theory 理论要点字段（定义·公式·量级）；首批 15 屏，schema/页面/搜索/校验 | schema.ts、engine.ts、PackPage、packs.ts、scaffold、content-pack 测试 | 1048 测试，238 断言；首批 15 屏 |                                                                                                                                                     
+| R658 | theory 补齐全站 767 屏：752 屏 definition 取结论句、formula 取公式提示、magnitude 取默认 answer 读数；补覆盖测试 | public/content 七包、content-pack 测试、tech-report 9.2 | 1049 测试，238 断言；theory 767/767 |                                                                                                                                  

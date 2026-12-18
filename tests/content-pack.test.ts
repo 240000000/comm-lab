@@ -489,6 +489,30 @@ test("内容包：理论要点跟着这一屏走，没写的就不出现；定�
   assert.equal(matchPoints([{ ...point, theory }], "香农容量").length, 1);
 });
 
+test("内容包：767 屏都补了理论要点，定义、公式与量级都不超 120 字", () => {
+  let total = 0;
+  let withFormula = 0;
+  for (const entry of manifest.packs) {
+    const pack = readJson<CoursePack>(entry.path);
+    for (const point of pack.points) {
+      total += 1;
+      const theory = point.theory;
+      assert.ok(theory, `${point.id} 没有 theory`);
+      assert.ok(theory.definition.trim().length > 0, `${point.id} 的 definition 是空的`);
+      assert.ok(theory.definition.length <= 120, `${point.id} 的 definition 超过 120 字`);
+      for (const key of ["formula", "magnitude"] as const) {
+        const value = theory[key];
+        if (value === undefined) continue;
+        assert.ok(value.trim().length > 0, `${point.id} 的 ${key} 是空的`);
+        assert.ok(value.length <= 120, `${point.id} 的 ${key} 超过 120 字`);
+      }
+      if (theory.formula) withFormula += 1;
+    }
+  }
+  assert.equal(total, 767);
+  assert.ok(withFormula > 200, `带公式的屏只有 ${withFormula} 个`);
+});
+
 test("内容包：第二种讲法要写标题、结论与读数，最多四种", () => {
   const entry = manifest.packs.find((one) => one.id === "comm")!;
   const pack = readJson<CoursePack>(entry.path);
