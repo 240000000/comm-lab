@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { hitReason, searchKnowledge } from '../src/course/knowledgeSearch.ts'
+import { expandQueryGrams, hitReason, searchKnowledge } from '../src/course/knowledgeSearch.ts'
 
 // 数字人先查自己的那一层：命中要给对，拿不准要认怂（返回 null 交给外头）。
 test('问眼图：命中第 6 章眼图那条', () => {
@@ -60,4 +60,20 @@ test('只有一条能匹配时才回答', () => {
   const hit = searchKnowledge('自相关为什么只有两个值')
   assert.ok(hit)
   assert.equal(hit.point.id, '12-auto')
+})
+
+test('同义词：缩写也能命中（CP→循环前缀、ISI→码间串扰）', () => {
+  assert.equal(searchKnowledge('CP 开销')?.point.id, '8-cp')
+  assert.equal(searchKnowledge('ISI 怎么来的')?.point.id, '6-isi')
+})
+
+test('同义词：中英与常用别称照常命中（FM 带宽、采样混叠、波特率）', () => {
+  assert.equal(searchKnowledge('FM 带宽怎么算')?.point.id, '5-fmband')
+  assert.equal(searchKnowledge('采样 混叠')?.point.id, '10-alias')
+  assert.equal(searchKnowledge('波特率 和 码元速率')?.point.id, '1-baud')
+})
+
+test('同义词：英文缩写按整词匹配，不从别的单词里拆出来', () => {
+  assert.ok(expandQueryGrams('AM 调制度').includes('调幅'))
+  assert.ok(!expandQueryGrams('same 是什么').includes('调幅'))
 })

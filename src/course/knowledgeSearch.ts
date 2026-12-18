@@ -1,4 +1,5 @@
 import { KNOWLEDGE_POINTS, type KnowledgePoint } from './knowledge.ts'
+import { SYNONYM_GROUPS } from './synonyms.ts'
 
 /**
  * 数字人「先查自己」的那一层。
@@ -10,6 +11,8 @@ import { KNOWLEDGE_POINTS, type KnowledgePoint } from './knowledge.ts'
  *
  * 匹配用二元组（bigram）：中文按两字切，英文数字按词切。不用分词库，
  * 也不用 BM25 —— 4 KB 的纯函数比引一个依赖稳。
+ * 换个说法也不一定漏：问句里出现同义词表（synonyms.ts）里的任一词，
+ * 同组其它词的二元组会一并补进查询（比如 BER → 误码率、CP → 循环前缀）。
  */
 
 export type KnowledgeField = 'title' | 'question' | 'failNote'
@@ -76,6 +79,29 @@ function overlap(queryGrams: string[], text: string): string[] {
   return queryGrams.filter((gram) => flat.includes(gram))
 }
 
+/** 问句里是否提到某个词：中文按包含，英文/缩写按整词（免得 am 命中 same）。 */
+function mentions(flatQuery: string, rawQuery: string, term: string): boolean {
+  const flat = normalize(term)
+  if (!flat) return false
+  if (/^[a-z0-9]+$/.test(flat)) {
+    return rawQuery.toLowerCase().split(/[^a-z0-9]+/).includes(flat)
+  }
+  return flatQuery.includes(flat)
+}
+
+/** 查询词表（测试也直接看它）：原始二元组 + 命中同义词组后补进来的组内其它词。 */
+export function expandQueryGrams(query: string): string[] {
+  const flat = normalize(query)
+  const out = new Set(grams(query))
+  for (const group of SYNONYM_GROUPS) {
+    if (!group.some((term) => mentions(flat, query, term))) continue
+    for (const term of group) {
+      for (const gram of grams(term)) out.add(gram)
+    }
+  }
+  return [...out]
+}
+
 /**
  * 在知识点里找最像的那一条。找不到、或者有两个一样像的，都返回 null：
  * 宁可让上层去调接口，也不要瞎指一条。
@@ -84,7 +110,7 @@ export function searchKnowledge(
   query: string,
   points: readonly KnowledgePoint[] = KNOWLEDGE_POINTS,
 ): KnowledgeHit | null {
-  const queryGrams = grams(query).filter((gram) => !STOP.has(gram))
+  const queryGrams = expandQueryGrams(query).filter((gram) => !STOP.has(gram))
   if (queryGrams.length === 0) return null
 
   const scored = points.map((point) => {

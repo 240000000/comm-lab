@@ -3567,3 +3567,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 四实验台加「导出表格 CSV」（参数与读数，两列表）与「导出图片 PNG」（本页 canvas 竖着拼成一张、深色底）；QAM/Conv/OFDM 有图，任务模式只导出作答表；导出全在本地 Blob 下载。
 - 新增 `src/course/resultExport.ts`（`resultCsv` / `stackLayout` 纯函数）与 `src/labs/ResultExport.tsx`；`tests/result-export.test.ts` 4 条；LimitsPage 把导出从「下一步」挪进「现在」。
 - 回归：1053 测试（测试文件 142→143）、238 断言。
+
+### R660 助教同义词检索（助教）
+- 存档：docs/dialogues/session-505.md
+- 新增 `src/course/synonyms.ts`（26 组同义词：误码率↔BER、循环前缀↔CP、码间串扰↔ISI、抽样↔采样等）；`knowledgeSearch.ts` 查询扩展：命中任一词把同组词二元组补进查询；英文缩写按整词，避免 am 命中 same。
+- LimitsPage 把同义词从「下一步」挪进「现在」；`tests/knowledgeSearch.test.ts` 新增 3 条（缩写命中、中英别称、整词边界）。
+- 回归：1056 测试、238 断言。
