@@ -3641,3 +3641,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `AnswerDiagram.tsx` 加 `drawSpectrum`（频率轴 + 杆状谱线 + 频率刻度 + 标题）；provider 提示词五种形状加 E 项；LimitsPage 改为「…+ 频谱图；原理框图仍在补」。
 - `tests/diagram.test.ts` 新增 1 条（三种调制合法/五种非法、谱线角色幅度、带宽底注）。
 - 回归：1069 测试、238 断言；体积 JS 217.24 kB / gzip 81.32 kB / CSS 91,955 B。
+
+### R671 答题卡自动绘图新增原理框图（答题）
+- 存档：docs/dialogues/session-516.md
+- `diagram.ts` 白名单加 `block`：`{ kind:'block', chain:'digital'|'baseband' }`；`BLOCK_CHAINS`、`blockChain`（digital 九格：信源→信源编码→信道编码→调制→信道→解调→信道译码→信源译码→信宿；baseband 六格：信源→码型变换→信道→接收滤波→抽样判决→信宿）、`blockFootnote`。
+- `AnswerDiagram.tsx` 加 `drawBlock`（980×300：方框、箭头、信道上方噪声箭头与标注、标题）；provider 提示词六种形状加 F 项；LimitsPage 改为「六类图形，其他如实省略」。
+- `tests/diagram.test.ts` 新增 1 条（两种合法/两种非法、链路方框与底注）。
+- 回归：1070 测试、238 断言；体积 JS 218.27 kB / gzip 81.67 kB / CSS 91,955 B。

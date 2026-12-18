@@ -6,7 +6,7 @@
  * 「什么样的数才算数」。
  */
 
-export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation', 'eye', 'spectrum'] as const
+export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation', 'eye', 'spectrum', 'block'] as const
 
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 
@@ -58,7 +58,35 @@ export type SpectrumDiagram = {
   m: number
 }
 
-export type DiagramSpec = TimeDiagram | ConstellationDiagram | EyeDiagram | SpectrumDiagram
+/** 原理框图：数字通信系统或数字基带系统的组成链（方框 + 箭头，不含物理量）。 */
+export type BlockChain = 'digital' | 'baseband'
+
+export type BlockDiagram = {
+  kind: 'block'
+  chain: BlockChain
+}
+
+export type DiagramSpec = TimeDiagram | ConstellationDiagram | EyeDiagram | SpectrumDiagram | BlockDiagram
+
+export const BLOCK_CHAINS = ['digital', 'baseband'] as const
+
+const BLOCK_LABELS: Record<BlockChain, string[]> = {
+  digital: ['信源', '信源编码', '信道编码', '调制', '信道', '解调', '信道译码', '信源译码', '信宿'],
+  baseband: ['信源', '码型变换', '信道', '接收滤波', '抽样判决', '信宿'],
+}
+
+/** 框图链上的方框名称（从左到右）；测试与画布共用这一份。 */
+export function blockChain(spec: BlockDiagram): string[] {
+  return [...BLOCK_LABELS[spec.chain]]
+}
+
+/** 框图的底注：一句话说清这条链路在干什么。 */
+export function blockFootnote(spec: BlockDiagram): string {
+  if (spec.chain === 'digital') {
+    return '数字通信系统：信源→信源编码→信道编码→调制→信道→解调→信道译码→信源译码→信宿；噪声加在信道里'
+  }
+  return '数字基带系统：信源→码型变换→信道→接收滤波→抽样判决→信宿；噪声加在信道里'
+}
 
 export const SPECTRUM_MODULATIONS = ['am', 'dsb', 'ssb'] as const
 
@@ -198,6 +226,10 @@ export function parseDiagram(value: unknown): DiagramSpec | null {
   if (row.kind === 'eye') {
     if (!inRange(row.alpha, 0, 1)) return null
     return { kind: 'eye', alpha: row.alpha }
+  }
+  if (row.kind === 'block') {
+    if (!BLOCK_CHAINS.includes(row.chain as BlockChain)) return null
+    return { kind: 'block', chain: row.chain as BlockChain }
   }
   if (row.kind === 'spectrum') {
     if (!SPECTRUM_MODULATIONS.includes(row.modulation as SpectrumModulation)) return null

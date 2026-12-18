@@ -5,6 +5,8 @@ import {
   cyclesPerSymbol,
   diagramFootnote,
   EYE_SYMBOLS,
+  blockChain,
+  blockFootnote,
   constellationFootnote,
   constellationPoints,
   diagramSeconds,
@@ -141,4 +143,21 @@ test('频谱图：AM / DSB / SSB 三种调制，谱线位置与幅度对得上',
   assert.deepEqual(ssb, [{ role: 'usb', freq: 1100, amp: 0.3 }])
   assert.match(spectrumFootnote(base), /AM 单音频谱.*带宽 200 Hz/)
   assert.match(spectrumFootnote({ ...base, modulation: 'ssb' }), /带宽 100 Hz/)
+})
+
+test('框图：digital 九格、baseband 六格，只收这两种链', () => {
+  assert.deepEqual(parseDiagram({ kind: 'block', chain: 'digital' }), { kind: 'block', chain: 'digital' })
+  assert.deepEqual(parseDiagram({ kind: 'block', chain: 'baseband' }), { kind: 'block', chain: 'baseband' })
+  assert.equal(parseDiagram({ kind: 'block', chain: 'pcm' }), null)
+  assert.equal(parseDiagram({ kind: 'block' }), null)
+
+  const digital = blockChain({ kind: 'block', chain: 'digital' })
+  assert.equal(digital.length, 9)
+  assert.equal(digital[0], '信源')
+  assert.equal(digital[4], '信道')
+  assert.equal(digital[8], '信宿')
+  const baseband = blockChain({ kind: 'block', chain: 'baseband' })
+  assert.deepEqual(baseband, ['信源', '码型变换', '信道', '接收滤波', '抽样判决', '信宿'])
+  assert.match(blockFootnote({ kind: 'block', chain: 'digital' }), /噪声加在信道里/)
+  assert.match(blockFootnote({ kind: 'block', chain: 'baseband' }), /抽样判决/)
 })

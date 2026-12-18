@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import {
   bitBoundariesMs,
+  blockChain,
+  blockFootnote,
   constellationFootnote,
   constellationPoints,
   CONSTELLATION_NAMES,
@@ -13,6 +15,7 @@ import {
   spectrumFootnote,
   spectrumLines,
   symbolSeconds,
+  type BlockDiagram,
   type ConstellationDiagram,
   type DiagramSpec,
   type EyeDiagram,
@@ -547,6 +550,98 @@ function drawSpectrum(canvas: HTMLCanvasElement, spec: SpectrumDiagram) {
   ctx.restore()
 }
 
+/** 原理框图：一条链上的方框 + 箭头；数字通信系统在「信道」上方标一格噪声。 */
+function drawBlock(canvas: HTMLCanvasElement, spec: BlockDiagram) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const W = 980
+  const H = 300
+  canvas.width = Math.round(W * dpr)
+  canvas.height = Math.round(H * dpr)
+  canvas.style.width = '100%'
+  canvas.style.height = 'auto'
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = '#0c1424'
+  ctx.fillRect(0, 0, W, H)
+
+  const labels = blockChain(spec)
+  const count = labels.length
+  const padX = 26
+  const gap = count > 7 ? 8 : 18
+  const boxW = Math.min(110, (W - padX * 2 - gap * (count - 1)) / count)
+  const boxH = 64
+  const totalW = boxW * count + gap * (count - 1)
+  const startX = (W - totalW) / 2
+  const boxY = spec.chain === 'digital' ? 150 : 150
+
+  ctx.save()
+  ctx.font = '600 13px "Microsoft YaHei", "PingFang SC", sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  labels.forEach((label, index) => {
+    const x = startX + index * (boxW + gap)
+    // 方框
+    ctx.fillStyle = BOX
+    ctx.strokeStyle = BOX_EDGE
+    ctx.lineWidth = 1.4
+    roundRect(ctx, x, boxY, boxW, boxH, 8)
+    ctx.fill()
+    ctx.stroke()
+    // 文字（窄框自动缩字号）
+    ctx.fillStyle = INK
+    const fontSize = label.length > 3 && boxW < 80 ? 10.5 : 13
+    ctx.font = `600 ${fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`
+    ctx.fillText(label, x + boxW / 2, boxY + boxH / 2)
+    // 箭头
+    if (index < count - 1) {
+      const ax = x + boxW + 2
+      const bx = x + boxW + gap - 2
+      const ay = boxY + boxH / 2
+      ctx.strokeStyle = DIM
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      ctx.moveTo(ax, ay)
+      ctx.lineTo(bx, ay)
+      ctx.moveTo(bx - 5, ay - 4)
+      ctx.lineTo(bx, ay)
+      ctx.lineTo(bx - 5, ay + 4)
+      ctx.stroke()
+    }
+  })
+  ctx.restore()
+
+  // 噪声：信道上方的细箭头指向信道方框
+  const channelIndex = labels.indexOf('信道')
+  if (channelIndex >= 0) {
+    const cx = startX + channelIndex * (boxW + gap) + boxW / 2
+    ctx.save()
+    ctx.strokeStyle = ACCENT2
+    ctx.fillStyle = ACCENT2
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.moveTo(cx, boxY - 34)
+    ctx.lineTo(cx, boxY - 2)
+    ctx.moveTo(cx - 4, boxY - 8)
+    ctx.lineTo(cx, boxY - 2)
+    ctx.lineTo(cx + 4, boxY - 8)
+    ctx.stroke()
+    ctx.font = '12px "Microsoft YaHei", "PingFang SC", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.fillText('噪声', cx, boxY - 42)
+    ctx.restore()
+  }
+
+  ctx.save()
+  ctx.fillStyle = ACCENT
+  ctx.font = '600 14px "Microsoft YaHei", "PingFang SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(spec.chain === 'digital' ? '数字通信系统组成框图' : '数字基带系统组成框图', 16, 26)
+  ctx.restore()
+}
+
 function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramScheme) {
   if (spec.kind === 'fsk-time') {
     drawFsk(canvas, spec)
@@ -562,6 +657,10 @@ function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramSchem
   }
   if (spec.kind === 'spectrum') {
     drawSpectrum(canvas, spec)
+    return
+  }
+  if (spec.kind === 'block') {
+    drawBlock(canvas, spec)
     return
   }
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -777,6 +876,7 @@ function footnoteOf(diagram: DiagramSpec): string {
   if (diagram.kind === 'constellation') return constellationFootnote(diagram)
   if (diagram.kind === 'eye') return eyeFootnote(diagram)
   if (diagram.kind === 'spectrum') return spectrumFootnote(diagram)
+  if (diagram.kind === 'block') return blockFootnote(diagram)
   return diagram.kind === 'fsk-time' ? fskFootnote(diagram) : diagramFootnote(diagram)
 }
 
@@ -793,7 +893,11 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
         ? `眼图（升余弦 α=${diagram.alpha.toFixed(2)}）`
         : diagram.kind === 'spectrum'
           ? `${diagram.modulation.toUpperCase()} 频谱图`
-          : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
+          : diagram.kind === 'block'
+            ? diagram.chain === 'digital'
+              ? '数字通信系统组成框图'
+              : '数字基带系统组成框图'
+            : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -818,6 +922,8 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
           <span>横轴是相对时间（码元），纵轴是幅度；多条码元轨迹对齐叠加，理想无噪声</span>
         ) : diagram.kind === 'spectrum' ? (
           <span>横轴是频率（Hz）、纵轴是幅度；杆高 1 为载波、m/2 为边带，未归一的示意</span>
+        ) : diagram.kind === 'block' ? (
+          <span>方框从左到右是信号经过的环节，箭头是流向；噪声从上方加进信道</span>
         ) : (
           <>
             <span>{schemeNote(scheme, isFsk)}</span>
