@@ -6,7 +6,7 @@
  * 「什么样的数才算数」。
  */
 
-export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation', 'eye'] as const
+export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation', 'eye', 'spectrum'] as const
 
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 
@@ -44,7 +44,55 @@ export type EyeDiagram = {
   alpha: number
 }
 
-export type DiagramSpec = TimeDiagram | ConstellationDiagram | EyeDiagram
+/** 单音调幅类频谱：AM（载波 + 双边带）、DSB-SC（只有双边带）、SSB（只留上边带）。 */
+export type SpectrumModulation = 'am' | 'dsb' | 'ssb'
+
+export type SpectrumDiagram = {
+  kind: 'spectrum'
+  modulation: SpectrumModulation
+  /** 载波频率（Hz）。 */
+  carrierHz: number
+  /** 单音消息频率（Hz）。 */
+  messageHz: number
+  /** 调幅系数 m（0.1–1.5）；边带幅度 = m/2。 */
+  m: number
+}
+
+export type DiagramSpec = TimeDiagram | ConstellationDiagram | EyeDiagram | SpectrumDiagram
+
+export const SPECTRUM_MODULATIONS = ['am', 'dsb', 'ssb'] as const
+
+/** 频谱里的谱线：频率、幅度与它在调制里扮演的角色。 */
+export type SpectrumLine = {
+  /** carrier 载波、usb 上边带、lsb 下边带。 */
+  role: 'carrier' | 'usb' | 'lsb'
+  freq: number
+  amp: number
+}
+
+/**
+ * 单音调制的谱线：载波在 fc、幅度 1（只有 AM 有）；两条边带在 fc ± fm、幅度 m/2；
+ * SSB 只留上边带。返回按频率从低到高排好的谱线，画布与测试共用这一份。
+ */
+export function spectrumLines(spec: SpectrumDiagram): SpectrumLine[] {
+  const lines: SpectrumLine[] = []
+  if (spec.modulation === 'am') {
+    lines.push({ role: 'carrier', freq: spec.carrierHz, amp: 1 })
+  }
+  if (spec.modulation !== 'ssb') {
+    lines.push({ role: 'lsb', freq: spec.carrierHz - spec.messageHz, amp: spec.m / 2 })
+  }
+  lines.push({ role: 'usb', freq: spec.carrierHz + spec.messageHz, amp: spec.m / 2 })
+  return lines.sort((left, right) => left.freq - right.freq)
+}
+
+/** 底注：带宽与边带位置。 */
+export function spectrumFootnote(spec: SpectrumDiagram): string {
+  const name = spec.modulation === 'am' ? 'AM' : spec.modulation === 'dsb' ? 'DSB-SC' : 'SSB'
+  const band = spec.modulation === 'ssb' ? spec.messageHz : 2 * spec.messageHz
+  const bandText = band >= 1000 ? `${Number((band / 1000).toFixed(2))} kHz` : `${hzText(band)} Hz`
+  return `${name} 单音频谱：fc = ${hzText(spec.carrierHz)} Hz、fm = ${hzText(spec.messageHz)} Hz、m = ${spec.m}，带宽 ${bandText}`
+}
 
 /** 升余弦脉冲的时域值，t 以码元周期为单位（与课程视图同一公式）。 */
 export function raisedCosinePulse(t: number, alpha: number): number {
@@ -120,6 +168,11 @@ export const DIAGRAM_LIMITS = {
   bitRateMax: 10_000,
   carrierMin: 100,
   carrierMax: 20_000,
+  /** 频谱图里的消息频率与调幅系数范围。 */
+  freqMin: 20,
+  freqMax: 5_000,
+  mMin: 0.1,
+  mMax: 1.5,
 } as const
 
 /** 比特串只收 4–16 个 0 / 1。 */
@@ -145,6 +198,19 @@ export function parseDiagram(value: unknown): DiagramSpec | null {
   if (row.kind === 'eye') {
     if (!inRange(row.alpha, 0, 1)) return null
     return { kind: 'eye', alpha: row.alpha }
+  }
+  if (row.kind === 'spectrum') {
+    if (!SPECTRUM_MODULATIONS.includes(row.modulation as SpectrumModulation)) return null
+    if (!inRange(row.carrierHz, DIAGRAM_LIMITS.carrierMin, DIAGRAM_LIMITS.carrierMax)) return null
+    if (!inRange(row.messageHz, DIAGRAM_LIMITS.freqMin, DIAGRAM_LIMITS.freqMax)) return null
+    if (!inRange(row.m, DIAGRAM_LIMITS.mMin, DIAGRAM_LIMITS.mMax)) return null
+    return {
+      kind: 'spectrum',
+      modulation: row.modulation as SpectrumModulation,
+      carrierHz: row.carrierHz,
+      messageHz: row.messageHz,
+      m: row.m,
+    }
   }
   if (!bitsOk(row.bits)) return null
   if (!inRange(row.bitRate, DIAGRAM_LIMITS.bitRateMin, DIAGRAM_LIMITS.bitRateMax)) return null

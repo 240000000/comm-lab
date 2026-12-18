@@ -10,12 +10,15 @@ import {
   eyeTraces,
   fskFootnote,
   parseDiagram,
+  spectrumFootnote,
+  spectrumLines,
   symbolSeconds,
   type ConstellationDiagram,
   type DiagramSpec,
   type EyeDiagram,
   type FskTimeDiagram,
   type PskTimeDiagram,
+  type SpectrumDiagram,
 } from '../answer/diagram.ts'
 import { basebandLevel, carrierSample, differentialBits } from '../core/course.ts'
 
@@ -461,6 +464,89 @@ function drawEye(canvas: HTMLCanvasElement, spec: EyeDiagram) {
   ctx.restore()
 }
 
+/** 频谱图：单音 AM / DSB-SC / SSB 的谱线（杆状图）。 */
+function drawSpectrum(canvas: HTMLCanvasElement, spec: SpectrumDiagram) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const W = 720
+  const H = 420
+  canvas.width = Math.round(W * dpr)
+  canvas.height = Math.round(H * dpr)
+  canvas.style.width = '100%'
+  canvas.style.height = 'auto'
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = '#0c1424'
+  ctx.fillRect(0, 0, W, H)
+
+  const left = 72
+  const right = W - 28
+  const base = H - 76
+  const top = 56
+  const span = spec.messageHz * 2.2
+  const lo = spec.carrierHz - span
+  const hi = spec.carrierHz + span
+  const scaleX = (freq: number) => left + ((freq - lo) / (hi - lo)) * (right - left)
+  const ampMax = 1.25
+  const scaleY = (amp: number) => base - (amp / ampMax) * (base - top)
+
+  // 坐标轴
+  ctx.save()
+  ctx.strokeStyle = DIM
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.moveTo(left, base)
+  ctx.lineTo(right, base)
+  ctx.moveTo(left, top - 10)
+  ctx.lineTo(left, base)
+  ctx.stroke()
+  ctx.fillStyle = DIM
+  ctx.font = '12px "Consolas", "Microsoft YaHei", monospace'
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('1', left - 8, scaleY(1))
+  ctx.fillText('1/2', left - 8, scaleY(0.5))
+  ctx.textBaseline = 'top'
+  ctx.fillText('0', left - 8, base + 4)
+  ctx.textAlign = 'left'
+  ctx.fillText('幅度', left - 52, top - 30)
+  ctx.textAlign = 'right'
+  ctx.fillText('f / Hz', right, base + 22)
+  ctx.restore()
+
+  // 谱线杆 + 圆点 + 频率标注
+  ctx.save()
+  for (const line of spectrumLines(spec)) {
+    const x = scaleX(line.freq)
+    const y = scaleY(line.amp)
+    ctx.strokeStyle = ACCENT
+    ctx.fillStyle = ACCENT
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(x, base)
+    ctx.lineTo(x, y)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(x, y, 4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = ACCENT
+    ctx.font = '12px "Consolas", "Microsoft YaHei", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'top'
+    ctx.fillText(`${Math.round(line.freq)}`, x, base + 6)
+  }
+  ctx.restore()
+
+  ctx.save()
+  ctx.fillStyle = ACCENT
+  ctx.font = '600 14px "Microsoft YaHei", "PingFang SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  const title = spec.modulation === 'am' ? 'AM' : spec.modulation === 'dsb' ? 'DSB-SC' : 'SSB'
+  ctx.fillText(`${title} 频谱 · fc = ${Math.round(spec.carrierHz)} Hz · fm = ${Math.round(spec.messageHz)} Hz`, 16, 26)
+  ctx.restore()
+}
+
 function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramScheme) {
   if (spec.kind === 'fsk-time') {
     drawFsk(canvas, spec)
@@ -472,6 +558,10 @@ function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramSchem
   }
   if (spec.kind === 'eye') {
     drawEye(canvas, spec)
+    return
+  }
+  if (spec.kind === 'spectrum') {
+    drawSpectrum(canvas, spec)
     return
   }
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -686,6 +776,7 @@ function schemeNote(scheme: DiagramScheme, fsk = false): string {
 function footnoteOf(diagram: DiagramSpec): string {
   if (diagram.kind === 'constellation') return constellationFootnote(diagram)
   if (diagram.kind === 'eye') return eyeFootnote(diagram)
+  if (diagram.kind === 'spectrum') return spectrumFootnote(diagram)
   return diagram.kind === 'fsk-time' ? fskFootnote(diagram) : diagramFootnote(diagram)
 }
 
@@ -700,7 +791,9 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
       ? `${CONSTELLATION_NAMES[diagram.order]} 星座图（${diagram.order} 点）`
       : diagram.kind === 'eye'
         ? `眼图（升余弦 α=${diagram.alpha.toFixed(2)}）`
-        : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
+        : diagram.kind === 'spectrum'
+          ? `${diagram.modulation.toUpperCase()} 频谱图`
+          : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -723,6 +816,8 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
           <span>横轴 I（同相）、纵轴 Q（正交），每格等幅；理想点，判决门限在相邻点中线</span>
         ) : diagram.kind === 'eye' ? (
           <span>横轴是相对时间（码元），纵轴是幅度；多条码元轨迹对齐叠加，理想无噪声</span>
+        ) : diagram.kind === 'spectrum' ? (
+          <span>横轴是频率（Hz）、纵轴是幅度；杆高 1 为载波、m/2 为边带，未归一的示意</span>
         ) : (
           <>
             <span>{schemeNote(scheme, isFsk)}</span>

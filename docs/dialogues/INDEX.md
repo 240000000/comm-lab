@@ -3634,3 +3634,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `AnswerDiagram.tsx` 加 `drawEye`（±1 电平线、码元边界虚线、轨迹半透明叠画），图注说明横轴码元、理想无噪声；provider 提示词加 D 项并保留「频谱图/框图别编」；LimitsPage 改为「波形 + 四档星座图 + 眼图，频谱图与框图仍缺」。
 - `tests/diagram.test.ts` 新增 1 条（alpha 边界与非法值、脉冲整数点、轨迹条数/长度/中心值、底注）。
 - 回归：1068 测试、238 断言；体积 JS 216.06 kB / gzip 80.94 kB / CSS 91,955 B。
+
+### R670 答题卡自动绘图新增频谱图（答题）
+- 存档：docs/dialogues/session-515.md
+- `diagram.ts` 白名单加 `spectrum`：`{ kind:'spectrum', modulation:'am'|'dsb'|'ssb', carrierHz, messageHz, m }`；`spectrumLines` 输出按频率排序的谱线（AM 载波 1 + 双边带 m/2、DSB-SC 只双边带、SSB 只上边带）、`spectrumFootnote` 写带宽（2fm / fm）。
+- `AnswerDiagram.tsx` 加 `drawSpectrum`（频率轴 + 杆状谱线 + 频率刻度 + 标题）；provider 提示词五种形状加 E 项；LimitsPage 改为「…+ 频谱图；原理框图仍在补」。
+- `tests/diagram.test.ts` 新增 1 条（三种调制合法/五种非法、谱线角色幅度、带宽底注）。
+- 回归：1069 测试、238 断言；体积 JS 217.24 kB / gzip 81.32 kB / CSS 91,955 B。

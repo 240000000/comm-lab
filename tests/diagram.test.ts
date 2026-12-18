@@ -12,6 +12,8 @@ import {
   eyeTraces,
   parseDiagram,
   raisedCosinePulse,
+  spectrumFootnote,
+  spectrumLines,
   symbolSeconds,
 } from '../src/answer/diagram.ts'
 
@@ -113,4 +115,30 @@ test('眼图：alpha 只收 0–1 的数，脉冲在整数时刻只有 t=0 非�
     assert.ok(Math.abs(center[1] - EYE_SYMBOLS[index + 1]!) < 1e-9, `第 ${index} 条轨迹中心是 ${center[1]}`)
   }
   assert.match(eyeFootnote({ kind: 'eye', alpha: 0.35 }), /α = 0\.35/)
+})
+
+test('频谱图：AM / DSB / SSB 三种调制，谱线位置与幅度对得上', () => {
+  const base = { kind: 'spectrum' as const, modulation: 'am' as const, carrierHz: 1000, messageHz: 100, m: 0.6 }
+  assert.deepEqual(parseDiagram(base), base)
+  assert.deepEqual(parseDiagram({ ...base, modulation: 'dsb' }), { ...base, modulation: 'dsb' })
+  assert.deepEqual(parseDiagram({ ...base, modulation: 'ssb' }), { ...base, modulation: 'ssb' })
+  assert.equal(parseDiagram({ ...base, modulation: 'fm' }), null)
+  assert.equal(parseDiagram({ ...base, carrierHz: 50 }), null)
+  assert.equal(parseDiagram({ ...base, messageHz: 10 }), null)
+  assert.equal(parseDiagram({ ...base, m: 0 }), null)
+  assert.equal(parseDiagram({ ...base, m: 2 }), null)
+
+  const am = spectrumLines(base)
+  assert.deepEqual(am, [
+    { role: 'lsb', freq: 900, amp: 0.3 },
+    { role: 'carrier', freq: 1000, amp: 1 },
+    { role: 'usb', freq: 1100, amp: 0.3 },
+  ])
+  const dsb = spectrumLines({ ...base, modulation: 'dsb' })
+  assert.deepEqual(dsb.map((line) => line.role), ['lsb', 'usb'])
+  assert.equal(dsb.length, 2)
+  const ssb = spectrumLines({ ...base, modulation: 'ssb' })
+  assert.deepEqual(ssb, [{ role: 'usb', freq: 1100, amp: 0.3 }])
+  assert.match(spectrumFootnote(base), /AM 单音频谱.*带宽 200 Hz/)
+  assert.match(spectrumFootnote({ ...base, modulation: 'ssb' }), /带宽 100 Hz/)
 })
