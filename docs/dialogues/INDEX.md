@@ -3585,3 +3585,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `legendRows.ts` 新增 `legendMarkClass`：虚线 is-dashed、散点 is-dot、端点点型 has-symbol sym-circle/square/triangle/diamond；`CourseLegend` 接入该函数，`App.css` 用 ::after 画出四种形状并与散点互斥。
 - 新增 1 条测试（图例 class 组合）；画布上原本已按 symbol 补形状点，这次把图例补齐，色弱或黑白打印也能分辨曲线。
 - 回归：1059 测试、238 断言。
+
+### R663 答题卡自动绘图新增星座图（答题）
+- 存档：docs/dialogues/session-508.md
+- `diagram.ts` 白名单加 `constellation`：只认 order 2/4/16/64，新增 `constellationPoints`（2 点为 ±1 实轴；4/16/64 为 n×n 奇整数格点）、`constellationFootnote`。
+- `AnswerDiagram.tsx` 新增 `drawConstellation`（I/Q 轴 + 虚线格网 + 理想星座点），图注写明「理想点，判决门限在相邻点中线」；`parser/provider` 提示词加 C 项并保留「眼图/频谱图别编」。
+- LimitsPage 同步为「波形 + 四档星座图，眼图与频谱图正在补」；`tests/diagram.test.ts` 新增 1 条（四档合法/五种非法/格点与底注）。
+- 回归：1060 测试、238 断言。

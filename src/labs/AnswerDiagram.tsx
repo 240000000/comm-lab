@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react'
 import {
   bitBoundariesMs,
+  constellationFootnote,
+  constellationPoints,
+  CONSTELLATION_NAMES,
   diagramFootnote,
   diagramSeconds,
   fskFootnote,
   parseDiagram,
   symbolSeconds,
+  type ConstellationDiagram,
+  type DiagramSpec,
   type FskTimeDiagram,
   type PskTimeDiagram,
-  type TimeDiagram,
 } from '../answer/diagram.ts'
 import { basebandLevel, carrierSample, differentialBits } from '../core/course.ts'
 
@@ -298,9 +302,84 @@ function drawFsk(canvas: HTMLCanvasElement, spec: FskTimeDiagram) {
   ctx.restore()
 }
 
-function draw(canvas: HTMLCanvasElement, spec: TimeDiagram, scheme: DiagramScheme) {
+/** 星座图：只画理想格点与 I/Q 轴，不叠噪声。 */
+function drawConstellation(canvas: HTMLCanvasElement, spec: ConstellationDiagram) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const W = 520
+  const H = 420
+  canvas.width = Math.round(W * dpr)
+  canvas.height = Math.round(H * dpr)
+  canvas.style.width = '100%'
+  canvas.style.height = 'auto'
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.fillStyle = '#0c1424'
+  ctx.fillRect(0, 0, W, H)
+
+  const cx = W / 2
+  const cy = H / 2 - 10
+  const span = spec.order === 2 ? 2.2 : Math.sqrt(spec.order) + 1.4
+  const scale = (H - 90) / 2 / span * 1.05
+
+  // 坐标轴与网格
+  ctx.save()
+  ctx.strokeStyle = GRID
+  ctx.lineWidth = 1
+  ctx.setLineDash([5, 5])
+  const n = Math.sqrt(spec.order)
+  const gridEdge = spec.order === 2 ? 1 : n - 1
+  for (let v = -gridEdge; v <= gridEdge; v += 2) {
+    ctx.beginPath()
+    ctx.moveTo(cx + v * scale, cy - (gridEdge + 1) * scale)
+    ctx.lineTo(cx + v * scale, cy + (gridEdge + 1) * scale)
+    ctx.moveTo(cx - (gridEdge + 1) * scale, cy - v * scale)
+    ctx.lineTo(cx + (gridEdge + 1) * scale, cy - v * scale)
+    ctx.stroke()
+  }
+  ctx.setLineDash([])
+  ctx.strokeStyle = DIM
+  ctx.beginPath()
+  ctx.moveTo(cx - (gridEdge + 1.2) * scale, cy)
+  ctx.lineTo(cx + (gridEdge + 1.2) * scale, cy)
+  ctx.moveTo(cx, cy - (gridEdge + 1.2) * scale)
+  ctx.lineTo(cx, cy + (gridEdge + 1.2) * scale)
+  ctx.stroke()
+  ctx.fillStyle = DIM
+  ctx.font = '12px "Consolas", "Microsoft YaHei", monospace'
+  ctx.textAlign = 'left'
+  ctx.fillText('I', cx + (gridEdge + 1.2) * scale + 6, cy + 4)
+  ctx.fillText('Q', cx + 6, cy - (gridEdge + 1.2) * scale - 6)
+  ctx.restore()
+
+  // 星座点：格点坐标在屏幕上是 y 向下，Q 因此取负。
+  ctx.save()
+  ctx.fillStyle = ACCENT
+  for (const point of constellationPoints(spec.order)) {
+    const x = cx + point.i * scale
+    const y = cy - point.q * scale
+    ctx.beginPath()
+    ctx.arc(x, y, spec.order === 64 ? 4 : 5.5, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+
+  // 标题
+  ctx.save()
+  ctx.fillStyle = ACCENT
+  ctx.font = '600 14px "Microsoft YaHei", "PingFang SC", sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText(`${CONSTELLATION_NAMES[spec.order]} 星座图`, 16, 26)
+  ctx.restore()
+}
+
+function draw(canvas: HTMLCanvasElement, spec: DiagramSpec, scheme: DiagramScheme) {
   if (spec.kind === 'fsk-time') {
     drawFsk(canvas, spec)
+    return
+  }
+  if (spec.kind === 'constellation') {
+    drawConstellation(canvas, spec)
     return
   }
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -511,8 +590,9 @@ function schemeNote(scheme: DiagramScheme, fsk = false): string {
   return '2PSK：比特 1 记 0 相位，比特 0 记 π 相位'
 }
 
-/** 底注：两种图各说各的物理量。 */
-function footnoteOf(diagram: TimeDiagram): string {
+/** 底注：三种图各说各的物理量。 */
+function footnoteOf(diagram: DiagramSpec): string {
+  if (diagram.kind === 'constellation') return constellationFootnote(diagram)
   return diagram.kind === 'fsk-time' ? fskFootnote(diagram) : diagramFootnote(diagram)
 }
 
@@ -521,7 +601,11 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
   const diagram = parseDiagram(spec)
   const key = diagram ? JSON.stringify(diagram) : ''
   const isFsk = diagram?.kind === 'fsk-time'
-  const label = diagram ? `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}` : '波形'
+  const label = !diagram
+    ? '波形'
+    : diagram.kind === 'constellation'
+      ? `${CONSTELLATION_NAMES[diagram.order]} 星座图（${diagram.order} 点）`
+      : `${isFsk ? '2FSK' : scheme} 波形：比特 ${diagram.bits}`
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -540,13 +624,19 @@ export function AnswerDiagram({ spec, scheme = '2PSK' }: { spec: unknown; scheme
       <canvas ref={canvasRef} role="img" aria-label={label} />
       <figcaption>
         <span>{footnoteOf(diagram)}</span>
-        <span>{schemeNote(scheme, isFsk)}</span>
-        <span>
-          {diagram.bits.length} 个码元，{diagram.bitRate} Baud
-          {diagram.kind === 'fsk-time'
-            ? `，f1 ${Math.round(diagram.carrierHzHigh)} Hz / f0 ${Math.round(diagram.carrierHzLow)} Hz`
-            : `，载波 ${diagram.carrierHz} Hz`}
-        </span>
+        {diagram.kind === 'constellation' ? (
+          <span>横轴 I（同相）、纵轴 Q（正交），每格等幅；理想点，判决门限在相邻点中线</span>
+        ) : (
+          <>
+            <span>{schemeNote(scheme, isFsk)}</span>
+            <span>
+              {diagram.bits.length} 个码元，{diagram.bitRate} Baud
+              {diagram.kind === 'fsk-time'
+                ? `，f1 ${Math.round(diagram.carrierHzHigh)} Hz / f0 ${Math.round(diagram.carrierHzLow)} Hz`
+                : `，载波 ${diagram.carrierHz} Hz`}
+            </span>
+          </>
+        )}
       </figcaption>
     </figure>
   )

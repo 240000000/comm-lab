@@ -6,7 +6,7 @@
  * 「什么样的数才算数」。
  */
 
-export const DIAGRAM_KINDS = ['psk-time', 'fsk-time'] as const
+export const DIAGRAM_KINDS = ['psk-time', 'fsk-time', 'constellation'] as const
 
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number]
 
@@ -30,6 +30,42 @@ export type FskTimeDiagram = {
 
 export type TimeDiagram = PskTimeDiagram | FskTimeDiagram
 
+/** 星座图：只画理想星座点（不带噪声），四档方形星座。 */
+export type ConstellationDiagram = {
+  kind: 'constellation'
+  /** 星座点数：2（BPSK）/ 4（QPSK）/ 16（16QAM）/ 64（64QAM）。 */
+  order: 2 | 4 | 16 | 64
+}
+
+export type DiagramSpec = TimeDiagram | ConstellationDiagram
+
+export const CONSTELLATION_ORDERS = [2, 4, 16, 64] as const
+
+/** 方形星座的格点坐标：order=2 是 ±1 两点，其余是 n×n（n=√order）的奇整数格。 */
+export function constellationPoints(order: 2 | 4 | 16 | 64): Array<{ i: number; q: number }> {
+  if (order === 2) {
+    return [
+      { i: -1, q: 0 },
+      { i: 1, q: 0 },
+    ]
+  }
+  const n = Math.sqrt(order)
+  const points: Array<{ i: number; q: number }> = []
+  for (let row = 0; row < n; row += 1) {
+    for (let col = 0; col < n; col += 1) {
+      points.push({ i: 2 * col - (n - 1), q: 2 * row - (n - 1) })
+    }
+  }
+  return points
+}
+
+export const CONSTELLATION_NAMES: Record<2 | 4 | 16 | 64, string> = {
+  2: 'BPSK',
+  4: 'QPSK',
+  16: '16QAM',
+  64: '64QAM',
+}
+
 export const DIAGRAM_LIMITS = {
   bitsMin: 4,
   bitsMax: 16,
@@ -51,10 +87,14 @@ function bitsOk(value: unknown): value is string {
 }
 
 /** 校验一份模型给的图形规格；不合规返回 null。 */
-export function parseDiagram(value: unknown): TimeDiagram | null {
+export function parseDiagram(value: unknown): DiagramSpec | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Record<string, unknown>
   if (typeof row.kind !== 'string') return null
+  if (row.kind === 'constellation') {
+    if (!CONSTELLATION_ORDERS.includes(row.order as 2 | 4 | 16 | 64)) return null
+    return { kind: 'constellation', order: row.order as 2 | 4 | 16 | 64 }
+  }
   if (!bitsOk(row.bits)) return null
   if (!inRange(row.bitRate, DIAGRAM_LIMITS.bitRateMin, DIAGRAM_LIMITS.bitRateMax)) return null
 
@@ -140,4 +180,12 @@ export function fskFootnote(spec: FskTimeDiagram): string {
   const band = fskBandwidth(spec)
   const bandText = band >= 1000 ? `${Number((band / 1000).toFixed(2))} kHz` : `${hzText(band)} Hz`
   return `f1 = ${hzText(spec.carrierHzHigh)} Hz、f0 = ${hzText(spec.carrierHzLow)} Hz；每码元 ${cycles.high} / ${cycles.low} 个周期；B ≈ |f1−f0| + 2R_B = ${bandText}`
+}
+/** 底注：星座图的点数、bit 数与格点形状。 */
+export function constellationFootnote(spec: ConstellationDiagram): string {
+  const name = CONSTELLATION_NAMES[spec.order]
+  const bits = Math.log2(spec.order)
+  const n = Math.sqrt(spec.order)
+  const shape = spec.order === 2 ? '±1 两点' : `${n}×${n} 格点`
+  return `${name} 星座图：${spec.order} 个点（${shape}），每符号 ${bits} bit，理想格点、无噪声`
 }

@@ -4,6 +4,8 @@ import {
   bitBoundariesMs,
   cyclesPerSymbol,
   diagramFootnote,
+  constellationFootnote,
+  constellationPoints,
   diagramSeconds,
   parseDiagram,
   symbolSeconds,
@@ -65,4 +67,23 @@ test('f_c 与 f_b 不是整数倍时，底注切到「不在峰点」', () => {
   assert.equal(cyclesPerSymbol(offPeak), null)
   assert.match(diagramFootnote(offPeak), /非整数个载波周期/)
   assert.match(diagramFootnote(offPeak), /相位翻转不在峰点/)
+})
+test('星座图：只收 2 / 4 / 16 / 64 四档，格点数与点数对得上', () => {
+  for (const order of [2, 4, 16, 64] as const) {
+    assert.deepEqual(parseDiagram({ kind: 'constellation', order }), { kind: 'constellation', order })
+    assert.equal(constellationPoints(order).length, order)
+  }
+  for (const bad of [8, 32, '16', 16.5, undefined]) {
+    assert.equal(parseDiagram({ kind: 'constellation', order: bad }), null)
+  }
+  // 2 点是 BPSK 的 ±1 实轴两点
+  assert.deepEqual(constellationPoints(2), [
+    { i: -1, q: 0 },
+    { i: 1, q: 0 },
+  ])
+  // 16QAM 是 4×4 奇整数格点
+  const sixteen = constellationPoints(16)
+  assert.deepEqual(sixteen[0], { i: -3, q: -3 })
+  assert.deepEqual(sixteen[15], { i: 3, q: 3 })
+  assert.match(constellationFootnote({ kind: 'constellation', order: 16 }), /16QAM 星座图：16 个点（4×4 格点），每符号 4 bit/)
 })
