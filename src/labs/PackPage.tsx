@@ -16,7 +16,7 @@ import {
   paramsOf,
   viewOfPoint,
 } from '../content/engine'
-import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
+import { groupPacks, loadManifest, loadPack, matchPoints, mergePackEntries } from '../content/packs'
 import { interactionOf, snapParam } from '../content/interactions'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks'
 import { pointsExchangeJson } from '../content/exchange-points'
@@ -182,10 +182,7 @@ export function PackPage() {
       // 本机导入的包排在清单前面：同一个 id 以本机那份为准，作者刚传的理应先看到。
       const local = await listLocalPacks()
       const manifest = await loadManifest()
-      const entries = [
-        ...local,
-        ...manifest.filter((one) => !local.some((mine) => mine.id === one.id)),
-      ]
+      const entries = mergePackEntries(manifest, local)
       const entry =
         entries.find((one) => one.id === query.id) ?? entries[0]
       if (!entry) throw new Error('内容包清单是空的：public/content/index.json 里没有登记任何包')

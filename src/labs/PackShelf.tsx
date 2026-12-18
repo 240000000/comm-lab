@@ -7,7 +7,8 @@
  * 数字一律现算，不写死：读不到清单就只说「暂时没读出来」，不编点数。
  */
 import { useEffect, useState } from 'react'
-import { loadManifest, packRows, type PackRow } from '../content/packs'
+import { listLocalPacks } from '../content/localPacks'
+import { loadManifest, mergePackEntries, packRows, type PackRow } from '../content/packs'
 
 export function PackShelf() {
   const [rows, setRows] = useState<PackRow[] | null>(null)
@@ -15,9 +16,9 @@ export function PackShelf() {
 
   useEffect(() => {
     let alive = true
-    loadManifest()
-      .then((entries) => {
-        if (alive) setRows(packRows(entries))
+    Promise.all([loadManifest(), listLocalPacks().catch(() => [])])
+      .then(([entries, local]) => {
+        if (alive) setRows(packRows(mergePackEntries(entries, local)))
       })
       .catch(() => {
         if (alive) setFailed(true)

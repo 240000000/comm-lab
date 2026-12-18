@@ -77,6 +77,14 @@ export function loadPack(entry: PackManifestEntry, force = false): Promise<Cours
   return request
 }
 
+/** 本机导入的包排前面，同一个 id 以本机那份为准。 */
+export function mergePackEntries(
+  manifest: PackManifestEntry[],
+  local: PackManifestEntry[],
+): PackManifestEntry[] {
+  return [...local, ...manifest.filter((one) => !local.some((mine) => mine.id === one.id))]
+}
+
 /** 清单里登记的知识点总数：选课页要在不拉包的前提下把「几个实验点」写出来。 */
 export function totalPoints(packs: PackManifestEntry[]): number {
   return packs.reduce((sum, pack) => sum + pack.points, 0);

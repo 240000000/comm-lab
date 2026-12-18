@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { loadManifest, packRows, type PackRow } from '../content/packs'
+import { listLocalPacks } from '../content/localPacks'
+import { loadManifest, mergePackEntries, packRows, type PackRow } from '../content/packs'
 
 function enterCourse(row: PackRow): void {
   window.location.hash = row.id === 'comm' ? '#/course' : `#/pack?id=${encodeURIComponent(row.id)}`
@@ -11,9 +12,9 @@ export function PackSwitcher() {
 
   useEffect(() => {
     let alive = true
-    loadManifest()
-      .then((entries) => {
-        if (alive) setRows(packRows(entries))
+    Promise.all([loadManifest(), listLocalPacks().catch(() => [])])
+      .then(([entries, local]) => {
+        if (alive) setRows(packRows(mergePackEntries(entries, local)))
       })
       .catch(() => {
         if (alive) setRows([])
