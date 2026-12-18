@@ -88,6 +88,74 @@ function StepArt({ kind }: { kind: StepArtKind }) {
   )
 }
 
+function CardArt({ kind }: { kind: string }) {
+  const common = { viewBox: '0 0 120 36', className: 'card-art', 'aria-hidden': 'true' }
+  if (kind === 'course') {
+    return (
+      <svg {...common}>
+        <path d="M8 8h44v22H8zM68 8h44v22H68z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M52 8c4 2 8 2 16 0M52 30c4-2 8-2 16 0" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".6" />
+        <path d="M16 15h28M16 21h22M76 15h28M76 21h20" stroke="currentColor" strokeWidth="1.1" opacity=".55" />
+      </svg>
+    )
+  }
+  if (kind === 'solve') {
+    return (
+      <svg {...common}>
+        <rect x="28" y="8" width="64" height="22" rx="5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="60" cy="19" r="7" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="60" cy="19" r="2.4" fill="currentColor" />
+        <path d="M28 14h-8v10h8" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".65" />
+      </svg>
+    )
+  }
+  if (kind === 'qam') {
+    return (
+      <svg {...common}>
+        <line x1="60" y1="4" x2="60" y2="32" stroke="currentColor" strokeWidth="1" opacity=".35" />
+        <line x1="26" y1="18" x2="94" y2="18" stroke="currentColor" strokeWidth="1" opacity=".35" />
+        {[[44,10],[44,26],[60,10],[60,26],[76,10],[76,26],[60,18]].map(([x,y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill="currentColor" />
+        ))}
+      </svg>
+    )
+  }
+  if (kind === 'conv') {
+    return (
+      <svg {...common}>
+        <path d="M8 8h26l26 20h26M8 28h26l26-20h26" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        {[[8,8],[34,8],[60,28],[86,28],[8,28],[34,28],[60,8],[86,8]].map(([x,y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="currentColor" />
+        ))}
+      </svg>
+    )
+  }
+  if (kind === 'ofdm') {
+    return (
+      <svg {...common}>
+        {[24,38,52,66,80,94].map((x, index) => (
+          <line key={x} x1={x} y1="30" x2={x} y2={8 + (index % 3) * 5} stroke="currentColor" strokeWidth="1.4" opacity={0.5 + index * 0.07} />
+        ))}
+        <path d="M8 30h104" stroke="currentColor" strokeWidth="1" opacity=".4" />
+      </svg>
+    )
+  }
+  if (kind === 'mission') {
+    return (
+      <svg {...common}>
+        <circle cx="60" cy="18" r="13" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="60" cy="18" r="6" fill="none" stroke="currentColor" strokeWidth="1.2" opacity=".65" />
+        <path d="M53 18l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    )
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 26c10-18 18 4 28-4s16 8 26 0 20 2 30-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 const modules = [
   {
     id: 'course',
@@ -559,6 +627,7 @@ export default function App() {
         {modules.map((m) => {
           return (
             <a key={m.id} className="card" href={m.href}>
+              <CardArt kind={m.id} />
               <div className="card-head">
                 <span className="card-tag">{m.tag}</span>
                 <h2>{m.name}</h2>

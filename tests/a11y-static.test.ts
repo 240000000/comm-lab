@@ -76,3 +76,13 @@ test('无障碍静态走查：canvas 有说明、img 有 alt、button 有 type�
   assert.match(pdf[0].tag, /aria-label=/)
   assert.match(pdf[0].tag, /页/)
 })
+
+test('入口 HTML：语言标 zh-CN、有可读标题与描述、主题色，noscript 兜底', () => {
+  const html = readFileSync(join(ROOT, '..', 'index.html'), 'utf8')
+  assert.match(html, /<html lang="zh-CN">/)
+  assert.match(html, /<title>[^<]*通信原理[^<]*<\/title>/)
+  const desc = html.match(/<meta name="description" content="([^"]+)"/)
+  assert.ok(desc && desc[1].length >= 20, '缺少或过短的 meta description')
+  assert.match(html, /<meta name="theme-color" content="#0f766e"/)
+  assert.match(html, /<noscript>/)
+})

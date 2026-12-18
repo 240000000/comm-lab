@@ -9,7 +9,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createDragCoalescer } from "./dragCommit";
 import { setScreenContext } from "../course/screen.ts";
-import { PackEntryCard } from "./PackEntryCard";
 import { PackSwitcher } from "./PackSwitcher";
 import {
   COURSE_CHAPTERS,
@@ -1501,17 +1500,14 @@ export function CoursePage() {
             <p className="eyebrow">
               课程视图 · {usingDefault ? "13 章" : book.title}
             </p>
-            <h1>把整本书摊成 13 格，一次只看一格</h1>
+            <h1>13 章，一次只看一格</h1>
             <p className="lede">
-              左边是目录，点一章，右边给一屏：一句话问题、两三个滑块、一张图、三个读数、一句话结论。
-              {usingDefault
-                ? " 13 章全部能拖，另有实验台可以直接跳到对应的交互页。"
-                : " 现在用的是你导入的教材，目录存在这台机器的浏览器里，刷新后仍是这一本。"}
+              左边目录，右边一屏：问题、滑块、图、读数、结论；导入教材后同屏看书。
+              {usingDefault ? " 13 章全部能拖。" : " 现在用的是你导入的教材。"}
             </p>
             <a className="limits-hint" href="#/limits?part=course">
               已知限制 · 查看
             </a>
-            <PackEntryCard />
           </header>
 
           <section className="textbook-bar">

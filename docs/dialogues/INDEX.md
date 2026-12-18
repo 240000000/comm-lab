@@ -3666,3 +3666,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `formulas.ts` 新增 `EquationDraft` 与 `extractEquations(text)`：逐行认「左符号 = 右表达式」，去 md 列表符号/编号/句尾标点；左值 1–12 位符号（可带 () [] '），右值只收 ASCII 数学字符（含 []）、1–80 字、须含 >1 字符且不能有第二个 =；最多 50 条、按原行去重。
 - `scripts/content-formulas.ts` 加 `--equations` 开关打印草稿；`tests/content-formulas.test.ts` 新增 2 条（合法/跳过场景、50 条上限与长右值）。
 - 回归：1074 测试、238 断言；体积不变（脚本侧代码不进 bundle）。
+
+### R675 入口 HTML 语言与可读性（全局）
+- 存档：docs/dialogues/session-520.md
+- `index.html`：`lang="en"` → `lang="zh-CN"`；标题 `comm-lab` → `通信原理交互实验室 · comm-lab`；补 meta description（≥20 字）、theme-color（#0f766e）、`<noscript>` 提示。
+- `tests/a11y-static.test.ts` 新增 1 条锁定上述四项；构建产物 dist/index.html 验证 lang 与 title 已生效。
+- 回归：1075 测试、238 断言；体积 JS 219.08 kB / gzip 81.98 kB / CSS 92,269 B。
