@@ -3678,3 +3678,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - R675 的 `CardArt` 把 `aria-hidden` 写成字符串，TypeScript 构建失败；改成布尔 `true`，CI 恢复。
 - 技术报告产物句按最新 build 回填 221.5 kB / 82.51 kB / 92,367 B。
 - 回归：1075 测试、238 断言；tsc/lint/build 全过。
+
+### R677 课包加载容错：单包失败不再拖垮整页（排课/路径/反例/搜屏）
+- 存档：docs/dialogues/session-522.md
+- 根因：四个页面用 `Promise.all(全部课包)`，网络抖一下或单包 404 整页就 failed，且没有重试。
+- 修复：`fetchJson` 自动重试一次；新增 `loadAllPacks()` 用 `allSettled` 逐包读；四个页面改为「有包先出结果，缺包显示数量 + 重试」。
+- 回归：1075 测试、238 断言；`#/calendar` 正常显示 16 周表。

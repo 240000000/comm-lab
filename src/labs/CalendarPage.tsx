@@ -3,23 +3,27 @@
  * 进度不算新账：复用「复习记录」——练过一屏才算走过一屏。
  */
 import { useEffect, useState } from 'react'
-import { loadManifest, loadPack } from '../content/packs'
+import { loadAllPacks } from '../content/packs'
 import { seenByPack } from '../content/path'
 import { SEMESTER_MILESTONES, SEMESTER_WEEKS, screensOf, weekLabel } from '../content/semester'
 import { readReviews } from '../course/review'
 import type { CoursePack } from '../content/schema'
 
-type State = { kind: 'loading' } | { kind: 'ready'; packs: CoursePack[] } | { kind: 'failed' }
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready'; packs: CoursePack[]; failed: number }
+  | { kind: 'failed' }
 
 export function CalendarPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let alive = true
-    loadManifest()
-      .then((entries) => Promise.all(entries.map((entry) => loadPack(entry))))
-      .then((packs) => {
-        if (alive) setState({ kind: 'ready', packs })
+    loadAllPacks()
+      .then(({ packs, failed }) => {
+        if (!alive) return
+        setState(packs.length === 0 ? { kind: 'failed' } : { kind: 'ready', packs, failed: failed.length })
       })
       .catch(() => {
         if (alive) setState({ kind: 'failed' })
@@ -27,7 +31,7 @@ export function CalendarPage() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [reload])
 
   if (state.kind === 'loading') {
     return (
@@ -40,6 +44,9 @@ export function CalendarPage() {
     return (
       <main className="lab course calendar-page">
         <p className="lede">排课表暂时没读出来。内容包还能直接打开。</p>
+        <button type="button" className="course-btn" onClick={() => setReload((n) => n + 1)}>
+          重试
+        </button>
       </main>
     )
   }
@@ -60,6 +67,14 @@ export function CalendarPage() {
         通信原理按 48 学时、16 周排。这张表示可以直接抄进教学进度：哪一周讲什么、配哪一屏、学生课后交什么。
         每屏都建议「讲 15 分钟、学生拉 10 分钟滑块、对读数 10 分钟、收尾 10 分钟」。
       </p>
+      {state.failed > 0 ? (
+        <p className="load-warning">
+          有 {state.failed} 个课包暂时没读出来，表里可能少几屏。
+          <button type="button" className="course-btn ghost" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        </p>
+      ) : null}
 
       <ol className="semester-list">
         {SEMESTER_WEEKS.map((week) => (

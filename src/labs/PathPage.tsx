@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { loadManifest, loadPack } from '../content/packs'
+import { loadAllPacks } from '../content/packs'
 import { overallOf, pathOf } from '../content/path'
 import { counterSummary } from '../content/counterexamples'
 import { readReviews } from '../course/review'
@@ -14,19 +14,23 @@ import { forgetMistakes, readMistakes } from '../answer/mistakeBook'
 import { applyState, packState, parseState, stateText } from '../answer/stateFile'
 import type { CoursePack } from '../content/schema'
 
-type State = { kind: 'loading' } | { kind: 'ready'; packs: CoursePack[] } | { kind: 'failed' }
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready'; packs: CoursePack[]; failed: number }
+  | { kind: 'failed' }
 
 export function PathPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [mistakes, setMistakes] = useState(() => readMistakes())
   const [stateNote, setStateNote] = useState('')
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let alive = true
-    loadManifest()
-      .then((entries) => Promise.all(entries.map((entry) => loadPack(entry))))
-      .then((packs) => {
-        if (alive) setState({ kind: 'ready', packs })
+    loadAllPacks()
+      .then(({ packs, failed }) => {
+        if (!alive) return
+        setState(packs.length === 0 ? { kind: 'failed' } : { kind: 'ready', packs, failed: failed.length })
       })
       .catch(() => {
         if (alive) setState({ kind: 'failed' })
@@ -34,7 +38,7 @@ export function PathPage() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [reload])
 
   if (state.kind === 'loading') {
     return (
@@ -47,6 +51,9 @@ export function PathPage() {
     return (
       <main className="lab course path-page">
         <p className="lede">进度暂时没读出来。内容包还能直接打开。</p>
+        <button type="button" className="course-btn" onClick={() => setReload((n) => n + 1)}>
+          重试
+        </button>
       </main>
     )
   }
@@ -93,6 +100,14 @@ export function PathPage() {
         本机已看 {overall.seen} / {overall.total} 屏（{percent}%）。进度只存在这台机器的
         浏览器里，不上传、不需要账号；复习记录和错题本能导出成一个 JSON 文件，换机器时导入就能接着走。
       </p>
+      {state.failed > 0 ? (
+        <p className="load-warning">
+          有 {state.failed} 个课包暂时没读出来，路径可能少几屏。
+          <button type="button" className="course-btn ghost" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        </p>
+      ) : null}
       <div className="path-overall" aria-hidden="true">
         <span style={{ width: `${percent}%` }} />
       </div>

@@ -6449,3 +6449,19 @@ video::-webkit-media-controls-overlay-play-button {
   padding: 10px 14px;
   margin-bottom: 12px;
 }
+
+/* R677：课包只读出来一部分时给一条可重试的提示，不把整页判死。 */
+.load-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--warn);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}

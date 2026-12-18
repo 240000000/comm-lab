@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { counterexamples, type CounterexampleRow } from "../content/counterexamples.ts";
-import { loadManifest, loadPack } from "../content/packs.ts";
+import { loadAllPacks } from "../content/packs.ts";
 import type { CoursePack } from "../content/schema.ts";
 
 const screenHref = (pack: string, point: string): string =>
@@ -9,14 +9,18 @@ const screenHref = (pack: string, point: string): string =>
 export function CounterexamplePage() {
   const [packs, setPacks] = useState<CoursePack[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [failedCount, setFailedCount] = useState(0);
   const [only, setOnly] = useState("all");
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    loadManifest()
-      .then((entries) => Promise.all(entries.map((entry) => loadPack(entry))))
-      .then((loaded) => {
-        if (alive) setPacks(loaded);
+    loadAllPacks()
+      .then(({ packs: loaded, failed: missing }) => {
+        if (!alive) return;
+        setFailed(loaded.length === 0);
+        setFailedCount(missing.length);
+        setPacks(loaded);
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -24,7 +28,7 @@ export function CounterexamplePage() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [reload]);
 
   const rows = useMemo(() => (packs ? counterexamples(packs) : []), [packs]);
   const shown = useMemo<CounterexampleRow[]>(
@@ -40,11 +44,24 @@ export function CounterexamplePage() {
       <h1>反例索引</h1>
       <p className="lede">
         {failed
-          ? "没读到课程包。刷新一下本页重试。"
+          ? "没读到课程包。"
           : packs
             ? `${rows.length} 屏全部带反例档：把参数拖到预设的一组值，读数或曲线会当场变红。这一页把「拆掉哪个前提、红了哪行、哪一周课后能用」提前列出来，不必一个个拖。`
             : "正在读课程包……"}
+        {failed ? (
+          <button type="button" className="course-btn" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        ) : null}
       </p>
+      {failedCount > 0 && packs ? (
+        <p className="load-warning">
+          有 {failedCount} 个课包暂时没读出来，索引可能少几屏。
+          <button type="button" className="course-btn ghost" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        </p>
+      ) : null}
 
       {packs && rows.length > 0 ? (
         <>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { loadManifest, loadPack } from '../content/packs.ts'
+import { loadAllPacks } from '../content/packs.ts'
 import { indexPack, searchPoints, type IndexedPack } from '../content/search.ts'
 
 function queryOf(hash: string): string {
@@ -13,16 +13,17 @@ export function SearchPage() {
   const [text, setText] = useState(() => queryOf(window.location.hash))
   const [index, setIndex] = useState<IndexedPack[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [failedCount, setFailedCount] = useState(0)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let alive = true
-    loadManifest()
-      .then(async (entries) => {
-        const packs = await Promise.all(entries.map((entry) => loadPack(entry)))
-        return packs.map(indexPack)
-      })
-      .then((list) => {
-        if (alive) setIndex(list)
+    loadAllPacks()
+      .then(({ packs, failed: missing }) => {
+        if (!alive) return
+        setFailed(packs.length === 0)
+        setFailedCount(missing.length)
+        setIndex(packs.map(indexPack))
       })
       .catch(() => {
         if (alive) setFailed(true)
@@ -30,7 +31,7 @@ export function SearchPage() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [reload])
 
   const hits = useMemo(() => (index ? searchPoints(index, text) : []), [index, text])
 
@@ -60,7 +61,22 @@ export function SearchPage() {
           搜索
         </button>
       </form>
-      {failed && <p className="search-note">索引没加载出来：刷新一次再试。</p>}
+      {failed && (
+        <p className="search-note">
+          索引没加载出来。
+          <button type="button" className="course-btn ghost" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        </p>
+      )}
+      {failedCount > 0 && index ? (
+        <p className="load-warning">
+          有 {failedCount} 个课包暂时没读出来，结果可能少几屏。
+          <button type="button" className="course-btn ghost" onClick={() => setReload((n) => n + 1)}>
+            重试
+          </button>
+        </p>
+      ) : null}
       {!failed && index === null && <p className="search-note">正在载入全站索引…</p>}
       {!failed && index !== null && text.trim() === '' && (
         <p className="search-note">输入一个词开始；不确定搜什么，可以试「眼图」「量化」「第三章」。</p>

@@ -22,14 +22,18 @@ function timeoutSignal(ms: number): AbortSignal | undefined {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  let response: Response;
-  try {
-    response = await fetch(url, { cache: "no-cache", signal: timeoutSignal(10000) });
-  } catch (error) {
-    throw new Error(`读不到 ${url}：${error instanceof Error ? error.message : String(error)}`);
+  let last: string = ''
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(url, { cache: 'no-cache', signal: timeoutSignal(10000) })
+      if (response.ok) return response.json() as Promise<unknown>
+      last = `HTTP ${response.status}`
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error)
+    }
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 300))
   }
-  if (!response.ok) throw new Error(`读不到 ${url}：HTTP ${response.status}`);
-  return response.json() as Promise<unknown>;
+  throw new Error(`读不到 ${url}：${last}`)
 }
 
 let manifestCache: Promise<PackManifestEntry[]> | null = null
@@ -75,6 +79,19 @@ export function loadPack(entry: PackManifestEntry, force = false): Promise<Cours
     if (packCache.get(key) === request) packCache.delete(key)
   })
   return request
+}
+
+/** 一次读全部包：单个包失败不拖垮整页，返回已读到的与失败的。 */
+export async function loadAllPacks(): Promise<{ packs: CoursePack[]; failed: PackManifestEntry[] }> {
+  const entries = await loadManifest()
+  const results = await Promise.allSettled(entries.map((entry) => loadPack(entry)))
+  const packs: CoursePack[] = []
+  const failed: PackManifestEntry[] = []
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled') packs.push(result.value)
+    else failed.push(entries[index])
+  })
+  return { packs, failed }
 }
 
 /** 本机导入的包排前面，同一个 id 以本机那份为准。 */
