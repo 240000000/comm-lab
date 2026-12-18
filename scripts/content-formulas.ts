@@ -2,11 +2,12 @@
 /**
  * 把讲义/教材文本里的行内公式列出来，人工确认后填进内容包。
  *
- * 用法：npm run content:formulas -- --source docs/books/xxx.txt
+ * 用法：npm run content:formulas -- --source docs/books/xxx.txt [--equations]
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
+  extractEquations,
   extractFormulaSections,
   extractFormulas,
   sectionsToOutline,
@@ -38,6 +39,14 @@ for (const [index, formula] of formulas.entries()) {
 }
 if (formulas.length === 0) {
   console.log("一条都没有：只认 \\( ... \\)，$...$ 或 \\[...\\] 请先转成行内写法。");
+}
+if (process.argv.includes("--equations")) {
+  const drafts = extractEquations(text);
+  console.log(`\n从纯文本里认出 ${drafts.length} 条整行等式草稿（人工确认后再走 content:new）：`);
+  for (const [index, draft] of drafts.entries()) {
+    console.log(`${index + 1}. ${draft.name} = ${draft.expr}`);
+  }
+  if (drafts.length === 0) console.log("  一条都没有：只认整行「符号 = ASCII 表达式」。");
 }
 const sections = extractFormulaSections(text);
 if (sections.length > 1) {

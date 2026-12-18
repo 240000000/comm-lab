@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  extractEquations,
   extractFormulaSections,
   extractFormulas,
   sectionsToOutline,
@@ -70,4 +71,30 @@ test("公式骨架：每章可限条数，限到 1 也至少留 1 条", () => {
     { title: "公式：a2" },
   ]);
   assert.equal(sectionsToOutline(sections, 0).chapters[0].points.length, 1);
+});
+
+test("等式草稿：认整行 y = … / H(s) = …，跳过散文、== 与带中文的行", () => {
+  const text = [
+    "推导如下：",
+    "y = a*x + b",
+    "- H(s) = 1 / (1 + sRC)",
+    "2. x[n] = x[n-1] + u[n]；",
+    "这是一句含中文 y = a + b",
+    "if a = b then c",
+    "x == y",
+    "y = ",
+    "z = 中文",
+    "y = a*x + b",
+  ].join("\n");
+  assert.deepEqual(extractEquations(text), [
+    { raw: "y = a*x + b", name: "y", expr: "a*x + b" },
+    { raw: "H(s) = 1 / (1 + sRC)", name: "H(s)", expr: "1 / (1 + sRC)" },
+    { raw: "x[n] = x[n-1] + u[n]", name: "x[n]", expr: "x[n-1] + u[n]" },
+  ]);
+});
+
+test("等式草稿：最多 50 条，长右值不收", () => {
+  const many = Array.from({ length: 60 }, (_, i) => `y${i} = x + ${i}`).join("\n");
+  assert.equal(extractEquations(many).length, 50);
+  assert.deepEqual(extractEquations(`y = ${"x+".repeat(45)}x`), []);
 });

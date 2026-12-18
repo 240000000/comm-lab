@@ -135,3 +135,56 @@ export function sectionsToOutline(sections: FormulaSection[], maxPerChapter = 8)
   }
   return { chapters }
 }
+
+
+/** 一条从纯文本里认出来的等式草稿：左边符号名、右边表达式、原行。 */
+export type EquationDraft = {
+  /** 去掉列表符号与句尾标点后的原行。 */
+  raw: string
+  /** 等号左边的符号（如 y、H(s)、x[n]）。 */
+  name: string
+  /** 等号右边的表达式（只含 ASCII 数学字符）。 */
+  expr: string
+}
+
+const EQUATION_MIN_EXPR = 1
+const EQUATION_MAX_EXPR = 80
+const EQUATION_MAX_FOUND = 50
+
+/** 等式右值只收这些字符：字母数字、四则与幂、括号逗号点空白；带中文或别的符号一律当散文。 */
+const EQUATION_EXPR = /^[A-Za-z0-9_+\-*/^().,\s[\]]+$/
+/** 左值是一小段符号（可带括号/方括号/撇号），不含空格、不以下划线开头。 */
+const EQUATION_LEFT = /^[A-Za-z][A-Za-z0-9_()[\]'′]{0,11}$/
+
+/**
+ * 从讲义纯文本里认「左边符号 = 右边表达式」的整行等式（framework-review P2 的草稿抽取）。
+ *
+ * 只认每行一个等式的写法，左边是符号名、右边只有 ASCII 数学字符；
+ * 不收行内夹着文字的句子、`==` 比较与带中文的行。草稿要人工确认后再走 content:new。
+ */
+export function extractEquations(text: string): EquationDraft[] {
+  const seen = new Set<string>()
+  const found: EquationDraft[] = []
+  for (const rawLine of text.split(/\r?\n/)) {
+    if (found.length >= EQUATION_MAX_FOUND) break
+    let line = rawLine.trim()
+    // 去掉 md 列表符号与编号前缀（- / * / · / 1. / 1、）。
+    line = line.replace(/^[-*·]\s+/, "").replace(/^\d+[.、)]\s*/, "")
+    // 去掉句尾标点（句号、分号、逗号）。
+    line = line.replace(/[;；,，.。]+$/, "").trim()
+    if (line.length < 3 || line.length > 120) continue
+    const eq = line.indexOf("=")
+    if (eq <= 0 || line.indexOf("=", eq + 1) >= 0) continue
+    const name = line.slice(0, eq).trim()
+    const expr = line.slice(eq + 1).trim()
+    if (!EQUATION_LEFT.test(name)) continue
+    if (expr.length < EQUATION_MIN_EXPR || expr.length > EQUATION_MAX_EXPR) continue
+    if (!EQUATION_EXPR.test(expr)) continue
+    // 纯符号右值（只有一个字母）没有信息量，不要。
+    if (expr.length === 1) continue
+    if (seen.has(line)) continue
+    seen.add(line)
+    found.push({ raw: line, name, expr })
+  }
+  return found
+}

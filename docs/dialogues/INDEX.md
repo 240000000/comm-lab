@@ -3660,3 +3660,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `PdfPane.tsx` 的教材原页 canvas 补 `role="img"` + `aria-label="教材第 N 页原页"`；`index.css` 加全局 `:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible` 焦点环（2px accent）。
 - 新增 `tests/a11y-static.test.ts`：扫描 src 下全部 tsx，锁住「canvas 要么 aria-hidden 要么 aria-label、img 有 alt、button 有 type、a 有 href」；并断言 PdfPane canvas 带页数说明、canvas≥10、button≥80 防扫描器失灵。
 - 回归：1072 测试（测试文件 143→144）、238 断言；体积 JS 219.15 kB / gzip 82.01 kB / CSS 92,078 B。
+
+### R674 公式抽取 P2：纯文本等式草稿（内容管线）
+- 存档：docs/dialogues/session-519.md
+- `formulas.ts` 新增 `EquationDraft` 与 `extractEquations(text)`：逐行认「左符号 = 右表达式」，去 md 列表符号/编号/句尾标点；左值 1–12 位符号（可带 () [] '），右值只收 ASCII 数学字符（含 []）、1–80 字、须含 >1 字符且不能有第二个 =；最多 50 条、按原行去重。
+- `scripts/content-formulas.ts` 加 `--equations` 开关打印草稿；`tests/content-formulas.test.ts` 新增 2 条（合法/跳过场景、50 条上限与长右值）。
+- 回归：1074 测试、238 断言；体积不变（脚本侧代码不进 bundle）。
