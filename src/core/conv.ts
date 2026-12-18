@@ -1,5 +1,9 @@
 /**
- * 卷积码（约束长度 3、码率 1/2、生成多项式 7 与 5）。
+ * 卷积码（码率 1/2；默认约束长度 3、生成多项式 7 与 5；可换 5/7/9 档）。
+ *
+ * 约束长度 K 的档位见 CONV_SPECS：K=3 是 (7,5)、K=5 是 (23,35)、
+ * K=7 是 (133,171)、K=9 是 (561,753)，都是八进制写法，dfree 为文献值。
+ * 所有函数都收一个可选的 spec；不传就是 K=3，老调用方一行不用改。
  *
  * 一、编码器长什么样
  * 三个比特参与异或：当前输入 u_t、上一拍 u_{t-1}、上上拍 u_{t-2}。
@@ -26,12 +30,29 @@
  */
 import type { Rng } from './rng.ts'
 
-/** 约束长度：3 位窗口 → 2 位记忆 → 4 个状态。 */
-export const CONSTRAINT_LENGTH = 3
+/** 一种卷积码：约束长度 K、两个生成多项式（位掩码）、自由距离（文献值，测试用网格现算核对）。 */
+export type ConvSpec = {
+  K: number
+  polys: readonly [number, number]
+  dfree: number
+}
+
+/** 四档约束长度：状态数 = 2^(K−1)，分别是 4 / 16 / 64 / 256。 */
+export const CONV_SPECS: readonly ConvSpec[] = [
+  { K: 3, polys: [0o7, 0o5], dfree: 5 },
+  { K: 5, polys: [0o23, 0o35], dfree: 7 },
+  { K: 7, polys: [0o133, 0o171], dfree: 10 },
+  { K: 9, polys: [0o561, 0o753], dfree: 12 },
+]
+
+export const DEFAULT_CONV_SPEC: ConvSpec = CONV_SPECS[0]!
+
+/** 约束长度：3 位窗口 → 2 位记忆 → 4 个状态（默认档的旧名字，保留给老代码）。 */
+export const CONSTRAINT_LENGTH = DEFAULT_CONV_SPEC.K
 export const MEMORY = CONSTRAINT_LENGTH - 1
 export const STATES = 1 << MEMORY
-/** 生成多项式，八进制 7 与 5。 */
-export const POLYS = [0b111, 0b101] as const
+/** 生成多项式（默认档），十进制位掩码 7 与 5。 */
+export const POLYS = DEFAULT_CONV_SPEC.polys
 
 export type TrellisEdge = {
   /** 出发状态（寄存器里的两位历史，高位是 u_{t-1}）。 */
@@ -58,18 +79,20 @@ const parity = (value: number): number => {
  * 把网格一次性算出来：4 个状态 × 2 种输入 = 8 条边。
  * 每条边记下「从哪来、输入什么、到哪去、吐出什么」，编码和译码共用这一份。
  */
-export function buildTrellis(): TrellisEdge[] {
+export function buildTrellis(spec: ConvSpec = DEFAULT_CONV_SPEC): TrellisEdge[] {
+  const memory = spec.K - 1
+  const states = 1 << memory
   const edges: TrellisEdge[] = []
-  for (let from = 0; from < STATES; from += 1) {
+  for (let from = 0; from < states; from += 1) {
     for (const input of [0, 1] as const) {
-      // 三位窗口：高位是当前输入，低两位是状态。
-      const windowBits = (input << MEMORY) | from
+      // K 位窗口：高位是当前输入，低位是状态。
+      const windowBits = (input << memory) | from
       const out: [number, number] = [
-        parity(windowBits & POLYS[0]),
-        parity(windowBits & POLYS[1]),
+        parity(windowBits & spec.polys[0]),
+        parity(windowBits & spec.polys[1]),
       ]
       // 输入挤进最高位，最老的一位被挤出去。
-      const to = (windowBits >> 1) & (STATES - 1)
+      const to = (windowBits >> 1) & (states - 1)
       edges.push({ from, input, to, out })
     }
   }
@@ -91,8 +114,13 @@ export type EncodeResult = {
  * terminate = true 时在末尾补 MEMORY 个 0，把寄存器清零；
  * 关掉它就得到一条「停在半路」的码字——只有对比实验才需要。
  */
-export function encodeConvolutional(bits: number[], terminate = true): EncodeResult {
-  const edges = buildTrellis()
+export function encodeConvolutional(
+  bits: number[],
+  terminate = true,
+  spec: ConvSpec = DEFAULT_CONV_SPEC,
+): EncodeResult {
+  const memory = spec.K - 1
+  const edges = buildTrellis(spec)
   const byFrom = new Map<number, TrellisEdge[]>()
   for (const edge of edges) {
     const list = byFrom.get(edge.from) ?? []
@@ -100,7 +128,7 @@ export function encodeConvolutional(bits: number[], terminate = true): EncodeRes
     byFrom.set(edge.from, list)
   }
 
-  const inputBits = terminate ? [...bits, ...new Array<number>(MEMORY).fill(0)] : [...bits]
+  const inputBits = terminate ? [...bits, ...new Array<number>(memory).fill(0)] : [...bits]
   const coded: number[] = []
   const statePath: number[] = []
   let state = 0
@@ -111,7 +139,7 @@ export function encodeConvolutional(bits: number[], terminate = true): EncodeRes
     statePath.push(edge.to)
     state = edge.to
   }
-  return { coded, tailBits: terminate ? MEMORY : 0, statePath }
+  return { coded, tailBits: terminate ? memory : 0, statePath }
 }
 
 /**
@@ -120,16 +148,17 @@ export function encodeConvolutional(bits: number[], terminate = true): EncodeRes
  * 这一版眼里的世界只有「不一样 = 记 1 分」，各比特错得一样严重；
  * 一个「刚好越过判决门限」的比特和一个「离门限十万八千里」的比特，得分相同。
  */
-export function decodeHard(coded: number[]): number[] {
-  const edges = buildTrellis()
+export function decodeHard(coded: number[], spec: ConvSpec = DEFAULT_CONV_SPEC): number[] {
+  const states = 1 << (spec.K - 1)
+  const edges = buildTrellis(spec)
   const steps = Math.floor(coded.length / 2)
-  let cost = new Float64Array(STATES).fill(Number.POSITIVE_INFINITY)
+  let cost = new Float64Array(states).fill(Number.POSITIVE_INFINITY)
   cost[0] = 0
-  const prevState = new Int32Array(steps * STATES).fill(-1)
-  const prevInput = new Int8Array(steps * STATES).fill(-1)
+  const prevState = new Int32Array(steps * states).fill(-1)
+  const prevInput = new Int8Array(steps * states).fill(-1)
 
   for (let step = 0; step < steps; step += 1) {
-    const next = new Float64Array(STATES).fill(Number.POSITIVE_INFINITY)
+    const next = new Float64Array(states).fill(Number.POSITIVE_INFINITY)
     const received0 = coded[2 * step]
     const received1 = coded[2 * step + 1]
     for (const edge of edges) {
@@ -140,14 +169,14 @@ export function decodeHard(coded: number[]): number[] {
       const total = cost[edge.from] + branch
       if (total < next[edge.to]) {
         next[edge.to] = total
-        prevState[step * STATES + edge.to] = edge.from
-        prevInput[step * STATES + edge.to] = edge.input
+        prevState[step * states + edge.to] = edge.from
+        prevInput[step * states + edge.to] = edge.input
       }
     }
     cost = next
   }
 
-  return traceback(prevState, prevInput, steps, 0)
+  return traceback(prevState, prevInput, steps, 0, states)
 }
 
 /**
@@ -160,16 +189,17 @@ export function decodeHard(coded: number[]): number[] {
  *
  * received 是长度 2×步数 的接收幅度数组（BPSK：理想值是 -1 与 +1）。
  */
-export function decodeSoft(received: number[]): number[] {
-  const edges = buildTrellis()
+export function decodeSoft(received: number[], spec: ConvSpec = DEFAULT_CONV_SPEC): number[] {
+  const states = 1 << (spec.K - 1)
+  const edges = buildTrellis(spec)
   const steps = Math.floor(received.length / 2)
-  let cost = new Float64Array(STATES).fill(Number.POSITIVE_INFINITY)
+  let cost = new Float64Array(states).fill(Number.POSITIVE_INFINITY)
   cost[0] = 0
-  const prevState = new Int32Array(steps * STATES).fill(-1)
-  const prevInput = new Int8Array(steps * STATES).fill(-1)
+  const prevState = new Int32Array(steps * states).fill(-1)
+  const prevInput = new Int8Array(steps * states).fill(-1)
 
   for (let step = 0; step < steps; step += 1) {
-    const next = new Float64Array(STATES).fill(Number.POSITIVE_INFINITY)
+    const next = new Float64Array(states).fill(Number.POSITIVE_INFINITY)
     const received0 = received[2 * step]
     const received1 = received[2 * step + 1]
     for (const edge of edges) {
@@ -181,14 +211,14 @@ export function decodeSoft(received: number[]): number[] {
       const total = cost[edge.from] + branch
       if (total < next[edge.to]) {
         next[edge.to] = total
-        prevState[step * STATES + edge.to] = edge.from
-        prevInput[step * STATES + edge.to] = edge.input
+        prevState[step * states + edge.to] = edge.from
+        prevInput[step * states + edge.to] = edge.input
       }
     }
     cost = next
   }
 
-  return traceback(prevState, prevInput, steps, 0)
+  return traceback(prevState, prevInput, steps, 0, states)
 }
 
 /** 从终止状态往回走，把每一拍输入的比特收集起来。 */
@@ -197,14 +227,15 @@ function traceback(
   prevInput: Int8Array,
   steps: number,
   endState: number,
+  states: number,
 ): number[] {
   const bits: number[] = []
   let state = endState
   for (let step = steps - 1; step >= 0; step -= 1) {
-    const input = prevInput[step * STATES + state]
+    const input = prevInput[step * states + state]
     if (input < 0) break
     bits.push(input)
-    state = prevState[step * STATES + state]
+    state = prevState[step * states + state]
   }
   return bits.reverse()
 }
@@ -213,8 +244,8 @@ function traceback(
  * 自由距离 dfree：在网格上从状态 0 出发、回到状态 0、又不许一开始就走全零路的那条
  * 码重最小的路径。用 Dijkstra 搜，不写死数字——生成多项式一换，这里就跟着变。
  */
-export function freeDistance(): { distance: number; inputs: number[] } {
-  const edges = buildTrellis()
+export function freeDistance(spec: ConvSpec = DEFAULT_CONV_SPEC): { distance: number; inputs: number[] } {
+  const edges = buildTrellis(spec)
   type Node = { state: number; weight: number; inputs: number[] }
   // 起点：任何一条「输入 1」的边，都不能算全零路径。
   const queue: Node[] = edges

@@ -15,11 +15,13 @@ import { createRng } from './rng.ts'
 import { qFunction } from './ber.ts'
 import { deriveSeed } from './metrics.ts'
 import {
+  DEFAULT_CONV_SPEC,
   decodeHard,
   decodeSoft,
   encodeConvolutional,
   sliceHard,
   transmit,
+  type ConvSpec,
 } from './conv.ts'
 import type { Rng } from './rng.ts'
 
@@ -46,6 +48,8 @@ export type ConvSweepOptions = {
   /** 每个信噪比点发多少个信息比特。 */
   bits: number
   seed: number
+  /** 约束长度档位；不传就是默认 K=3。 */
+  spec?: ConvSpec
 }
 
 /** BPSK 的 Es/N0 → 噪声标准差（单路方差，Es = 1）。 */
@@ -66,7 +70,7 @@ const countErrors = (sent: number[], got: number[]): number => {
 }
 
 export function sweepConv(options: ConvSweepOptions): ConvCurvePoint[] {
-  const { fromDb, toDb, stepDb, bits, seed } = options
+  const { fromDb, toDb, stepDb, bits, seed, spec = DEFAULT_CONV_SPEC } = options
   if (!Number.isFinite(stepDb) || stepDb <= 0) {
     throw new RangeError(`扫描步长必须是正数，收到 ${stepDb}`)
   }
@@ -98,18 +102,18 @@ export function sweepConv(options: ConvSweepOptions): ConvCurvePoint[] {
 
     // 二、编码 + 硬判决译码。
     const hardBits = randomBits(bits, hardRng)
-    const hardCoded = encodeConvolutional(hardBits)
+    const hardCoded = encodeConvolutional(hardBits, true, spec)
     const esN0 = ebN0 + 10 * Math.log10(0.5)
     const codedSigma = sigmaFor(esN0)
     const hardReceived = transmit(hardCoded.coded, codedSigma, hardRng)
-    const hardDecoded = decodeHard(hardReceived.map(sliceHard))
+    const hardDecoded = decodeHard(hardReceived.map(sliceHard), spec)
     const hardErrors = countErrors(hardBits, hardDecoded.slice(0, bits))
 
     // 三、同一套发射流程，只是译码器不切比特。
     const softBits = randomBits(bits, softRng)
-    const softCoded = encodeConvolutional(softBits)
+    const softCoded = encodeConvolutional(softBits, true, spec)
     const softReceived = transmit(softCoded.coded, codedSigma, softRng)
-    const softDecoded = decodeSoft(softReceived)
+    const softDecoded = decodeSoft(softReceived, spec)
     const softErrors = countErrors(softBits, softDecoded.slice(0, bits))
 
     points.push({

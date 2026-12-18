@@ -14,6 +14,7 @@ import { sweepConv } from '../core/convCurve'
 import { createRng } from '../core/rng'
 import { labScreenContext, setScreenContext } from '../course/screen.ts'
 import {
+  CONV_SPECS,
   correctionCapability,
   decodeHard,
   decodeSoft,
@@ -86,13 +87,15 @@ export function ConvPage() {
   const [seed, setSeed] = useState(DEMO_SEED)
   const [flipKey, setFlipKey] = useState<FlipKey>('none')
   const [decoder, setDecoder] = useState<'hard' | 'soft'>('hard')
+  const [codeIndex, setCodeIndex] = useState(0)
+  const spec = CONV_SPECS[codeIndex] ?? CONV_SPECS[0]!
 
   const demo = useMemo(() => {
     const bitsRng = createRng(seed)
     const bits: number[] = []
     for (let i = 0; i < infoBits; i += 1) bits.push(bitsRng.next() > 0.5 ? 1 : 0)
 
-    const encoded = encodeConvolutional(bits)
+    const encoded = encodeConvolutional(bits, true, spec)
     // 码率 1/2：同样的 Eb/N0 下，每个码符号只有一半能量。
     const esN0 = ebN0 + 10 * Math.log10(0.5)
     const sigma = noiseOn ? Math.sqrt(1 / (2 * Math.pow(10, esN0 / 10))) : 0
@@ -105,7 +108,7 @@ export function ConvPage() {
       flips.includes(index) ? -value : value,
     )
     const sliced = received.map(sliceHard)
-    const decoded = decoder === 'hard' ? decodeHard(sliced) : decodeSoft(received)
+    const decoded = decoder === 'hard' ? decodeHard(sliced, spec) : decodeSoft(received, spec)
     const info = decoded.slice(0, bits.length)
 
     return {
@@ -118,21 +121,24 @@ export function ConvPage() {
       codedErrors: sliced.reduce((sum, bit, index) => sum + (bit === encoded.coded[index] ? 0 : 1), 0),
       infoErrors: info.reduce((sum, bit, index) => sum + (bit === bits[index] ? 0 : 1), 0),
     }
-  }, [ebN0, noiseOn, seed, flipKey, decoder, infoBits])
+  }, [ebN0, noiseOn, seed, flipKey, decoder, infoBits, spec])
 
+  // 高约束长度档状态数多，每点少发一些比特，免得切档时页面卡两秒。
+  const curveBits = spec.K >= 9 ? 6000 : spec.K >= 7 ? 10000 : CURVE_BITS
   const curve = useMemo(
     () =>
       sweepConv({
         fromDb: FROM_DB,
         toDb: CURVE_TO_DB,
         stepDb: 1,
-        bits: CURVE_BITS,
+        bits: curveBits,
         seed: DEMO_SEED,
+        spec,
       }),
-    [],
+    [spec, curveBits],
   )
 
-  const freed = useMemo(() => freeDistance(), [])
+  const freed = useMemo(() => freeDistance(spec), [spec])
   const correctable = correctionCapability(freed.distance)
   const flipCount = FLIP_SETS[flipKey].length
   const allOk = demo.infoErrors === 0
@@ -144,6 +150,7 @@ export function ConvPage() {
         [
           { label: 'Eb/N0', value: `${ebN0} dB` },
           { label: '信息位数', value: `${infoBits} 位` },
+          { label: '约束长度', value: `K=${spec.K}` },
           { label: '噪声', value: noiseOn ? '开' : '关' },
           { label: '译码方式', value: decoder === 'soft' ? '软判决' : '硬判决' },
         ],
@@ -160,7 +167,7 @@ export function ConvPage() {
       ),
     )
     return () => setScreenContext(null)
-  }, [ebN0, infoBits, noiseOn, decoder, demo.codedErrors, demo.infoErrors, correctable])
+  }, [ebN0, infoBits, noiseOn, decoder, demo.codedErrors, demo.infoErrors, correctable, spec.K])
 
   // 加噪后那一行：跟编码后不一致的位标红。
   const noisyTones: Tone[] = demo.sliced.map((bit, index) =>
@@ -314,6 +321,25 @@ export function ConvPage() {
           </div>
 
           <div className="control">
+            <span className="control-label">约束长度 K</span>
+            <div className="segmented">
+              {CONV_SPECS.map((one, index) => (
+                <button
+                  key={one.K}
+                  type="button"
+                  aria-pressed={codeIndex === index}
+                  onClick={() => setCodeIndex(index)}
+                >
+                  K = {one.K}
+                </button>
+              ))}
+            </div>
+            <span className="control-hint">
+              K 每加宽 2 位状态数翻 4 倍（现在是 {1 << (spec.K - 1)} 个），dfree 变成 {freed.distance}；四行、曲线与读数一起按这一档重算。
+            </span>
+          </div>
+
+          <div className="control">
             <span className="control-label">译码器</span>
             <div className="segmented">
               <button
@@ -392,7 +418,10 @@ export function ConvPage() {
             </div>
             <div>
               <dt>码型</dt>
-              <dd>约束长度 3、码率 1/2、生成多项式 7 与 5</dd>
+              <dd>
+                约束长度 {spec.K}、码率 1/2、生成多项式 {spec.polys[0].toString(8)} 与{' '}
+                {spec.polys[1].toString(8)}（八进制）、{1 << (spec.K - 1)} 个状态
+              </dd>
             </div>
             <div>
               <dt>自由距离</dt>
@@ -417,6 +446,9 @@ export function ConvPage() {
           { label: '信息比特数', value: `${infoBits} 位` },
           { label: '噪声', value: noiseOn ? '开' : '关' },
           { label: '译码方式', value: decoder === 'soft' ? '软判决' : '硬判决' },
+          { label: '约束长度 K', value: `K=${spec.K}` },
+          { label: '生成多项式（八进制）', value: `${spec.polys[0].toString(8)} / ${spec.polys[1].toString(8)}` },
+          { label: '状态数', value: `${1 << (spec.K - 1)}` },
           { label: '手动翻位', value: flipKey === 'none' ? '无' : `${flipCount} 位` },
           { label: '原始比特', value: demo.bits.join('') },
           { label: '编码后码字', value: demo.coded.join('') },
@@ -432,12 +464,13 @@ export function ConvPage() {
 
       <section className="notes" aria-label="这个码怎么读">
         <article className="note-card">
-          <h2>约束长度 3 是什么意思</h2>
+          <h2>约束长度 K 是什么意思</h2>
           <p>
-            每个码比特由当前输入和它前面两位一起决定，看的是 3 位宽的窗口，所以寄存器里只有 2 位历史、
-            一共 4 个状态。这 3 位怎么组合成 2 个输出，由两个八进制数定：7 = 111 表示三位全参与异或，
-            5 = 101 表示首尾参与、中间那位跳过。代码在 <code>src/core/conv.ts:34</code> 的 POLYS，
-            网格在 <code>src/core/conv.ts:61</code> 的 buildTrellis 里一次算好。
+            每个码比特由当前输入和它前面 K−1 位一起决定，看的是 K 位宽的窗口，寄存器里存 K−1 位历史、
+            一共 2^(K−1) 个状态：K=3 是 4 个，K=9 是 256 个。窗口越长，一条码序列和别的码序列差得越开，
+            自由距离越大，但状态数按 4 倍一级往上翻。K 位怎么组合成 2 个输出，由两个八进制数定：
+            默认档 7 = 111 表示三位全参与异或，5 = 101 表示首尾参与、中间那位跳过。
+            四档多项式在 <code>src/core/conv.ts</code> 的 CONV_SPECS，网格在 buildTrellis 里一次算好。
           </p>
         </article>
 
@@ -455,11 +488,11 @@ export function ConvPage() {
         <article className="note-card">
           <h2>末尾补零为了什么</h2>
           <p>
-            编码器的寄存器一开始是 00。发完最后一个信息比特，寄存器里还留着两位历史，
+            编码器的寄存器一开始全 0。发完最后一个信息比特，寄存器里还留着 K−1 位历史，
             码字此时停在某个不确定的状态上，译码器回溯时不知道该从哪个状态收尾。
-            末尾补 2 个 0，就是让寄存器在这两拍里逐步归零，码字一定结束在状态 00：
+            末尾补 K−1 个 0（K=3 时是 2 个），就是让寄存器在这几拍里逐步归零，码字一定结束在状态 0：
             终点确定了，回溯路径唯一。补零不是凑长度，是给码字一个已知的终止条件——
-            代价是多传 2 个比特。
+            代价是多传 K−1 个码元。
           </p>
         </article>
 
@@ -478,7 +511,7 @@ export function ConvPage() {
         <header className="section-head">
           <h2>0–10 dB 扫一遍：三条线放一起</h2>
           <p>
-            11 个 Eb/N0 点，每点 {CURVE_BITS.toLocaleString('en-US')} 个信息比特，同一个种子。
+            11 个 Eb/N0 点，每点 {curveBits.toLocaleString('en-US')} 个信息比特（K≥7 档自动减量，免得一次扫描卡住页面），同一个种子。
             一条是不编码直接 BPSK，一条是编码后硬判决译码，一条是编码后软判决译码。
             横轴按每信息比特的能量算，编码那两条已经把码率的 3.01 dB 折算进去了，所以是在同一把尺子上比。
           </p>

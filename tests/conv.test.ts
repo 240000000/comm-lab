@@ -11,6 +11,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  CONV_SPECS,
   buildTrellis,
   correctionCapability,
   decodeHard,
@@ -150,4 +151,20 @@ describe('可复现性与软判决优势', () => {
     assert.equal(berFor('hard', 8, 4000, 7), 0)
     assert.equal(berFor('soft', 8, 4000, 7), 0)
   })
+})
+
+describe('约束长度四档：3 / 5 / 7 / 9', () => {
+  for (const spec of CONV_SPECS) {
+    it(`K=${spec.K}：状态数与网格边数对得上，dfree 与文献值一致，无噪编解码逐位还原`, () => {
+      const states = 1 << (spec.K - 1)
+      assert.equal(buildTrellis(spec).length, states * 2)
+      assert.equal(freeDistance(spec).distance, spec.dfree)
+      const encoded = encodeConvolutional(BITS, true, spec)
+      assert.equal(encoded.tailBits, spec.K - 1)
+      assert.equal(encoded.coded.length, 2 * (BITS.length + spec.K - 1))
+      assert.deepEqual(decodeHard(encoded.coded, spec).slice(0, BITS.length), BITS)
+      const symbols = encoded.coded.map((bit) => (bit === 0 ? -1 : 1))
+      assert.deepEqual(decodeSoft(symbols, spec).slice(0, BITS.length), BITS)
+    })
+  }
 })

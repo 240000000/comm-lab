@@ -3592,3 +3592,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `AnswerDiagram.tsx` 新增 `drawConstellation`（I/Q 轴 + 虚线格网 + 理想星座点），图注写明「理想点，判决门限在相邻点中线」；`parser/provider` 提示词加 C 项并保留「眼图/频谱图别编」。
 - LimitsPage 同步为「波形 + 四档星座图，眼图与频谱图正在补」；`tests/diagram.test.ts` 新增 1 条（四档合法/五种非法/格点与底注）。
 - 回归：1060 测试、238 断言。
+
+### R664 卷积码实验台支持四档约束长度（实验台）
+- 存档：docs/dialogues/session-509.md
+- `conv.ts` 参数化：`ConvSpec { K, polys, dfree }`，`CONV_SPECS` 收 (7,5)/(23,35)/(133,171)/(561,753) 四档（K=3/5/7/9，状态 4/16/64/256，dfree 5/7/10/12 均由网格现算核对）；`buildTrellis/encodeConvolutional/decodeHard/decodeSoft/freeDistance/traceback` 加可选 spec 参数，默认 K=3 兼容老调用。
+- `convCurve.ts` sweepConv 加 spec；`ConvPage` 加「约束长度 K」分段控件，四行、曲线、读数、导出、说明文字全跟档位走；K≥7 曲线每点自动减到 10000/6000 比特。
+- `LimitsPage` 的卷积码 next 改为「已支持 3/5/7/9，K≥11 与列表译码在补」；`tests/conv.test.ts` 新增 4 条（每档网格边数、dfree、无噪编解码）。
+- 回归：1064 测试、238 断言；构建体积未变（ConvPage 独立 chunk）。
