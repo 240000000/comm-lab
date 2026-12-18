@@ -3648,3 +3648,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `AnswerDiagram.tsx` 加 `drawBlock`（980×300：方框、箭头、信道上方噪声箭头与标注、标题）；provider 提示词六种形状加 F 项；LimitsPage 改为「六类图形，其他如实省略」。
 - `tests/diagram.test.ts` 新增 1 条（两种合法/两种非法、链路方框与底注）。
 - 回归：1070 测试、238 断言；体积 JS 218.27 kB / gzip 81.67 kB / CSS 91,955 B。
+
+### R672 助教同义词表扩到 49 组（助教）
+- 存档：docs/dialogues/session-517.md
+- `synonyms.ts` 新增 23 组：信道容量/香农公式/OFDM/MSK/Viterbi/格雷码/汉明码/循环码/线性分组码/自由距离/PCM/增量调制/m序列/巴克码/沃尔什/正交编码/星座图/包络检波/相干解调/非相干解调/载波同步/位同步；英文短语另补单语别名（gray/hamming/cyclic/linear block/orthogonal）。
+- `tests/knowledgeSearch.test.ts` 新增 1 条（Shannon→香农、Viterbi→维特比、hamming→汉明、gray→格雷、OFDM→正交）；LimitsPage 文案写明 49 组。
+- 回归：1071 测试、238 断言；体积 JS 219.15 kB / gzip 82.02 kB / CSS 91,955 B。

@@ -77,3 +77,11 @@ test('同义词：英文缩写按整词匹配，不从别的单词里拆出来',
   assert.ok(expandQueryGrams('AM 调制度').includes('调幅'))
   assert.ok(!expandQueryGrams('same 是什么').includes('调幅'))
 })
+
+test('同义词：新增的工程别称也能扩展（Shannon→香农、Viterbi→维特比、hamming→汉明）', () => {
+  assert.ok(expandQueryGrams('shannon 定理').includes('香农'))
+  assert.ok(expandQueryGrams('Viterbi 译码').includes('维特'))
+  assert.ok(expandQueryGrams('hamming 码').includes('汉明'))
+  assert.ok(expandQueryGrams('gray 码').includes('格雷'))
+  assert.ok(expandQueryGrams('OFDM 子载波').includes('正交'))
+})
