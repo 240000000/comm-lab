@@ -3614,3 +3614,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `ShelfPanel` 底部在「有原件或导入过书」时显示容量行与两个批量按钮；`App.tsx` 接上两个回调；`App.css` 加 `.shelf-batch`。
 - LimitsPage 的书籍管理 next 改写；`tests/shelf.test.ts` 新增 1 条（容量统计与超线提示、默认书坏数据不计数）。
 - 回归：1066 测试、238 断言；体积 JS 215.22 kB / gzip 80.53 kB / CSS 91,247 B。
+
+### R667 theory.definition 润色 15 条（课包页）
+- 存档：docs/dialogues/session-512.md
+- 把扫描出的 15 条「结论式」定义（不以概念开头、带默认参数例子或祈使句）改写为「概念是……」的定义式：8-papr、4-diversity、dsp-polyphase、dsp-minphase、td-fir、td-welch、td-fm-carson、img-sharpen、img-avg-frames、img-laplacian、img-superres、mit-laplace、mit-roc、sig-fm、sig-fvt；每条仍 ≤120 字。
+- 其余 752 条保持一致（均为带主语的陈述句，长度 23–120 字）；全站 767 屏 theory 不变。
+- 回归：1066 测试、238 断言。

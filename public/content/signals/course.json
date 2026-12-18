@@ -953,7 +953,7 @@
       },
       "no": 12,
       "theory": {
-        "definition": "调频把信息藏进频率偏移里，卡森公式 B≈2(Δf+fm)=2(mf+1)fm：mf=2 时带宽是基带的 6 倍、是 AM 的 3 倍——用带宽换信噪比，这就是调频抗噪的代价。",
+        "definition": "调频（FM）：把信息藏进载波瞬时频率偏移 Δf，卡森公式给带宽 B≈2(Δf+fm)=2(mf+1)fm，mf 越大越宽。",
         "magnitude": "默认参数下，卡森带宽 = 6.0 kHz"
       }
     },
@@ -7297,7 +7297,7 @@
       },
       "conclusion": "拉普拉斯终值定理：y(∞)=lim_{s→0} sY(s)，前提是 sY(s) 的极点全在左半平面；阶跃响应终值为 A/a 而非 A。",
       "theory": {
-        "definition": "拉普拉斯终值定理：y(∞)=lim_{s→0} sY(s)，前提是 sY(s) 的极点全在左半平面；阶跃响应终值为 A/a 而非 A。",
+        "definition": "终值定理：sY(s) 的极点全在左半平面时，y(∞)=lim_{s→0} sY(s)；阶跃响应的终值是 A/a，不是 A。",
         "formula": "终值定理：y(∞)=lim_{s→0} sY(s)=lim_{s→0} s·A/[s(s+a)]=A/a",
         "magnitude": "默认参数下，终值 y(∞)=A/a = 2.500 V"
       }
