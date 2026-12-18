@@ -658,3 +658,4 @@
 
 | R657 | 内容包新增 theory 理论要点字段（定义·公式·量级）；首批 15 屏，schema/页面/搜索/校验 | schema.ts、engine.ts、PackPage、packs.ts、scaffold、content-pack 测试 | 1048 测试，238 断言；首批 15 屏 |                                                                                                                                                     
 | R658 | theory 补齐全站 767 屏：752 屏 definition 取结论句、formula 取公式提示、magnitude 取默认 answer 读数；补覆盖测试 | public/content 七包、content-pack 测试、tech-report 9.2 | 1049 测试，238 断言；theory 767/767 |                                                                                                                                  
+| R659 | 实验结果导出：四实验台加「导出表格 CSV」与「导出图片 PNG」（本页画布竖拼），纯函数 + 4 条测试 | ResultExport、Qam/Conv/Ofdm/MissionPage、resultExport、LimitsPage、App.css | 1053 测试，238 断言；导出覆盖四页 |                                                                                                                                    

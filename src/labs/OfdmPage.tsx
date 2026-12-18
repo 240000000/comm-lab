@@ -13,6 +13,7 @@ import { ParamSlider } from './ParamSlider.tsx'
 import { labScreenContext, setScreenContext } from '../course/screen.ts'
 import { OfdmTimeChart } from './OfdmTimeChart.tsx'
 import { FromQuestionNote } from './FromQuestionNote.tsx'
+import { ResultExport } from './ResultExport'
 import { ShortFilm } from './ShortFilm'
 import { OFDM_MAX_SYMBOLS, readOfdmParams } from '../core/labQuestions.ts'
 
@@ -204,6 +205,26 @@ export function OfdmPage() {
           </div>
         </div>
       </section>
+
+      <ResultExport
+        baseName={`comm-lab-ofdm-cp${cpLen}-d${delay}`}
+        rows={[
+          { label: '循环前缀 CP', value: `${cpLen} 个采样` },
+          { label: '延时径的延时', value: `${delay} 个采样` },
+          { label: '统计符号数', value: `${symbolCount} 个` },
+          { label: '随机种子', value: String(seed) },
+          { label: '有 CP 误符号率', value: withCp.value },
+          { label: '有 CP 计数', value: withCp.count },
+          { label: '有 CP EVM', value: `${result.withCp.evmPercent.toFixed(1)}%` },
+          { label: '没有 CP 误符号率', value: noCp.value },
+          { label: '没有 CP 计数', value: noCp.count },
+          { label: '没有 CP EVM', value: `${result.noCp.evmPercent.toFixed(1)}%` },
+          {
+            label: '延时是否在 CP 内',
+            value: echoInCp ? '在' : `超出（拖尾压进数据段 ${intrude} 个采样）`,
+          },
+        ]}
+      />
 
       <p className="ofdm-dyn">
         {echoInCp

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BerCurveChart } from './BerCurveChart'
 import { ConstellationChart } from './ConstellationChart'
 import { ParamSlider } from './ParamSlider'
+import { ResultExport } from './ResultExport'
 import { sweepBer } from '../core/curve'
 import { simulateAwgn } from '../core/metrics'
 import { QAM_ORDERS, bitsPerSymbol, orderLabel } from '../core/qam'
@@ -174,6 +175,22 @@ export function QamPage() {
               </details>
             </article>
           </section>
+
+          <ResultExport
+            baseName={`comm-lab-qam-${orderLabel(order)}-${snrDb}dB`}
+            rows={[
+              { label: '调制', value: `${orderLabel(order)}（每符号 ${bits} 比特）` },
+              { label: '信噪比 Es/N0', value: `${snrDb} dB` },
+              { label: '统计样本', value: `${stats.symbolCount} 个符号 / ${stats.bitCount} 个比特` },
+              { label: '误码率 BER', value: berReadout.value },
+              { label: 'BER 计数', value: berReadout.count },
+              { label: '误符号率 SER', value: serReadout.value },
+              { label: 'SER 计数', value: serReadout.count },
+              { label: 'EVM', value: `${stats.evmPercent.toFixed(2)}%` },
+              { label: '随机种子', value: String(seed) },
+              { label: '本次实际种子', value: String(stats.seedUsed) },
+            ]}
+          />
         </div>
 
         <aside className="controls" aria-label="实验参数">

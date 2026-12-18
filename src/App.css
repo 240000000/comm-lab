@@ -3850,6 +3850,36 @@ video::-webkit-media-controls-overlay-play-button {
   cursor: default;
 }
 
+/* 实验结果导出：两个小圆按钮 + 一行操作回执。 */
+.result-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 32px;
+}
+
+.result-export-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.result-export-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.result-export-note {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
 .course-actions {
   display: flex;
   gap: 10px;

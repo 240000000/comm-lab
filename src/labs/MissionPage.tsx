@@ -43,6 +43,7 @@ import {
 } from '../core/labQuestions'
 import { QAM_ORDERS, orderLabel } from '../core/qam'
 import { MAX_CP, MAX_DELAY } from '../core/ofdm'
+import { ResultExport } from './ResultExport'
 
 const KIND_LABEL: Record<Mission['kind'], string> = {
   numeric: '数值题',
@@ -346,6 +347,28 @@ export function MissionPage() {
           判分
         </button>
       </section>
+
+      <ResultExport
+        baseName="comm-lab-mission"
+        exportImage={false}
+        rows={[
+          { label: '得分', value: score ? `${score.correct} / ${score.total}` : '未判分' },
+          ...MISSIONS.flatMap((mission, index) => {
+            const grade = gradeFor(mission.id)
+            const given = answers[mission.id] ?? null
+            return [
+              {
+                label: `第 ${index + 1} 题（${KIND_LABEL[mission.kind]}）作答`,
+                value: given === null ? '未作答' : String(given),
+              },
+              {
+                label: `第 ${index + 1} 题判定`,
+                value: grade ? (grade.correct ? '对' : '错') : '未判定',
+              },
+            ]
+          }),
+        ]}
+      />
 
       <section className="custom-section" aria-label="自己出题">
         <header className="custom-head">

@@ -3561,3 +3561,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 剩余 752 屏补齐 theory：definition 取该屏结论句（28 屏超 120 字压缩为一句），formula 取读数公式提示（251 屏，全书 266 屏有），magnitude 取默认参数下 answer 读数（引擎现算）。
 - 新增覆盖测试 1 条：767 屏 theory 齐全、字段非空且不超 120 字；tech-report 9.2 改写为全站覆盖说明。
 - 回归：1049 测试、238 断言。
+
+### R659 实验结果导出：CSV 与 PNG（实验台）
+- 存档：docs/dialogues/session-504.md
+- 四实验台加「导出表格 CSV」（参数与读数，两列表）与「导出图片 PNG」（本页 canvas 竖着拼成一张、深色底）；QAM/Conv/OFDM 有图，任务模式只导出作答表；导出全在本地 Blob 下载。
+- 新增 `src/course/resultExport.ts`（`resultCsv` / `stackLayout` 纯函数）与 `src/labs/ResultExport.tsx`；`tests/result-export.test.ts` 4 条；LimitsPage 把导出从「下一步」挪进「现在」。
+- 回归：1053 测试（测试文件 142→143）、238 断言。

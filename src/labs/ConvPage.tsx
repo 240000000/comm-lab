@@ -24,6 +24,7 @@ import {
 } from '../core/conv'
 import { deriveSeed } from '../core/metrics'
 import { FromQuestionNote } from './FromQuestionNote'
+import { ResultExport } from './ResultExport'
 import { ShortFilm } from './ShortFilm'
 import { CONV_MAX_INFO_BITS, readConvParams } from '../core/labQuestions'
 
@@ -408,6 +409,26 @@ export function ConvPage() {
           </dl>
         </aside>
       </div>
+
+      <ResultExport
+        baseName={`comm-lab-conv-${ebN0}dB`}
+        rows={[
+          { label: 'Eb/N0', value: `${ebN0} dB` },
+          { label: '信息比特数', value: `${infoBits} 位` },
+          { label: '噪声', value: noiseOn ? '开' : '关' },
+          { label: '译码方式', value: decoder === 'soft' ? '软判决' : '硬判决' },
+          { label: '手动翻位', value: flipKey === 'none' ? '无' : `${flipCount} 位` },
+          { label: '原始比特', value: demo.bits.join('') },
+          { label: '编码后码字', value: demo.coded.join('') },
+          { label: '加噪后判出比特', value: demo.sliced.join('') },
+          { label: '译码结果', value: demo.decoded.join('') },
+          { label: '加噪后错的码位', value: String(demo.codedErrors) },
+          { label: '译码后残留的错位', value: String(demo.infoErrors) },
+          { label: '自由距离', value: String(freed.distance) },
+          { label: '单窗口可纠', value: `${correctable} 位` },
+          { label: '随机种子', value: String(seed) },
+        ]}
+      />
 
       <section className="notes" aria-label="这个码怎么读">
         <article className="note-card">
