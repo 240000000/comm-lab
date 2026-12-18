@@ -10,6 +10,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { createDragCoalescer } from "./dragCommit";
 import { setScreenContext } from "../course/screen.ts";
 import { PackEntryCard } from "./PackEntryCard";
+import { PackSwitcher } from "./PackSwitcher";
 import {
   COURSE_CHAPTERS,
   DEEP_LAB_CHAPTERS,
@@ -1916,6 +1917,7 @@ export function CoursePage() {
           </aside>
         ) : null}
       </div>
+      <PackSwitcher />
       {/* 助教小窗固定在右下角：演示时给评委一个「随口问一句」的入口，不进 iframe。 */}
     </main>
   );

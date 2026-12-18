@@ -4571,12 +4571,20 @@ video::-webkit-media-controls-overlay-play-button {
   flex-wrap: nowrap;
   gap: 8px;
   margin: 0 0 14px;
-  padding-bottom: 2px;
+  padding-bottom: 8px;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
 }
 .pack-strip::-webkit-scrollbar {
-  display: none;
+  height: 8px;
+}
+.pack-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pack-strip::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--accent);
 }
 .pack-pill {
   flex: 0 0 auto;
@@ -5982,6 +5990,120 @@ video::-webkit-media-controls-overlay-play-button {
 .course-preset .course-spec {
   margin-left: 6px;
   vertical-align: middle;
+}
+
+.pack-switcher {
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.pack-switcher-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pack-switcher-head b {
+  font-size: 17px;
+}
+
+.pack-switcher-head span {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.pack-switcher-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pack-switcher-arrow {
+  flex: none;
+  width: 30px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--accent);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pack-switcher-arrow:hover,
+.pack-switcher-arrow:focus-visible {
+  border-color: var(--accent);
+}
+
+.pack-switcher-track {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 2px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+  scroll-snap-type: x proximity;
+}
+
+.pack-switcher-track::-webkit-scrollbar {
+  height: 8px;
+}
+
+.pack-switcher-track::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pack-switcher-track::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.pack-switcher-card {
+  flex: 0 0 220px;
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.pack-switcher-card:hover,
+.pack-switcher-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.pack-switcher-card.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+.pack-switcher-course {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pack-switcher-book {
+  min-height: 32px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pack-switcher-points {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
 .course-canvas:focus-visible {
