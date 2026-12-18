@@ -178,23 +178,32 @@ export function PackPage() {
 
   useEffect(() => {
     let alive = true
-    void (async () => {
-      try {
-        // 本机导入的包排在清单前面：同一个 id 以本机那份为准，作者刚传的理应先看到。
-        const local = await listLocalPacks()
-        const manifest = await loadManifest()
-        const entries = [
-          ...local,
-          ...manifest.filter((one) => !local.some((mine) => mine.id === one.id)),
-        ]
-        const entry =
-          entries.find((one) => one.id === query.id) ?? entries[0]
-        if (!entry) throw new Error('内容包清单是空的：public/content/index.json 里没有登记任何包')
-        const pack =
-          entry.path === LOCAL_PACK_PATH
-            ? await getLocalPack(entry.id)
-            : await loadPack(entry)
-        if (!pack) throw new Error(`本机存的课包「${entry.title}」读不出来，可能被浏览器的存储清理掉了`)
+    const load = (async () => {
+      // 本机导入的包排在清单前面：同一个 id 以本机那份为准，作者刚传的理应先看到。
+      const local = await listLocalPacks()
+      const manifest = await loadManifest()
+      const entries = [
+        ...local,
+        ...manifest.filter((one) => !local.some((mine) => mine.id === one.id)),
+      ]
+      const entry =
+        entries.find((one) => one.id === query.id) ?? entries[0]
+      if (!entry) throw new Error('内容包清单是空的：public/content/index.json 里没有登记任何包')
+      const pack =
+        entry.path === LOCAL_PACK_PATH
+          ? await getLocalPack(entry.id)
+          : await loadPack(entry)
+      if (!pack) throw new Error(`本机存的课包「${entry.title}」读不出来，可能被浏览器的存储清理掉了`)
+      return { pack, entries }
+    })()
+    const timeout = new Promise<never>((_, reject) => {
+      setTimeout(
+        () => reject(new Error('读内容包超时（12 秒）：可能是浏览器存储或网络卡住，点「重试」再来一次')),
+        12000,
+      )
+    })
+    void Promise.race([load, timeout])
+      .then(({ pack, entries }) => {
         if (!alive) return
         setStatus({ kind: 'ready', pack, entries })
         // 老记录没有课程归属与标题：包加载好后补上这个包的部分，队列才能按课程分组。
@@ -203,11 +212,11 @@ export function PackPage() {
         const filled = assignPack(fresh, pack.id, titles)
         if (filled !== fresh) writeReviews(window.localStorage, filled)
         setReviews(filled)
-      } catch (error) {
+      })
+      .catch((error) => {
         if (!alive) return
         setStatus({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
-      }
-    })()
+      })
     return () => {
       alive = false
     }
@@ -303,6 +312,9 @@ export function PackPage() {
           <p className="eyebrow">内容包读不出来</p>
           <h1>这份 JSON 没通过自检</h1>
           <p className="lede">{status.message}</p>
+          <button type="button" className="course-btn" onClick={() => window.location.reload()}>
+            重试
+          </button>
         </header>
       </main>
     )

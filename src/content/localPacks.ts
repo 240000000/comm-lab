@@ -27,13 +27,28 @@ export function packToEntry(pack: CoursePack): PackManifestEntry {
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null)
   return new Promise((resolve) => {
+    let settled = false
+    const finish = (db: IDBDatabase | null) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(db)
+    }
+    const timer = setTimeout(() => finish(null), 1500)
     const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' })
     }
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => resolve(null)
+    request.onsuccess = () => {
+      if (settled) {
+        request.result.close()
+        return
+      }
+      finish(request.result)
+    }
+    request.onerror = () => finish(null)
+    request.onblocked = () => finish(null)
   })
 }
 
@@ -41,11 +56,26 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
   const db = await openDb()
   if (!db) return null
   return new Promise((resolve) => {
-    const tx = db.transaction(STORE, mode)
-    const request = run(tx.objectStore(STORE))
-    request.onsuccess = () => resolve(request.result as T)
-    request.onerror = () => resolve(null)
-    tx.oncomplete = () => db.close()
+    let settled = false
+    const finish = (value: T | null) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(null), 1500)
+    try {
+      const tx = db.transaction(STORE, mode)
+      const request = run(tx.objectStore(STORE))
+      request.onsuccess = () => finish(request.result as T)
+      request.onerror = () => finish(null)
+      tx.oncomplete = () => db.close()
+      tx.onerror = () => finish(null)
+      tx.onabort = () => finish(null)
+    } catch {
+      db.close()
+      finish(null)
+    }
   })
 }
 
