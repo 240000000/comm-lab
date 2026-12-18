@@ -11,7 +11,9 @@
 import { syncCanvasSize } from './canvasSize'
 import { chartHeightFor } from './chartHeight'
 import { niceTicks } from './niceTicks'
+import { valueFromX } from './chartPick'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CourseSeries } from '../core/course.ts'
 
 const PAD = { left: 64, right: 20, top: 18, bottom: 46 }
@@ -84,6 +86,7 @@ export function CourseChart({
   series2,
   labels,
   yLabel2,
+  onPickX,
 }: {
   series: CourseSeries[]
   xLabel: string
@@ -110,8 +113,12 @@ export function CourseChart({
   labels?: { x: number; y: number; text: string }[]
   /** 第二纵轴的标题；只在有 series2 时画。 */
   yLabel2?: string
+  /** 有它时，画布变成可拖的横轴取点器：拖动竖线改参数。 */
+  onPickX?: (value: number) => void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const rangeRef = useRef<[number, number] | null>(null)
+  const draggingRef = useRef(false)
   // 宽度只量一次、之后读缓存：clientWidth 会强制浏览器同步重排，
   // 原来每次渲染都在这里读一遍，拖动时就是每帧一次重排。
   const widthRef = useRef(720)
@@ -216,6 +223,7 @@ export function CourseChart({
 
     const px = (x: number) => PAD.left + ((tx(x) - xMin) / (xMax - xMin)) * plotW
     const py = (y: number) => PAD.top + (1 - (ty(y) - yMin) / (yMax - yMin)) * plotH
+    rangeRef.current = logX ? [10 ** xMin, 10 ** xMax] : [xMin, xMax]
 
     // 右轴按 series2 自己的范围取，不受左轴量纲影响；留 8% 顶空，读数不贴边。
     const hasRight = series2 !== undefined && series2.length > 0
@@ -660,13 +668,61 @@ export function CourseChart({
     return () => observer.disconnect()
   }, [])
 
+  const pick = useCallback(
+    (event: ReactPointerEvent<HTMLCanvasElement>) => {
+      if (!onPickX || !rangeRef.current || !ref.current) return
+      const rect = ref.current.getBoundingClientRect()
+      onPickX(valueFromX(event.clientX, rect, rangeRef.current, logX))
+    },
+    [onPickX, logX],
+  )
+
   return (
     <canvas
       className="course-canvas"
       ref={ref}
       role="img"
       aria-label={label}
-      style={{ height: cssHeight }}
+      style={{
+        height: cssHeight,
+        cursor: onPickX ? 'ew-resize' : undefined,
+        touchAction: onPickX ? 'none' : undefined,
+      }}
+      onPointerDown={
+        onPickX
+          ? (event) => {
+              draggingRef.current = true
+              event.currentTarget.setPointerCapture(event.pointerId)
+              pick(event)
+            }
+          : undefined
+      }
+      onPointerMove={onPickX ? (event) => { if (draggingRef.current) pick(event) } : undefined}
+      onPointerUp={
+        onPickX
+          ? (event) => {
+              draggingRef.current = false
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId)
+              }
+            }
+          : undefined
+      }
+      onPointerCancel={onPickX ? () => { draggingRef.current = false } : undefined}
+      tabIndex={onPickX ? 0 : undefined}
+      onKeyDown={
+        onPickX
+          ? (event) => {
+              if (!rangeRef.current) return
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+              event.preventDefault()
+              const [lo, hi] = rangeRef.current
+              const step = (hi - lo) / 50
+              const from = markerX ?? (lo + hi) / 2
+              onPickX(from + (event.key === 'ArrowRight' ? step : -step))
+            }
+          : undefined
+      }
     />
   )
 }

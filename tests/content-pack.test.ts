@@ -294,7 +294,7 @@ test("内容包：左栏那个搜索框真的接上了，回车开第一个匹�
   assert.ok(page.includes('className="course-filter-input"'));
   assert.ok(page.includes("if (event.key !== 'Enter') return"));
   assert.ok(page.includes("${matched.length} / ${pack.points.length}"), "计数得现算，不写死");
-  assert.ok(page.includes("{matched.map((item) => ("), "列表要渲染筛过的结果，不是全部");
+  assert.ok(page.includes("{matched.map((item) =>"), "列表要渲染筛过的结果，不是全部");
 });
 
 test("内容包：结论里的 {{读数}} 换成当前值，认不出的标签原样留着", () => {

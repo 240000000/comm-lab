@@ -151,12 +151,13 @@ function isEmbed(): boolean {
  */
 function PageShell({ children }: { children: ReactNode }) {
   const [embed] = useState(() => isEmbed());
+  const route = currentRoute();
   return (
     <>
       <Suspense fallback={<p className="route-loading">正在装这一页…</p>}>{children}</Suspense>
       {embed ? null : (
         <>
-          <Pet />
+          {route === 'home' ? <Pet /> : null}
           <GlossaryDock />
           <AssistantDock />
         </>

@@ -3501,3 +3501,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 根因：251 个知识点的 `readout.hint` 是 `{ formula, when }`，CoursePage/PackPage 直接把它当 React 子节点渲染，抛 `Objects are not valid as a React child`，整页白屏。
 - 修复：核心新增 `ReadoutHint` 与 `hintText()` 统一两种形态；schema 校验 hint 形态与 max 档位；两个页面改用 `ReadoutHint` 组件；搜索与挑战题同步；`mit-dtft` 的 `w` 步长 0.1→0.01。
 - 回归：新增 content-hint 两条测试、click-audit 课包页用例、spot-extremes `--out`；真页极值 767/767，点击 12/12，题型 19/19，助教链路通过。
+
+### R649 767 个知识点各一份交互规格（全站 767）
+- 存档：docs/dialogues/session-494.md
+- 交互：按内容数据给每个点分配拖标记线（280）、并排对照（360）、自动扫参（106）、点比特（15）、矩阵探针（6），每点有自己的标签与提示；包页书目默认折起，先看实验台。
+- 实现：`interactionOf()` + 五种原语；`CourseChart` 支持图上拖竖线取点；`docs/criteria/R649-交互规格.json` 逐点列出 767 份规格。
+- 回归：1042 测试、238 断言；真页 19/19 题型、12/12 点击、助教链路通过；五种交互实测见 `docs/criteria/R649-真页交互.md`。

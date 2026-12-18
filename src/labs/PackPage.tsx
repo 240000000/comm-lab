@@ -17,6 +17,7 @@ import {
   viewOfPoint,
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints } from '../content/packs'
+import { interactionOf, snapParam } from '../content/interactions'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks'
 import { pointsExchangeJson } from '../content/exchange-points'
 import { noteStorage } from '../course/shelfStore'
@@ -217,6 +218,13 @@ export function PackPage() {
   // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
   const [treeOpen, setTreeOpen] = useState(false)
 
+  // 每一屏自己的交互状态：状态里带 point id，换屏后旧状态自然失效，不用 effect 里 setState。
+  const [compareState, setCompareState] = useState<{ point: string; on: boolean } | null>(null)
+  const [probeState, setProbeState] = useState<{ point: string; row: number; col: number } | null>(null)
+  const [bitState, setBitState] = useState<{ point: string; index: number } | null>(null)
+  const [sweepState, setSweepState] = useState<{ point: string; on: boolean } | null>(null)
+  const sweepTimer = useRef<number | null>(null)
+
   // 一本课一百多个点时，靠肉眼在左栏翻太费劲：就地按标题 / 编号筛。
   const [filter, setFilter] = useState('')
 
@@ -234,6 +242,20 @@ export function PackPage() {
     const found = status.pack.points.find((one) => one.id === pointId)
     return found ?? status.pack.points[0] ?? null
   }, [status, pointId])
+
+  useEffect(() => {
+    if (sweepTimer.current !== null) {
+      window.clearInterval(sweepTimer.current)
+      sweepTimer.current = null
+    }
+  }, [point?.id])
+
+  useEffect(
+    () => () => {
+      if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current)
+    },
+    [],
+  )
 
   // 上次看到哪一屏：点一开就写，读只用于「接着看」那一行；每次渲染读一次 localStorage。
   const resume: ProgressRecord | null =
@@ -290,6 +312,53 @@ export function PackPage() {
   const shown = point
   const groups = groupPacks(status.entries)
   const failed = view?.failed ?? false
+  const interaction = shown ? interactionOf(shown, pack.id) : null
+  const dragKey = interaction?.kind === 'drag-marker' ? interaction.param : undefined
+  const compareDefault = interaction?.kind === 'compare' ? Boolean(interaction.compareDefault) : false
+  const compareOn = shown && compareState?.point === shown.id ? compareState.on : compareDefault
+  const probe =
+    shown && probeState?.point === shown.id
+      ? { row: probeState.row, col: probeState.col }
+      : null
+  const selectedBit = shown && bitState?.point === shown.id ? bitState.index : null
+  const sweeping = shown && sweepState?.point === shown.id ? sweepState.on : false
+  const compareParams =
+    compareOn && shown && interaction?.kind === 'compare' ? failPresetOf(shown) : null
+  const compareView = compareParams && shown ? viewOfPoint(shown, compareParams) : null
+  const bits =
+    interaction?.kind === 'bit-flip' && view
+      ? (view.series[0]?.points ?? []).slice(0, 64).map(([x, y]) => ({
+          index: Math.round(x),
+          value: y > 0 ? 1 : 0,
+        }))
+      : []
+  const selected = selectedBit === null ? null : bits.find((one) => one.index === selectedBit) ?? null
+
+  const startSweep = () => {
+    if (!shown || sweeping) return
+    const param = paramsOf(shown)[0]
+    if (!param) return
+    const id = shown.id
+    const base = {
+      ...(tuning && tuning.point === id ? tuning.params : defaultsOf(shown)),
+    }
+    const steps = 24
+    let step = 0
+    setSweepState({ point: id, on: true })
+    if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current)
+    sweepTimer.current = window.setInterval(() => {
+      step += 1
+      const value = snapParam(param, param.min + (param.max - param.min) * (step / steps))
+      const next = { ...base, [param.key]: value }
+      setTuning({ point: id, params: next })
+      syncAddress(id, next, altIndex)
+      if (step >= steps) {
+        if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current)
+        sweepTimer.current = null
+        setSweepState({ point: id, on: false })
+      }
+    }, 45)
+  }
   // 这一本里到点该复习的（越早到期越靠前）；没有记录就不显示入口。
   const dueHere = dueReviews(reviews, now()).filter((item) =>
     pack.points.some((candidate) => candidate.id === item.id),
@@ -810,26 +879,36 @@ export function PackPage() {
           <p className="course-note">标题、题目、结论、读数和参数里都没有「{filter.trim()}」。换个词，或者清空搜索看全部 {pack.points.length} 个。</p>
         ) : null}
         <p className="course-title">{pack.course} · 这一本里的知识点</p>
-        {matched.map((item) => (
-          <a
-            key={item.id}
-            className={`course-item${item.id === shown?.id ? ' active' : ''}`}
-            href={`#/pack?id=${pack.id}&kp=${item.id}`}
-            onClick={(event) => {
-              event.preventDefault()
-              openPoint(item.id)
-            }}
-          >
-            <span className="course-no">{item.no}</span>
-            <span className="course-title">{item.title}</span>
-          </a>
-        ))}
+        {matched.map((item) => {
+          const spec = interactionOf(item, pack.id)
+          return (
+            <a
+              key={item.id}
+              className={`course-item${item.id === shown?.id ? ' active' : ''}`}
+              href={`#/pack?id=${pack.id}&kp=${item.id}`}
+              onClick={(event) => {
+                event.preventDefault()
+                openPoint(item.id)
+              }}
+            >
+              <span className="course-no">{item.no}</span>
+              <span className="course-title">{item.title}</span>
+              <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+            </a>
+          )
+        })}
       </nav>
       </div>
 
       {shown && view ? (
         <section className="course-main pane-enter" ref={stageRef}>
           <p className="course-question">{shown.question}</p>
+          {interaction ? (
+            <p className="interaction-hint">
+              <span className="interaction-badge">{interaction.label}</span>
+              {interaction.hint}
+            </p>
+          ) : null}
           {point?.origin && originLabel(point.origin) ? (
             <p className="course-origin">出自 {originLabel(point.origin)}</p>
           ) : null}
@@ -885,6 +964,25 @@ export function PackPage() {
             >
               让它失效
             </button>
+            {interaction?.kind === 'compare' ? (
+              <button
+                type="button"
+                className={`course-preset${compareOn ? ' is-active' : ''}`}
+                onClick={() => setCompareState({ point: shown.id, on: !compareOn })}
+              >
+                {compareOn ? '对照档：开' : '对照档：关'}
+              </button>
+            ) : null}
+            {interaction?.kind === 'sweep' ? (
+              <button
+                type="button"
+                className={`course-preset${sweeping ? ' is-active' : ''}`}
+                onClick={startSweep}
+                disabled={sweeping}
+              >
+                {sweeping ? '正在扫…' : '自动扫一遍'}
+              </button>
+            ) : null}
             <button
               type="button"
               className={`course-preset${quizzing ? ' is-active' : ''}`}
@@ -910,39 +1008,77 @@ export function PackPage() {
           </div>
 
           <div className="course-params">
-            {paramsOf(shown).map((param) => (
-              <label className="control" key={param.key}>
-                <span className="control-label">
-                  {param.label}
-                  <b>
-                    {params[param.key] ?? param.default}
-                    {param.unit ? ` ${param.unit}` : ''}
-                  </b>
-                </span>
-                <input
-                  type="range"
-                  min={param.min}
-                  max={param.max}
-                  step={param.step}
-                  value={params[param.key] ?? param.default}
-                  onChange={(event) => {
-                    const value = Number(event.target.value)
-                    const next = {
-                      ...(tuning && tuning.point === shown.id ? tuning.params : defaultsOf(shown)),
-                      [param.key]: value,
-                    }
-                    setTuning({ point: shown.id, params: next })
-                    syncAddress(shown.id, next, altIndex)
-                    if (quizzing) {
-                      setPendingBefore(numberIn(firstReadout?.value))
-                      setLastGuess(null)
-                    }
-                  }}
-                />
-              </label>
-            ))}
+            {paramsOf(shown).map((param) => {
+              const value = params[param.key] ?? param.default
+              if (param.key === dragKey) {
+                return (
+                  <div className="control control-drag" key={param.key}>
+                    <span className="control-label">
+                      {param.label}
+                      <b>
+                        {value}
+                        {param.unit ? ` ${param.unit}` : ''}
+                      </b>
+                    </span>
+                    <span className="control-hint">在图上左右拖竖线</span>
+                  </div>
+                )
+              }
+              return (
+                <label className="control" key={param.key}>
+                  <span className="control-label">
+                    {param.label}
+                    <b>
+                      {value}
+                      {param.unit ? ` ${param.unit}` : ''}
+                    </b>
+                  </span>
+                  <input
+                    type="range"
+                    min={param.min}
+                    max={param.max}
+                    step={param.step}
+                    value={value}
+                    onChange={(event) => {
+                      const next = {
+                        ...(tuning && tuning.point === shown.id ? tuning.params : defaultsOf(shown)),
+                        [param.key]: Number(event.target.value),
+                      }
+                      setTuning({ point: shown.id, params: next })
+                      syncAddress(shown.id, next, altIndex)
+                      if (quizzing) {
+                        setPendingBefore(numberIn(firstReadout?.value))
+                        setLastGuess(null)
+                      }
+                    }}
+                  />
+                </label>
+              )
+            })}
           </div>
 
+          {bits.length > 0 ? (
+            <div className="bit-strip" role="group" aria-label="这一屏的序列位">
+              {bits.map((bit) => (
+                <button
+                  key={bit.index}
+                  type="button"
+                  className={`bit-cell${selectedBit === bit.index ? ' is-active' : ''}`}
+                  onClick={() => setBitState({ point: shown.id, index: bit.index })}
+                  aria-label={`第 ${bit.index + 1} 位，值 ${bit.value}`}
+                >
+                  {bit.value}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {selected ? (
+            <p className="bit-note">
+              第 {selected.index + 1} 位 = {selected.value}；点别的位，或者改上面的初态/抽头再看整条序列。
+            </p>
+          ) : null}
+
+          <div className={compareView ? 'course-chart-compare' : undefined}>
           <div
             className={
               view.matrix && seriesOfView(view).length > 0 ? 'course-chart course-figure-stack' : 'course-chart'
@@ -961,6 +1097,20 @@ export function PackPage() {
                 series2={view.series2}
         yLabel2={view.yLabel2}
         markerX={view.markerX}
+                onPickX={
+                  dragKey
+                    ? (value) => {
+                        const param = shown.params.find((one) => one.key === dragKey)
+                        if (!param) return
+                        const next = {
+                          ...(tuning && tuning.point === shown.id ? tuning.params : defaultsOf(shown)),
+                          [dragKey]: snapParam(param, value),
+                        }
+                        setTuning({ point: shown.id, params: next })
+                        syncAddress(shown.id, next, altIndex)
+                      }
+                    : undefined
+                }
                 label={`${shown.title}：${shown.figure.yLabel} 随 ${shown.figure.xLabel} 变化${
                   seriesOfView(view).length > 0
                     ? `，曲线为 ${seriesOfView(view).map((one) => one.name).join('、')}`
@@ -969,6 +1119,7 @@ export function PackPage() {
               />
             ) : null}
             {view.matrix ? (
+              <>
               <table className="course-matrix" aria-label={`${shown.title} 的表格`}>
                 <thead>
                   <tr>
@@ -992,10 +1143,18 @@ export function PackPage() {
                           <td
                             key={colLabel}
                             className={
-                              [splitCols.has(col) ? 'split-l' : '', splitRows.has(row) ? 'split-t' : '']
+                              [
+                                splitCols.has(col) ? 'split-l' : '',
+                                splitRows.has(row) ? 'split-t' : '',
+                                probe?.col === col ? 'probe-col' : '',
+                                probe?.row === row ? 'probe-row' : '',
+                                probe?.col === col && probe?.row === row ? 'probe-cell' : '',
+                              ]
                                 .filter(Boolean)
                                 .join(' ') || undefined
                             }
+                            onPointerEnter={() => setProbeState({ point: shown.id, row, col })}
+                            onClick={() => setProbeState({ point: shown.id, row, col })}
                           >
                             {Number.isFinite(value) ? value.toFixed(view.matrix!.digits ?? 0) : '—'}
                           </td>
@@ -1005,7 +1164,42 @@ export function PackPage() {
                   ))}
                 </tbody>
               </table>
+              {probe ? (
+                <p className="matrix-probe-note">
+                  {view.matrix.xLabels[probe.col]} · {view.matrix.yLabels[probe.row]}：
+                  {Number.isFinite(
+                    view.matrix.cells[probe.row * view.matrix.xLabels.length + probe.col],
+                  )
+                    ? view.matrix.cells[probe.row * view.matrix.xLabels.length + probe.col].toFixed(
+                        view.matrix.digits ?? 0,
+                      )
+                    : '—'}
+                </p>
+              ) : null}
+              </>
             ) : null}
+          </div>
+
+          {compareView ? (
+            <div className="course-compare">
+              <p className="course-compare-label">对照档：让它失效</p>
+              <CourseChart
+                series={compareView.series}
+                xLabel={shown.figure.xLabel}
+                yLabel={shown.figure.yLabel}
+                logX={shown.figure.logX}
+                logY={shown.figure.logY}
+                bars={shown.figure.bars}
+                xTicks={shown.figure.xTicks}
+                labels={compareView.labels}
+                series2={compareView.series2}
+                yLabel2={compareView.yLabel2}
+                markerX={compareView.markerX}
+                label={`${shown.title} 的对照档：让它失效`}
+              />
+              {shown.fail ? <p className="course-compare-note">{shown.fail.note}</p> : null}
+            </div>
+          ) : null}
           </div>
 
           {quizzing ? (
