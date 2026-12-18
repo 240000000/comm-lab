@@ -5973,9 +5973,15 @@ video::-webkit-media-controls-overlay-play-button {
   letter-spacing: 0.03em;
 }
 
-.course-item.active .course-spec {
+.course-item.active .course-spec,
+.course-preset.is-active .course-spec {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.course-preset .course-spec {
+  margin-left: 6px;
+  vertical-align: middle;
 }
 
 .course-canvas:focus-visible {

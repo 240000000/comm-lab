@@ -37,6 +37,7 @@ import {
   readKnowledgeId,
   type KnowledgePoint,
 } from "../course/knowledge.ts";
+import { courseInteractionOf, snapCourseParam } from "../course/courseInteractions.ts";
 import { chartLabel } from "./chartLabel.ts";
 import { CourseChart } from "./CourseChart.tsx";
 import { CourseLegend } from "./CourseLegend.tsx";
@@ -371,11 +372,69 @@ const ChapterScreen = memo(function ChapterScreen({
   onPoint: (point: KnowledgePoint) => void;
 }) {
   const presets = presetsForChapter(chapter.no);
+  const screenKey = `${chapter.no}:${point?.id ?? ""}`;
+  const interaction = courseInteractionOf(chapter, point, view);
+  const dragKey = interaction.kind === "drag-marker" ? interaction.param : undefined;
+  const controls = point?.controls ?? chapter.params;
+  const [compareState, setCompareState] = useState<{ key: string; on: boolean } | null>(null);
+  const [sweepState, setSweepState] = useState<{ key: string; on: boolean } | null>(null);
+  const sweepTimer = useRef<number | null>(null);
+  const compareOn =
+    compareState?.key === screenKey ? compareState.on : Boolean(interaction.compareDefault);
+  const sweeping = sweepState?.key === screenKey ? sweepState.on : false;
+  const failParams = point
+    ? { ...chapter.defaults, ...point.failParams }
+    : chapter.failPreset;
+  const compareView = compareOn
+    ? point?.model
+      ? computeKnowledgePoint(point.model, failParams)
+      : chapter.compute
+        ? chapter.compute(failParams)
+        : null
+    : null;
+
+  useEffect(() => {
+    if (sweepTimer.current !== null) {
+      window.clearInterval(sweepTimer.current);
+      sweepTimer.current = null;
+    }
+  }, [screenKey]);
+
+  useEffect(
+    () => () => {
+      if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current);
+    },
+    [],
+  );
+
+  const startSweep = () => {
+    if (sweeping) return;
+    const first = controls[0];
+    if (!first) return;
+    const key = screenKey;
+    let step = 0;
+    setSweepState({ key, on: true });
+    if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current);
+    sweepTimer.current = window.setInterval(() => {
+      step += 1;
+      onChange(first.key, snapCourseParam(first, first.min + (first.max - first.min) * (step / 24)));
+      if (step >= 24) {
+        if (sweepTimer.current !== null) window.clearInterval(sweepTimer.current);
+        sweepTimer.current = null;
+        setSweepState({ key, on: false });
+      }
+    }, 45);
+  };
+
   return (
     <>
       <p className="course-question">
         {point?.definition ? `${point.definition} ` : null}
         {point ? point.question : chapter.question}
+      </p>
+      <p className="interaction-hint">
+        <span className="interaction-badge">{interaction.label}</span>
+        {interaction.hint}
       </p>
 
       {points.length > 0 ? (
@@ -384,19 +443,29 @@ const ChapterScreen = memo(function ChapterScreen({
           role="group"
           aria-label="本章知识点"
         >
-          {points.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`course-preset${item.id === point?.id ? " is-active" : ""}`}
-              aria-pressed={item.id === point?.id}
-              title={`第 ${chapter.no} 章 · ${item.title}｜让它失效：${item.failNote}`}
-              onClick={() => onPoint(item)}
-            >
-              <span className="course-preset-id">知识点</span>
-              {item.title}
-            </button>
-          ))}
+          {points.map((item) => {
+            const pointParams = { ...chapter.defaults, ...item.params };
+            const pointView = item.model
+              ? computeKnowledgePoint(item.model, pointParams)
+              : chapter.compute
+                ? chapter.compute(pointParams)
+                : view;
+            const spec = courseInteractionOf(chapter, item, pointView);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`course-preset${item.id === point?.id ? " is-active" : ""}`}
+                aria-pressed={item.id === point?.id}
+                title={`第 ${chapter.no} 章 · ${item.title}｜让它失效：${item.failNote}`}
+                onClick={() => onPoint(item)}
+              >
+                <span className="course-preset-id">知识点</span>
+                {item.title}
+                <span className={`course-spec is-${spec.kind}`}>{spec.label}</span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
@@ -416,21 +485,61 @@ const ChapterScreen = memo(function ChapterScreen({
         ))}
       </div>
 
+      {interaction.kind === "compare" || interaction.kind === "sweep" ? (
+        <div className="course-presets">
+          {interaction.kind === "compare" ? (
+            <button
+              type="button"
+              className={`course-preset${compareOn ? " is-active" : ""}`}
+              onClick={() => setCompareState({ key: screenKey, on: !compareOn })}
+            >
+              {compareOn ? "对照档：开" : "对照档：关"}
+            </button>
+          ) : null}
+          {interaction.kind === "sweep" ? (
+            <button
+              type="button"
+              className={`course-preset${sweeping ? " is-active" : ""}`}
+              onClick={startSweep}
+              disabled={sweeping}
+            >
+              {sweeping ? "正在扫…" : "自动扫一遍"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="course-params">
-        {(point?.controls ?? chapter.params).map((param) =>
-          Number.isFinite(params[param.key]) ? (
+        {controls.map((param) => {
+          const value = params[param.key];
+          if (!Number.isFinite(value)) return null;
+          if (param.key === dragKey) {
+            return (
+              <div className="control control-drag" key={param.key}>
+                <span className="control-label">
+                  {param.label}
+                  <b>
+                    {value}
+                    {param.unit ? ` ${param.unit}` : ""}
+                  </b>
+                </span>
+                <span className="control-hint">在图上左右拖竖线</span>
+              </div>
+            );
+          }
+          return (
             <Control
               key={param.key}
               paramKey={param.key}
               param={param}
-              value={params[param.key]}
+              value={value}
               params={params}
               onChange={onChange}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
             />
-          ) : null,
-        )}
+          );
+        })}
       </div>
 
       {view.problem ? (
@@ -440,6 +549,7 @@ const ChapterScreen = memo(function ChapterScreen({
         </p>
       ) : null}
 
+      <div className={compareView ? "course-chart-compare" : undefined}>
       <div className="course-chart">
         <CourseLegend series={view.series} />
         <CourseChart
@@ -464,7 +574,48 @@ const ChapterScreen = memo(function ChapterScreen({
           xRange={view.xRange}
           yRange={view.yRange}
           highlightX={view.highlightX}
+          onPickX={
+            dragKey
+              ? (value) => {
+                  const param = controls.find((one) => one.key === dragKey);
+                  if (param) onChange(dragKey, snapCourseParam(param, value));
+                }
+              : undefined
+          }
         />
+      </div>
+      {compareView ? (
+        <div className="course-compare">
+          <p className="course-compare-label">对照档：让它失效</p>
+          <CourseLegend series={compareView.series} />
+          <CourseChart
+            label={chartLabel({
+              no: chapter.no,
+              title: `${chapter.title} 的对照档`,
+              question: chapter.question,
+              readouts: compareView.readouts,
+            })}
+            series={compareView.series}
+            xLabel={compareView.xLabel}
+            yLabel={compareView.yLabel}
+            logY={compareView.logY}
+            logX={compareView.logX}
+            bars={compareView.bars}
+            stack={compareView.stack}
+            guides={compareView.guides}
+            xTicks={compareView.xTicks}
+            yTicks={compareView.yTicks}
+            markerX={compareView.markerX}
+            markerLabel={compareView.markerLabel}
+            xRange={compareView.xRange}
+            yRange={compareView.yRange}
+            highlightX={compareView.highlightX}
+          />
+          <p className="course-compare-note">
+            {point?.failNote ?? "把这一屏成立的前提拆掉后的结果。"}
+          </p>
+        </div>
+      ) : null}
       </div>
 
       <div className="readouts course-readouts">
