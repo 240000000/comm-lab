@@ -3606,3 +3606,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `approximate` 透传 OutlinedChapter / ChapterMatch / ShelfChapter / shelfDb；`evidenceOf` 写成「章名近似匹配「…」」。
 - `tests/match.test.ts` 新增 1 条；LimitsPage 改写为「近似匹配已做、同义改写的语义匹配仍在下一步」。
 - 回归：1065 测试、238 断言；体积 JS 213.7 kB / gzip 80.01 kB。
+
+### R666 书架容量提示与批量清理（教材导入）
+- 存档：docs/dialogues/session-511.md
+- `shelf.ts` 新增 `shelfFootprint`（总本数/导入本数/原件份数/合计字节，默认书不算原件）、`SHELF_BYTES_WARN = 500 MB`、`shelfSpaceHint`。
+- `shelfStore.ts` 新增 `clearAllPdfs()`（逐本 closeBook+deletePdf 后清空 pdfBytes）与 `removeImportedBooks()`（删掉全部非默认书，回到默认书）。
+- `ShelfPanel` 底部在「有原件或导入过书」时显示容量行与两个批量按钮；`App.tsx` 接上两个回调；`App.css` 加 `.shelf-batch`。
+- LimitsPage 的书籍管理 next 改写；`tests/shelf.test.ts` 新增 1 条（容量统计与超线提示、默认书坏数据不计数）。
+- 回归：1066 测试、238 断言；体积 JS 215.22 kB / gzip 80.53 kB / CSS 91,247 B。

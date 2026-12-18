@@ -482,3 +482,43 @@ export async function stableBookId(fileName: string, bytes: Uint8Array): Promise
   const digest = await crypto.subtle.digest('SHA-256', merged)
   return Array.from(new Uint8Array(digest).slice(0, 8), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
+
+/** 书架占用一览：面板上的容量提示与批量清理按钮按它显示。 */
+export type ShelfFootprint = {
+  /** 书架上一共几本（含内置那本）。 */
+  total: number
+  /** 导入进来的书（不含内置那本）。 */
+  imported: number
+  /** 本机还存着原文件的书数。 */
+  originals: number
+  /** 原文件一共多少字节。 */
+  originalBytes: number
+}
+
+export function shelfFootprint(books: ShelfBook[], pdfBytes: Record<string, number>): ShelfFootprint {
+  let originals = 0
+  let originalBytes = 0
+  for (const book of books) {
+    if (book.id === DEFAULT_BOOK_ID) continue
+    const bytes = pdfBytes[book.id]
+    if (typeof bytes === 'number' && Number.isFinite(bytes) && bytes > 0) {
+      originals += 1
+      originalBytes += bytes
+    }
+  }
+  return {
+    total: books.length,
+    imported: books.filter((book) => book.id !== DEFAULT_BOOK_ID).length,
+    originals,
+    originalBytes,
+  }
+}
+
+/** 体积告警线：原文件合计超过 500 MB 就提醒清理（浏览器配额常见几百 MB 到几 GB）。 */
+export const SHELF_BYTES_WARN = 500 * 1024 * 1024
+
+/** 容量提示：没超线返回 null，界面上就不多一句话。 */
+export function shelfSpaceHint(footprint: ShelfFootprint): string | null {
+  if (footprint.originalBytes < SHELF_BYTES_WARN) return null
+  return `原文件合计已超 ${Math.round(footprint.originalBytes / (1024 * 1024))} MB，浏览器配额可能吃紧，建议清掉不用的原件`
+}

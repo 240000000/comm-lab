@@ -24,6 +24,9 @@ import {
   isPlayable,
   nextBookId,
   removeBook,
+  shelfFootprint,
+  shelfSpaceHint,
+  SHELF_BYTES_WARN,
 } from '../src/course/shelf.ts'
 import { matchChapter } from '../src/course/match.ts'
 import { BOOK_COMMUNICATION } from '../src/course/syllabus.ts'
@@ -214,4 +217,25 @@ test('功能覆盖表：一本章都没认出来的书，26 行全是「本书�
   assert.equal(coverage.missing, 26)
   assert.ok(coverage.rows.every((row) => row.chapter === null))
   assert.ok(coverage.rows.every((row) => row.title === '本书未识别到这一章，仍可进入默认示例'))
+})
+
+test('书架容量一览：导入本数、原件份数、合计字节，超线才提示', () => {
+  const builtin = defaultShelfBook()
+  const imported = bookFromOutline('外文书', outlineOf(['第一章 绪论']), 'imported-1')
+  const books = [builtin, imported]
+  const pdfBytes = { 'imported-1': 120 * 1024 * 1024 }
+
+  const small = shelfFootprint(books, pdfBytes)
+  assert.deepEqual(small, { total: 2, imported: 1, originals: 1, originalBytes: 120 * 1024 * 1024 })
+  assert.equal(shelfSpaceHint(small), null)
+
+  const heavy = shelfFootprint(books, { 'imported-1': SHELF_BYTES_WARN + 1024 * 1024 })
+  assert.match(shelfSpaceHint(heavy) ?? '', /已超 \d+ MB/)
+  // 默认那本不算导入，也没有原件；坏数据（负数/非数）不计数。
+  assert.deepEqual(shelfFootprint([builtin], { [DEFAULT_BOOK_ID]: 999 }), {
+    total: 1,
+    imported: 0,
+    originals: 0,
+    originalBytes: 0,
+  })
 })

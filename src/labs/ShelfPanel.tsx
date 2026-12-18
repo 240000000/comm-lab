@@ -7,7 +7,8 @@
 import { useState, type ChangeEvent } from 'react'
 import { IMPORT_ACCEPT } from '../content/import-kind'
 
-import { DEFAULT_BOOK_ID, billOf, type ShelfBook } from '../course/shelf.ts'
+import { DEFAULT_BOOK_ID, billOf, shelfFootprint, shelfSpaceHint, type ShelfBook } from '../course/shelf.ts'
+import { formatBytes } from '../course/shelfDb.ts'
 import { shelfStatusOf } from '../course/shelfStore.ts'
 import type { BookImportState } from './bookImport.ts'
 
@@ -24,6 +25,8 @@ type ShelfPanelProps = {
   onPick: (id: string) => void
   onRemove: (id: string) => void
   onClearPdf: (id: string) => void
+  onClearAllPdfs: () => void
+  onRemoveImported: () => void
   onImport: (file: File) => void
   onToggleKeepPdf: (next: boolean) => void
 }
@@ -41,9 +44,13 @@ export function ShelfPanel({
   onPick,
   onRemove,
   onClearPdf,
+  onClearAllPdfs,
+  onRemoveImported,
   onImport,
   onToggleKeepPdf,
 }: ShelfPanelProps) {
+  const footprint = shelfFootprint(books, pdfBytes)
+  const spaceHint = shelfSpaceHint(footprint)
   // R136：示例教材走同一条导入链路——先取回随包发出去的 PDF，再当成用户选的文件交出去。
   // 这样「载入示例教材」不会绕过任何解析步骤，跑出来的覆盖报告与真书导入完全同源。
   const [sampleNote, setSampleNote] = useState<string | null>(null)
@@ -146,6 +153,30 @@ export function ShelfPanel({
           )
         })}
       </ul>
+
+      {footprint.originals > 0 || footprint.imported > 0 ? (
+        <div className="shelf-batch" aria-label="容量与批量清理">
+          <span className="shelf-usage">
+            本机书架 {footprint.total} 本（导入 {footprint.imported} 本）· 原文件 {footprint.originals} 份，共{' '}
+            {formatBytes(footprint.originalBytes)}
+          </span>
+          {spaceHint ? (
+            <span className="shelf-note bad" role="status">
+              {spaceHint}
+            </span>
+          ) : null}
+          {footprint.originals > 0 ? (
+            <button type="button" className="shelf-drop" onClick={onClearAllPdfs}>
+              清除全部原件
+            </button>
+          ) : null}
+          {footprint.imported > 0 ? (
+            <button type="button" className="shelf-drop" onClick={onRemoveImported}>
+              清空导入的书
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {savingName ? (
         <p className="shelf-note" role="status">

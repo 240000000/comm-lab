@@ -28,6 +28,7 @@ import { PackShelf } from './labs/PackShelf'
 import { ShortFilm } from './labs/ShortFilm'
 import { bookById, nextBookId } from './course/shelf'
 import {
+  clearAllPdfs,
   clearPdf,
   getShelf,
   hydrate,
@@ -35,6 +36,7 @@ import {
   markPdfSaved,
   noteStorage,
   removeBookById,
+  removeImportedBooks,
   setActive,
   setKeepPdf,
   useShelf,
@@ -584,6 +586,8 @@ export default function App() {
             onPick={enterCourse}
             onRemove={removeBookById}
             onClearPdf={clearPdf}
+            onClearAllPdfs={clearAllPdfs}
+            onRemoveImported={removeImportedBooks}
             onImport={importFile}
             onToggleKeepPdf={setKeepPdf}
           />

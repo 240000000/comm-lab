@@ -2740,6 +2740,21 @@ a.card {
   color: var(--warn);
 }
 
+.shelf-batch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 8px 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dim);
+}
+
+.shelf-batch .shelf-note {
+  flex-basis: 100%;
+}
+
 .shelf-memory {
   margin: 0;
   font-size: 12px;

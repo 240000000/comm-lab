@@ -207,6 +207,42 @@ export async function storePdf(
   }
 }
 
+/** 批量清理：一次清掉本机存的全部原文件（目录、章节、当前书都不动）。 */
+export async function clearAllPdfs(): Promise<void> {
+  const ids = Object.keys(snapshot.pdfBytes)
+  if (ids.length === 0) return
+  for (const id of ids) {
+    await closeBook(id)
+    if (canPersist()) {
+      try {
+        await deletePdf(id)
+      } catch {
+        // 同 clearPdf：盘上删不掉不拦界面，下次水合会带回来。
+      }
+    }
+  }
+  commit({ ...snapshot, pdfBytes: {} })
+}
+
+/** 批量清理：删掉所有导入的书，只留内置那本；当前书回落到内置书。 */
+export function removeImportedBooks(): void {
+  const imported = snapshot.books.filter((book) => book.id !== DEFAULT_BOOK_ID)
+  if (imported.length === 0) return
+  const pdfBytes = { ...snapshot.pdfBytes }
+  for (const book of imported) delete pdfBytes[book.id]
+  commit({
+    ...snapshot,
+    books: snapshot.books.filter((book) => book.id === DEFAULT_BOOK_ID),
+    activeId: DEFAULT_BOOK_ID,
+    storedIds: [],
+    pdfBytes,
+  })
+  void persist(async () => {
+    for (const book of imported) await deleteBook(book.id)
+    await saveActive(DEFAULT_BOOK_ID)
+  })
+}
+
 /** 只删原件：目录、章节、当前书都不动。 */
 export async function clearPdf(id: string): Promise<void> {
   await closeBook(id)
