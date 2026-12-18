@@ -3615,6 +3615,43 @@ video::-webkit-media-controls-overlay-play-button {
   background: currentColor;
 }
 
+/* 颜色之外再给一条通道：画布上补的形状点，图例里也用同一个形状标出来。 */
+.legend-mark.has-symbol {
+  position: relative;
+}
+
+.legend-mark.has-symbol::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: currentColor;
+}
+
+.legend-mark.sym-circle::after {
+  border-radius: 50%;
+}
+
+.legend-mark.sym-square::after {
+  border-radius: 1px;
+}
+
+.legend-mark.sym-triangle::after {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.legend-mark.sym-diamond::after {
+  transform: rotate(45deg);
+}
+
+/* 散点图例原本是个圆点：带形状时把圆点让给形状，别叠在一起。 */
+.legend-mark.is-dot.has-symbol {
+  background: transparent;
+}
+
 .legend-text {
   white-space: nowrap;
 }

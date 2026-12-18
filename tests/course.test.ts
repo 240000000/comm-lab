@@ -11,6 +11,7 @@ import { createDragCoalescer } from '../src/labs/dragCommit.ts'
 import {
   LEGEND_ITEM_GAP,
   legendItemWidth,
+  legendMarkClass,
   legendRows,
   legendTextWidth,
 } from '../src/labs/legendRows.ts'
@@ -1613,4 +1614,14 @@ test('第 9 章：失配把相关峰推后 dt、压到 ρ 倍，读数仍是 4.4
     '11.0 dB',
     '峰值信噪比不该被绘图用的那条线带偏',
   )
+})
+
+test('图例色块把虚线、散点与端点点型一起标出来', () => {
+  assert.equal(legendMarkClass({}), 'legend-mark')
+  assert.equal(legendMarkClass({ dashed: true }), 'legend-mark is-dashed')
+  assert.equal(legendMarkClass({ marker: true }), 'legend-mark is-dot')
+  assert.equal(legendMarkClass({ marker: true, symbol: 'circle' }), 'legend-mark is-dot has-symbol sym-circle')
+  for (const shape of ['circle', 'square', 'triangle', 'diamond'] as const) {
+    assert.equal(legendMarkClass({ symbol: shape, dashed: true }), `legend-mark is-dashed has-symbol sym-${shape}`)
+  }
 })

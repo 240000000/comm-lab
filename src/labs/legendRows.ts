@@ -96,3 +96,23 @@ export function legendRows<T extends LegendItem>(series: T[], maxWidth: number):
     overflow,
   }
 }
+
+/**
+ * 图例色块上的「颜色之外的编码」：虚实线、点型、端点点型。
+ * 画布上怎么区分一条曲线，图例里就得怎么区分——否则色弱的读者在
+ * 图例里看到几条一模一样的横线，分不出谁是谁。
+ */
+export type LegendMark = {
+  marker?: boolean
+  dashed?: boolean
+  symbol?: 'circle' | 'square' | 'triangle' | 'diamond'
+}
+
+/** 图例色块的 class 串：基础类 + 虚线 / 散点 / 形状点型。 */
+export function legendMarkClass(series: LegendMark): string {
+  let name = 'legend-mark'
+  if (series.marker) name += ' is-dot'
+  if (series.dashed) name += ' is-dashed'
+  if (series.symbol) name += ` has-symbol sym-${series.symbol}`
+  return name
+}

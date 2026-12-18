@@ -3579,3 +3579,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `hardware` 可选对象进 schema：`constraint` 必填、`figures` 可选 1–4 条，各不超过 120 字，多余键报错；viewOfPoint 透传，PackPage 渲染「硬件落点」块，搜索纳入约束与量级，交换格式文档补字段行。
 - 首批 12 屏补 hardware（通信原理 shannon/isi/sync/eq/ofdm、DSP quant/fft、td-signal、circuit-rc、mit-fs、img-level、sig-sampling），量级数字与引擎读数一致；技术报告 9.2 的「hardware 尚未落地」同步改写。
 - 回归：1058 测试、238 断言。
+
+### R662 颜色之外再给编码：图例标出虚线与端点点型（图表）
+- 存档：docs/dialogues/session-507.md
+- `legendRows.ts` 新增 `legendMarkClass`：虚线 is-dashed、散点 is-dot、端点点型 has-symbol sym-circle/square/triangle/diamond；`CourseLegend` 接入该函数，`App.css` 用 ::after 画出四种形状并与散点互斥。
+- 新增 1 条测试（图例 class 组合）；画布上原本已按 symbol 补形状点，这次把图例补齐，色弱或黑白打印也能分辨曲线。
+- 回归：1059 测试、238 断言。

@@ -7,7 +7,7 @@
  * 所以这里改成普通网页元素：一行排不下自动换行，宽度跟着容器走。
  */
 import type { CourseSeries } from '../core/course.ts'
-import { legendItems } from './legendRows.ts'
+import { legendItems, legendMarkClass } from './legendRows.ts'
 
 export function CourseLegend({ series }: { series: CourseSeries[] }) {
   const items = legendItems(series)
@@ -18,7 +18,7 @@ export function CourseLegend({ series }: { series: CourseSeries[] }) {
       {items.map((s) => (
         <span key={s.name} className="legend-item">
           <span
-            className={`legend-mark${s.marker ? ' is-dot' : ''}${s.dashed ? ' is-dashed' : ''}`}
+            className={legendMarkClass(s)}
             style={{ color: s.color }}
             aria-hidden="true"
           />
