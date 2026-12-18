@@ -15,10 +15,16 @@ function contentBase(): string {
   return `${base.endsWith("/") ? base : `${base}/`}content/`;
 }
 
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  return typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+    ? AbortSignal.timeout(ms)
+    : undefined
+}
+
 async function fetchJson(url: string): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(url, { cache: "no-cache" });
+    response = await fetch(url, { cache: "no-cache", signal: timeoutSignal(10000) });
   } catch (error) {
     throw new Error(`读不到 ${url}：${error instanceof Error ? error.message : String(error)}`);
   }
@@ -26,20 +32,49 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json() as Promise<unknown>;
 }
 
+let manifestCache: Promise<PackManifestEntry[]> | null = null
+const packCache = new Map<string, Promise<CoursePack>>()
+
+/** 本机导入课包后让缓存失效；下一次读清单/包会重新取。 */
+export function clearContentCache(): void {
+  manifestCache = null
+  packCache.clear()
+}
+
 /** 读清单；坏清单直接报出来，不静默跳过。 */
-export async function loadManifest(): Promise<PackManifestEntry[]> {
-  const manifest = (await fetchJson(`${contentBase()}index.json`)) as PackManifest;
-  const problems = validateManifest(manifest);
-  if (problems.length > 0) throw new Error(`内容包清单有问题：\n${problems.join("\n")}`);
-  return manifest.packs;
+export function loadManifest(force = false): Promise<PackManifestEntry[]> {
+  if (!force && manifestCache) return manifestCache
+  const request = (async () => {
+    const manifest = (await fetchJson(`${contentBase()}index.json`)) as PackManifest
+    const problems = validateManifest(manifest)
+    if (problems.length > 0) throw new Error(`内容包清单有问题：\n${problems.join("\n")}`)
+    return manifest.packs
+  })()
+  manifestCache = request
+  void request.catch(() => {
+    if (manifestCache === request) manifestCache = null
+  })
+  return request
 }
 
 /** 读一个包；坏包直接报出来，并带上校验器给的全部原因。 */
-export async function loadPack(entry: PackManifestEntry): Promise<CoursePack> {
-  const pack = (await fetchJson(`${contentBase()}${entry.path}`)) as CoursePack;
-  const problems = validatePack(pack);
-  if (problems.length > 0) throw new Error(`内容包「${entry.id}」有问题：\n${problems.join("\n")}`);
-  return pack;
+export function loadPack(entry: PackManifestEntry, force = false): Promise<CoursePack> {
+  const key = `${entry.id}:${entry.path}`
+  if (!force) {
+    const hit = packCache.get(key)
+    if (hit) return hit
+  }
+  const request = (async () => {
+    const pack = (await fetchJson(`${contentBase()}${entry.path}`)) as CoursePack
+    const problems = validatePack(pack)
+    if (problems.length > 0) throw new Error(`内容包「${entry.id}」有问题：\n${problems.join("\n")}`)
+    return pack
+  })()
+  packCache.set(key, request)
+  void request.catch(() => {
+    if (packCache.get(key) === request) packCache.delete(key)
+  })
+  return request
 }
 
 /** 清单里登记的知识点总数：选课页要在不拉包的前提下把「几个实验点」写出来。 */

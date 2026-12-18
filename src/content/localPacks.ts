@@ -24,17 +24,29 @@ export function packToEntry(pack: CoursePack): PackManifestEntry {
   }
 }
 
+let dbPromise: Promise<IDBDatabase | null> | null = null
+let dbUnavailable = false
+
 function openDb(): Promise<IDBDatabase | null> {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
-  return new Promise((resolve) => {
+  if (dbUnavailable) return Promise.resolve(null)
+  if (dbPromise) return dbPromise
+  if (typeof indexedDB === 'undefined') {
+    dbUnavailable = true
+    return Promise.resolve(null)
+  }
+  dbPromise = new Promise((resolve) => {
     let settled = false
     const finish = (db: IDBDatabase | null) => {
       if (settled) return
       settled = true
       clearTimeout(timer)
+      if (!db) dbPromise = null
       resolve(db)
     }
-    const timer = setTimeout(() => finish(null), 1500)
+    const timer = setTimeout(() => {
+      dbUnavailable = true
+      finish(null)
+    }, 1500)
     const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
       const db = request.result
@@ -45,11 +57,18 @@ function openDb(): Promise<IDBDatabase | null> {
         request.result.close()
         return
       }
+      request.result.onclose = () => {
+        dbPromise = null
+      }
       finish(request.result)
     }
     request.onerror = () => finish(null)
-    request.onblocked = () => finish(null)
+    request.onblocked = () => {
+      dbUnavailable = true
+      finish(null)
+    }
   })
+  return dbPromise
 }
 
 async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest): Promise<T | null> {
@@ -63,29 +82,45 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
       clearTimeout(timer)
       resolve(value)
     }
-    const timer = setTimeout(() => finish(null), 1500)
+    const timer = setTimeout(() => {
+      dbUnavailable = true
+      finish(null)
+    }, 1500)
     try {
       const tx = db.transaction(STORE, mode)
       const request = run(tx.objectStore(STORE))
       request.onsuccess = () => finish(request.result as T)
       request.onerror = () => finish(null)
-      tx.oncomplete = () => db.close()
+      tx.oncomplete = () => {}
       tx.onerror = () => finish(null)
       tx.onabort = () => finish(null)
     } catch {
-      db.close()
       finish(null)
     }
   })
 }
 
-export async function listLocalPacks(): Promise<PackManifestEntry[]> {
-  const rows = await withStore<CoursePack[]>('readonly', (store) => store.getAll())
-  if (!rows) return []
-  return rows
-    .filter((pack) => pack && typeof pack.id === 'string' && Array.isArray(pack.points))
-    .map(packToEntry)
-    .sort((a, b) => b.points - a.points || a.id.localeCompare(b.id))
+let listCache: Promise<PackManifestEntry[]> | null = null
+
+export function invalidateLocalPacks(): void {
+  listCache = null
+}
+
+export function listLocalPacks(force = false): Promise<PackManifestEntry[]> {
+  if (!force && listCache) return listCache
+  const request = (async () => {
+    const rows = await withStore<CoursePack[]>('readonly', (store) => store.getAll())
+    if (!rows) return []
+    return rows
+      .filter((pack) => pack && typeof pack.id === 'string' && Array.isArray(pack.points))
+      .map(packToEntry)
+      .sort((a, b) => b.points - a.points || a.id.localeCompare(b.id))
+  })()
+  listCache = request
+  void request.catch(() => {
+    if (listCache === request) listCache = null
+  })
+  return request
 }
 
 export async function getLocalPack(id: string): Promise<CoursePack | null> {
@@ -94,9 +129,11 @@ export async function getLocalPack(id: string): Promise<CoursePack | null> {
 
 export async function saveLocalPack(pack: CoursePack): Promise<boolean> {
   const saved = await withStore<IDBValidKey>('readwrite', (store) => store.put(pack))
+  if (saved !== null) invalidateLocalPacks()
   return saved !== null
 }
 
 export async function removeLocalPack(id: string): Promise<void> {
   await withStore<undefined>('readwrite', (store) => store.delete(id))
+  invalidateLocalPacks()
 }
