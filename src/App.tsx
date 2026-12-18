@@ -168,6 +168,7 @@ function PageShell({ children }: { children: ReactNode }) {
 
 export default function App() {
   const [route, setRoute] = useState<Route>(currentRoute)
+  const [hash, setHash] = useState(() => window.location.hash)
   // 首页两种模式：默认模式就是原来那四张卡，扩展模式放教材导入与功能模块表。
   // 进课程视图的唯一入口是书架上的某本书：点它就把那本设为当前书并跳过去。
   // 只活在组件里，不写 hash——冻结期不动路由，URL 记不住模式。
@@ -332,7 +333,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    const onHashChange = () => setRoute(currentRoute())
+    const onHashChange = () => {
+      setRoute(currentRoute())
+      setHash(window.location.hash)
+    }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
@@ -340,7 +344,7 @@ export default function App() {
   if (route === 'pack') {
     return (
       <PageShell>
-        <PackPage />
+        <PackPage key={hash} />
       </PageShell>
     )
   }

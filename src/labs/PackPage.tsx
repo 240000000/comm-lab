@@ -215,8 +215,8 @@ export function PackPage() {
 
   // 老记录没有课程归属与标题：包加载好后补上这个包的部分，队列才能按课程分组。
 
-  // 窄屏上书目和知识点列表会把实验台挤到屏幕外，先折起来。
-  const [treeOpen, setTreeOpen] = useState(false)
+  // 桌面先展开书目，让人看见整门课有多少知识点；窄屏折起来，先看实验台。
+  const [treeOpen, setTreeOpen] = useState(() => window.innerWidth > 900)
 
   // 每一屏自己的交互状态：状态里带 point id，换屏后旧状态自然失效，不用 effect 里 setState。
   const [compareState, setCompareState] = useState<{ point: string; on: boolean } | null>(null)
