@@ -38,6 +38,8 @@ export type ChapterMatch = {
   sectionHits: string[]
   /** 章名匹配命中的词，最多三条；只有章名回退时才非空。 */
   hits: string[]
+  /** 章名是近似认出来的（差一两个字）。 */
+  approximate?: boolean
   /** 'section' 节名认的、'chapter' 章名认的、'none' 都没认到。 */
   by: 'section' | 'chapter' | 'none'
   /** 认下这个主题靠了几条节名；章名回退时是 0。 */
@@ -107,6 +109,7 @@ export function assignTopics(chapters: SectionChapter[]): ChapterMatch[] {
     topicId: null as string | null,
     sectionHits: [] as string[],
     hits: [] as string[],
+    approximate: undefined as boolean | undefined,
     by: 'none' as ChapterMatch['by'],
     count: 0,
     section: matchBySections(chapter.sections),
@@ -138,6 +141,7 @@ export function assignTopics(chapters: SectionChapter[]): ChapterMatch[] {
     taken.add(matched.topicId)
     row.topicId = matched.topicId
     row.hits = matched.hits
+    if (matched.approximate) row.approximate = true
     row.by = 'chapter'
   }
 

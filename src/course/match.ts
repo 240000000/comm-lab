@@ -13,8 +13,10 @@
 export type MatchResult = {
   /** 命中的主题标识，等于 course.ts 里那一章的 `no`。 */
   topicId: string
-  /** 命中的分数：关键词长度，整条完全相同再加 1000。 */
+  /** 命中的分数：关键词长度，整条完全相同再加 1000；模糊命中是字面重合度 × 1000。 */
   score: number
+  /** 近似匹配：章名不是关键词原样，而是差一两个字（错字、漏字）；界面要如实标「近似」。 */
+  approximate?: boolean
   /**
    * 命中的关键词原文（最多三个），用来解释「凭哪几个词认成这一章」。
    *
@@ -210,10 +212,51 @@ export function matchChapter(rawTitle: string): MatchResult | null {
     }
   }
 
-  if (!best) return null
+  if (!best) return approximateMatch(text)
   const hits = (evidence.get(best.topicId) ?? [])
     .sort((left, right) => right.score - left.score || right.length - left.length)
     .slice(0, 3)
     .map((item) => item.label)
   return { topicId: best.topicId, score: best.score, hits }
+}
+
+/** 模糊命中只比长度 ≥4 的关键词，短词（信道、基带）太容易撞。 */
+const FUZZY_MIN_LENGTH = 4
+/** 字集合的 Dice 系数门槛：0.75 相当于 8 个字的章名错一两个字。 */
+const FUZZY_DICE = 0.75
+/** 第一名要比第二名高出这么多，否则宁可不认。 */
+const FUZZY_MARGIN = 0.1
+
+/** 两个字串的字集合 Dice：2|A∩B|/(|A|+|B|)，不看顺序，只数共同的字。 */
+function charDice(left: string, right: string): number {
+  const a = new Set(left)
+  const b = new Set(right)
+  let common = 0
+  for (const char of a) if (b.has(char)) common += 1
+  return (2 * common) / (a.size + b.size)
+}
+
+/**
+ * 近似匹配：关键词一个字都对不上时，试一次「错字/漏字」兜底。
+ *
+ * 只认字集合重合度高、且明显甩开第二名的情形（例如「数字基带传榆系统」→ 第 6 章）；
+ * 重合度不够或两个主题咬得紧就返回 null——猜错一章比不认更糟。
+ */
+function approximateMatch(text: string): MatchResult | null {
+  const bestByTopic = new Map<string, { dice: number; label: string }>()
+  for (const { word, label, topicId } of NORMALIZED_KEYWORDS) {
+    if (word.length < FUZZY_MIN_LENGTH) continue
+    const dice = charDice(text, word)
+    const prev = bestByTopic.get(topicId)
+    if (!prev || dice > prev.dice) bestByTopic.set(topicId, { dice, label })
+  }
+  const ranked = [...bestByTopic.entries()]
+    .map(([topicId, value]) => ({ topicId, ...value }))
+    .sort((left, right) => right.dice - left.dice)
+  const first = ranked[0]
+  if (!first || first.dice < FUZZY_DICE) return null
+  const second = ranked[1]
+  if (second && first.dice - second.dice < FUZZY_MARGIN) return null
+  // 近似命中要说「近似」：分数用 0–1000 的整数，不混进精确命中的 1000+ 档。
+  return { topicId: first.topicId, score: Math.round(first.dice * 1000), hits: [first.label], approximate: true }
 }

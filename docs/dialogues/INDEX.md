@@ -3599,3 +3599,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `convCurve.ts` sweepConv 加 spec；`ConvPage` 加「约束长度 K」分段控件，四行、曲线、读数、导出、说明文字全跟档位走；K≥7 曲线每点自动减到 10000/6000 比特。
 - `LimitsPage` 的卷积码 next 改为「已支持 3/5/7/9，K≥11 与列表译码在补」；`tests/conv.test.ts` 新增 4 条（每档网格边数、dfree、无噪编解码）。
 - 回归：1064 测试、238 断言；构建体积未变（ConvPage 独立 chunk）。
+
+### R665 章名匹配加近似兜底（教材导入）
+- 存档：docs/dialogues/session-510.md
+- `match.ts`：关键词全不中时走 `approximateMatch`——与长度 ≥4 的关键词比字集合 Dice，≥0.75 且比第二名高 ≥0.1 才认（如「模拟调治系统」→ 第 5 章、「数字信号最佳接守」→ 第 9 章），返回 `approximate: true`、score 0–1000；「数字信号处理」「计算机网络体系结构」仍 null。
+- `approximate` 透传 OutlinedChapter / ChapterMatch / ShelfChapter / shelfDb；`evidenceOf` 写成「章名近似匹配「…」」。
+- `tests/match.test.ts` 新增 1 条；LimitsPage 改写为「近似匹配已做、同义改写的语义匹配仍在下一步」。
+- 回归：1065 测试、238 断言；体积 JS 213.7 kB / gzip 80.01 kB。

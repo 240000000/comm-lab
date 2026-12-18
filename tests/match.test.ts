@@ -112,3 +112,24 @@ test('hits 也认外来写法：带前缀的长章名会把真正起作用的词
   // 认不出来的还是 null，不硬凑 hits。
   assert.equal(matchChapter('傅里叶变换'), null)
 })
+
+test('近似章名：错字能认但标「近似」，差得远仍返回 null', () => {
+  const typo = matchChapter('模拟调治系统')
+  assert.ok(typo)
+  assert.equal(typo!.topicId, '5')
+  assert.equal(typo!.approximate, true)
+  assert.deepEqual(typo!.hits, ['模拟调制系统'])
+  assert.ok(typo!.score < 1000, '近似命中不该混进精确命中的 1000+ 档')
+
+  const typo2 = matchChapter('数字信号最佳接守')
+  assert.ok(typo2)
+  assert.equal(typo2!.topicId, '9')
+  assert.equal(typo2!.approximate, true)
+
+  // 差一个学科的词不许硬凑。
+  assert.equal(matchChapter('数字信号处理'), null)
+  assert.equal(matchChapter('计算机网络体系结构'), null)
+  assert.equal(matchChapter('光纤通信'), null)
+  // 精确命中的不带近似标记。
+  assert.equal(matchChapter('模拟调制系统')?.approximate, undefined)
+})

@@ -37,6 +37,8 @@ export type OutlinedChapter = {
   topicId: string | null
   /** 认到主题时凭的关键词原文，最多三个；认不到就是空数组。 */
   hits: string[]
+  /** 章名是近似认出来的（差一两个字），界面要标「近似」。 */
+  approximate?: boolean
   page: number | null
 }
 
@@ -215,6 +217,7 @@ export function toBook(entries: OutlineEntry[]): OutlinedBook {
         rawTitle: entry.rawTitle,
         topicId: matched?.topicId ?? handWritten?.topicId ?? null,
         hits: matched?.hits ?? [],
+        ...(matched?.approximate ? { approximate: true } : {}),
         page: entry.page,
       }
     })

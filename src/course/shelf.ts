@@ -35,6 +35,8 @@ export type ShelfChapter = {
   topicId: string | null
   /** 认出来时凭的关键词，最多三个；认不到就是空数组。 */
   hits: string[]
+  /** 章名是近似认出来的（错字、漏字差一两个字）。 */
+  approximate?: boolean
   /** 这一章是靠哪几条节名认出来的（R90）；章名认的章没有这个字段。 */
   sectionHits?: string[]
   /** 这一章在 PDF 里的起始页；导入时从书签读，读不出来是 null。 */
@@ -94,6 +96,7 @@ export function bookFromOutline(title: string, outline: OutlinedBook, id: string
       rawTitle: chapter.rawTitle,
       topicId: chapter.topicId,
       hits: chapter.hits,
+      ...(chapter.approximate ? { approximate: true } : {}),
       page: chapter.page,
     })),
   }
@@ -115,6 +118,7 @@ export function bookFromSections(title: string, entries: OutlineEntry[], id: str
       rawTitle: chapter.rawTitle,
       topicId: chapter.topicId,
       hits: chapter.hits,
+      ...(chapter.approximate ? { approximate: true } : {}),
       sectionHits: chapter.sectionHits,
       page:
         pages.get(chapter.no === null ? `title:${chapter.rawTitle}` : `no:${chapter.no}`) ?? null,
@@ -166,6 +170,7 @@ export function evidenceOf(chapter: ShelfChapter): string {
   const sectionWords = (chapter.sectionHits ?? []).map((word) => `「${word}」`).join('')
   if (sectionWords) return `→ ${topic.title}，节名命中${sectionWords}`
   const words = chapter.hits.map((word) => `「${word}」`).join('')
+  if (chapter.approximate) return `→ ${topic.title}，章名近似匹配${words}`
   return words ? `→ ${topic.title}，命中${words}` : `→ ${topic.title}`
 }
 
