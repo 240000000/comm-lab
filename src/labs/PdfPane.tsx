@@ -270,7 +270,12 @@ export function PdfPane({ bookId, page, onPageChange, scale, onScaleChange, chap
               第 {page} 页渲染失败：{renderError}
             </p>
           ) : null}
-          <canvas ref={canvasRef} className={`pdf-canvas${rendering ? ' is-rendering' : ''}`} />
+          <canvas
+            ref={canvasRef}
+            className={`pdf-canvas${rendering ? ' is-rendering' : ''}`}
+            role="img"
+            aria-label={`教材第 ${page} 页原页`}
+          />
         </div>
       ) : null}
     </div>

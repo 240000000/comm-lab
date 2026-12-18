@@ -3654,3 +3654,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `synonyms.ts` 新增 23 组：信道容量/香农公式/OFDM/MSK/Viterbi/格雷码/汉明码/循环码/线性分组码/自由距离/PCM/增量调制/m序列/巴克码/沃尔什/正交编码/星座图/包络检波/相干解调/非相干解调/载波同步/位同步；英文短语另补单语别名（gray/hamming/cyclic/linear block/orthogonal）。
 - `tests/knowledgeSearch.test.ts` 新增 1 条（Shannon→香农、Viterbi→维特比、hamming→汉明、gray→格雷、OFDM→正交）；LimitsPage 文案写明 49 组。
 - 回归：1071 测试、238 断言；体积 JS 219.15 kB / gzip 82.02 kB / CSS 91,955 B。
+
+### R673 无障碍静态走查（全局）
+- 存档：docs/dialogues/session-518.md
+- `PdfPane.tsx` 的教材原页 canvas 补 `role="img"` + `aria-label="教材第 N 页原页"`；`index.css` 加全局 `:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible` 焦点环（2px accent）。
+- 新增 `tests/a11y-static.test.ts`：扫描 src 下全部 tsx，锁住「canvas 要么 aria-hidden 要么 aria-label、img 有 alt、button 有 type、a 有 href」；并断言 PdfPane canvas 带页数说明、canvas≥10、button≥80 防扫描器失灵。
+- 回归：1072 测试（测试文件 143→144）、238 断言；体积 JS 219.15 kB / gzip 82.01 kB / CSS 92,078 B。
