@@ -69,7 +69,11 @@ const pack: CoursePack = {
       no: 1,
       title: "第一屏：拖动参数，看曲线怎么动",
       question: "把参数拖到 0，这条曲线会变成什么样？",
-      theory: "曲线画的是 y = 参数 × x。参数是这条线的斜率：参数越大，线越陡；拖到 0，整条线就贴在横轴上。",
+      theory: {
+        definition: "曲线画的是 y = 参数 × x：参数是这条线的斜率，参数越大线越陡，拖到 0 整条线就贴在横轴上。",
+        formula: "y = k·x",
+        magnitude: "k=1 时 x=1 处 y=1",
+      },
       params: [{ key: "gain", label: "参数（斜率）", min: 0, max: 2, step: 0.05, default: 1 }],
       figure: {
         xLabel: "x",

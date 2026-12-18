@@ -449,6 +449,46 @@ test("内容包：作者取舍跟着这一屏走，没写的就不出现", () =>
   ]);
 });
 
+test("内容包：理论要点要写 definition，formula 与 magnitude 可选；空串、超长与多余键都要报", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const withTheory = (theory: unknown) => {
+    const copy = JSON.parse(JSON.stringify(pack)) as CoursePack;
+    (copy.points[0] as unknown as Record<string, unknown>).theory = theory;
+    return validatePack(copy);
+  };
+  assert.ok(withTheory("香农容量").some((one) => one.includes("theory 要是")));
+  assert.ok(withTheory({}).some((one) => one.includes("theory 缺少 definition")));
+  assert.ok(withTheory({ definition: "  " }).some((one) => one.includes("theory 缺少 definition")));
+  assert.ok(withTheory({ definition: "定义".repeat(70) }).some((one) => one.includes("theory.definition 超过 120 字")));
+  assert.ok(withTheory({ definition: "一句定义", formula: "" }).some((one) => one.includes("theory.formula")));
+  assert.ok(withTheory({ definition: "一句定义", magnitude: "量级".repeat(70) }).some((one) => one.includes("theory.magnitude 超过 120 字")));
+  assert.ok(withTheory({ definition: "一句定义", note: "多余" }).some((one) => one.includes("theory 有认不得的键")));
+  assert.deepEqual(
+    withTheory({
+      definition: "香农容量是信道无差错传输速率的理论上限。",
+      formula: "C = B·log₂(1 + S/N)",
+      magnitude: "20 kHz、10 dB 时约 69.2 kb/s",
+    }),
+    [],
+  );
+});
+
+test("内容包：理论要点跟着这一屏走，没写的就不出现；定义也能被搜到", () => {
+  const entry = manifest.packs.find((one) => one.id === "comm")!;
+  const pack = readJson<CoursePack>(entry.path);
+  const point = pack.points[0]!;
+  assert.equal(viewOfPoint({ ...point, theory: undefined }).theory, undefined);
+  const theory = {
+    definition: "香农容量是信道无差错传输速率的理论上限。",
+    formula: "C = B·log₂(1 + S/N)",
+    magnitude: "20 kHz、10 dB 时约 69.2 kb/s",
+  };
+  assert.deepEqual(viewOfPoint({ ...point, theory }).theory, theory);
+  assert.equal(matchPoints([{ ...point, theory: undefined }], "香农容量").length, 0);
+  assert.equal(matchPoints([{ ...point, theory }], "香农容量").length, 1);
+});
+
 test("内容包：第二种讲法要写标题、结论与读数，最多四种", () => {
   const entry = manifest.packs.find((one) => one.id === "comm")!;
   const pack = readJson<CoursePack>(entry.path);

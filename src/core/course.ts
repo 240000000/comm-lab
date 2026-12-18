@@ -98,6 +98,8 @@ export type CourseView = {
   handsOn?: string[];
   /** 作者取舍：为什么这样画、换一种画法会丢掉什么。 */
   tradeoffs?: string[];
+  /** 理论要点：定义、公式与量级；内容包写了 theory 才有。 */
+  theory?: { definition: string; formula?: string; magnitude?: string };
   failed: boolean;
   /** 做题版把这一屏当一道题在问什么（「给定…求…」）。 */
   problem?: string;

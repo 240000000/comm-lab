@@ -139,9 +139,12 @@ export function groupPacks(packs: PackManifestEntry[]): PackGroup[] {
   }));
 }
 
-/** 一屏里所有能被人搜到的字：标题、题干、结论、动手提示、读数标签、另讲的文案与读数、参数名。 */
+/** 一屏里所有能被人搜到的字：标题、题干、结论、动手提示、理论要点、读数标签、另讲的文案与读数、参数名。 */
 function searchText(point: PackPoint): string {
   const parts = [point.title, point.question, point.conclusion, ...(point.handsOn ?? [])];
+  if (point.theory) {
+    parts.push(point.theory.definition, point.theory.formula ?? "", point.theory.magnitude ?? "");
+  }
   for (const readout of point.readouts) parts.push(readout.label, hintText(readout.hint) ?? "");
   for (const alternate of point.alternates ?? []) {
     parts.push(alternate.title, alternate.conclusion);

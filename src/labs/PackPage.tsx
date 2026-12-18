@@ -1265,6 +1265,30 @@ export function PackPage() {
             ))}
           </div>
 
+          {view.theory ? (
+            <section className="pack-theory" aria-label="理论要点">
+              <h3>理论要点</h3>
+              <dl>
+                <div>
+                  <dt>定义</dt>
+                  <dd>{view.theory.definition}</dd>
+                </div>
+                {view.theory.formula ? (
+                  <div>
+                    <dt>公式</dt>
+                    <dd>{view.theory.formula}</dd>
+                  </div>
+                ) : null}
+                {view.theory.magnitude ? (
+                  <div>
+                    <dt>量级</dt>
+                    <dd>{view.theory.magnitude}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
+
           {(view.handsOn ?? []).length > 0 ? (
             <section className="hands-on" aria-label="动手试试">
               <h3>动手试试</h3>

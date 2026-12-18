@@ -121,7 +121,12 @@
       "tradeoffs": [
         "带宽与信噪比可互换：带宽减半、信噪比要补 3 dB 才维持同一速率。",
         "香农限是上界，实际调制受实现复杂度限制，逼近它要付出编码时延。"
-      ]
+      ],
+      "theory": {
+        "definition": "香农容量：带宽 B、信噪比 S/N 的信道能无差错传输的最高速率。",
+        "formula": "C = B·log₂(1 + S/N)",
+        "magnitude": "B=20 kHz、SNR=10 dB 时 C=69.2 kb/s"
+      }
     },
     {
       "id": "comm-fspl",
@@ -12183,6 +12188,11 @@
         },
         "when": "p > 0.5",
         "note": "p 拨到 0.6：对角线只剩 0.40，三种错各 0.20、合起来 0.60，正确的可能性比错误还低。"
+      },
+      "theory": {
+        "definition": "对称 4 进 4 出离散信道：每一行是一次发送后的全部去向，概率之和恒为 1。",
+        "formula": "P(对) = 1 − p，P(错的三种一共) = p",
+        "magnitude": "p=0.1 时对的一格 0.90；p>0.5 后信道不可靠"
       }
     },
     {
@@ -12701,7 +12711,12 @@
             }
           ]
         }
-      ]
+      ],
+      "theory": {
+        "definition": "升余弦滚降的带宽—拖尾交换：α 越小越省带宽，但时域拖尾越长、对定时误差越敏感。",
+        "formula": "占用带宽 B = (1+α)·Rs/2（基带）",
+        "magnitude": "500 kBd、α=0.35 → 337.5 kHz；α=1 → 500 kHz"
+      }
     },
     {
       "no": 154,
@@ -13301,6 +13316,11 @@
         "packId": "comm",
         "pointId": "comm-isi",
         "at": "2026-12-07T17:08:06.630Z"
+      },
+      "theory": {
+        "definition": "滚降系数 α 决定升余弦成形比最小带宽多占多少：占用 (1+α) 倍带宽。",
+        "formula": "占用带宽 = (1+α)·Rs，频带效率 = 1/(1+α)",
+        "magnitude": "1 MBd、α=0.35 → 占用 1.35 MHz、效率 0.74 bps/Hz"
       }
     },
     {
@@ -13375,6 +13395,11 @@
         "packId": "comm",
         "pointId": "comm-eq",
         "at": "2026-12-07T17:08:06.630Z"
+      },
+      "theory": {
+        "definition": "迫零均衡：用 L 个抽头抵消信道拖尾，抽头每翻倍残余误差再降 6 dB，代价是时延。",
+        "formula": "残余误差 = 0.5^L，每翻倍抽头 −6.02 dB",
+        "magnitude": "L=7 → 残余误差 0.00781（≈ −42.1 dB），时延 3 符号"
       }
     },
     {
@@ -13518,6 +13543,11 @@
         "packId": "comm",
         "pointId": "comm-sync",
         "at": "2026-12-07T17:08:06.630Z"
+      },
+      "theory": {
+        "definition": "本振相位误差 θ 让 16QAM 星座整体旋转，折算成误差矢量 EVM。",
+        "formula": "EVM ≈ 1.745·θ(%)（θ 以度计）",
+        "magnitude": "θ=5° → EVM 8.7%，16QAM 判决余量只剩 3.9%"
       }
     },
     {
@@ -13603,6 +13633,11 @@
         "packId": "comm",
         "pointId": "comm-link",
         "at": "2026-12-07T17:08:06.630Z"
+      },
+      "theory": {
+        "definition": "自由空间链路预算：发射功率减路径损耗得接收功率，再与灵敏度相减得链路余量。",
+        "formula": "L_fs = 32.4 + 20·lg d(km) + 67.6（2.4 GHz）",
+        "magnitude": "30 dBm、2.4 GHz、10 km → 路损 120.0 dB、余量 10.0 dB"
       }
     },
     {
@@ -13683,6 +13718,11 @@
         "packId": "comm",
         "pointId": "comm-qfunc",
         "at": "2026-12-07T17:08:06.630Z"
+      },
+      "theory": {
+        "definition": "同一 Eb/N0 下 BPSK 与 16QAM 的误码率差：两种调制用指数近似比较。",
+        "formula": "Pe,BPSK≈0.5·e^(−Eb/N0)；Pe,16QAM≈0.375·e^(−0.4·Eb/N0)",
+        "magnitude": "Eb/N0=8 dB → BPSK 9.09e−4、16QAM 0.0301，差 33.1 倍"
       }
     },
     {
@@ -13830,6 +13870,11 @@
         "packId": "comm",
         "pointId": "comm-capacity",
         "at": "2026-12-07T17:08:23.627Z"
+      },
+      "theory": {
+        "definition": "香农容量公式：带宽 B 与信噪比 S/N 决定的谱效率上限 C/B = log₂(1+S/N)。",
+        "formula": "C/B = log₂(1 + S/N)",
+        "magnitude": "20 MHz、SNR=20 dB → 6.66 bit/s/Hz、133.2 Mbit/s"
       }
     }
   ]

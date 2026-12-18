@@ -167,6 +167,19 @@ export interface PackAlternate {
   readouts: PackReadout[];
 }
 
+/**
+ * 理论要点：图复现不了时，导入方至少还能拿走的三样——定义、公式与量级。
+ * 全是给人读的文字，不参与表达式求值；definition 必填，formula / magnitude 可选。
+ */
+export interface PackTheory {
+  /** 一句话定义：这个概念是什么。 */
+  definition: string;
+  /** 核心公式（文字式写法即可）；没有公式的概念题可省。 */
+  formula?: string;
+  /** 典型量级：带单位的一个参照数。 */
+  magnitude?: string;
+}
+
 /** 知识点在书里的出处：导入时自动带书与章，节/页可后补。 */
 export interface PackOrigin {
   book?: string;
@@ -204,6 +217,8 @@ export interface PackPoint {
   handsOn?: string[];
   /** 作者取舍：为什么这样画、换成另一种画法会丢掉什么（可选，最多 3 条）。 */
   tradeoffs?: string[];
+  /** 理论要点：定义、公式与量级（可选）。原图复现不了时，导入方靠它带走内容。 */
+  theory?: PackTheory;
   /** 同一张图的第二种讲法：换一组读数与一句结论（可选，最多 4 种）。 */
   alternates?: PackAlternate[];
   /** 外来点的出处（可选）：只由导入写，作者手写的内容不填。 */
@@ -409,6 +424,26 @@ export function validatePack(pack: CoursePack): string[] {
           if (!nonEmpty(line)) problems.push(`${at} 的第 ${index + 1} 条作者取舍是空的`);
           else if (line.length > 160) problems.push(`${at} 的第 ${index + 1} 条作者取舍超过 160 字`);
         });
+      }
+    }
+    if (point.theory !== undefined) {
+      const theory: unknown = point.theory;
+      if (!theory || typeof theory !== "object" || Array.isArray(theory)) {
+        problems.push(`${at} 的 theory 要是 { definition, formula?, magnitude? } 对象`);
+      } else {
+        const record = theory as Record<string, unknown>;
+        const extra = Object.keys(record).filter(
+          (key) => key !== "definition" && key !== "formula" && key !== "magnitude",
+        );
+        if (extra.length > 0) problems.push(`${at} 的 theory 有认不得的键：${extra.join("、")}`);
+        if (!nonEmpty(record.definition)) problems.push(`${at} 的 theory 缺少 definition（一句定义）`);
+        else if (record.definition.length > 120) problems.push(`${at} 的 theory.definition 超过 120 字`);
+        for (const key of ["formula", "magnitude"] as const) {
+          const value = record[key];
+          if (value === undefined) continue;
+          if (!nonEmpty(value)) problems.push(`${at} 的 theory.${key} 要么不写，写了就得是一句非空的话`);
+          else if (value.length > 120) problems.push(`${at} 的 theory.${key} 超过 120 字`);
+        }
       }
     }
 

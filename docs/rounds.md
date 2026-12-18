@@ -656,3 +656,4 @@
 | R655 | 课包加载缓存与 IndexedDB 单例：清单/课包缓存、DB 只开一次、fetch 10s | src/content/localPacks.ts、packs.ts | 1044 测试，238 断言；第二次切换复用缓存 |                                                                                                                                                                                              
 | R656 | 本机课包进入首页/换课滑块；767 点反空壳体检（fail 必须失效、滑块必须牵动） | packs.ts、Shelf/Switcher/Entry、groundtruth 测试 | 1046 测试，238 断言 |                                                                                                                                                                                               
 
+| R657 | 内容包新增 theory 理论要点字段（定义·公式·量级）；首批 15 屏，schema/页面/搜索/校验 | schema.ts、engine.ts、PackPage、packs.ts、scaffold、content-pack 测试 | 1048 测试，238 断言；首批 15 屏 |                                                                                                                                                     

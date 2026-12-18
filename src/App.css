@@ -3736,6 +3736,48 @@ video::-webkit-media-controls-overlay-play-button {
 }
 
 /* 「动手试试」：结论之前的小清单，告诉读者这一屏该拖哪根、看哪条读数。 */
+/* 理论要点：图复现不了时，定义、公式与量级三样仍能带走。 */
+.pack-theory {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+}
+
+.pack-theory h3 {
+  margin: 0 0 8px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.pack-theory dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.pack-theory dl > div {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.pack-theory dt {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.pack-theory dd {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 .hands-on {
   margin-bottom: 18px;
   padding: 12px 16px;
