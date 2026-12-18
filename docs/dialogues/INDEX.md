@@ -3672,3 +3672,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `index.html`：`lang="en"` → `lang="zh-CN"`；标题 `comm-lab` → `通信原理交互实验室 · comm-lab`；补 meta description（≥20 字）、theme-color（#0f766e）、`<noscript>` 提示。
 - `tests/a11y-static.test.ts` 新增 1 条锁定上述四项；构建产物 dist/index.html 验证 lang 与 title 已生效。
 - 回归：1075 测试、238 断言；体积 JS 219.08 kB / gzip 81.98 kB / CSS 92,269 B。
+
+### R676 修复 CardArt 的 aria-hidden 类型与产物字节（全站）
+- 存档：docs/dialogues/session-521.md
+- R675 的 `CardArt` 把 `aria-hidden` 写成字符串，TypeScript 构建失败；改成布尔 `true`，CI 恢复。
+- 技术报告产物句按最新 build 回填 221.5 kB / 82.51 kB / 92,367 B。
+- 回归：1075 测试、238 断言；tsc/lint/build 全过。

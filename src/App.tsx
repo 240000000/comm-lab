@@ -89,7 +89,7 @@ function StepArt({ kind }: { kind: StepArtKind }) {
 }
 
 function CardArt({ kind }: { kind: string }) {
-  const common = { viewBox: '0 0 120 36', className: 'card-art', 'aria-hidden': 'true' }
+  const common = { viewBox: '0 0 120 36', className: 'card-art', 'aria-hidden': true }
   if (kind === 'course') {
     return (
       <svg {...common}>
