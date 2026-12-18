@@ -39,6 +39,9 @@ test("全站 767 个知识点都有自己的交互规格", () => {
         );
       }
       if (spec.kind === "matrix-probe") assert.ok(point.figure.matrix, `${id}/${point.id} 不是矩阵`);
+      if (spec.kind === "compare") {
+        assert.equal(spec.compareDefault, true, `${id}/${point.id} 的对照档没有默认打开`);
+      }
       if (spec.kind === "bit-flip") {
         assert.ok((point.figure.sequences ?? []).length > 0, `${id}/${point.id} 不是序列`);
       }

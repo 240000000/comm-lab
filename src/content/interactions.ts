@@ -66,7 +66,7 @@ export function interactionOf(point: PackPoint, packId = ""): PointInteraction {
       kind: "compare",
       hint: `${where}：${short(point.fail.note)}`,
       label: "并排对照",
-      compareDefault: point.no % 2 === 0,
+      compareDefault: true,
     };
   }
 

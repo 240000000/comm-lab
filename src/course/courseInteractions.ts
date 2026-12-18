@@ -53,7 +53,7 @@ export function courseInteractionOf(
       kind: "compare",
       label: "并排对照",
       hint: `把「${short(title, 18)}」的默认档和失效档并排看：${short(point?.failNote ?? "把前提拆掉，读数会变红。")}`,
-      compareDefault: chapter.no % 2 === 0,
+      compareDefault: true,
     };
   }
 

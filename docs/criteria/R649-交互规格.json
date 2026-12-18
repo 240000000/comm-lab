@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-18T07:24:03.233Z",
+ "generatedAt": "2026-12-18T10:42:45.999Z",
  "total": 767,
  "uniqueHints": 767,
  "kinds": {
@@ -18,7 +18,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：采样率 6 kHz 低于 2f₀ = 10 kHz：5 kHz 的信号被采成了 1 …"
   },
   {
@@ -172,7 +172,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：m=1.2 过调制：包络谷值 −0.2 V，检波后的波形在谷底反相，听起来是爆音而不…"
   },
   {
@@ -194,7 +194,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：三次谐波拉到 1 V 时它占了一半功率、峰值到 2 V——此时「近似正弦」的假设已经…"
   },
   {
@@ -216,7 +216,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：三次谐波拉到 1 V：波形峰变成 2.00 V，RMS 升到 1.00 V，峰值因子…"
   },
   {
@@ -260,7 +260,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：一阶在 2 kHz 只掉 7 dB：旁边 4 kHz 的强干扰几乎原样穿过来；要 4…"
   },
   {
@@ -282,7 +282,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：RC=0.5 ms 时上升时间 1.1 ms，比一个码元（0.1 ms）宽十倍：前一…"
   },
   {
@@ -304,7 +304,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：低通带宽压到 0.5 Hz 时，方波主瓣被削掉一半以上，波形严重圆滑"
   },
   {
@@ -326,7 +326,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：极点跑出单位圆，r^n 发散，系统不稳定"
   },
   {
@@ -348,7 +348,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：βA 只剩 1 时反馈几乎不起作用，开环波动全传到输出"
   },
   {
@@ -370,7 +370,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：占空比接近 1 时脉冲串几乎变成直流，交流谐波几乎消失"
   },
   {
@@ -392,7 +392,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：阻尼比 0.05 时几乎不衰减，振荡会持续很久"
   },
   {
@@ -524,7 +524,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：R=10 Ω 时 Q=10，−3 dB 带宽只有约 15.9 Hz，谐振峰非常尖锐，…"
   },
   {
@@ -678,7 +678,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：fs=10 MHz、B=8 MHz 时 fs<2B=16 MHz，带内副本会互相重叠…"
   },
   {
@@ -722,7 +722,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：fs=0.2 kHz、B=0.15 kHz 时 fs<2B=0.3 kHz，相邻复制…"
   },
   {
@@ -766,7 +766,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：窗长 40 ms 时频率分辨率只剩 100 Hz 量级，但短脉冲在时间上已糊成一片；…"
   },
   {
@@ -788,7 +788,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：fs < 2fc 时已经混叠，sinc 也重建不出原来的带限信号，必须先提高采样率。"
   },
   {
@@ -832,7 +832,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：8 点 DFT 只有 0..7 八条谱线，最高正频率在 k=4=fs/2，再往上是负…"
   },
   {
@@ -854,7 +854,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：周期信号无论频率多低，平均功率都是 A²/2，观测越久能量线性增长，不是有限能量信号…"
   },
   {
@@ -876,7 +876,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：f0 到 fs/2 时零点落在 z=−1 的奈奎斯特边界；超过 fs/2 只是镜像折…"
   },
   {
@@ -898,7 +898,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：T 太大时 e^{σT} 接近 1，数字极点靠近单位圆，冲激响应拖尾且混叠明显。"
   },
   {
@@ -920,7 +920,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：fs=1.5 kHz 小于 2B=4 kHz，带宽本身已经超过采样 Nyquist，…"
   },
   {
@@ -942,7 +942,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：BT 太小（B=0.1 kHz、T=0.2 s）时脉冲压缩增益接近 1，分辨不出差频…"
   },
   {
@@ -964,7 +964,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：ζ 接近 1 时两个特征值靠得很近（临界阻尼），振荡几乎消失。"
   },
   {
@@ -986,7 +986,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：载频很低时正负边带靠得太近，宽带复包络的边带会折叠/重叠。"
   },
   {
@@ -1008,7 +1008,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：φ 接近 π 时 I 分量趋近 −A/2，解调极性反转；相位差 π/2 时 I=0、…"
   },
   {
@@ -1030,7 +1030,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：σ 落到 ROC 外（σ≤−a）时拉普拉斯积分发散，1/(s+a) 不能代表该信号的…"
   },
   {
@@ -1118,7 +1118,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：4 位只有 16 级台阶：正弦被切成楼梯，量化信噪比只有 25.8 dB，误差肉眼可…"
   },
   {
@@ -1382,7 +1382,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：频率正好卡在两根谱线中间，损失最大。"
   },
   {
@@ -1448,7 +1448,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：零点间隔只剩 250 Hz，增益在峰与零之间来回切，对频率偏差非常敏感，实际要用可调…"
   },
   {
@@ -1470,7 +1470,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：ε=1 时通带起伏 3 dB，等于把 3 dB 带宽定义都吃掉，通带里弱信号幅度掉一…"
   },
   {
@@ -1778,7 +1778,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：μ=0.5 已超过稳定边界，块 LMS 会振荡发散；步长上界受输入功率与块长共同约束…"
   },
   {
@@ -1800,7 +1800,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：Pfa=10⁻⁸ 极低、N 又只有 8 时，门限因子被抬得很高，目标稍弱就会漏检；高…"
   },
   {
@@ -1822,7 +1822,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a=0.9 时逆滤波增益已达 10 倍，噪声被放大到 σ 的 10 倍以上；实际系统…"
   },
   {
@@ -1844,7 +1844,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：阵元只有 4 个时瑞利限约 29°、0 dB 下噪声子空间估计很抖，两个相近源基本分…"
   },
   {
@@ -1866,7 +1866,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：m=1.5 rad 已接近 π/2，噪声叠加后相邻差可能跨过 π，unwrap 会错…"
   },
   {
@@ -1888,7 +1888,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：阶数很低时直接 I/II 的差别只有 1–2 个延迟单元，不会减半。"
   },
   {
@@ -1932,7 +1932,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：p=0/1 时 SG 退化成移动平均或线性拟合，抛物线峰顶仍会被压低。"
   },
   {
@@ -1954,7 +1954,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a=0.95 时谱峰缺口很窄，有限样本的周期图估计会很不稳定，需要更长数据或参数化模…"
   },
   {
@@ -1976,7 +1976,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：总位数 ≤6 位时 SQNR 只有约 38 dB，6.02N+1.76 公式已到极限…"
   },
   {
@@ -1998,7 +1998,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：r 太小时共振峰几乎消失，AR(2) 谱退化成宽带低通。"
   },
   {
@@ -2020,7 +2020,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：μ 太小时 ln(1+μx) 接近线性，弱信号几乎得不到额外精度，压扩退化成均匀量化…"
   },
   {
@@ -2042,7 +2042,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：α 太小极点离单位圆太远，截止频率过高，连低频有用信号也被削掉。"
   },
   {
@@ -2064,7 +2064,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：测量噪声远大于过程噪声时 K≈Q/R 很小，滤波器几乎不更新，只靠预测，响应会滞后。"
   },
   {
@@ -2108,7 +2108,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：步长过大时一阶近似失效，环路会过冲振荡，增益来回摆动。"
   },
   {
@@ -2152,7 +2152,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：反射系数接近 1 时零点逼近单位圆，系数量化会明显移动零点。"
   },
   {
@@ -2196,7 +2196,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：极点靠近单位圆时内部节点最大增益升到 10，定点实现必须先缩放。"
   },
   {
@@ -2218,7 +2218,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：只留基波：波形是纯正弦，平顶和陡沿都没有。要方波就得把 1、3、5、7… 全加回来。"
   },
   {
@@ -2240,7 +2240,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：拿正弦的 A²/2 去套均匀噪声：0.500 对 0.333，功率高报 1.5 倍（…"
   },
   {
@@ -2262,7 +2262,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：只差 2 Hz：一拍要 500 ms，400 ms 的窗口里只能看到半个起伏，容易误…"
   },
   {
@@ -2284,7 +2284,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：64 个点的 48 kHz 采样，频率格 750 Hz——两根相邻的谱线根本分不开，…"
   },
   {
@@ -2306,7 +2306,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：带噪时峰被压低到 0.2 以下，位置还在——所以自相关能估周期，但峰高不能当振幅用。"
   },
   {
@@ -2460,7 +2460,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：3 kHz 采样 3 kHz：每个样点都落在同一相位上，序列变成直流——这是混叠的极…"
   },
   {
@@ -2482,7 +2482,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：二次相位为零时退化成线性相位，包络不再变形——失真要看到 a 足够大。"
   },
   {
@@ -2504,7 +2504,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：阻尼大时凹口又浅又宽，附近有用的频率也被削掉。"
   },
   {
@@ -2548,7 +2548,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：N 小于 2L−1 时线性卷积尾部（第 N 到 2L−2 点）会从开头绕回来，等于加…"
   },
   {
@@ -2570,7 +2570,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：φ 转到 90° 附近时 I 路读数接近 0，只看一路会误以为信号没了"
   },
   {
@@ -2592,7 +2592,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：α=2（布朗噪声）时能量几乎全压在最低频，每倍频程降 6 dB"
   },
   {
@@ -2614,7 +2614,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：只叠基波时波形是正弦，峰顶离 1 还有两成，看不出三角波的尖顶"
   },
   {
@@ -2636,7 +2636,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：βA0 只剩 0.1 时负反馈几乎不起作用，闭环增益≈A0、带宽没换来"
   },
   {
@@ -2680,7 +2680,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a 降到 0.92，50 Hz 只剩下 0.44 倍，音乐的低音会被滤掉"
   },
   {
@@ -2702,7 +2702,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：18 dB 高频提升太猛，10 kHz 处已提升约 18 dB，齿音和底噪一起冒出来"
   },
   {
@@ -2746,7 +2746,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：T=4 ms 时第一零点只有 0.25 kHz，能量挤在低频，快速边沿被抹掉"
   },
   {
@@ -2878,7 +2878,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：ρ 接近 1 时谱峰极窄，实际估计要有足够长数据才看得清。"
   },
   {
@@ -2900,7 +2900,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：迭代次数太少时角度误差在 10⁻¹ 弧度量级，精度要靠增加迭代次数。"
   },
   {
@@ -2922,7 +2922,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：一阶线性插值在高频有幅度滚降，宽带系统需要更高阶的多项式。"
   },
   {
@@ -2944,7 +2944,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：反射系数接近 1 时格型递推对舍入误差非常敏感，实际要多阶联合约束。"
   },
   {
@@ -2966,7 +2966,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：遗忘因子太小会把大部分历史丢掉，噪声抑制和跟踪都变差。"
   },
   {
@@ -2988,7 +2988,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：回声幅度接近 1 时，一阶对数展开近似变差，倒谱峰会混入谐波伪峰。"
   },
   {
@@ -3010,7 +3010,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：级数太多时寄存器位宽增长到 N·log2(MR) 位，溢出风险大，需要做缩放或分段。"
   },
   {
@@ -3032,7 +3032,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：频率接近 FFT/离散希尔伯特近似的边缘时，数值包络会出现纹波，读数不再干净。"
   },
   {
@@ -3054,7 +3054,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：步长超过 2/(Nσ²) 时权值更新会把误差能量越放越大，滤波器发散。"
   },
   {
@@ -3076,7 +3076,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：支路数 M 超过原型长度 N 时，多相分解只剩大量空支路，没有实际节省。"
   },
   {
@@ -3098,7 +3098,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：阻尼过小时超调超过 37%，相位误差来回振荡难锁定"
   },
   {
@@ -3164,7 +3164,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：和频越过 π 后折叠回带内，两条边带会混在一起"
   },
   {
@@ -3208,7 +3208,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：带宽过窄时对频偏敏感且收敛慢"
   },
   {
@@ -3230,7 +3230,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：间距小于 1/M 时两谱峰合并成单峰"
   },
   {
@@ -3252,7 +3252,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：窗口太窄时无法吸收时间拉伸"
   },
   {
@@ -3274,7 +3274,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：AR(2) 稳定要求系数位于单位圆内"
   },
   {
@@ -3296,7 +3296,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：带宽小于频率分辨率时三角滤波器失真"
   },
   {
@@ -3340,7 +3340,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：m 超过 1 时包络穿过零轴，包络检波会翻相——图上那个凹陷就是过调制，解调出来不是…"
   },
   {
@@ -3428,7 +3428,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：K = 0.05 时 0.95³⁰ = 0.21：30 步后误差还有 21%，判定带…"
   },
   {
@@ -3450,7 +3450,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：f0 = 2.5 kHz 而 T = 0.5 ms，f0·T = 1.25 不是整数…"
   },
   {
@@ -3538,7 +3538,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：把编码切到自然码：绕一圈相邻点会差 3 个比特，解错一个点就错三位——这就是格雷码存…"
   },
   {
@@ -3846,7 +3846,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：T=2 ms 时谱线只隔 0.5 kHz，一根根挤在一起——间隔由周期定，与幅度无关…"
   },
   {
@@ -3978,7 +3978,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：一阶低通档的相邻样本相关系数接近 0.9，自相关不再是一根冲激，谱也不是平的"
   },
   {
@@ -4066,7 +4066,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：用 |X| 反变换，R(0) 只剩 2.559，峰值跑偏、曲线也不再左右对称。"
   },
   {
@@ -4132,7 +4132,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：把 σ 抬到 0.6，理论稳态残余 0.45 弧度越过 0.4——不是噪声调大了让它…"
   },
   {
@@ -4264,7 +4264,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：把包络当高斯，会算出包络为负的概率——物理上不存在的东西。"
   },
   {
@@ -4418,7 +4418,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：重尾占六成时，超出 3σ 的概率涨到 3%，与高斯的 0.27% 差一个量级。"
   },
   {
@@ -4506,7 +4506,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：10 Mb/s 至少需要 5 MHz，给 3 MHz 装不下。"
   },
   {
@@ -4770,7 +4770,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：起始偏差超过 90°，环路会锁到 180° 那个零点"
   },
   {
@@ -4836,7 +4836,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：三位错可能落在码字上，校正子为 0，解码器一声不吭。"
   },
   {
@@ -5155,7 +5155,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：10 kΩ 配 5 μF，τ=50 ms，进稳态要 250 ms——题目只给 20 …"
   },
   {
@@ -5177,7 +5177,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：τ 只有 0.02 ms，示波器上一个像素就过去了：过程快得看不见，只剩一条竖线。"
   },
   {
@@ -5221,7 +5221,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：1 MHz 的运放配二十倍增益，闭环带宽只剩 48 kHz，稍快的信号就爬不上去。"
   },
   {
@@ -5441,7 +5441,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：10 kΩ 配 5 μF，τ=50 ms，进稳态要 250 ms——拿 100 ms…"
   },
   {
@@ -5551,7 +5551,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：并联电阻降到 100 Ω 后 Q 只有 0.71，谐振峰几乎被吃掉；并联 RLC 靠…"
   },
   {
@@ -5617,7 +5617,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：K=2.9 时 Q=10、f0 处增益 29 倍，二阶低通在截止频率附近严重隆起，K…"
   },
   {
@@ -5771,7 +5771,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：β 太小或 Early 电压太低，镜像电流偏离理想值超过 10%"
   },
   {
@@ -5815,7 +5815,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：Ie 最小时 gm 只有约 0.019 S，增益偏低；共基输入阻抗反而随 Ie 减小…"
   },
   {
@@ -5837,7 +5837,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：C 最小、负载最重时纹波大到接近电源电压，滤波失效，直流输出被拉塌。"
   },
   {
@@ -5859,7 +5859,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：输出峰值顶到电源轨，理想乙类效率到 π/4≈78.5% 的天花板，再上去会削波；实际…"
   },
   {
@@ -5881,7 +5881,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：保持电容最小时漏电流把它拉得最快：1 nF、10 nA 下每秒跌 10 V，保持阶段…"
   },
   {
@@ -5903,7 +5903,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：保持/积分电容最小时 √(kT/C) 最大（10 nF 时约 0.64 µV，1 n…"
   },
   {
@@ -5925,7 +5925,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：集电结电容 Cμ 变大时，探针会高估 fT；高频模型还需考虑引线电感和寄生电容。"
   },
   {
@@ -5947,7 +5947,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：动态电容不小于静电容时，fp 与 fs 拉开到几十个百分点，“只差一点点”的前提失效…"
   },
   {
@@ -5969,7 +5969,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：Vin 低于或等于 Vout 时调整管无法维持压差，稳压器退出正常工作区。"
   },
   {
@@ -5991,7 +5991,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：Vov 很小时器件接近阈值，平方律近似失效；增益和 gm 的线性关系不再可靠。"
   },
   {
@@ -6013,7 +6013,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：频率远高于主极点时 PSRR 已滚降几十 dB，不能拿直流 PSRR 当作全频段指标…"
   },
   {
@@ -6035,7 +6035,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：截面积仅 0.5 mm² 且线路长 100 m 时，线路电阻大、压降与损耗都急剧上升…"
   },
   {
@@ -6079,7 +6079,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：C 只有 10µF，放电很快，纹波显著变大，恒压近似失效。"
   },
   {
@@ -6101,7 +6101,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：飞跨电容仅 1µF，而负载 20mA，纹波和等效输出电阻大幅增大。"
   },
   {
@@ -6123,7 +6123,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：动态电阻 50Ω 时，50mA 负载会让输出掉 2.5V，稳压值几乎崩掉。"
   },
   {
@@ -6145,7 +6145,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：大偏置电流配大反馈电阻，输出失调超量程"
   },
   {
@@ -6167,7 +6167,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：L1 抽头偏远，反馈系数不足"
   },
   {
@@ -6189,7 +6189,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：偏置过大时 ro 下降，Early 模型近似误差增大"
   },
   {
@@ -6211,7 +6211,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：重载小电容时纹波过大，恒压近似失效"
   },
   {
@@ -6233,7 +6233,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把正常工作和「工作点拖坏」的波形并排看：ζ 接近临界阻尼，超调公式与欠阻尼近似退化"
   },
   {
@@ -6255,7 +6255,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：只留到 2 次谐波，1/k 衰减的尾巴被砍掉，方波边沿塌成三角，看不出「陡」。"
   },
   {
@@ -6277,7 +6277,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：两宽相加超过画布宽度，卷积的平顶被切掉，看不到完整形状。"
   },
   {
@@ -6299,7 +6299,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：r=0.95 时每周期只掉 45%，10 个周期后还有 5%——看起来像「一直在振」…"
   },
   {
@@ -6519,7 +6519,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：极点进了右半平面，冲激响应 1 秒涨到 1.8 倍，系统不稳定。"
   },
   {
@@ -6585,7 +6585,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a 很小时低频群时延峰值很大，阶跃沿被拖得明显变钝——幅度没失真，延迟才是罪魁。"
   },
   {
@@ -6607,7 +6607,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：带宽只剩 0.5 Hz 时上升时间涨到约 0.7 s，波形像拖着一条尾巴。"
   },
   {
@@ -6629,7 +6629,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：不补零时谱线间隔就是 1/T；补零只是把同一段数据的谱线插密，并没有增加信息。"
   },
   {
@@ -6651,7 +6651,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：α=0.98 时时间常数 50 个样点，阶跃要很久才站稳——这就是窄带低通拖慢上升的…"
   },
   {
@@ -6673,7 +6673,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：ωz 高过 ωp 后 DC 增益大于 1，曲线反过来往下压——零点在极点右边的系统是…"
   },
   {
@@ -6805,7 +6805,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：f=0.1 Hz 时 1/(2πf)=1.59 看似很大，但理想积分器的直流增益理论…"
   },
   {
@@ -6849,7 +6849,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：N=1 时每十倍频程只掉 20 dB，离“砖墙”很远；加阶数能变陡，但通带相位和群时…"
   },
   {
@@ -6893,7 +6893,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：零点在右半平面（z 大）时幅频不变但相位多出 π−2atan(ω/z)，群时延更大甚…"
   },
   {
@@ -6915,7 +6915,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：δ=0 时信号正好落在整数 bin 上，泄漏为 0；非同步采样才会漏。"
   },
   {
@@ -6937,7 +6937,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：高频加大抖动时每周期抖动已超过 30%，小抖动近似失效，SNR 跌到个位数。"
   },
   {
@@ -6959,7 +6959,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a=0 时状态既不衰减也不增长，时间常数无穷大（临界稳定）。"
   },
   {
@@ -6981,7 +6981,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：B=2 时只有约 14 dB，量化台阶占主导；要 6 dB 一档，B 每加 1 位才…"
   },
   {
@@ -7003,7 +7003,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：d=0 时是纯周期信号，自相关包络恒为 1，永不衰减。"
   },
   {
@@ -7025,7 +7025,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：积分太弱时误差消得极慢，暂态看起来像一直没消掉。"
   },
   {
@@ -7091,7 +7091,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：τ 很小时导数尖峰极窄，需要更细的时间采样才捕捉得到。"
   },
   {
@@ -7113,7 +7113,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：只有 r=1 时零点在单位圆上，θ 处才是真正的零；r<1 零点在圆内，凹陷变浅。"
   },
   {
@@ -7157,7 +7157,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：K=9 时 |L(jωpc)|=9/8>1，增益裕度不足 1，闭环进入不稳定。"
   },
   {
@@ -7179,7 +7179,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：两个模态衰减率相同，输出中它们完全混在一起，O 的行列式为 0，无法分开反推初值。"
   },
   {
@@ -7201,7 +7201,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：没有微分项时 ζ=0.25，超调接近 44%；微分项进入 (1+Kd) 的阻尼项，直…"
   },
   {
@@ -7223,7 +7223,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：移位 d 超过序列长度时按模 N 环绕，实际移位是 d mod N，但相位公式仍按 …"
   },
   {
@@ -7245,7 +7245,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：a 取最小值时极点贴近虚轴，傅里叶变换收敛很慢"
   },
   {
@@ -7267,7 +7267,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：N < L+M−1 时圆周卷积发生时域混叠，不能直接替代线性卷积"
   },
   {
@@ -7289,7 +7289,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：α > 1 超出常用升余弦滚降的可实现范围（α∈[0,1]）"
   },
   {
@@ -7311,7 +7311,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：σ 取最小值时相关峰极窄，时延估计对采样率要求更高"
   },
   {
@@ -7333,7 +7333,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把默认档和「让它失效」档并排看：ζ ≥ 1/√2 时没有谐振峰，ωr 公式给 0、峰值公式不适用"
   },
   {
@@ -7355,7 +7355,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：对比度过猛又往下压：暗部一整片 0、亮部一片 255，中间那点细节被两头夹死。"
   },
   {
@@ -7377,7 +7377,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：σ 到 4 像素时，半幅频率只剩 0.07 周期/像素，画面上只剩大块轮廓。"
   },
   {
@@ -7685,7 +7685,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：放大 8 倍时 240 的跳变被摊成 8 像素斜坡，峰值梯度只剩 30 级/像素，边…"
   },
   {
@@ -7707,7 +7707,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：2×2 阈值阵只有 5 档灰度，40% 只能取整成 50%，渐变出现明显色带。"
   },
   {
@@ -7729,7 +7729,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：c=60 时 r=255 输出超过 255 被截断，整片亮部糊成纯白。"
   },
   {
@@ -7751,7 +7751,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：峰值压到 80 时同样 MSE 下 PSNR 掉约 10 dB，动态范围太窄，误差显…"
   },
   {
@@ -7773,7 +7773,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：3×3 核可分离只省三分之一，还多一次中间读写，省得有限。"
   },
   {
@@ -7795,7 +7795,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：只平均一帧等于没降噪，信噪比提升 0 dB。"
   },
   {
@@ -7817,7 +7817,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：高阈值反而不高于低阈值，滞后区间套反，弱边全被当成强边。"
   },
   {
@@ -7839,7 +7839,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：腐蚀次数超过笔画能承受的上限，整条笔画消失，骨架当然也没了。"
   },
   {
@@ -7883,7 +7883,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：亮度偏移和噪声同时拉大，SSIM 明显跌破可用线，图像的主观质量已经很差。"
   },
   {
@@ -7905,7 +7905,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：r 只有 0.05 时临界 k≈0.045，k=0.10 让 R 变负，角点被误判成…"
   },
   {
@@ -7949,7 +7949,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：模板比搜索图还大，匹配窗口数变负，无法做 NCC。"
   },
   {
@@ -7971,7 +7971,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：翻转太频繁或行太短，2 字节/游程的 RLE 反而比原图大。"
   },
   {
@@ -7993,7 +7993,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：核只有 3×3 时，FFT 的开销比直接卷积还大。"
   },
   {
@@ -8015,7 +8015,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：k=3 时 k²=9 才比 5 次多一点，积分图优势不明显；窗口小反而预处理不划算。"
   },
   {
@@ -8037,7 +8037,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：s=0.5 时面积只剩 1/4，但包围盒项仍按 s² 一起缩；别漏掉平方。"
   },
   {
@@ -8059,7 +8059,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：K=2 只有一级量化，误差还很大；继续加 K 的收益最高，不能套用高 K 的 1/4…"
   },
   {
@@ -8081,7 +8081,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：d=2 像素时 1 像素误差就是 50% 深度误差；近距离/远距离要选合适基线和焦距…"
   },
   {
@@ -8125,7 +8125,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：细节频率接近 0.5 cycles/px 时，色度假频满格，Bayer 再怎么插值也…"
   },
   {
@@ -8147,7 +8147,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：前景比例只有 0.1 时，大部分连通块都是孤立单像素，标记开销却不小。"
   },
   {
@@ -8169,7 +8169,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：cell=32 时 64×64 图只剩 4 个 cell，特征维数骤降，小目标边缘基…"
   },
   {
@@ -8191,7 +8191,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：h=1 时 Δ=10 权重 e^-100≈0，几乎只信自己，非局部均值退化成恒等变换…"
   },
   {
@@ -8213,7 +8213,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：theta=90° 时 Gx=0：水平核完全没响应，只看单路会漏掉垂直边缘。"
   },
   {
@@ -8235,7 +8235,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：一次裁掉一半宽度会严重破坏主体与构图，应限量。"
   },
   {
@@ -8257,7 +8257,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：外点过多时单次采样内点概率极低，需要极多迭代。"
   },
   {
@@ -8279,7 +8279,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：λΔt 过大时数值扩散不稳定，会振荡或溢出。"
   },
   {
@@ -8301,7 +8301,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：目标面积过小时矩估计方差大，归一化矩不稳定。"
   },
   {
@@ -8323,7 +8323,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：场景亮度远高于白点时高光溢出，映射曲线被截断。"
   },
   {
@@ -8345,7 +8345,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：低概率符号使区间急剧变窄，需要显著更多比特。"
   },
   {
@@ -8389,7 +8389,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：阈值高于边界差时会把本不明显的边界也视作块效应而强行平滑。"
   },
   {
@@ -8433,7 +8433,7 @@
    "kind": "compare",
    "label": "并排对照",
    "param": null,
-   "compareDefault": false,
+   "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：阈值达到 5 时会把中等强度的真实边缘完全抹平。"
   },
   {

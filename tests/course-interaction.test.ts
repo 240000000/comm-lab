@@ -30,6 +30,9 @@ test("主课程：13 章与 136 个知识点都有交互规格", () => {
       hints.add(spec.hint);
       assert.ok(spec.label.trim().length > 0, `${point.id} 没有交互标签`);
       assert.ok(spec.hint.trim().length > 0, `${point.id} 没有交互提示`);
+      if (spec.kind === "compare") {
+        assert.equal(spec.compareDefault, true, `${point.id} 的对照档没有默认打开`);
+      }
       if (spec.kind === "drag-marker") {
         assert.ok(
           (point.controls ?? chapter.params).some((param) => param.key === spec.param),
