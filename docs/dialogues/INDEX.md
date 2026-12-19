@@ -3692,3 +3692,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 路由：`router.ts` Route 加 `lesson`、parseHash 认 `/lesson`；`App.tsx` 懒加载 LessonPage（key=hash）；`PackPage` 操作区加「课堂模式」链接；`LimitsPage` 助教 now/next 与 OpenMAIC 边界说明。
 - 测试：`tests/lesson.test.ts` 4 条（节拍顺序与字段来源、同学一问选项/位置分布、7 包 767 屏全部可讲且无 NaN/undefined、路由解析）→ 1079 测试（测试文件 144→145）。
 - 回归：1079 测试、238 断言；体积 JS 221.84 kB / gzip 82.64 kB / CSS 96,200 B。
+
+### R679 技术报告版式收紧守住 30 页（交付物）
+- 存档：docs/dialogues/session-524.md
+- `scripts/make-pdf.mjs` 的 `@page` 页边距 18mm/16mm → 16mm/14mm；tech-report 31 页 → **30 页**（红线 ≤30），作品介绍保持 9 页。
+- 重新导出两份 PDF（R679 锚点）、打 R679 zip 并更新 `deliverables/交付清单.md`。
+- 回归：1079 测试、238 断言；体积不变（脚本不进 bundle）。
