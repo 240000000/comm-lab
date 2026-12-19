@@ -25,6 +25,7 @@ const SearchPage = lazy(() => import('./labs/SearchPage').then((m) => ({ default
 const LessonPage = lazy(() => import('./labs/LessonPage').then((m) => ({ default: m.LessonPage })))
 const ReportPage = lazy(() => import('./labs/ReportPage').then((m) => ({ default: m.ReportPage })))
 const ProjectPage = lazy(() => import('./labs/ProjectPage').then((m) => ({ default: m.ProjectPage })))
+const ArcadePage = lazy(() => import('./labs/ArcadePage').then((m) => ({ default: m.ArcadePage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -152,6 +153,17 @@ function CardArt({ kind }: { kind: string }) {
       </svg>
     )
   }
+  if (kind === 'arcade') {
+    return (
+      <svg {...common}>
+        {[20, 44, 68, 92].map((x, index) => (
+          <rect key={x} x={x} y={8 + index * 2} width="16" height={16 - index * 2} rx="3" fill="none" stroke="currentColor" strokeWidth="1.3" opacity={0.5 + index * 0.12} />
+        ))}
+        <path d="M20 30h88" stroke="currentColor" strokeWidth="1" opacity=".4" />
+        <path d="M60 4l1.6 3.4L65 9l-3.4 1.6L60 14l-1.6-3.4L55 9l3.4-1.6z" fill="currentColor" />
+      </svg>
+    )
+  }
   return (
     <svg {...common}>
       <path d="M12 26c10-18 18 4 28-4s16 8 26 0 20 2 30-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -201,6 +213,13 @@ const modules = [
     name: '任务模式',
     desc: '五道小题，答案都落在前三个实验台上：读一个数、看一个现象、数几位错、答概念、选方案',
     href: '#/mission',
+  },
+  {
+    id: 'arcade',
+    tag: '十三章闯关',
+    name: '十三章闯关小游戏',
+    desc: '词表把七本书 767 屏归到 13 章，每章 6 道从内容现算的混合题，连击计分、通关授星，答完直达那一屏',
+    href: '#/arcade',
   },
 ]
 
@@ -442,6 +461,14 @@ export default function App() {
     return (
       <PageShell>
         <ProjectPage key={hash} />
+      </PageShell>
+    )
+  }
+
+  if (route === 'arcade') {
+    return (
+      <PageShell>
+        <ArcadePage key={hash} />
       </PageShell>
     )
   }
@@ -716,6 +743,9 @@ export default function App() {
           </a>
           <a className="foot-limits" href="#/report">
             学习报告 · 查看
+          </a>
+          <a className="foot-limits" href="#/arcade">
+            十三章闯关 · 查看
           </a>
         </footer>
       </main>

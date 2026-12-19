@@ -3740,3 +3740,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 当场量到并修：`.short-film-trigger`/`.short-film-close:focus-visible` 把 outline 抹成 none 只靠颜色/5% 灰底，App.css 补 `box-shadow: 0 0 0 2px var(--accent)`，闸门对关键出入口收紧判据。
 - 新增 `tests/keyboard-scenes.test.ts` 6 条静态闸门（清单现读、Route 全覆盖、ready 真存在、判据与弹窗链路标记没被删、全局焦点环与无正值 tabIndex、脚本已注册）；README 命令表补一行并更新过时的 spot:mobile 描述。
 - 5 份现行文档 1101→1107、文件数 150→151；体积句 gzip 82.83→82.84 kB / CSS 102,809→102,910 B；数字覆盖表随 README 行号重生成；check:docs 238 断言 0 不符。
+
+### R686 十三章闯关小游戏：给七本书每章都能玩
+- 存档：docs/dialogues/session-531.md
+- `src/course/arcade.ts`：`scoreSectionRare` 对每屏标题/题干/结论/理论/硬件/读数/参数/提示/另讲现算打分，Top1 归 13 章（0 分的 67 屏归绪论），767 屏一分不剩、7 本书全在；每章 6 题（hit/judge/match 轮转），题目、干扰项、解释、复现链接全由 `viewOfPoint` 现算，`createRng(seed+章号)` 保证同章可复现；判分/连击计分/通关星级/本机进度 `commlab.game.v1` 全纯函数。
+- `src/labs/ArcadePage.tsx` + 路由 `#/arcade`：13 章选关地图（屏数/书数/星数/通关态）→ 逐题作答（即点即判、答案标绿、解释与去对应屏链接）→ 结算（得分/连击/星级/逐题回看）；首页卡片与专属 CardArt、页脚入口、App.css 含 600px 窄屏。
+- `tests/arcade.test.ts` 8 条 + `tests/arcade-scenes.test.ts` 5 条：钉住归类不丢屏、答案自洽、同 seed 可复现、判分/连击/星级/进度、13 章每章现算 6 题、路由与两个真页闸门 PAGES 覆盖；两个 PAGES 各补「十三章闯关」。
+- 真页探针实走 ch08（题最少的一章）整条链路；窄屏 48/48、键盘 24 站全过，证据 `docs/criteria/R686-手机真页.json` 与 `R686-键盘真页.json`。
+- 5 份现行文档 1107→1120、文件数 151→153；体积句 js 222.49→223.49 kB、gzip 82.84→83.22 kB、CSS 102,910→106,788 B；check:docs 238 断言 0 不符。
