@@ -17,6 +17,7 @@
     "smoke:clicks": "node scripts/click-audit.mjs",
     "smoke:dock": "node scripts/smoke-dock.mjs",
     "spot:mobile": "node scripts/spot-mobile.mjs",
+    "spot:keyboard": "node scripts/spot-keyboard.mjs",
     "content:coverage": "node scripts/content-coverage.ts",
     "content:alts": "node scripts/content-alts.ts",
     "content:export": "node scripts/content-export.ts",

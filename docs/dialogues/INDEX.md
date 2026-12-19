@@ -3732,3 +3732,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 新增 `tests/spot-mobile-scenes.test.ts` 4 条：包清单现读且七包齐、Route 全覆盖、hash 解析与 ready 选择器在 JSX 里真存在、视口与判据没被删——加页漏补走查先红。
 - 真页抓出回归：手机 390 宽下七包画布顶 960–1049px（R328 证据是 684–744px），首屏看不到图；PackPage 图表容器加 `.course-chart-wrap`，App.css 在 ≤600px 用 flex+order 排成「题目→图→读数→其余」，桌面不动；复跑 547–602px，46/46 全过，证据 `docs/criteria/R684-手机真页.json`。
 - 评语对照去掉不被闸门核的自指硬数；5 份现行文档 1097→1101、文件数 149→150；体积句 gzip 82.83 kB / CSS 102,809 B；check:docs 238 断言 0 不符。
+
+### R685 键盘 Tab 全链路：从人工走查变成真页闸门
+- 存档：docs/dialogues/session-530.md
+- `scripts/spot-keyboard.mjs`：CDP 发真实 Tab 键，七包现读 + 16 路由各 8 次 Tab 与 1 次 Shift+Tab 回退；七类判据（首焦点、焦点提示、非隐藏焦点、不卡住、≥2 焦点、回退、首页主入口），焦点提示用「同父同 class 克隆元素」比常态与焦点态样式，唯一标识用 DOM 结构路径避开三个同文案 summary 的误判。
+- 弹窗链路：Tab 到短片入口 → Enter（rawKeyDown+char）打开 → 焦点入 dialog 且关闭叉有焦点环 → Escape 关闭 → 焦点归还触发按钮；不量弹窗内 Tab 循环（原生 video 焦点在 shadow DOM，headless 不派发 Escape 到 document）。
+- 当场量到并修：`.short-film-trigger`/`.short-film-close:focus-visible` 把 outline 抹成 none 只靠颜色/5% 灰底，App.css 补 `box-shadow: 0 0 0 2px var(--accent)`，闸门对关键出入口收紧判据。
+- 新增 `tests/keyboard-scenes.test.ts` 6 条静态闸门（清单现读、Route 全覆盖、ready 真存在、判据与弹窗链路标记没被删、全局焦点环与无正值 tabIndex、脚本已注册）；README 命令表补一行并更新过时的 spot:mobile 描述。
+- 5 份现行文档 1101→1107、文件数 150→151；体积句 gzip 82.83→82.84 kB / CSS 102,809→102,910 B；数字覆盖表随 README 行号重生成；check:docs 238 断言 0 不符。

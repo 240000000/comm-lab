@@ -1833,6 +1833,14 @@ a.card {
   outline: none;
 }
 
+/* R685：键盘焦点要有看得见的环。触发按钮与关闭叉都把 outline 抹成了 none，
+   只靠边框/文字/5% 灰底变色，键盘用户很难看出停在哪；键盘真页闸门（spot:keyboard）
+   当场量到这一点，这里给二者补一个统一的焦点环，hover 态不受影响。 */
+.short-film-trigger:focus-visible,
+.short-film-close:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 .short-film-stage {
   position: relative;
 }
