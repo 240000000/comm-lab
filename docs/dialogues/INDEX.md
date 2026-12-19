@@ -3748,3 +3748,13 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `tests/arcade.test.ts` 8 条 + `tests/arcade-scenes.test.ts` 5 条：钉住归类不丢屏、答案自洽、同 seed 可复现、判分/连击/星级/进度、13 章每章现算 6 题、路由与两个真页闸门 PAGES 覆盖；两个 PAGES 各补「十三章闯关」。
 - 真页探针实走 ch08（题最少的一章）整条链路；窄屏 48/48、键盘 24 站全过，证据 `docs/criteria/R686-手机真页.json` 与 `R686-键盘真页.json`。
 - 5 份现行文档 1107→1120、文件数 151→153；体积句 js 222.49→223.49 kB、gzip 82.84→83.22 kB、CSS 102,910→106,788 B；check:docs 238 断言 0 不符。
+
+### R687 熵潮 · 灯塔防线：剧情塔防策略战役
+- 存档：docs/dialogues/session-532.md
+- `src/course/lore.ts`：世界观（熵潮吞掉七灯塔与十三信道链）、三幕、7 学派、6 类塔 × 6 频段克制环（1.6/1/0.62）、13 章战役剧情（intro/victory/defeat/objective/boss/dominant）、序章与尾声、每章三条任务、10 成就、波次数与每波敌人数现算。
+- `src/course/codex.ts`：767 屏一屏不落现算成知识塔卡（塔类由六组概念词打分、平手哈希打破；稀有度由理论/硬件/另讲；power/range/cooldown/cost 由 `viewOfPoint` 真实读数经 log10 压缩派生），每屏顺带现算一道知识检定题（命中/配对/判断），干扰项取自同章别屏现算值。
+- `src/course/siege.ts`：12×8 网格按章现算折线路径、`drawHand` 六类塔各保底且七学派尽量铺开、波次主频段加权 + 末波 Boss、六类塔六种机制（直伤/减速/溅射/修复护盾/连锁/光环）、克制与协同叠乘、四主动技能、检定挂接部署/升级/技能、升级/出售/过波补给、任务成就判据、结算星级、存档 `commlab.siege.v1`、`stepSiege` 每 tick 纯函数且 rngState 定步进可复现；`siegeDraw.ts` 的 `boardOf` 把状态翻成 canvas 图元。
+- `src/labs/SiegePage.tsx` + 路由 `#/siege`：rAF 每帧 step+画 canvas（网格/发光路径/六类塔/敌人血条/弹道连锁/粒子/射程预览），HUD 每 5 帧同步；剧情打字机、13 章战役地图、767 卡图鉴（章/学派/塔类筛选、检视、直达那一屏）、任务成就面板、手牌、四技能、检定弹窗、升级/出售、结算与尾声；首页卡片与专属 CardArt、页脚入口、App.css 含 600px 窄屏。
+- 平衡：收紧塔类词面并用哈希打破平手（amp 独占 53% → 六类 276/205/50/64/86/86）；技能节奏收紧让布阵/克制/协同成为主因。模拟：聪明布阵全章三星、检定全错二星、笨阵 ch13 输。`useSkill` 被 rules-of-hooks 误判为 Hook → 改名 `castSkill`；oxlint 的 react(refs)/set-state-in-effect 规则下把 ref 同步挪进 effect。
+- `tests/siege.test.ts` 15 条 + `tests/siege-scenes.test.ts` 7 条：钉住路径连续、手牌六类齐、克制环、767 卡 767 题、部署/升级/出售/技能/检定资源账、波次/胜负/存档/可复现、图元层，以及 13 章剧情与 PAGES 覆盖。真页探针实走整条链路，窄屏 50/50、键盘 25 站全过，证据 `docs/criteria/R687-手机真页.json` 与 `R687-键盘真页.json`。
+- 5 份现行文档 1120→1142、文件数 153→155；体积句 js 223.49→224.61 kB、gzip 83.22→83.58 kB、CSS 106,788→118,138 B；check:docs 238 断言 0 不符。

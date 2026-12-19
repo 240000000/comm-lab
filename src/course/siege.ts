@@ -1,0 +1,878 @@
+/**
+ * 《熵潮 · 灯塔防线》战斗引擎：塔防 + 策略 + 知识检定，全部纯函数、可复现。
+ *
+ * 分层：`codex.ts` 把 767 屏现算成卡，`lore.ts` 给故事与任务，这里只管「这一仗怎么打」。
+ * 页面（SiegePage）不自己算任何游戏数值：requestAnimationFrame 调 `stepSiege` 拿新状态，
+ * 再照状态画 canvas、填 HUD。每一步都返回新 state，入参从不被改。
+ *
+ * 策略深度的十个来源（都能在单测里单独钉住）：
+ *  1. 六类塔六种机制：直伤 / 减速 / 溅射 / 修复护盾 / 连锁 / 光环；
+ *  2. 6×6 克制环：天敌塔 1.6 倍、被抗 0.62 倍，其余 1 倍；
+ *  3. 协同：同学派相邻 +15%、同章相邻 +10%、阵列光环 +20%，可叠；
+ *  4. 资源三角：带宽（部署）、能量（技能）、相干度（基地血），击杀与过波补给；
+ *  5. 四种主动技能：净化脉冲 / 相干冻结 / 能量过载 / 紧急修复；
+ *  6. 知识检定：767 道题挂接部署/升级/技能，答对强化、连击加成、答错不白给；
+ *  7. 波次：每章 8–12 波，敌方主频段加权，末波带 Boss；
+ *  8. 每章三条任务 + 十项跨章成就，判据全从战报现算；
+ *  9. 每章不同的现算路径（12×8 网格蜿蜒折线），塔落点要挑、要卖要升；
+ * 10. 同 seed + 同操作序列 → 逐位相同（rngState 每 tick 定步进，不碰 Math.random）。
+ */
+
+import type { CodexCard, CodexQuiz } from './codex.ts'
+import { cardById, cardsOfChapter } from './codex.ts'
+import type { EnemyBand, TowerClass } from './lore.ts'
+import {
+  ACHIEVEMENTS, chapterLore, chapterMissions, counterMultiplier, ENEMY_BANDS,
+  enemyBandOf, SIEGE_KEY, SIEGE_LIMIT, TOWER_CLASSES, waveCount, waveSize,
+} from './lore.ts'
+import { TOPICS } from './concepts.ts'
+import { createRng } from '../core/rng.ts'
+
+// ---------------------------------------------------------------- 网格 / 路径
+
+export const GRID_W = 12
+export const GRID_H = 8
+export const CELL = 48
+
+/** 本章路径：由章号现算的蜿蜒折线，返回一串连续的网格 cell 索引。 */
+export function siegePath(topicId: string): number[] {
+  const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
+  const rng = createRng(7919 + index * 104729)
+  let y = 2 + Math.floor(rng.next() * 4)
+  const path: number[] = []
+  for (let x = 0; x < GRID_W; x += 1) {
+    path.push(y * GRID_W + x)
+    if (x < GRID_W - 1 && rng.next() < 0.6) {
+      const delta = (rng.next() < 0.5 ? -1 : 1) * (1 + Math.floor(rng.next() * 2))
+      const ny = Math.max(1, Math.min(GRID_H - 2, y + delta))
+      const step = ny > y ? 1 : -1
+      while (y !== ny) {
+        y += step
+        path.push(y * GRID_W + x)
+      }
+    }
+  }
+  return path
+}
+
+/** 路径上的浮点位置 → 格坐标（渲染与射程判定共用）。 */
+export function pathPoint(path: number[], pos: number): { x: number; y: number } {
+  const clamped = Math.max(0, Math.min(path.length - 1, pos))
+  const i = Math.floor(clamped)
+  const j = Math.min(path.length - 1, i + 1)
+  const f = clamped - i
+  const a = path[i]
+  const b = path[j]
+  const ax = a % GRID_W
+  const ay = Math.floor(a / GRID_W)
+  const bx = b % GRID_W
+  const by = Math.floor(b / GRID_W)
+  return { x: ax + (bx - ax) * f, y: ay + (by - ay) * f }
+}
+
+// ---------------------------------------------------------------- 类型
+
+export type SiegePhase = 'story' | 'battle' | 'won' | 'lost'
+
+export type PlacedTower = {
+  uid: string
+  cardId: string
+  tower: TowerClass
+  faction: string
+  chapter: string
+  cell: number
+  level: number
+  cooldownLeft: number
+  power: number
+  range: number
+  rate: number
+  shield: number
+}
+
+export type SiegeEnemy = {
+  uid: string
+  band: EnemyBand
+  hp: number
+  maxHp: number
+  speed: number
+  pos: number
+  slow: number
+  boss: boolean
+}
+
+export type Projectile = { fromX: number; fromY: number; toX: number; toY: number; life: number; color: string; chain: number }
+export type Particle = { x: number; y: number; life: number; color: string; kind: 'hit' | 'boom' | 'heal' }
+
+export type Skill = 'purge' | 'freeze' | 'overload' | 'repair'
+export const SKILLS: Array<{ id: Skill; name: string; glyph: string; cost: number; desc: string }> = [
+  { id: 'purge', name: '净化脉冲', glyph: '✷', cost: 40, desc: '全场敌人受一次高额伤害' },
+  { id: 'freeze', name: '相干冻结', glyph: '❄', cost: 35, desc: '全场敌人大幅减速' },
+  { id: 'overload', name: '能量过载', glyph: '⚡', cost: 45, desc: '所有塔立刻再打一轮并回能' },
+  { id: 'repair', name: '紧急修复', glyph: '✚', cost: 30, desc: '回复相干度并给全场上护盾' },
+]
+const SKILL_COST: Record<Skill, number> = { purge: 40, freeze: 35, overload: 45, repair: 30 }
+const SKILL_CD = 360
+
+export type PendingAction =
+  | { kind: 'deploy'; cardId: string; cell: number }
+  | { kind: 'upgrade'; uid: string }
+  | { kind: 'skill'; skill: Skill }
+
+export type PendingQuiz = { quiz: CodexQuiz; cardId: string; action: PendingAction }
+
+export type SiegeStats = {
+  kills: number
+  leaks: number
+  counterHits: number
+  deploys: number
+  upgrades: number
+  sells: number
+  skillsUsed: number
+  chainMax: number
+  factionsUsed: string[]
+  towersUsed: string[]
+  byBand: Record<string, number>
+}
+
+export type SiegeState = {
+  topicId: string
+  seed: number
+  phase: SiegePhase
+  tick: number
+  bandwidth: number
+  energy: number
+  core: number
+  coreMax: number
+  wave: number
+  waveTotal: number
+  spawnQueue: EnemyBand[]
+  spawnTimer: number
+  betweenWaves: boolean
+  quizCharges: number
+  towers: PlacedTower[]
+  enemies: SiegeEnemy[]
+  projectiles: Projectile[]
+  particles: Particle[]
+  hand: string[]
+  cooldowns: Record<Skill, number>
+  pendingQuiz: PendingQuiz | null
+  quizCount: number
+  quizRight: number
+  combo: number
+  maxCombo: number
+  stats: SiegeStats
+  log: string[]
+  missionsDone: string[]
+  rngState: number
+  uid: number
+}
+
+// ---------------------------------------------------------------- 工具
+
+function hashId(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+function cloneState(state: SiegeState): SiegeState {
+  return {
+    ...state,
+    towers: state.towers.map((one) => ({ ...one })),
+    enemies: state.enemies.map((one) => ({ ...one })),
+    projectiles: state.projectiles.map((one) => ({ ...one })),
+    particles: state.particles.map((one) => ({ ...one })),
+    hand: [...state.hand],
+    spawnQueue: [...state.spawnQueue],
+    cooldowns: { ...state.cooldowns },
+    stats: {
+      ...state.stats,
+      factionsUsed: [...state.stats.factionsUsed],
+      towersUsed: [...state.stats.towersUsed],
+      byBand: { ...state.stats.byBand },
+    },
+    log: [...state.log],
+    missionsDone: [...state.missionsDone],
+    pendingQuiz: state.pendingQuiz ? { ...state.pendingQuiz } : null,
+  }
+}
+
+function note(state: SiegeState, text: string): void {
+  state.log.push(text)
+  if (state.log.length > 40) state.log.shift()
+}
+
+function addUnique(list: string[], value: string): string[] {
+  return list.includes(value) ? list : [...list, value]
+}
+
+/** 六类塔每类至少一张、学派尽量铺开的手牌：本章卡优先，不足从全局补，seed 决定洗牌。 */
+export function drawHand(codex: CodexCard[], topicId: string, seed: number, size = 12): string[] {
+  const rng = createRng(hashId(`${topicId}:${seed}:hand`))
+  const chapter = cardsOfChapter(codex, topicId)
+  const chosen: CodexCard[] = []
+  const used = new Set<string>()
+  const take = (card: CodexCard) => {
+    if (!used.has(card.id)) { used.add(card.id); chosen.push(card) }
+  }
+  // 1. 六类塔各保底一张，优先从本章取，取不到从全局取
+  for (const cls of TOWER_CLASSES) {
+    const local = chapter.filter((one) => one.tower === cls.id)
+    const global = codex.filter((one) => one.tower === cls.id)
+    const pool = local.length > 0 ? local : global
+    if (pool.length > 0) take(pool[Math.floor(rng.next() * pool.length)])
+  }
+  // 2. 尽量覆盖七个学派
+  for (const faction of [...new Set(codex.map((one) => one.faction))]) {
+    if (chosen.some((one) => one.faction === faction)) continue
+    const local = chapter.filter((one) => one.faction === faction)
+    const pool = local.length > 0 ? local : codex.filter((one) => one.faction === faction)
+    if (pool.length > 0) take(pool[Math.floor(rng.next() * pool.length)])
+  }
+  // 3. 本章卡洗牌填满，再不够用全局高稀有度补
+  const rest = [...chapter].sort((a, b) => hashId(a.id + seed) - hashId(b.id + seed))
+  for (const card of rest) { if (chosen.length >= size) break; take(card) }
+  const premium = [...codex].filter((one) => one.rarity >= 4).sort((a, b) => hashId(b.id + seed) - hashId(a.id + seed))
+  for (const card of premium) { if (chosen.length >= size) break; take(card) }
+  return chosen.slice(0, size).map((one) => one.id)
+}
+
+/** 一波敌人：本章主频段加权，随机掺入别的病害，末波追加 3 只 Boss。 */
+export function waveQueue(topicId: string, wave: number, waveTotal: number, seed: number): EnemyBand[] {
+  const lore = chapterLore(topicId)
+  const rng = createRng(hashId(`${topicId}:${wave}:${seed}:wave`))
+  const count = waveSize(topicId, wave)
+  const out: EnemyBand[] = []
+  for (let i = 0; i < count; i += 1) {
+    if (rng.next() < 0.5) out.push(lore.dominant)
+    else out.push(ENEMY_BANDS[Math.floor(rng.next() * ENEMY_BANDS.length)].band)
+  }
+  if (wave === waveTotal) {
+    for (let i = 0; i < 3; i += 1) out.push(lore.dominant)
+  }
+  return out
+}
+
+function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, uid: number): SiegeEnemy {
+  const spec = enemyBandOf(band)
+  const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
+  const hp = Math.round(spec.hp * (16 + wave * 5 + index * 2) * (boss ? 3.2 : 1))
+  return {
+    uid: `e${uid}`,
+    band,
+    hp,
+    maxHp: hp,
+    speed: spec.speed * 0.055,
+    pos: 0,
+    slow: 0,
+    boss,
+  }
+}
+
+// ---------------------------------------------------------------- 开局
+
+/** 开一局：phase='story'，序章/本章剧情放完由 `beginBattle` 进战斗。 */
+export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219): SiegeState {
+  const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
+  const waveTotal = waveCount(topicId)
+  const state: SiegeState = {
+    topicId,
+    seed,
+    phase: 'story',
+    tick: 0,
+    bandwidth: 34 + index,
+    energy: 30,
+    core: 100,
+    coreMax: 100,
+    wave: 1,
+    waveTotal,
+    spawnQueue: waveQueue(topicId, 1, waveTotal, seed),
+    spawnTimer: 30,
+    betweenWaves: false,
+    quizCharges: 2,
+    towers: [],
+    enemies: [],
+    projectiles: [],
+    particles: [],
+    hand: drawHand(codex, topicId, seed),
+    cooldowns: { purge: 0, freeze: 0, overload: 0, repair: 0 },
+    pendingQuiz: null,
+    quizCount: 0,
+    quizRight: 0,
+    combo: 0,
+    maxCombo: 0,
+    stats: {
+      kills: 0, leaks: 0, counterHits: 0, deploys: 0, upgrades: 0, sells: 0,
+      skillsUsed: 0, chainMax: 0, factionsUsed: [], towersUsed: [], byBand: {},
+    },
+    log: [`【${chapterLore(topicId).node}】${chapterLore(topicId).epigraph}`, `第一波 · ${chapterLore(topicId).objective}`],
+    missionsDone: [],
+    rngState: hashId(`${topicId}:${seed}:battle`),
+    uid: 1,
+  }
+  return state
+}
+
+export function beginBattle(state: SiegeState): SiegeState {
+  if (state.phase !== 'story') return state
+  const next = cloneState(state)
+  next.phase = 'battle'
+  note(next, '相干核心已接入，防线开始运转。')
+  return next
+}
+
+// ---------------------------------------------------------------- 协同 / 伤害
+
+function cellXY(cell: number): { x: number; y: number } {
+  return { x: cell % GRID_W, y: Math.floor(cell / GRID_W) }
+}
+
+/** 一座塔的协同加成：同学派相邻 +15%、同章相邻 +10%、相邻阵列光环 +20%。 */
+export function synergyOf(state: SiegeState, tower: PlacedTower): number {
+  const here = cellXY(tower.cell)
+  let bonus = 0
+  for (const other of state.towers) {
+    if (other.uid === tower.uid) continue
+    const there = cellXY(other.cell)
+    if (Math.abs(here.x - there.x) + Math.abs(here.y - there.y) > 2) continue
+    if (other.faction === tower.faction) bonus += 0.15
+    if (other.chapter === tower.chapter) bonus += 0.1
+    if (other.tower === 'array') bonus += 0.2
+  }
+  return Math.min(0.9, bonus)
+}
+
+/** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击。 */
+export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand): number {
+  const counter = counterMultiplier(tower.tower, band)
+  const synergy = 1 + synergyOf(state, tower)
+  const combo = 1 + Math.min(6, state.combo) * 0.05
+  return tower.power * counter * synergy * combo
+}
+
+// ---------------------------------------------------------------- 部署 / 升级 / 出售 / 技能
+
+function armQuiz(state: SiegeState, codex: CodexCard[], cardId: string, action: PendingAction): boolean {
+  const card = cardById(codex, cardId)
+  if (!card || !card.quiz) return false
+  state.pendingQuiz = { quiz: card.quiz, cardId, action }
+  note(state, `知识检定 · ${card.title.slice(0, 18)}：答对强化这一步`)
+  return true
+}
+
+function towerFromCard(state: SiegeState, card: CodexCard, cell: number, boost: boolean): PlacedTower {
+  const level = boost ? 2 : 1
+  return {
+    uid: `t${state.uid}`,
+    cardId: card.id,
+    tower: card.tower,
+    faction: card.faction,
+    chapter: card.chapter,
+    cell,
+    level,
+    cooldownLeft: 0,
+    power: Math.round(card.power * (level === 2 ? 1.5 : 1)),
+    range: card.range,
+    rate: card.cooldown,
+    shield: 0,
+  }
+}
+
+export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string, cell: number): boolean {
+  const card = cardById(codex, cardId)
+  if (!card || state.phase !== 'battle' || state.pendingQuiz) return false
+  if (!state.hand.includes(cardId) || state.bandwidth < card.cost) return false
+  if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_W * GRID_H) return false
+  if (siegePath(state.topicId).includes(cell)) return false
+  if (state.towers.some((one) => one.cell === cell)) return false
+  return true
+}
+
+export function deployTower(state: SiegeState, codex: CodexCard[], cardId: string, cell: number): SiegeState {
+  if (!canDeploy(state, codex, cardId, cell)) return state
+  const next = cloneState(state)
+  if (next.quizCharges > 0 && armQuiz(next, codex, cardId, { kind: 'deploy', cardId, cell })) {
+    next.quizCharges -= 1
+    return next
+  }
+  return applyDeploy(next, codex, cardId, cell, false)
+}
+
+export function applyDeploy(state: SiegeState, codex: CodexCard[], cardId: string, cell: number, boost: boolean): SiegeState {
+  const card = cardById(codex, cardId)
+  if (!card) return state
+  const next = cloneState(state)
+  next.bandwidth -= card.cost
+  const tower = towerFromCard(next, card, cell, boost)
+  next.uid += 1
+  next.towers.push(tower)
+  next.hand = next.hand.filter((one) => one !== cardId)
+  next.hand.push(drawHand(codex, next.topicId, next.seed + next.uid, 1)[0] ?? cardId)
+  next.stats.deploys += 1
+  next.stats.factionsUsed = addUnique(next.stats.factionsUsed, card.faction)
+  next.stats.towersUsed = addUnique(next.stats.towersUsed, card.tower)
+  note(next, `部署「${card.title.slice(0, 16)}」(${card.faction} · ${card.tower}${boost ? ' · 检定强化' : ''})`)
+  return next
+}
+
+export function upgradeTower(state: SiegeState, codex: CodexCard[], uid: string): SiegeState {
+  const tower = state.towers.find((one) => one.uid === uid)
+  const card = tower ? cardById(codex, tower.cardId) : undefined
+  if (!tower || !card || tower.level >= 3 || state.phase !== 'battle' || state.pendingQuiz) return state
+  const cost = card.cost * tower.level
+  if (state.bandwidth < cost) return state
+  const next = cloneState(state)
+  if (armQuiz(next, codex, tower.cardId, { kind: 'upgrade', uid })) return next
+  return applyUpgrade(next, codex, uid, false)
+}
+
+export function applyUpgrade(state: SiegeState, codex: CodexCard[], uid: string, boost: boolean): SiegeState {
+  const tower = state.towers.find((one) => one.uid === uid)
+  const card = tower ? cardById(codex, tower.cardId) : undefined
+  if (!tower || !card || tower.level >= 3) return state
+  const next = cloneState(state)
+  const live = next.towers.find((one) => one.uid === uid)!
+  next.bandwidth -= card.cost * live.level
+  live.level += 1
+  live.power = Math.round(live.power * (boost ? 1.8 : 1.5))
+  if (live.level === 3) live.range += 1
+  live.rate = Math.max(5, live.rate - 3)
+  next.stats.upgrades += 1
+  note(next, `升级「${card.title.slice(0, 16)}」到 ${live.level} 级${boost ? '（检定强化）' : ''}`)
+  return next
+}
+
+export function sellTower(state: SiegeState, codex: CodexCard[], uid: string): SiegeState {
+  const tower = state.towers.find((one) => one.uid === uid)
+  const card = tower ? cardById(codex, tower.cardId) : undefined
+  if (!tower || !card || state.phase !== 'battle' || state.pendingQuiz) return state
+  const next = cloneState(state)
+  next.towers = next.towers.filter((one) => one.uid !== uid)
+  next.bandwidth += Math.round(card.cost * (0.6 + 0.2 * (tower.level - 1)))
+  next.hand.push(card.id)
+  next.stats.sells += 1
+  note(next, `出售「${card.title.slice(0, 16)}」，回收带宽`)
+  return next
+}
+
+export function canUseSkill(state: SiegeState, skill: Skill): boolean {
+  return state.phase === 'battle' && !state.pendingQuiz && state.energy >= SKILL_COST[skill] && state.cooldowns[skill] <= 0
+}
+
+export function castSkill(state: SiegeState, codex: CodexCard[], skill: Skill): SiegeState {
+  if (!canUseSkill(state, skill)) return state
+  const next = cloneState(state)
+  // 技能恒定挂一次知识检定：题从场上/手牌里挑一张卡，767 题都能被抽到
+  const source = next.towers.length > 0
+    ? next.towers[next.uid % next.towers.length].cardId
+    : next.hand[next.uid % Math.max(1, next.hand.length)]
+  if (armQuiz(next, codex, source, { kind: 'skill', skill })) return next
+  return applySkill(next, skill, false)
+}
+
+export function applySkill(state: SiegeState, skill: Skill, boost: boolean): SiegeState {
+  const next = cloneState(state)
+  const power = boost ? 2 : 1
+  next.energy -= SKILL_COST[skill]
+  next.cooldowns[skill] = SKILL_CD
+  next.stats.skillsUsed += 1
+  if (skill === 'purge') {
+    const dmg = 26 * power
+    for (const enemy of next.enemies) enemy.hp -= dmg
+    next.particles.push({ x: 6, y: 4, life: 24, color: '#e0a03a', kind: 'boom' })
+    note(next, `净化脉冲：全场 ${Math.round(dmg)} 点伤害${boost ? '（检定翻倍）' : ''}`)
+  } else if (skill === 'freeze') {
+    for (const enemy of next.enemies) enemy.slow = 120 * power
+    note(next, '相干冻结：全场减速')
+  } else if (skill === 'overload') {
+    for (const enemy of next.enemies) enemy.hp -= 14 * power
+    next.energy += 14
+    note(next, '能量过载：全塔齐射并回能')
+  } else {
+    next.core = Math.min(next.coreMax, next.core + 18 * power)
+    for (const tower of next.towers) tower.shield += 8 * power
+    note(next, `紧急修复：相干度 +${18 * power}，全场上护盾`)
+  }
+  return next
+}
+
+/** 判一次知识检定：答对执行强化动作 + 连击与能量，答错只给基础效果。 */
+export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number): SiegeState {
+  if (!state.pendingQuiz) return state
+  const pending = state.pendingQuiz
+  const right = Number.isInteger(choice) && choice === pending.quiz.answer
+  let next = cloneState(state)
+  next.pendingQuiz = null
+  next.quizCount += 1
+  if (right) {
+    next.quizRight += 1
+    next.combo += 1
+    next.maxCombo = Math.max(next.maxCombo, next.combo)
+    next.energy += 10 + 2 * next.combo
+    note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
+  } else {
+    next.combo = 0
+    note(next, `检定答错 · 正确答案：${pending.quiz.options[pending.quiz.answer]}`)
+  }
+  const action = pending.action
+  if (action.kind === 'deploy') next = applyDeploy(next, codex, action.cardId, action.cell, right)
+  else if (action.kind === 'upgrade') next = applyUpgrade(next, codex, action.uid, right)
+  else next = applySkill(next, action.skill, right)
+  return next
+}
+
+/** 过波奖励后提前开下一波（betweenWaves 时可用）。 */
+export function nextWave(state: SiegeState): SiegeState {
+  if (state.phase !== 'battle' || !state.betweenWaves || state.pendingQuiz) return state
+  const next = cloneState(state)
+  next.betweenWaves = false
+  next.quizCharges = 2
+  next.bandwidth += 6
+  next.wave += 1
+  next.spawnQueue = waveQueue(next.topicId, next.wave, next.waveTotal, next.seed)
+  next.spawnTimer = 24
+  note(next, `第 ${next.wave} 波 · 提前开波奖励 6 带宽`)
+  return next
+}
+
+// ---------------------------------------------------------------- 单步推进
+
+function spawnStep(state: SiegeState, rng: () => number): void {
+  if (state.spawnQueue.length === 0) return
+  if (state.spawnTimer > 0) { state.spawnTimer -= 1; return }
+  const band = state.spawnQueue.shift()!
+  const boss = state.wave === state.waveTotal && state.spawnQueue.length < 3 && enemyBandOf(band).hp > 0 && rng() < 0.34
+  state.enemies.push(enemyOf(band, state.wave, state.topicId, boss, state.uid))
+  state.uid += 1
+  state.spawnTimer = 16 + Math.floor(rng() * 10)
+}
+
+function moveStep(state: SiegeState, path: number[]): void {
+  const survivors: SiegeEnemy[] = []
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0) continue
+    const factor = enemy.slow > 0 ? 0.45 : 1
+    enemy.pos += enemy.speed * factor
+    if (enemy.slow > 0) enemy.slow -= 1
+    if (enemy.pos >= path.length - 1) {
+      // 漏过：先扣塔上护盾，再扣相干度
+      let leak = enemyBandOf(enemy.band).leak * (enemy.boss ? 3 : 1)
+      for (const tower of state.towers) {
+        if (leak <= 0) break
+        if (tower.shield <= 0) continue
+        const absorbed = Math.min(tower.shield, leak)
+        tower.shield -= absorbed
+        leak -= absorbed
+      }
+      state.core = Math.max(0, state.core - leak * 6)
+      state.stats.leaks += 1
+      note(state, `${enemyBandOf(enemy.band).name}${enemy.boss ? '（Boss）' : ''}漏过防线！`)
+    } else {
+      survivors.push(enemy)
+    }
+  }
+  state.enemies = survivors
+}
+
+function targetInRange(state: SiegeState, tower: PlacedTower, path: number[]): SiegeEnemy[] {
+  const here = cellXY(tower.cell)
+  return state.enemies
+    .filter((enemy) => enemy.hp > 0)
+    .map((enemy) => ({ enemy, at: pathPoint(path, enemy.pos) }))
+    .filter((one) => Math.hypot(one.at.x - here.x, one.at.y - here.y) <= tower.range)
+    .sort((a, b) => b.enemy.pos - a.enemy.pos)
+    .map((one) => one.enemy)
+}
+
+function hurt(state: SiegeState, enemy: SiegeEnemy, amount: number, path: number[], color: string): void {
+  enemy.hp -= amount
+  const at = pathPoint(path, enemy.pos)
+  state.particles.push({ x: at.x, y: at.y, life: 10, color, kind: 'hit' })
+}
+
+function attackStep(state: SiegeState, path: number[]): void {
+  for (const tower of state.towers) {
+    if (tower.cooldownLeft > 0) { tower.cooldownLeft -= 1; continue }
+    const targets = targetInRange(state, tower, path)
+    if (targets.length === 0) continue
+    const main = targets[0]
+    const dmg = damageOf(state, tower, main.band)
+    const color = TOWER_CLASSES.find((one) => one.id === tower.tower)!.color
+    if (counterMultiplier(tower.tower, main.band) > 1) state.stats.counterHits += 1
+    const here = cellXY(tower.cell)
+    const at = pathPoint(path, main.pos)
+    state.projectiles.push({ fromX: here.x, fromY: here.y, toX: at.x, toY: at.y, life: 8, color, chain: tower.tower === 'sync' ? 3 : 1 })
+    if (tower.tower === 'amp') {
+      hurt(state, main, dmg, path, color)
+    } else if (tower.tower === 'filter') {
+      hurt(state, main, dmg * 0.8, path, color)
+      main.slow = 90
+    } else if (tower.tower === 'mod') {
+      for (const enemy of state.enemies) {
+        if (enemy.hp <= 0) continue
+        const p = pathPoint(path, enemy.pos)
+        if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.6) hurt(state, enemy, dmg * 0.65, path, color)
+      }
+      state.particles.push({ x: at.x, y: at.y, life: 14, color, kind: 'boom' })
+    } else if (tower.tower === 'code') {
+      state.core = Math.min(state.coreMax, state.core + dmg * 0.12)
+      for (const other of state.towers) other.shield += dmg * 0.08
+      state.particles.push({ x: here.x, y: here.y, life: 12, color, kind: 'heal' })
+    } else if (tower.tower === 'sync') {
+      let chain = 0
+      for (const enemy of targets.slice(0, 3)) {
+        hurt(state, enemy, dmg * Math.pow(0.72, chain), path, color)
+        chain += 1
+      }
+      state.stats.chainMax = Math.max(state.stats.chainMax, chain)
+    } else {
+      hurt(state, main, dmg * 0.9, path, color)
+    }
+    tower.cooldownLeft = tower.rate
+  }
+}
+
+function killStep(state: SiegeState, path: number[]): void {
+  const survivors: SiegeEnemy[] = []
+  for (const enemy of state.enemies) {
+    if (enemy.hp > 0) { survivors.push(enemy); continue }
+    state.stats.kills += 1
+    state.stats.byBand[enemy.band] = (state.stats.byBand[enemy.band] ?? 0) + 1
+    state.energy = Math.min(120, state.energy + (enemy.boss ? 6 : 1.2))
+    state.bandwidth += enemy.boss ? 4 : 0.4
+    const at = pathPoint(path, enemy.pos)
+    state.particles.push({ x: at.x, y: at.y, life: 16, color: enemyBandOf(enemy.band).color, kind: 'boom' })
+  }
+  state.enemies = survivors
+}
+
+function fxStep(state: SiegeState): void {
+  state.projectiles = state.projectiles.filter((one) => one.life-- > 0)
+  state.particles = state.particles.filter((one) => one.life-- > 0)
+}
+
+function waveStep(state: SiegeState): void {
+  if (state.spawnQueue.length > 0 || state.enemies.length > 0 || state.betweenWaves) return
+  if (state.wave >= state.waveTotal) {
+    state.phase = 'won'
+    note(state, `【${chapterLore(state.topicId).node}】${chapterLore(state.topicId).victory}`)
+    return
+  }
+  state.betweenWaves = true
+  state.bandwidth += 10 + state.wave
+  state.energy = Math.min(120, state.energy + 12)
+  state.quizCharges = 2
+  note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${10 + state.wave}`)
+}
+
+/** 推进一个 tick：纯函数，返回新 state；检定弹窗时战斗冻结。 */
+export function stepSiege(state: SiegeState): SiegeState {
+  if (state.phase !== 'battle' || state.pendingQuiz) return state
+  const next = cloneState(state)
+  const rng = createRng(next.rngState).next
+  const path = siegePath(next.topicId)
+  next.tick += 1
+  next.energy = Math.min(120, next.energy + 0.2)
+  for (const skill of Object.keys(next.cooldowns) as Skill[]) {
+    if (next.cooldowns[skill] > 0) next.cooldowns[skill] -= 1
+  }
+  spawnStep(next, rng)
+  moveStep(next, path)
+  attackStep(next, path)
+  killStep(next, path)
+  fxStep(next)
+  waveStep(next)
+  if (next.core <= 0) {
+    next.phase = 'lost'
+    note(next, `【${chapterLore(next.topicId).node}】${chapterLore(next.topicId).defeat}`)
+  } else {
+    next.missionsDone = evaluateMissions(next)
+  }
+  next.rngState = (next.rngState + 1) >>> 0
+  return next
+}
+
+// ---------------------------------------------------------------- 任务 / 成就 / 结算
+
+/** 13 条支线判据，与 lore.SIDE_POOL 同序；8 条挑战判据循环取。 */
+const SIDE_CHECKS: Array<(s: SiegeState) => boolean> = [
+  (s) => s.stats.factionsUsed.length >= 3,
+  (s) => s.quizRight >= 1,
+  (s) => s.wave >= 3 && !s.stats.towersUsed.includes('code'),
+  (s) => s.towers.some((one) => one.level >= 3),
+  (s) => s.towers.some((one) => one.tower === 'array') && s.towers.some((one) => one.tower === 'amp'),
+  (s) => s.stats.counterHits >= 6,
+  (s) => s.core >= 80 && s.wave >= s.waveTotal - 1,
+  (s) => s.stats.factionsUsed.length >= 4,
+  (s) => s.maxCombo >= 3,
+  (s) => s.stats.sells >= 1 && s.stats.deploys >= 2,
+  (s) => s.wave >= 3 && s.stats.leaks === 0,
+  (s) => s.stats.chainMax >= 4,
+  (s) => s.stats.towersUsed.length >= 3,
+]
+const CHALLENGE_CHECKS: Array<(s: SiegeState) => boolean> = [
+  (s) => s.core >= 90,
+  (s) => s.quizCount >= 2 && s.quizRight === s.quizCount,
+  (s) => s.stats.leaks === 0,
+  (s) => s.maxCombo >= 5,
+  (s) => s.stats.skillsUsed === 0,
+  (s) => s.stats.deploys <= 6,
+  (s) => s.stats.counterHits >= 20,
+  (s) => s.core >= 95,
+]
+
+/** 当前已完成的任务 id：主线在通关时置位，支线/挑战随时按战报现算。 */
+export function evaluateMissions(state: SiegeState): string[] {
+  const missions = chapterMissions(state.topicId)
+  const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === state.topicId))
+  const done: string[] = []
+  if (state.phase === 'won') done.push(missions[0].id)
+  const side = SIDE_CHECKS[index % SIDE_CHECKS.length]
+  if (side(state)) done.push(missions[1].id)
+  const challenge = CHALLENGE_CHECKS[index % CHALLENGE_CHECKS.length]
+  if (challenge(state) && (state.phase === 'won' || state.wave >= 2)) done.push(missions[2].id)
+  return done
+}
+
+export type SiegeReport = {
+  topicId: string
+  won: boolean
+  core: number
+  wave: number
+  waveTotal: number
+  stars: number
+  quizCount: number
+  quizRight: number
+  maxCombo: number
+  missions: string[]
+  missionCount: number
+  achievements: string[]
+  kills: number
+  leaks: number
+  counterHits: number
+  factions: number
+  classes: number
+}
+
+/** 结算：星级按相干度、任务数、检定正确率三项现算；成就按单局战报判定。 */
+export function siegeReport(state: SiegeState): SiegeReport {
+  const missions = evaluateMissions(state)
+  const all = chapterMissions(state.topicId)
+  let stars = 0
+  if (state.phase === 'won') {
+    stars = 1
+    if (state.core >= 70 || missions.length >= 2) stars = 2
+    if (state.core >= 90 && missions.length >= 2 && (state.quizCount === 0 || state.quizRight / state.quizCount >= 0.6)) stars = 3
+  }
+  const achievements: string[] = []
+  const push = (id: string, ok: boolean) => { if (ok) achievements.push(id) }
+  push('first-light', state.phase === 'won')
+  push('seven-books', state.stats.factionsUsed.length >= 7)
+  push('all-classes', state.stats.towersUsed.length >= 6)
+  push('perfect-quiz', state.quizCount >= 3 && state.quizRight === state.quizCount)
+  push('no-leak', state.phase === 'won' && state.stats.leaks === 0)
+  push('flawless', state.phase === 'won' && state.core >= state.coreMax)
+  push('chain-master', state.maxCombo >= 6)
+  return {
+    topicId: state.topicId,
+    won: state.phase === 'won',
+    core: Math.round(state.core),
+    wave: state.wave,
+    waveTotal: state.waveTotal,
+    stars,
+    quizCount: state.quizCount,
+    quizRight: state.quizRight,
+    maxCombo: state.maxCombo,
+    missions,
+    missionCount: all.length,
+    achievements,
+    kills: state.stats.kills,
+    leaks: state.stats.leaks,
+    counterHits: state.stats.counterHits,
+    factions: state.stats.factionsUsed.length,
+    classes: state.stats.towersUsed.length,
+  }
+}
+
+// ---------------------------------------------------------------- 存档
+
+export type SiegeRun = {
+  chapter: string
+  at: number
+  won: boolean
+  stars: number
+  core: number
+  quizRight: number
+  quizCount: number
+  achievements: string[]
+}
+export type SiegeSave = { runs: SiegeRun[]; achievements: string[]; codexSeen: string[] }
+
+function isRun(value: unknown): value is SiegeRun {
+  if (!value || typeof value !== 'object') return false
+  const row = value as Record<string, unknown>
+  const num = (key: string) => typeof row[key] === 'number' && Number.isFinite(row[key] as number) && (row[key] as number) >= 0
+  return (
+    typeof row.chapter === 'string' && /^ch\d\d$/.test(row.chapter) &&
+    typeof row.won === 'boolean' && num('at') && num('stars') && num('core') &&
+    num('quizRight') && num('quizCount') && (row.stars as number) <= 3 &&
+    Array.isArray(row.achievements) && (row.achievements as unknown[]).every((one) => typeof one === 'string')
+  )
+}
+
+/** 读存档：坏 JSON / 坏字段一律当新档，绝不把页面带崩。 */
+export function parseSiegeSave(raw: string | null): SiegeSave {
+  const empty: SiegeSave = { runs: [], achievements: [], codexSeen: [] }
+  if (!raw) return empty
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return empty
+    const row = parsed as Record<string, unknown>
+    const strList = (value: unknown) => Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []
+    return {
+      runs: Array.isArray(row.runs) ? row.runs.filter(isRun).slice(-SIEGE_LIMIT) : [],
+      achievements: strList(row.achievements).filter((one) => ACHIEVEMENTS.some((a) => a.id === one)),
+      codexSeen: strList(row.codexSeen),
+    }
+  } catch {
+    return empty
+  }
+}
+
+export function serializeSiegeSave(save: SiegeSave): string {
+  return JSON.stringify(save)
+}
+
+/** 合并一局战报进存档：通关章数、成就、图鉴检视都累加去重。 */
+export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string[], now: number): SiegeSave {
+  const run: SiegeRun = {
+    chapter: report.topicId, at: now, won: report.won, stars: report.stars,
+    core: report.core, quizRight: report.quizRight, quizCount: report.quizCount,
+    achievements: report.achievements,
+  }
+  return {
+    runs: [...save.runs.filter((one) => !(one.chapter === run.chapter && one.at === now)), run].slice(-SIEGE_LIMIT),
+    achievements: [...new Set([...save.achievements, ...report.achievements])],
+    codexSeen: [...new Set([...save.codexSeen, ...seen])].slice(-800),
+  }
+}
+
+/** 存档汇总：通关章、总星、成就、图鉴检视数，战役地图与成就面板共用。 */
+export function siegeSummary(save: SiegeSave) {
+  const cleared = new Set(save.runs.filter((one) => one.won).map((one) => one.chapter))
+  const stars: Record<string, number> = {}
+  for (const run of save.runs) stars[run.chapter] = Math.max(stars[run.chapter] ?? 0, run.stars)
+  return {
+    cleared: cleared.size,
+    chapters: [...cleared].sort(),
+    totalStars: Object.values(stars).reduce((a, b) => a + b, 0),
+    achievements: save.achievements,
+    codexSeen: save.codexSeen.length,
+    best: stars,
+  }
+}
+
+export const SIEGE_STORAGE_KEY = SIEGE_KEY

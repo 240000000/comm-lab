@@ -26,6 +26,7 @@ const LessonPage = lazy(() => import('./labs/LessonPage').then((m) => ({ default
 const ReportPage = lazy(() => import('./labs/ReportPage').then((m) => ({ default: m.ReportPage })))
 const ProjectPage = lazy(() => import('./labs/ProjectPage').then((m) => ({ default: m.ProjectPage })))
 const ArcadePage = lazy(() => import('./labs/ArcadePage').then((m) => ({ default: m.ArcadePage })))
+const SiegePage = lazy(() => import('./labs/SiegePage').then((m) => ({ default: m.SiegePage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -164,6 +165,20 @@ function CardArt({ kind }: { kind: string }) {
       </svg>
     )
   }
+  if (kind === 'siege') {
+    return (
+      <svg {...common}>
+        <path d="M14 28c14 0 14-14 28-14s14 14 28 14 14-10 28-10" fill="none" stroke="currentColor" strokeWidth="1.4" opacity=".55" strokeDasharray="3 3" />
+        {[24, 56, 88].map((x) => (
+          <g key={x}>
+            <path d={`M${x} 20l6-9 6 9v10h-12z`} fill="none" stroke="currentColor" strokeWidth="1.3" />
+            <circle cx={x + 6} cy="16" r="2" fill="currentColor" />
+          </g>
+        ))}
+        <path d="M60 4l1.6 3.4L65 9l-3.4 1.6L60 14l-1.6-3.4L55 9l3.4-1.6z" fill="currentColor" />
+      </svg>
+    )
+  }
   return (
     <svg {...common}>
       <path d="M12 26c10-18 18 4 28-4s16 8 26 0 20 2 30-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
@@ -220,6 +235,13 @@ const modules = [
     name: '十三章闯关小游戏',
     desc: '词表把七本书 767 屏归到 13 章，每章 6 道从内容现算的混合题，连击计分、通关授星，答完直达那一屏',
     href: '#/arcade',
+  },
+  {
+    id: 'siege',
+    tag: '剧情塔防',
+    name: '熵潮 · 灯塔防线',
+    desc: '三幕剧情 + 13 章战役：767 屏现算成六类知识塔，克制环、协同光环、四种技能与知识检定，守住相干核心',
+    href: '#/siege',
   },
 ]
 
@@ -469,6 +491,14 @@ export default function App() {
     return (
       <PageShell>
         <ArcadePage key={hash} />
+      </PageShell>
+    )
+  }
+
+  if (route === 'siege') {
+    return (
+      <PageShell>
+        <SiegePage key={hash} />
       </PageShell>
     )
   }
@@ -746,6 +776,9 @@ export default function App() {
           </a>
           <a className="foot-limits" href="#/arcade">
             十三章闯关 · 查看
+          </a>
+          <a className="foot-limits" href="#/siege">
+            灯塔防线 · 查看
           </a>
         </footer>
       </main>

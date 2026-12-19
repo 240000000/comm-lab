@@ -1,0 +1,156 @@
+/**
+ * 《熵潮 · 灯塔防线》的覆盖清单：站内加了新章/新书/新页却没跟上引擎，或删了玩法判据，会在这里红。
+ *
+ * 与 R684 窄屏、R685 键盘、R686 闯关的清单同一思路：真页/引擎只在跑的时候说话，
+ * 这份清单让「767 屏全覆盖、13 章剧情、六类塔六频段四技能、任务成就、路由与入口、样式含窄屏」
+ * 在 npm test 里先红一次。
+ */
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseHash } from '../src/router.ts'
+
+const ROOT = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+const lore = read('src/course/lore.ts')
+const codex = read('src/course/codex.ts')
+const siege = read('src/course/siege.ts')
+const draw = read('src/course/siegeDraw.ts')
+const page = read('src/labs/SiegePage.tsx')
+const router = read('src/router.ts')
+const app = read('src/App.tsx')
+const css = read('src/App.css')
+const packIndex = JSON.parse(read('public/content/index.json'))
+const mobile = read('scripts/spot-mobile.mjs')
+const keyboard = read('scripts/spot-keyboard.mjs')
+
+function pagesOf(script: string): Array<{ name: string; hash: string; ready: string }> {
+  const block = script.match(/const PAGES = \[([\s\S]*?)\n\]/)?.[1] ?? ''
+  return [...block.matchAll(/\{ name: '([^']+)', hash: '([^']+)', ready: '([^']+)' \}/g)].map(
+    (one) => ({ name: one[1], hash: one[2], ready: one[3] }),
+  )
+}
+
+test('世界观：13 章剧情、三幕、七学派、六类塔、六频段、四技能、任务成就都写死', () => {
+  assert.match(lore, /export const CHAPTER_LORE/)
+  assert.match(lore, /export const PROLOGUE/)
+  assert.match(lore, /export const EPILOGUE/)
+  assert.match(lore, /export const ACHIEVEMENTS/)
+  assert.match(lore, /export const ACTS/)
+  assert.match(lore, /export const FACTIONS/)
+  assert.match(lore, /export const TOWER_CLASSES/)
+  assert.match(lore, /export const ENEMY_BANDS/)
+  assert.match(lore, /export function chapterMissions/)
+  assert.match(lore, /export function counterMultiplier/)
+  assert.match(lore, /export function waveCount/)
+  assert.equal(packIndex.packs.length, 7)
+  // 六类塔六种机制、六频段各有天敌、克制倍率三档
+  assert.match(lore, /counters: 'noise'/)
+  assert.match(lore, /return 1\.6/)
+  assert.match(lore, /return 0\.62/)
+  assert.match(siege, /export const SKILLS: Array</)
+  for (const skill of ['purge', 'freeze', 'overload', 'repair']) assert.match(siege, new RegExp(`id: '${skill}'`))
+})
+
+test('图鉴层：767 屏现算、六类塔概念词、四类现算数值与三类检定题都在', () => {
+  assert.match(codex, /export function codexOf/)
+  assert.match(codex, /export function towerOfPoint/)
+  assert.match(codex, /export const TOWER_TERMS/)
+  assert.match(codex, /viewOfPoint/)
+  assert.match(codex, /splitReadoutValue/)
+  assert.match(codex, /export function codexStats/)
+  assert.match(codex, /export type QuizKind = 'hit' \| 'match' \| 'judge'/)
+  for (const fn of ['hitQuiz', 'matchQuiz', 'judgeQuiz']) assert.match(codex, new RegExp(`function ${fn}\\(`))
+  assert.match(codex, /const stats = statsOf\(tower, rarity, reading\.value\)/)
+  assert.match(codex, /function rarityOf/)
+  assert.match(codex, /function affixesOf/)
+})
+
+test('引擎层：六类塔机制、克制/协同/检定/波次/任务/成就/存档的判据没被删', () => {
+  const markers = [
+    'export const GRID_W = 12', 'export const GRID_H = 8',
+    'export function siegePath', 'export function drawHand', 'export function waveQueue',
+    'export function startSiege', 'export function beginBattle', 'export function synergyOf',
+    'export function damageOf', 'export function deployTower', 'export function upgradeTower',
+    'export function sellTower', 'export function castSkill', 'export function answerQuiz',
+    'export function nextWave', 'export function stepSiege', 'export function evaluateMissions',
+    'export function siegeReport', 'export function parseSiegeSave', 'export function mergeSiegeRun',
+    'export const SIEGE_STORAGE_KEY',
+  ]
+  for (const marker of markers) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  // 六类塔的分支处理：前五类显式判断，array 走 else 分支
+  for (const tower of ['amp', 'filter', 'mod', 'code', 'sync']) assert.match(siege, new RegExp(`tower\\.tower === '${tower}'`))
+  assert.match(siege, /hurt\(state, main, dmg \* 0\.9, path, color\)/)
+  assert.match(siege, /counterMultiplier\(tower\.tower, main\.band\)/)
+  assert.match(siege, /const SIDE_CHECKS/)
+  assert.match(siege, /const CHALLENGE_CHECKS/)
+  assert.match(siege, /createRng\(next\.rngState\)\.next/)
+  assert.match(draw, /export function boardOf/)
+})
+
+test('真包跑一遍：767 卡 767 题、7 学派 13 章 6 类塔，每章剧情与任务齐', async () => {
+  const { codexOf, codexStats } = await import('../src/course/codex.ts')
+  const { CHAPTER_LORE, ACHIEVEMENTS, chapterMissions, TOWER_CLASSES, ENEMY_BANDS } = await import('../src/course/lore.ts')
+  const { TOPICS } = await import('../src/course/concepts.ts')
+  const packs = packIndex.packs.map((entry: { path: string }) => JSON.parse(read(`public/content/${entry.path}`)))
+  const st = codexStats(codexOf(packs))
+  assert.equal(st.cards, 767)
+  assert.equal(st.quizzes, 767)
+  assert.equal(st.factions, 7)
+  assert.equal(st.chapters, 13)
+  assert.equal(Object.keys(st.towers).length, 6)
+  assert.equal(CHAPTER_LORE.length, 13)
+  assert.equal(TOPICS.length, 13)
+  assert.equal(TOWER_CLASSES.length, 6)
+  assert.equal(ENEMY_BANDS.length, 6)
+  assert.equal(ACHIEVEMENTS.length, 10)
+  for (const topic of TOPICS) {
+    const l = CHAPTER_LORE.find((one: { topicId: string }) => one.topicId === topic.topicId)
+    assert.ok(l && l.intro.length >= 2 && l.victory && l.defeat && l.objective, `${topic.topicId} 剧情不全`)
+    assert.equal(chapterMissions(topic.topicId).length, 3)
+  }
+})
+
+test('路由、页面分支、首页卡片与专属图形、页脚入口都在', () => {
+  assert.equal(parseHash('#/siege'), 'siege')
+  assert.equal(parseHash('#/siege?ch=ch08'), 'siege')
+  assert.match(router, /\| 'siege'/)
+  assert.match(app, /const SiegePage = lazy\(/)
+  assert.match(app, /if \(route === 'siege'\)/)
+  assert.match(app, /if \(kind === 'siege'\)/)
+  assert.match(app, /id: 'siege'/)
+  assert.match(app, /href: '#\/siege'/)
+  assert.match(page, /className="lab course siege-page"/)
+  assert.match(page, /SIEGE_STORAGE_KEY|commlab\.siege\.v1/)
+})
+
+test('窄屏与键盘两个真页闸门都补了灯塔防线场景', () => {
+  const union = router.match(/export type Route =([\s\S]*?)\n\n/)?.[1] ?? ''
+  const routes = [...union.matchAll(/'([a-z]+)'/g)].map((one) => one[1])
+  for (const script of [mobile, keyboard]) {
+    const pages = pagesOf(script)
+    const covered = new Set(pages.map((one) => parseHash(one.hash)))
+    const missing = routes.filter((route) => route !== 'pack' && !covered.has(route))
+    assert.deepEqual(missing, [], `漏补场景：${missing.join(',')}`)
+    assert.equal(pages.length, routes.length - 1)
+    assert.ok(pages.some((one) => one.hash === '#/siege' && one.ready === '.siege-page'))
+  }
+})
+
+test('页面：剧情、canvas 战场、手牌、四技能、检定弹窗、图鉴、任务成就、结算都在，样式含窄屏', () => {
+  for (const marker of [
+    'siege-story', 'siege-dialogue', 'siege-canvas', 'siege-hud', 'siege-hand', 'siege-card',
+    'siege-skills', 'siege-skill', 'siege-quiz', 'siege-quiz-option', 'siege-codex-list',
+    'siege-missions', 'siege-ach-list', 'siege-result', 'siege-nodes', 'siege-log',
+  ]) assert.match(page, new RegExp(`className="[^"]*${marker}`))
+  assert.match(page, /stepSiege\(cur\)/)
+  assert.match(page, /boardOf\(next, codexRef\.current/)
+  assert.match(page, /answerQuiz\(s, c, at\)/)
+  assert.match(page, /castSkill\(s, c, sk\.id\)/)
+  assert.match(page, /mergeSiegeRun\(prev, report/)
+  assert.match(css, /\.siege-layout \{/)
+  assert.match(css, /\.siege-canvas \{/)
+  assert.match(css, /\.siege-quiz-mask \{/)
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-hand/)
+})

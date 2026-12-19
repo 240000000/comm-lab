@@ -51,6 +51,7 @@ const PAGES = [
   { name: '学习报告', hash: '#/report', ready: '.report-page' },
   { name: '项目任务卡', hash: '#/project?id=comm', ready: '.project-page' },
   { name: '十三章闯关', hash: '#/arcade', ready: '.arcade-page' },
+  { name: '灯塔防线', hash: '#/siege', ready: '.siege-page' },
   { name: '已知限制', hash: '#/limits', ready: '.limits-head' },
 ]
 const SCENES = [

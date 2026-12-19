@@ -1,0 +1,707 @@
+/**
+ * 《熵潮 · 灯塔防线》主页面：剧情 → 13 章战役 → 塔防战斗 → 结算，外加 767 卡图鉴与成就。
+ *
+ * 页面只摆状态与收集点击：rAF 每帧调 `stepSiege` 拿新状态、用 `boardOf` 的图元画 canvas，
+ * HUD 每 5 帧同步一次 React 树（画布 60fps、界面 12fps，互不拖累）。
+ * 一切游戏数值来自 `siege.ts` / `codex.ts` / `lore.ts`，成绩与图鉴检视写本机 `commlab.siege.v1`。
+ * 地址形如 `#/siege`（可带 `?ch=ch08` 直接进一章）。
+ */
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { loadAllPacks } from '../content/packs.ts'
+import { codexOf, codexStats, cardById, type CodexCard } from '../course/codex.ts'
+import { boardOf, type Board } from '../course/siegeDraw.ts'
+import {
+  ACHIEVEMENTS, ACTS, CHAPTER_LORE, chapterLore, chapterMissions, EPILOGUE, enemyBandOf,
+  FACTIONS, PROLOGUE, TOWER_CLASSES, towerClassOf, type DialogueLine,
+} from '../course/lore.ts'
+import {
+  answerQuiz, beginBattle, canUseSkill, castSkill, deployTower, GRID_H, GRID_W,
+  mergeSiegeRun, nextWave, parseSiegeSave, sellTower, serializeSiegeSave, siegeReport,
+  siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
+  type SiegeSave, type SiegeState,
+} from '../course/siege.ts'
+
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; codex: CodexCard[]; save: SiegeSave }
+  | { kind: 'failed'; message: string }
+
+const TOPIC_KEY = 'commlab.siege.topic.v1'
+
+function readTopic(): string {
+  try {
+    const at = window.location.hash.indexOf('?')
+    const value = new URLSearchParams(at === -1 ? '' : window.location.hash.slice(at + 1)).get('ch')
+    return value && /^ch\d\d$/.test(value) ? value : (window.localStorage.getItem(TOPIC_KEY) ?? 'ch01')
+  } catch {
+    return 'ch01'
+  }
+}
+
+function loadSave(): SiegeSave {
+  try {
+    return parseSiegeSave(window.localStorage.getItem(SIEGE_STORAGE_KEY))
+  } catch {
+    return { runs: [], achievements: [], codexSeen: [] }
+  }
+}
+
+function storyFor(topicId: string, firstTime: boolean): DialogueLine[] {
+  const lore = chapterLore(topicId)
+  const intro: DialogueLine[] = lore.intro.map((text, i) => ({
+    who: i === lore.intro.length - 1 ? '灯塔守望者' : '旁白',
+    side: i === lore.intro.length - 1 ? 'right' : 'left',
+    text,
+  }))
+  const head: DialogueLine = { who: '旁白', side: 'left', text: `【${lore.node}】${lore.epigraph}` }
+  return firstTime ? [...PROLOGUE, head, ...intro] : [head, ...intro]
+}
+
+// ---------------------------------------------------------------- canvas 绘制
+
+function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
+  const CW = 576
+  const CH = 384
+  const sx = CW / board.width
+  const sy = CH / board.height
+  const px = (x: number) => x * sx
+  const py = (y: number) => y * sy
+  ctx.clearRect(0, 0, CW, CH)
+  ctx.fillStyle = '#f4f1ea'
+  ctx.fillRect(0, 0, CW, CH)
+  // 网格
+  ctx.strokeStyle = '#e6dfd1'
+  ctx.lineWidth = 1
+  for (let x = 0; x <= board.width; x += 1) {
+    ctx.beginPath(); ctx.moveTo(px(x), 0); ctx.lineTo(px(x), CH); ctx.stroke()
+  }
+  for (let y = 0; y <= board.height; y += 1) {
+    ctx.beginPath(); ctx.moveTo(0, py(y)); ctx.lineTo(CW, py(y)); ctx.stroke()
+  }
+  // 路径：宽底线 + 亮芯 + 箭头
+  if (board.path.length > 1) {
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#dfd0ad'
+    ctx.lineWidth = 30
+    ctx.beginPath()
+    board.path.forEach((p, i) => (i === 0 ? ctx.moveTo(px(p.x), py(p.y)) : ctx.lineTo(px(p.x), py(p.y))))
+    ctx.stroke()
+    ctx.strokeStyle = '#f8efd8'
+    ctx.lineWidth = 18
+    ctx.stroke()
+    ctx.setLineDash([6, 10])
+    ctx.strokeStyle = '#c9a86a'
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.setLineDash([])
+    const first = board.path[0]
+    const last = board.path[board.path.length - 1]
+    for (const [p, color, label] of [[first, '#3f7d6a', '信源'], [last, '#b0455f', '核心']] as const) {
+      ctx.fillStyle = color
+      ctx.beginPath(); ctx.arc(px(p.x), py(p.y), 13, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff'
+      ctx.font = '10px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(label, px(p.x), py(p.y) + 3)
+    }
+  }
+  // 塔的光环圈（阵列塔与协同）
+  for (const tower of board.towers) {
+    if (tower.glyph !== '❖') continue
+    ctx.strokeStyle = 'rgba(176,69,95,0.18)'
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.arc(px(tower.x), py(tower.y), tower.range * sx * 0.85, 0, Math.PI * 2); ctx.stroke()
+  }
+  // 落点预览
+  if (board.preview) {
+    const p = board.preview
+    ctx.fillStyle = p.ok ? 'rgba(63,125,106,0.16)' : 'rgba(192,57,43,0.14)'
+    ctx.strokeStyle = p.ok ? '#3f7d6a' : '#c0392b'
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.arc(px(p.x), py(p.y), p.range * sx, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    ctx.fillRect(px(p.x) - 16, py(p.y) - 16, 32, 32)
+  }
+  // 塔
+  for (const tower of board.towers) {
+    const x = px(tower.x)
+    const y = py(tower.y)
+    ctx.save()
+    if (tower.selected) {
+      ctx.strokeStyle = '#2f6f6b'
+      ctx.lineWidth = 2
+      ctx.setLineDash([4, 4])
+      ctx.beginPath(); ctx.arc(x, y, tower.range * sx, 0, Math.PI * 2); ctx.stroke()
+      ctx.setLineDash([])
+    }
+    ctx.fillStyle = '#fffdf8'
+    ctx.strokeStyle = tower.color
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.roundRect(x - 16, y - 16, 32, 32, 7)
+    ctx.fill(); ctx.stroke()
+    ctx.fillStyle = tower.color
+    ctx.font = '18px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(tower.glyph, x, y + 1)
+    // 等级点
+    for (let i = 0; i < tower.level; i += 1) {
+      ctx.beginPath(); ctx.arc(x - 9 + i * 9, y + 20, 2.6, 0, Math.PI * 2); ctx.fill()
+    }
+    if (tower.shield > 0) {
+      ctx.strokeStyle = 'rgba(46,125,79,0.75)'
+      ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(x, y, 21, 0, Math.PI * 2); ctx.stroke()
+    }
+    ctx.restore()
+  }
+  // 弹道
+  for (const shot of board.shots) {
+    ctx.strokeStyle = shot.color
+    ctx.globalAlpha = 0.75
+    ctx.lineWidth = shot.chain > 1 ? 2.4 : 1.6
+    ctx.beginPath(); ctx.moveTo(px(shot.fromX), py(shot.fromY)); ctx.lineTo(px(shot.toX), py(shot.toY)); ctx.stroke()
+    if (shot.chain > 1) {
+      ctx.fillStyle = shot.color
+      ctx.beginPath(); ctx.arc(px(shot.toX), py(shot.toY), 4, 0, Math.PI * 2); ctx.fill()
+    }
+    ctx.globalAlpha = 1
+  }
+  // 敌人
+  for (const enemy of board.enemies) {
+    const x = px(enemy.x)
+    const y = py(enemy.y)
+    const r = enemy.boss ? 15 : 10
+    ctx.fillStyle = enemy.color
+    ctx.globalAlpha = enemy.slow ? 0.65 : 1
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
+    if (enemy.boss) {
+      ctx.strokeStyle = '#c0392b'
+      ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(x, y, r + 4, 0, Math.PI * 2); ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+    ctx.fillStyle = '#fff'
+    ctx.font = `${enemy.boss ? 14 : 10}px sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(enemy.glyph, x, y + 1)
+    // 血条
+    const ratio = Math.max(0, Math.min(1, enemy.hp / enemy.maxHp))
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'
+    ctx.fillRect(x - 13, y - r - 8, 26, 4)
+    ctx.fillStyle = ratio > 0.5 ? '#3f7d6a' : ratio > 0.25 ? '#d98c1f' : '#c0392b'
+    ctx.fillRect(x - 13, y - r - 8, 26 * ratio, 4)
+    if (enemy.slow) {
+      ctx.fillStyle = '#1f7a8c'
+      ctx.fillText('❄', x + 12, y - r - 4)
+    }
+  }
+  // 粒子
+  for (const one of board.particles) {
+    ctx.globalAlpha = Math.min(1, one.life / 12)
+    ctx.fillStyle = one.color
+    const size = one.kind === 'boom' ? 6 : one.kind === 'heal' ? 4 : 3
+    ctx.beginPath(); ctx.arc(px(one.x), py(one.y), size, 0, Math.PI * 2); ctx.fill()
+    ctx.globalAlpha = 1
+  }
+}
+
+// ---------------------------------------------------------------- 小组件
+
+function Stars({ n }: { n: number }) {
+  return <span className="siege-stars" aria-label={`${n} 星`}>{'★'.repeat(n)}{'☆'.repeat(3 - n)}</span>
+}
+
+// ---------------------------------------------------------------- 主组件
+
+export function SiegePage() {
+  const initialTopic = useMemo(() => readTopic(), [])
+  const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
+  const [topicId, setTopicId] = useState(initialTopic)
+  const stateRef = useRef<SiegeState | null>(null)
+  const [snap, setSnap] = useState<SiegeState | null>(null)
+  const codexRef = useRef<CodexCard[]>([])
+  const [save, setSave] = useState<SiegeSave>(() => loadSave())
+  const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [selectedTower, setSelectedTower] = useState<string | null>(null)
+  const [hoverCell, setHoverCell] = useState<number | null>(null)
+  const [storyIndex, setStoryIndex] = useState(0)
+  const [typed, setTyped] = useState(0)
+  const [panel, setPanel] = useState<'map' | 'codex' | 'achievements'>('map')
+  const [filter, setFilter] = useState({ chapter: '', faction: '', tower: '', q: '' })
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const selRef = useRef<string | null>(null)
+  const twRef = useRef<string | null>(null)
+  const hoverRef = useRef<number | null>(null)
+  const reportedRef = useRef('')
+
+  // 画布循环要读最新的选中态，但 ref 不能在 render 里写：统一由这个 effect 同步。
+  useEffect(() => {
+    selRef.current = selectedCard
+    twRef.current = selectedTower
+    hoverRef.current = hoverCell
+  }, [selectedCard, selectedTower, hoverCell])
+
+  const apply = (fn: (s: SiegeState, codex: CodexCard[]) => SiegeState) => {
+    const cur = stateRef.current
+    if (!cur) return
+    const next = fn(cur, codexRef.current)
+    if (next !== cur) {
+      stateRef.current = next
+      setSnap(next)
+    }
+  }
+
+  // 加载内容包 → 现算 767 卡 → 开一局
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const { packs } = await loadAllPacks()
+        if (packs.length === 0) throw new Error('内容包一个都读不出来，767 张知识塔无从现算')
+        const codex = codexOf(packs)
+        const s = loadSave()
+        if (!alive) return
+        codexRef.current = codex
+        const state = startSiege(codex, initialTopic)
+        stateRef.current = state
+        setSnap(state)
+        setSave(s)
+        setLoad({ kind: 'ready', codex, save: s })
+      } catch (error) {
+        if (alive) setLoad({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
+      }
+    })()
+    return () => { alive = false }
+  }, [initialTopic])
+
+  // rAF：stepSiege 推进 + boardOf 画图 + 结算写档
+  useEffect(() => {
+    if (load.kind !== 'ready') return
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d') ?? null
+    let raf = 0
+    let frame = 0
+    const loop = () => {
+      const cur = stateRef.current
+      if (cur) {
+        const next = stepSiege(cur)
+        if (next !== cur) {
+          stateRef.current = next
+          frame += 1
+          if (frame % 5 === 0 || next.phase !== 'battle' || next.pendingQuiz) setSnap(next)
+        }
+        if (ctx) {
+          try {
+            drawBoard(ctx, boardOf(next, codexRef.current, {
+              selectedCard: selRef.current, selectedTower: twRef.current, hoverCell: hoverRef.current,
+            }))
+          } catch { /* 画布不支持 roundRect 等特性时静默降级，不影响战斗 */ }
+        }
+        const key = `${next.topicId}:${next.seed}:${next.phase}`
+        if ((next.phase === 'won' || next.phase === 'lost') && reportedRef.current !== key) {
+          reportedRef.current = key
+          const report = siegeReport(next)
+          setSave((prev) => {
+            const merged = mergeSiegeRun(prev, report, [], Date.now())
+            try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
+            return merged
+          })
+        }
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [load.kind])
+
+  // 剧情打字机
+  const storyLines = useMemo(
+    () => (load.kind === 'ready' ? storyFor(topicId, save.runs.length === 0) : []),
+    [load.kind, topicId, save.runs.length],
+  )
+  const currentLine = storyLines[Math.min(storyIndex, storyLines.length - 1)]
+  useEffect(() => {
+    if (!currentLine || snap?.phase !== 'story') return
+    const timer = window.setInterval(() => {
+      setTyped((n) => {
+        if (n >= currentLine.text.length) { window.clearInterval(timer); return n }
+        return n + 2
+      })
+    }, 24)
+    return () => window.clearInterval(timer)
+  }, [storyIndex, currentLine, snap?.phase])
+
+  const enterChapter = (nextTopic: string, firstTime = false) => {
+    reportedRef.current = ''
+    const state = startSiege(codexRef.current, nextTopic)
+    stateRef.current = state
+    setSnap(state)
+    setTopicId(nextTopic)
+    setStoryIndex(0)
+    setTyped(0)
+    setSelectedCard(null)
+    setSelectedTower(null)
+    try { window.localStorage.setItem(TOPIC_KEY, nextTopic) } catch { /* 隐私模式 */ }
+    if (firstTime) setFilter((f) => ({ ...f, chapter: '' }))
+  }
+
+  const onCanvasClick = (event: MouseEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - rect.left) / rect.width) * GRID_W
+    const y = ((event.clientY - rect.top) / rect.height) * GRID_H
+    if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return
+    const cell = Math.floor(y) * GRID_W + Math.floor(x)
+    const tower = stateRef.current?.towers.find((one) => one.cell === cell)
+    if (tower) {
+      setSelectedTower(tower.uid)
+      setSelectedCard(null)
+      return
+    }
+    if (selectedCard) {
+      apply((s, c) => deployTower(s, c, selectedCard, cell))
+      setSelectedCard(null)
+    } else {
+      setSelectedTower(null)
+    }
+  }
+
+  const onCanvasMove = (event: MouseEvent<HTMLCanvasElement>) => {
+    if (!selectedCard) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - rect.left) / rect.width) * GRID_W
+    const y = ((event.clientY - rect.top) / rect.height) * GRID_H
+    if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) { setHoverCell(null); return }
+    setHoverCell(Math.floor(y) * GRID_W + Math.floor(x))
+  }
+
+  if (load.kind === 'loading') {
+    return <div className="lab course siege-page"><div className="siege-loading">正在现算 767 张知识塔…</div></div>
+  }
+  if (load.kind === 'failed') {
+    return <div className="lab course siege-page"><div className="siege-loading">读不到内容包：{load.message}</div></div>
+  }
+  const codex = load.codex
+  const state = snap
+  if (!state) return <div className="lab course siege-page"><div className="siege-loading">准备战场…</div></div>
+  const stats = codexStats(codex)
+  const summary = siegeSummary(save)
+  const report = siegeReport(state)
+  const missions = chapterMissions(state.topicId)
+  const lore = chapterLore(state.topicId)
+  const selectedTowerRow = state.towers.find((one) => one.uid === selectedTower)
+  const selectedCardRow = selectedCard ? cardById(codex, selectedCard) : undefined
+
+  // 图鉴筛选：现算 767 卡里挑
+  let shown = codex
+  if (filter.chapter) shown = shown.filter((one) => one.chapter === filter.chapter)
+  if (filter.faction) shown = shown.filter((one) => one.faction === filter.faction)
+  if (filter.tower) shown = shown.filter((one) => one.tower === filter.tower)
+  if (filter.q.trim()) {
+    const q = filter.q.trim().toLowerCase()
+    shown = shown.filter((one) => one.title.toLowerCase().includes(q) || one.id.toLowerCase().includes(q))
+  }
+  shown = shown.slice(0, 60)
+
+  return (
+    <div className="lab course siege-page">
+      <header className="siege-head">
+        <span className="eyebrow">策略塔防 · 剧情战役 · 知识检定</span>
+        <h1>熵潮 · 灯塔防线</h1>
+        <p className="lede">七座灯塔、十三条信道链、767 张从内容现算的知识塔。把相干性，一寸一寸夺回来。</p>
+        <div className="siege-head-meta">
+          <span>已光复 {summary.cleared}/13 章</span>
+          <span>累计 {summary.totalStars} 星</span>
+          <span>成就 {summary.achievements.length}/{ACHIEVEMENTS.length}</span>
+          <span>图鉴 {stats.cards} 卡 · {stats.quizzes} 题</span>
+        </div>
+      </header>
+
+      {/* 剧情对话 */}
+      {state.phase === 'story' ? (
+        <section className="siege-story" aria-label="本章剧情">
+          <div className="siege-story-act">{ACTS.find((a) => a.id === lore.act)?.name} · {lore.node}</div>
+          <div className={`siege-dialogue is-${currentLine?.side ?? 'left'}`}>
+            <span className="siege-dialogue-who">{currentLine?.who}</span>
+            <p>{currentLine?.text.slice(0, typed) ?? ''}<span className="siege-caret">▍</span></p>
+          </div>
+          <div className="siege-story-actions">
+            <span className="siege-story-count">{Math.min(storyIndex + 1, storyLines.length)} / {storyLines.length}</span>
+            <button type="button" className="course-btn" onClick={() => {
+              if (storyIndex < storyLines.length - 1) { setTyped(0); setStoryIndex(storyIndex + 1) }
+              else apply((s) => beginBattle(s))
+            }}>
+              {storyIndex < storyLines.length - 1 ? '继续 →' : '进入防线 · 开始布阵'}
+            </button>
+            <a className="course-btn" href={lore ? `#/arcade?ch=${state.topicId}` : '#/arcade'}>先做本章闯关题 →</a>
+          </div>
+          <p className="siege-story-objective">本章目标：{lore.objective} · 主线频段「{enemyBandOf(lore.dominant).name}」 · 天敌塔「{towerClassOf(enemyBandOf(lore.dominant).weakTo).name}」</p>
+        </section>
+      ) : null}
+
+      {/* 战斗与结算 */}
+      {state.phase !== 'story' ? (
+        <div className="siege-layout">
+          <aside className="siege-side">
+            <div className="siege-panel-tabs" role="group" aria-label="侧栏面板">
+              <button type="button" className={panel === 'map' ? 'is-on' : ''} onClick={() => setPanel('map')}>战役地图</button>
+              <button type="button" className={panel === 'codex' ? 'is-on' : ''} onClick={() => setPanel('codex')}>知识图鉴</button>
+              <button type="button" className={panel === 'achievements' ? 'is-on' : ''} onClick={() => setPanel('achievements')}>任务成就</button>
+            </div>
+
+            {panel === 'map' ? (
+              <div className="siege-map">
+                {ACTS.map((act) => (
+                  <div className="siege-act" key={act.id}>
+                    <h3>{act.name}</h3>
+                    <p className="siege-act-epigraph">{act.epigraph}</p>
+                    <ol className="siege-nodes">
+                      {CHAPTER_LORE.filter((one) => one.act === act.id).map((one) => {
+                        const cleared = summary.chapters.includes(one.topicId)
+                        return (
+                          <li key={one.topicId} className={one.topicId === state.topicId ? 'is-current' : ''}>
+                            <button type="button" onClick={() => enterChapter(one.topicId)}>
+                              <span className="siege-node-glyph">{cleared ? '✦' : '◇'}</span>
+                              <span className="siege-node-name">{one.node}</span>
+                              <span className="siege-node-star">{summary.best[one.topicId] ? '★'.repeat(summary.best[one.topicId]) : ''}</span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {panel === 'codex' ? (
+              <div className="siege-codex">
+                <p className="siege-codex-count">{stats.cards} 张卡 / {stats.quizzes} 道检定题 · 六类塔 {TOWER_CLASSES.map((t) => stats.towers[t.id]).join(' / ')}</p>
+                <div className="siege-codex-filters">
+                  <select aria-label="按章筛选" value={filter.chapter} onChange={(e) => setFilter({ ...filter, chapter: e.target.value })}>
+                    <option value="">全 13 章</option>
+                    {CHAPTER_LORE.map((one) => <option key={one.topicId} value={one.topicId}>{one.node}</option>)}
+                  </select>
+                  <select aria-label="按学派筛选" value={filter.faction} onChange={(e) => setFilter({ ...filter, faction: e.target.value })}>
+                    <option value="">全 7 学派</option>
+                    {FACTIONS.map((one) => <option key={one.id} value={one.id}>{one.short}</option>)}
+                  </select>
+                  <select aria-label="按塔类筛选" value={filter.tower} onChange={(e) => setFilter({ ...filter, tower: e.target.value })}>
+                    <option value="">全 6 类</option>
+                    {TOWER_CLASSES.map((one) => <option key={one.id} value={one.id}>{one.short}</option>)}
+                  </select>
+                  <input aria-label="搜卡名" placeholder="搜卡名 / id" value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} />
+                </div>
+                <ul className="siege-codex-list">
+                  {shown.map((card) => (
+                    <li key={card.id}>
+                      <button type="button" onClick={() => {
+                        setSave((prev) => {
+                          if (prev.codexSeen.includes(card.id)) return prev
+                          const next = { ...prev, codexSeen: [...prev.codexSeen, card.id].slice(-800) }
+                          try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(next)) } catch { /* 隐私模式 */ }
+                          return next
+                        })
+                      }}>
+                        <span className="siege-codex-glyph" style={{ color: towerClassOf(card.tower).color }}>{towerClassOf(card.tower).glyph}</span>
+                        <span className="siege-codex-name">{card.title}</span>
+                        <span className="siege-codex-rarity">{'★'.repeat(card.rarity)}</span>
+                      </button>
+                      <a className="siege-codex-href" href={card.href} title="去这一屏自己拖一遍">↗</a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="siege-codex-hint">点卡记入图鉴检视（已看 {summary.codexSeen} 张），↗ 直达那一屏。每屏的读数、结论与理论都在卡面数值里。</p>
+              </div>
+            ) : null}
+
+            {panel === 'achievements' ? (
+              <div className="siege-achievements">
+                <h3>本章任务</h3>
+                <ul className="siege-missions">
+                  {missions.map((m) => (
+                    <li key={m.id} className={report.missions.includes(m.id) ? 'is-done' : ''}>
+                      <span className="siege-mission-mark">{report.missions.includes(m.id) ? '✓' : '○'}</span>
+                      <span><b>{m.kind === 'main' ? '主线' : m.kind === 'side' ? '支线' : '挑战'}</b> {m.title}</span>
+                    </li>
+                  ))}
+                </ul>
+                <h3>跨章成就</h3>
+                <ul className="siege-ach-list">
+                  {ACHIEVEMENTS.map((a) => (
+                    <li key={a.id} className={summary.achievements.includes(a.id) ? 'is-done' : ''}>
+                      <span>{a.glyph}</span> {a.name} <small>{a.desc}</small>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </aside>
+
+          <main className="siege-stage">
+            <div className="siege-hud">
+              <div className="siege-res siege-core"><span>相干度</span><b>{Math.round(state.core)}</b><i style={{ width: `${state.core}%` }} /></div>
+              <div className="siege-res siege-band"><span>带宽</span><b>{Math.floor(state.bandwidth)}</b></div>
+              <div className="siege-res siege-energy"><span>能量</span><b>{Math.floor(state.energy)}</b></div>
+              <div className="siege-wave">第 <b>{state.wave}</b> / {state.waveTotal} 波</div>
+              <div className="siege-combo">连击 <b>{state.combo}</b> · 检定 {state.quizRight}/{state.quizCount}</div>
+            </div>
+            <div className="siege-canvas-wrap">
+              <canvas
+                ref={canvasRef}
+                className="siege-canvas"
+                width={576}
+                height={384}
+                role="img"
+                aria-label={`${lore.node}战场：12 乘 8 网格，${state.towers.length} 座知识塔，${state.enemies.length} 只熵潮病害`}
+                onClick={onCanvasClick}
+                onMouseMove={onCanvasMove}
+                onMouseLeave={() => setHoverCell(null)}
+              />
+              {state.betweenWaves ? (
+                <div className="siege-wave-banner">
+                  <span>第 {state.wave} 波清空，补给已到</span>
+                  <button type="button" className="course-btn" onClick={() => apply((s) => nextWave(s))}>提前开下一波（+6 带宽）</button>
+                </div>
+              ) : null}
+            </div>
+            <p className="siege-tip">
+              {selectedCardRow
+                ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地部署（${selectedCardRow.cost} 带宽）`
+                : selectedTowerRow
+                  ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
+                  : '点手牌选卡 → 点画布空地部署；点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
+            </p>
+            <div className="siege-hand" role="group" aria-label="手牌">
+              {state.hand.map((id) => {
+                const card = cardById(codex, id)
+                if (!card) return null
+                const cls = towerClassOf(card.tower)
+                const afford = state.bandwidth >= card.cost
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    className={`siege-card${selectedCard === id ? ' is-selected' : ''}${afford ? '' : ' is-poor'}`}
+                    onClick={() => { setSelectedCard(selectedCard === id ? null : id); setSelectedTower(null) }}
+                  >
+                    <span className="siege-card-top"><i style={{ color: cls.color }}>{cls.glyph}</i>{cls.short}<em>{'★'.repeat(card.rarity)}</em></span>
+                    <span className="siege-card-name">{card.title}</span>
+                    <span className="siege-card-meta">强度 {card.power} · 射程 {card.range} · {card.cost} 带宽</span>
+                    {card.affixes.length > 0 ? <span className="siege-card-affix">{card.affixes[0]}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="siege-skills" role="group" aria-label="主动技能">
+              {SKILLS.map((sk) => {
+                const ready = canUseSkill(state, sk.id)
+                return (
+                  <button
+                    type="button"
+                    key={sk.id}
+                    className="siege-skill"
+                    disabled={!ready}
+                    title={sk.desc}
+                    onClick={() => apply((s, c) => castSkill(s, c, sk.id))}
+                  >
+                    <span>{sk.glyph} {sk.name}</span>
+                    <small>{sk.cost} 能量{state.cooldowns[sk.id] > 0 ? ` · 冷却 ${Math.ceil(state.cooldowns[sk.id] / 60)}s` : ''}</small>
+                  </button>
+                )
+              })}
+              <span className="siege-skill-note">技能前挂一次知识检定，答对威力翻倍</span>
+            </div>
+            {selectedTowerRow ? (
+              <div className="siege-tower-actions" role="group" aria-label="塔操作">
+                <span>{towerClassOf(selectedTowerRow.tower).name} · {selectedTowerRow.level} 级 · 护盾 {Math.round(selectedTowerRow.shield)}</span>
+                <button type="button" className="course-btn" onClick={() => apply((s, c) => upgradeTower(s, c, selectedTowerRow.uid))}>升级</button>
+                <button type="button" className="course-btn" onClick={() => { apply((s, c) => sellTower(s, c, selectedTowerRow.uid)); setSelectedTower(null) }}>出售回收</button>
+                <a className="course-btn" href={cardById(codex, selectedTowerRow.cardId)?.href ?? '#/pack'}>看这一屏 →</a>
+              </div>
+            ) : null}
+          </main>
+
+          <aside className="siege-info">
+            <h3 className="siege-log-head">战场简报 <small>{chapterLore(state.topicId).node}</small></h3>
+            <p className="siege-objective">{lore.objective}</p>
+            <div className="siege-band-legend">
+              <span className="siege-legend-title">克制环（本章主频段 {enemyBandOf(lore.dominant).name}）</span>
+              <ul>
+                {TOWER_CLASSES.map((one) => (
+                  <li key={one.id}><i style={{ color: one.color }}>{one.glyph}</i> {one.short} → 克 {enemyBandOf(one.counters).short}</li>
+                ))}
+              </ul>
+            </div>
+            <ul className="siege-log" aria-label="战报">
+              {[...state.log].reverse().slice(0, 12).map((line, i) => <li key={`${i}-${line.slice(0, 8)}`}>{line}</li>)}
+            </ul>
+            <p className="siege-stat">击杀 {state.stats.kills} · 漏过 {state.stats.leaks} · 克制命中 {state.stats.counterHits} · 学派 {state.stats.factionsUsed.length} · 塔类 {state.stats.towersUsed.length}</p>
+          </aside>
+        </div>
+      ) : null}
+
+      {/* 知识检定弹窗 */}
+      {state.pendingQuiz ? (
+        <div className="siege-quiz-mask" role="dialog" aria-modal="true" aria-label="知识检定">
+          <section className="siege-quiz">
+            <span className="eyebrow">知识检定 · 答对强化这一步</span>
+            <h2>{state.pendingQuiz.quiz.prompt}</h2>
+            <p className="siege-quiz-kind">
+              {state.pendingQuiz.quiz.kind === 'hit' ? '数值命中' : state.pendingQuiz.quiz.kind === 'match' ? '定义配对' : '结论判断'}
+              {' · '}来自「{cardById(codex, state.pendingQuiz.cardId)?.title.slice(0, 22) ?? '知识塔'}」
+            </p>
+            <div className="siege-quiz-options" role="group" aria-label="检定选项">
+              {state.pendingQuiz.quiz.options.map((option, at) => (
+                <button type="button" key={`${at}-${option}`} className="siege-quiz-option" onClick={() => apply((s, c) => answerQuiz(s, c, at))}>
+                  <span>{String.fromCharCode(65 + at)}</span> {option}
+                </button>
+              ))}
+            </div>
+            <p className="siege-quiz-hint">答对：连击 +1、能量 +{10 + 2 * (state.combo + 1)}，本步强化；答错照常执行但不给加成。</p>
+            <a className="course-btn" href={state.pendingQuiz.quiz.href}>去这一屏找答案 →</a>
+          </section>
+        </div>
+      ) : null}
+
+      {/* 结算 */}
+      {state.phase === 'won' || state.phase === 'lost' ? (
+        <section className="siege-result" aria-label="本局结算">
+          <span className="eyebrow">{state.phase === 'won' ? '链路光复' : '防线失守'}</span>
+          <h2>{state.phase === 'won' ? lore.victory : lore.defeat}</h2>
+          <div className="siege-result-stars"><Stars n={report.stars} /> <span>{report.won ? `${report.core}% 相干度` : `撑到第 ${report.wave} 波`}</span></div>
+          <div className="siege-result-grid">
+            <div><b>{report.kills}</b><span>击杀</span></div>
+            <div><b>{report.leaks}</b><span>漏过</span></div>
+            <div><b>{report.counterHits}</b><span>克制命中</span></div>
+            <div><b>{report.quizRight}/{report.quizCount}</b><span>检定答对</span></div>
+            <div><b>{report.maxCombo}</b><span>最高连击</span></div>
+            <div><b>{report.missions.length}/{report.missionCount}</b><span>任务完成</span></div>
+          </div>
+          {report.achievements.length > 0 ? (
+            <p className="siege-result-ach">本局解锁：{report.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id).join('、')}</p>
+          ) : null}
+          {state.phase === 'won' && state.topicId === 'ch13' ? (
+            <p className="siege-epilogue">{EPILOGUE.map((one) => one.text).join(' ')}</p>
+          ) : null}
+          <div className="siege-result-actions">
+            <button type="button" className="course-btn" onClick={() => enterChapter(state.topicId)}>重打本章</button>
+            {state.phase === 'won' && CHAPTER_LORE.findIndex((one) => one.topicId === state.topicId) < 12 ? (
+              <button type="button" className="course-btn" onClick={() => enterChapter(CHAPTER_LORE[CHAPTER_LORE.findIndex((one) => one.topicId === state.topicId) + 1].topicId)}>进入下一章 →</button>
+            ) : null}
+            <a className="course-btn" href={`#/arcade?ch=${state.topicId}`}>做本章闯关题 →</a>
+            <a className="course-btn" href="#/report">看学习报告 →</a>
+          </div>
+        </section>
+      ) : null}
+
+      <footer className="siege-foot">
+        <p>全部 767 张知识塔、767 道检定题、十三章剧情与六类克制，均由七本内容包现算；战斗引擎纯函数、同种子可复现，成绩只存本机。</p>
+        <a className="foot-limits" href="#/arcade">十三章闯关 · 查看</a>
+        <a className="foot-limits" href="#/limits">已知限制 · 查看</a>
+      </footer>
+    </div>
+  )
+}
