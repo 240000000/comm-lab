@@ -6,7 +6,7 @@
  * 一切游戏数值来自 `siege.ts` / `codex.ts` / `lore.ts`，成绩与图鉴检视写本机 `commlab.siege.v1`。
  * 地址形如 `#/siege`（可带 `?ch=ch08` 直接进一章）。
  */
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { loadAllPacks } from '../content/packs.ts'
 import { codexOf, codexStats, cardById, type CodexCard } from '../course/codex.ts'
 import { boardOf, type Board } from '../course/siegeDraw.ts'
@@ -206,6 +206,22 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
     ctx.beginPath(); ctx.arc(px(one.x), py(one.y), size, 0, Math.PI * 2); ctx.fill()
     ctx.globalAlpha = 1
   }
+  // 键盘准星：canvas 拿到焦点时画一个看得见的落点框，键盘用户才知道自己在哪一格。
+  if (board.cursor) {
+    const x = px(board.cursor.x)
+    const y = py(board.cursor.y)
+    ctx.save()
+    ctx.strokeStyle = '#2f6f6b'
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([7, 5])
+    ctx.strokeRect(x - sx / 2 + 2, y - sy / 2 + 2, sx - 4, sy - 4)
+    ctx.setLineDash([])
+    ctx.fillStyle = '#2f6f6b'
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      ctx.fillRect(x + dx * (sx / 2 - 2) - 2, y + dy * (sy / 2 - 2) - 2, 4, 4)
+    }
+    ctx.restore()
+  }
 }
 
 // ---------------------------------------------------------------- 小组件
@@ -227,6 +243,8 @@ export function SiegePage() {
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [selectedTower, setSelectedTower] = useState<string | null>(null)
   const [hoverCell, setHoverCell] = useState<number | null>(null)
+  // 键盘准星：canvas 拿到焦点后，方向键在 12×8 网格里走，Enter 等于在准星处点一下。
+  const [cursorCell, setCursorCell] = useState<number | null>(null)
   const [storyIndex, setStoryIndex] = useState(0)
   const [typed, setTyped] = useState(0)
   const [panel, setPanel] = useState<'map' | 'codex' | 'achievements'>('map')
@@ -235,6 +253,7 @@ export function SiegePage() {
   const selRef = useRef<string | null>(null)
   const twRef = useRef<string | null>(null)
   const hoverRef = useRef<number | null>(null)
+  const cursorRef = useRef<number | null>(null)
   const reportedRef = useRef('')
 
   // 画布循环要读最新的选中态，但 ref 不能在 render 里写：统一由这个 effect 同步。
@@ -242,7 +261,8 @@ export function SiegePage() {
     selRef.current = selectedCard
     twRef.current = selectedTower
     hoverRef.current = hoverCell
-  }, [selectedCard, selectedTower, hoverCell])
+    cursorRef.current = cursorCell
+  }, [selectedCard, selectedTower, hoverCell, cursorCell])
 
   const apply = (fn: (s: SiegeState, codex: CodexCard[]) => SiegeState) => {
     const cur = stateRef.current
@@ -296,7 +316,8 @@ export function SiegePage() {
         if (ctx) {
           try {
             drawBoard(ctx, boardOf(next, codexRef.current, {
-              selectedCard: selRef.current, selectedTower: twRef.current, hoverCell: hoverRef.current,
+              selectedCard: selRef.current, selectedTower: twRef.current,
+              hoverCell: hoverRef.current, cursorCell: cursorRef.current,
             }))
           } catch { /* 画布不支持 roundRect 等特性时静默降级，不影响战斗 */ }
         }
@@ -348,12 +369,8 @@ export function SiegePage() {
     if (firstTime) setFilter((f) => ({ ...f, chapter: '' }))
   }
 
-  const onCanvasClick = (event: MouseEvent<HTMLCanvasElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const x = ((event.clientX - rect.left) / rect.width) * GRID_W
-    const y = ((event.clientY - rect.top) / rect.height) * GRID_H
-    if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return
-    const cell = Math.floor(y) * GRID_W + Math.floor(x)
+  // 鼠标点击和键盘 Enter 走同一条落子逻辑，画布不另算一份游戏状态。
+  const activateCell = (cell: number) => {
     const tower = stateRef.current?.towers.find((one) => one.cell === cell)
     if (tower) {
       setSelectedTower(tower.uid)
@@ -366,6 +383,37 @@ export function SiegePage() {
     } else {
       setSelectedTower(null)
     }
+  }
+
+  /** 键盘布阵：方向键/WASD 走准星，1–9 选手牌，Enter/空格落子，Esc 清选择。 */
+  const onCanvasKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
+    const key = event.key
+    const at = cursorCell ?? 0
+    const x = at % GRID_W
+    const y = Math.floor(at / GRID_W)
+    let next: number | null = null
+    if (key === 'ArrowLeft' || key === 'a') next = y * GRID_W + Math.max(0, x - 1)
+    else if (key === 'ArrowRight' || key === 'd') next = y * GRID_W + Math.min(GRID_W - 1, x + 1)
+    else if (key === 'ArrowUp' || key === 'w') next = Math.max(0, y - 1) * GRID_W + x
+    else if (key === 'ArrowDown' || key === 's') next = Math.min(GRID_H - 1, y + 1) * GRID_W + x
+    else if (key === 'Enter' || key === ' ') activateCell(at)
+    else if (key === 'Escape') { setSelectedCard(null); setSelectedTower(null) }
+    else if (/^[1-9]$/.test(key)) {
+      const id = stateRef.current?.hand[Number(key) - 1]
+      if (id) { setSelectedCard(id); setSelectedTower(null) }
+    } else return
+    event.preventDefault()
+    if (next !== null) { setCursorCell(next); setHoverCell(null) }
+  }
+
+  const onCanvasClick = (event: MouseEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const x = ((event.clientX - rect.left) / rect.width) * GRID_W
+    const y = ((event.clientY - rect.top) / rect.height) * GRID_H
+    if (x < 0 || y < 0 || x >= GRID_W || y >= GRID_H) return
+    const cell = Math.floor(y) * GRID_W + Math.floor(x)
+    setCursorCell(cell)
+    activateCell(cell)
   }
 
   const onCanvasMove = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -554,12 +602,18 @@ export function SiegePage() {
                 className="siege-canvas"
                 width={576}
                 height={384}
+                tabIndex={0}
                 role="img"
-                aria-label={`${lore.node}战场：12 乘 8 网格，${state.towers.length} 座知识塔，${state.enemies.length} 只熵潮病害`}
+                aria-label={`${lore.node}战场：12 乘 8 网格，${state.towers.length} 座知识塔，${state.enemies.length} 只熵潮病害。键盘：方向键移动准星，数字键选手牌，Enter 落子，Escape 取消`}
                 onClick={onCanvasClick}
                 onMouseMove={onCanvasMove}
                 onMouseLeave={() => setHoverCell(null)}
+                onKeyDown={onCanvasKeyDown}
+                onFocus={() => setCursorCell((cell) => cell ?? 0)}
               />
+              <span className="siege-key-live" role="status" aria-live="polite">
+                {cursorCell === null ? '' : `准星：第 ${cursorCell % GRID_W + 1} 列、第 ${Math.floor(cursorCell / GRID_W) + 1} 行`}
+              </span>
               {state.betweenWaves ? (
                 <div className="siege-wave-banner">
                   <span>第 {state.wave} 波清空，补给已到</span>
@@ -569,11 +623,12 @@ export function SiegePage() {
             </div>
             <p className="siege-tip">
               {selectedCardRow
-                ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地部署（${selectedCardRow.cost} 带宽）`
+                ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地或把准星移过去按 Enter 部署（${selectedCardRow.cost} 带宽）`
                 : selectedTowerRow
                   ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
-                  : '点手牌选卡 → 点画布空地部署；点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
+                  : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
             </p>
+            <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–4 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
             <div className="siege-hand" role="group" aria-label="手牌">
               {state.hand.map((id) => {
                 const card = cardById(codex, id)

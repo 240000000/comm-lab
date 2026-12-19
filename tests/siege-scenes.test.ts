@@ -154,3 +154,21 @@ test('页面：剧情、canvas 战场、手牌、四技能、检定弹窗、图�
   assert.match(css, /\.siege-quiz-mask \{/)
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-hand/)
 })
+
+test('键盘布阵：canvas 可 Tab、准星与焦点环在，真页闸门真的走完一次布阵', () => {
+  // 页面侧：可聚焦、键盘事件、准星播报与键位提示。
+  for (const marker of [
+    'tabIndex={0}', 'onKeyDown={onCanvasKeyDown}', 'onFocus={() => setCursorCell',
+    'activateCell(cell)', 'siege-key-live', 'siege-key-hint', 'cursorCell: cursorRef.current',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(draw, /cursor: \{ x: number; y: number \} \| null/)
+  assert.match(draw, /cursorCell\?: number \| null/)
+  assert.match(draw, /options\.hoverCell \?\? active/)
+  assert.match(css, /\.siege-canvas:focus-visible \{[\s\S]*outline: 3px solid/)
+  // 闸门侧：不只是 Tab 焦点链，还要用真实按键选卡、移准星、Enter 唤起检定、答题落塔。
+  for (const marker of [
+    'siegeCheck', "await page.key('1', 'Digit1', 49, '1')",
+    "await page.key('ArrowRight', 'ArrowRight', 39)", 'siege-quiz-option',
+    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 2',
+  ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+})

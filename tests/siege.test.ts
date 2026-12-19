@@ -294,3 +294,21 @@ test('图元层：路径、塔、敌人、弹道、粒子、落点预览都由�
   assert.ok(board.preview && typeof board.preview.ok === 'boolean')
   assert.equal(boardOf(s, codex).preview, null)
 })
+
+test('图元层：键盘准星单独画框，没悬停时顶上来算落点，鼠标仍优先', () => {
+  let s = beginBattle(startSiege(codex, 'ch01', 8))
+  const cursor = freeCells('ch01')[3]
+  const hover = freeCells('ch01')[4]
+  const at = (cell: number) => ({ x: cell % GRID_W + 0.5, y: Math.floor(cell / GRID_W) + 0.5 })
+  assert.equal(boardOf(s, codex).cursor, null)
+  const withCursor = boardOf(s, codex, { selectedCard: s.hand[0], cursorCell: cursor })
+  assert.deepEqual(withCursor.cursor, at(cursor))
+  assert.ok(withCursor.preview, '没有 hoverCell 时准星要顶上来算落点预览')
+  assert.equal(withCursor.preview?.x, at(cursor).x)
+  assert.equal(withCursor.preview?.y, at(cursor).y)
+  const both = boardOf(s, codex, { selectedCard: s.hand[0], hoverCell: hover, cursorCell: cursor })
+  assert.deepEqual(both.cursor, at(cursor))
+  assert.equal(both.preview?.x, at(hover).x, '鼠标悬停优先于键盘准星')
+  assert.equal(boardOf(s, codex, { cursorCell: -1 }).cursor, null)
+  assert.equal(boardOf(s, codex, { cursorCell: GRID_W * GRID_H }).cursor, null)
+})

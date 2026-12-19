@@ -31,11 +31,18 @@ export type Board = {
   shots: BoardShot[]
   particles: BoardParticle[]
   preview: { x: number; y: number; ok: boolean; range: number } | null
+  cursor: { x: number; y: number } | null
   width: number
   height: number
 }
 
-export type BoardOptions = { selectedCard?: string | null; selectedTower?: string | null; hoverCell?: number | null }
+export type BoardOptions = {
+  selectedCard?: string | null
+  selectedTower?: string | null
+  hoverCell?: number | null
+  /** 键盘准星：鼠标没悬停时由它顶上来算落点预览，画布上另画一个可见焦点框。 */
+  cursorCell?: number | null
+}
 
 /** 一帧的图元：路径折线、塔、敌人、弹道、粒子、落点预览。 */
 export function boardOf(state: SiegeState, codex: CodexCard[], options: BoardOptions = {}): Board {
@@ -78,8 +85,13 @@ export function boardOf(state: SiegeState, codex: CodexCard[], options: BoardOpt
   const particles: BoardParticle[] = state.particles.map((one) => ({
     x: one.x + 0.5, y: one.y + 0.5, color: one.color, kind: one.kind, life: one.life,
   }))
+  let cursor: Board['cursor'] = null
+  const active = options.cursorCell
+  if (active !== null && active !== undefined && active >= 0 && active < GRID_W * GRID_H) {
+    cursor = { x: active % GRID_W + 0.5, y: Math.floor(active / GRID_W) + 0.5 }
+  }
   let preview: Board['preview'] = null
-  const cell = options.hoverCell
+  const cell = options.hoverCell ?? active
   if (cell !== null && cell !== undefined && options.selectedCard) {
     const card = cardById(codex, options.selectedCard)
     const blocked = path.includes(cell) || state.towers.some((one) => one.cell === cell)
@@ -91,5 +103,5 @@ export function boardOf(state: SiegeState, codex: CodexCard[], options: BoardOpt
       range: card?.range ?? 0,
     }
   }
-  return { path: points, towers, enemies, shots, particles, preview, width: GRID_W, height: GRID_H }
+  return { path: points, towers, enemies, shots, particles, preview, cursor, width: GRID_W, height: GRID_H }
 }

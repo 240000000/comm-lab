@@ -98,6 +98,17 @@ test('键盘闸门：全局焦点环在、无正值 tabIndex、短片两处有�
   assert.match(ring[1], /box-shadow: 0 0 0 2px var\(--accent\)/)
 })
 
+test('键盘闸门：塔防页的键盘实操链路判据不许删', () => {
+  // 焦点链只证明能 Tab 到，实操链路证明 canvas 真能用键盘打：选卡 → 移准星 → Enter → 检定答题 → 落塔。
+  for (const marker of [
+    'async key(key, code, vk, text)', 'siegeCheck', 'siege-key-live',
+    "await page.key('1', 'Digit1', 49, '1')", "await page.key('ArrowRight', 'ArrowRight', 39)",
+    'siege-quiz-option', 'siegeCheck.quizOpened', 'siegeCheck.quizAnswered',
+    'checked: rows.length + 2',
+  ]) assert.match(script, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(script, /type: text \? 'rawKeyDown' : 'keyDown'/)
+})
+
 test('键盘闸门：spot:keyboard 已注册进 package.json', () => {
   assert.equal(pkg.scripts['spot:keyboard'], 'node scripts/spot-keyboard.mjs')
 })

@@ -115,6 +115,13 @@ class Cdp {
     await this.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base })
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
   }
+  /** 真实的方向键/数字键/空格：非文本键不派 char，文本键要 rawKeyDown + char + keyUp。 */
+  async key(key, code, vk, text) {
+    const base = { key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }
+    await this.send('Input.dispatchKeyEvent', { type: text ? 'rawKeyDown' : 'keyDown', ...base })
+    if (text) await this.send('Input.dispatchKeyEvent', { type: 'char', text, ...base })
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
+  }
 }
 
 /** 读当前焦点：焦点态样式 + 同父同 class 克隆元素的常态样式，现场比对有没有可见提示。 */
@@ -306,8 +313,90 @@ else {
   if (!dialogCheck.focusReturned) problems.push('短片弹窗：关闭后焦点没还给触发按钮')
 }
 
+// 塔防键盘实操：只量 Tab 焦点链会漏掉「canvas 根本没法用键盘玩」，这条用真实按键走完一次布阵。
+// 剧情阶段不是被验证的对象，用点击快速推进到战斗；从 Tab 进战场起全程只用键盘。
+const siegeCheck = { name: '灯塔防线键盘布阵链路' }
+await page.send('Page.navigate', { url: 'about:blank' })
+await wait(120)
+await page.send('Page.navigate', { url: BASE + '#/siege' })
+for (let i = 0; i < 100; i += 1) {
+  await wait(200)
+  if (await page.eval("document.querySelectorAll('.siege-story-actions button').length > 0")) break
+}
+await wait(300)
+siegeCheck.advanced = await page.eval(`(async () => {
+  let n = 0
+  while (!document.querySelector('.siege-canvas') && n < 30) {
+    const b = document.querySelector('.siege-story-actions button')
+    if (!b) break
+    b.click(); n += 1
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  return n
+})()`)
+siegeCheck.battleReady = await page.eval("!!document.querySelector('.siege-canvas') && !!document.querySelector('.siege-hand')")
+if (!siegeCheck.battleReady) problems.push('灯塔防线键盘布阵：剧情没能推进到布阵阶段')
+else {
+  await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+  let reached = false
+  for (let i = 0; i < 40; i += 1) {
+    await page.tab()
+    await wait(60)
+    const one = await page.eval(FOCUS)
+    if (/siege-canvas/.test(one.cls || '')) { reached = true; siegeCheck.tabs = i + 1; siegeCheck.focus = one; break }
+  }
+  siegeCheck.reached = reached
+  if (!reached) problems.push('灯塔防线键盘布阵：Tab 链里找不到战场 canvas')
+  else if (!siegeCheck.focus.focusVisible || !siegeCheck.focus.hintVisible) {
+    problems.push('灯塔防线键盘布阵：战场 canvas 拿到焦点却没有看得见的焦点环')
+  } else {
+    const liveOf = () => page.eval("document.querySelector('.siege-key-live')?.textContent?.trim() ?? ''")
+    const towersOf = () => page.eval("(() => { const m = document.querySelector('.siege-canvas')?.getAttribute('aria-label')?.match(/(\\d+) 座知识塔/); return m ? Number(m[1]) : -1 })()")
+    const selectedOf = () => page.eval("document.querySelectorAll('.siege-card.is-selected').length")
+    const live0 = await liveOf()
+    await page.key('1', 'Digit1', 49, '1')
+    await wait(120)
+    siegeCheck.cardSelected = await selectedOf()
+    await page.key('ArrowRight', 'ArrowRight', 39)
+    await wait(120)
+    await page.key('ArrowRight', 'ArrowRight', 39)
+    await wait(120)
+    const live1 = await liveOf()
+    const before = await towersOf()
+    await page.enter()
+    await wait(400)
+    // 部署前会挂一次知识检定：键盘链路要一路走到「弹窗答题 → 落塔」，不能只按了 Enter 就算过。
+    siegeCheck.quizOpened = await page.eval("!!document.querySelector('.siege-quiz-mask')")
+    let quizAnswered = false
+    if (siegeCheck.quizOpened) {
+      await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+      for (let i = 0; i < 15; i += 1) {
+        await page.tab()
+        await wait(60)
+        const one = await page.eval(FOCUS)
+        if (/siege-quiz-option/.test(one.cls || '')) { await page.enter(); quizAnswered = true; break }
+      }
+      await wait(500)
+    }
+    siegeCheck.quizAnswered = quizAnswered
+    const after = await towersOf()
+    siegeCheck.live = { before: live0, moved: live1 }
+    siegeCheck.towers = { before, after }
+    siegeCheck.cardCleared = (await selectedOf()) === 0
+    if (siegeCheck.cardSelected !== 1) problems.push('灯塔防线键盘布阵：数字键 1 没选中手牌')
+    if (!live0 || live1 === live0 || !/第 3 列/.test(live1)) {
+      problems.push('灯塔防线键盘布阵：方向键没移动准星（' + live0 + ' → ' + live1 + '）')
+    }
+    if (!siegeCheck.quizOpened) problems.push('灯塔防线键盘布阵：Enter 没唤起知识检定')
+    if (!quizAnswered) problems.push('灯塔防线键盘布阵：Tab 链里找不到检定选项、Enter 答不了题')
+    if (!(after > before)) problems.push('灯塔防线键盘布阵：答完检定没在准星处落塔（' + before + ' → ' + after + '）')
+    if (!siegeCheck.cardCleared) problems.push('灯塔防线键盘布阵：部署后手牌没取消选中')
+    await page.escape()
+  }
+}
+
 stop()
-const result = { checked: rows.length + 1, tabSteps: TAB_STEPS, problems, rows, dialogCheck }
+const result = { checked: rows.length + 2, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck }
 if (OUT) {
   mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true })
   writeFileSync(resolve(ROOT, OUT), JSON.stringify(result, null, 2) + '\n')
@@ -316,9 +405,12 @@ for (const row of rows) {
   console.log((row.shiftBack ? '·' : '!') + ' ' + row.scene + '：' + row.inPage + '/' + row.steps + ' 个站内焦点，回退 ' + (row.shiftBack ? 'OK' : 'FAIL'))
 }
 console.log((dialogCheck.focusReturned ? '·' : '!') + ' ' + dialogCheck.name + '：Enter 开 / 焦点入 dialog / 关闭叉焦点环 / Escape 关 / 焦点归还')
+console.log((siegeCheck.towers && siegeCheck.towers.after > siegeCheck.towers.before ? '·' : '!') + ' ' + siegeCheck.name
+  + '：Tab 进战场 / 焦点环 / 数字键选卡 / 方向键移准星 / Enter 部署（'
+  + (siegeCheck.towers?.before ?? '?') + ' → ' + (siegeCheck.towers?.after ?? '?') + ' 座塔）')
 if (problems.length) {
   console.error('\n键盘真页闸门发现 ' + problems.length + ' 处问题：')
   for (const one of problems.slice(0, 40)) console.error('  - ' + one)
   process.exit(1)
 }
-console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab 全过，0 问题。')
+console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵全过，0 问题。')

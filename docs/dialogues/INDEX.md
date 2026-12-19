@@ -3758,3 +3758,12 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 平衡：收紧塔类词面并用哈希打破平手（amp 独占 53% → 六类 276/205/50/64/86/86）；技能节奏收紧让布阵/克制/协同成为主因。模拟：聪明布阵全章三星、检定全错二星、笨阵 ch13 输。`useSkill` 被 rules-of-hooks 误判为 Hook → 改名 `castSkill`；oxlint 的 react(refs)/set-state-in-effect 规则下把 ref 同步挪进 effect。
 - `tests/siege.test.ts` 15 条 + `tests/siege-scenes.test.ts` 7 条：钉住路径连续、手牌六类齐、克制环、767 卡 767 题、部署/升级/出售/技能/检定资源账、波次/胜负/存档/可复现、图元层，以及 13 章剧情与 PAGES 覆盖。真页探针实走整条链路，窄屏 50/50、键盘 25 站全过，证据 `docs/criteria/R687-手机真页.json` 与 `R687-键盘真页.json`。
 - 5 份现行文档 1120→1142、文件数 153→155；体积句 js 223.49→224.61 kB、gzip 83.22→83.58 kB、CSS 106,788→118,138 B；check:docs 238 断言 0 不符。
+
+### R688 让塔防战场真的能用键盘打
+- 存档：docs/dialogues/session-533.md
+- 核查全站基线后定位一处死角：R687 的战场 canvas 只有鼠标事件，键盘用户完全不能布阵；R685 的键盘闸门只量焦点链，量不出「能 Tab 到却玩不了」。
+- `src/labs/SiegePage.tsx`：canvas 加 `tabIndex={0}` / `onKeyDown` / `onFocus` 与键位说明；抽 `activateCell(cell)` 让鼠标点击与键盘 Enter 共用一条落子逻辑；新增 `cursorCell` 准星（方向键 / WASD 走 12×8 网格、1–9 选手牌、Enter / 空格落子、Escape 清选择），`.siege-key-live` 用 aria-live 播报行列，`.siege-key-hint` 常驻键位提示。
+- `src/course/siegeDraw.ts`：`Board` 加 `cursor` 图元、`BoardOptions` 加 `cursorCell`，无悬停时准星顶上来算落点预览（`hoverCell ?? active`）、鼠标仍在时优先悬停、越界不画；`drawBoard` 末尾画虚线焦点框与四角角标。App.css 补 `.siege-canvas:focus-visible` 三像素焦点环。
+- `scripts/spot-keyboard.mjs` 加 `Cdp.key()` 与「灯塔防线键盘布阵链路」：从 Tab 进战场起全程真按键 → 验焦点环 → 数字键选卡 → 方向键移准星（核对 aria-live）→ Enter 唤起知识检定 → Tab 到检定选项 + Enter 答题 → 断言塔数 +1。第一版口径错在以为 Enter 立刻落塔，实测 `deployTower` 先挂检定、答完才 `applyDeploy`，改成完整闭环；冷启动等待条件改 `.siege-story-actions button`，两次方向键间补 120 ms 防批处理合并。
+- `tests/keyboard-scenes.test.ts`、`tests/siege-scenes.test.ts`、`tests/siege.test.ts` 各补一条：钉住实操链路判据、canvas 可 Tab 与准星/焦点环、图元层准星与预览优先级。
+- 真页证据 `docs/criteria/R688-手机真页.json`（50/50）与 `R688-键盘真页.json`（25 站 + 弹窗 + 布阵链路全过）；tsc 0 / lint 0/0 / 1145 测试（155 文件）/ check:docs 238 断言 0 不符；5 份现行文档测试条数 1142→1145 同步，体积句 gzip 83.58→83.57 kB、CSS 118,138→118,411 B。
