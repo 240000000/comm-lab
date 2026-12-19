@@ -3684,3 +3684,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 根因：四个页面用 `Promise.all(全部课包)`，网络抖一下或单包 404 整页就 failed，且没有重试。
 - 修复：`fetchJson` 自动重试一次；新增 `loadAllPacks()` 用 `allSettled` 逐包读；四个页面改为「有包先出结果，缺包显示数量 + 重试」。
 - 回归：1075 测试、238 断言；`#/calendar` 正常显示 16 周表。
+
+### R678 课堂模式：一屏一讲 + 同学一问（借鉴 OpenMAIC 节拍）
+- 存档：docs/dialogues/session-523.md
+- `src/course/lesson.ts`：`lessonSteps(point)` 从内容包字段派生六步（读题 question → 动手 handsOn → 反例 failPreset/note → 结论 conclusion → 理论 theory+hardware → 同学问 peerAsk），`lessonScript(point)` 导出讲稿；`src/course/peerAsk.ts`：`peerAskOf(point)` 确定性三选一提问（正确项=报红，位置按 id 旋转，答由 fail.note 解释）。
+- `src/labs/LessonPage.tsx`：新页面 `#/lesson?id=comm&kp=…`；步骤条、讲稿卡、同学选择判分、当场读数（warn/focus 高亮）与 CourseChart 随步骤重算、参数 chips（变动高亮）、本地 speechSynthesis 朗读（自动/手动，无声降级）、讲稿复制、下一屏课堂。
+- 路由：`router.ts` Route 加 `lesson`、parseHash 认 `/lesson`；`App.tsx` 懒加载 LessonPage（key=hash）；`PackPage` 操作区加「课堂模式」链接；`LimitsPage` 助教 now/next 与 OpenMAIC 边界说明。
+- 测试：`tests/lesson.test.ts` 4 条（节拍顺序与字段来源、同学一问选项/位置分布、7 包 767 屏全部可讲且无 NaN/undefined、路由解析）→ 1079 测试（测试文件 144→145）。
+- 回归：1079 测试、238 断言；体积 JS 221.84 kB / gzip 82.64 kB / CSS 96,200 B。

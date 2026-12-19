@@ -1008,6 +1008,12 @@ export function PackPage() {
             <button type="button" className="course-preset" onClick={() => void copyLink()}>
               {copied ? '已复制' : '复制本屏链接'}
             </button>
+            <a
+              className="course-preset"
+              href={`#/lesson?id=${encodeURIComponent(pack.id)}&kp=${encodeURIComponent(shown.id)}`}
+            >
+              课堂模式
+            </a>
             {dueHere.length > 0 ? (
               <button
                 type="button"

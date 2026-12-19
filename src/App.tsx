@@ -22,6 +22,7 @@ const CounterexamplePage = lazy(() =>
 )
 const ReviewPage = lazy(() => import('./labs/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const SearchPage = lazy(() => import('./labs/SearchPage').then((m) => ({ default: m.SearchPage })))
+const LessonPage = lazy(() => import('./labs/LessonPage').then((m) => ({ default: m.LessonPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -415,6 +416,14 @@ export default function App() {
     return (
       <PageShell>
         <PackPage key={hash} />
+      </PageShell>
+    )
+  }
+
+  if (route === 'lesson') {
+    return (
+      <PageShell>
+        <LessonPage key={hash} />
       </PageShell>
     )
   }
