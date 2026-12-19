@@ -3713,3 +3713,8 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `PackChallenge.tsx`：最后一题点「看成绩」时交卷落本机（try/catch 容错），成绩页提示「已记入学习报告（本机）」。
 - `studyReport.ts`：`buildStudyReport` 收可选 `quizLog`，产出 `quiz` 汇总；`reportMarkdown` 加「随堂挑战」节、`reportCsv` 加轮数/正确率/按包行；`ReportPage` 总览加「随堂挑战」卡并展示最近几轮。
 - `tests/quiz-log.test.ts` 4 条（解析容错与上限、追加丢最旧、汇总口径、与报告联动）→ 1094 测试（测试文件 148）；5 份现行文档 1090→1094、文件数 147→148；体积句 222.49 kB / gzip 82.85 kB / CSS 102,546 B。
+
+### R682 技术报告补 9.4 节：与生成式课堂（OpenMAIC）的分工与借鉴（文档）
+- 存档：docs/dialogues/session-527.md
+- `docs/tech-report.md` 新增 9.4：写明 OpenMAIC 路线与依赖，本作品按确定性方式借鉴三件事——课堂模式六步（#/lesson）、随堂挑战成绩记入本机并汇总进学习报告（#/report，下一步先复习→新屏→错题）、PBL 项目任务卡（#/project，每包 3 张、4 条验收由引擎现算）；回到 1.2 纯前端边界。
+- 重排验证 PDF 仍 30 页；无代码改动，测试 1094、断言 238 不变；随后按 R682 重出交付物。
