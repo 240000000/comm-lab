@@ -11,6 +11,7 @@ import { readReviews } from '../course/review'
 import { readMistakes } from '../answer/mistakeBook'
 import { QUIZ_KEY, parseQuizLog } from '../course/quizLog'
 import { buildStudyReport, formatReportTime, reportCsv, reportMarkdown } from '../course/studyReport'
+import { REPORT_POSTER_WIDTH, reportPosterHeight, reportPosterSvg } from '../course/reportPoster'
 import type { CoursePack } from '../content/schema'
 
 type State =
@@ -90,6 +91,54 @@ export function ReportPage() {
   const markdown = reportMarkdown(report)
   const csv = reportCsv(report)
   const maxActivity = Math.max(1, ...report.activity)
+  const dayStamp = new Date(report.at).toISOString().slice(0, 10)
+
+  const downloadPosterSvg = () => {
+    download(`comm-lab-学习报告-${dayStamp}.svg`, reportPosterSvg(report), 'image/svg+xml;charset=utf-8')
+    setNote('已下载 SVG 版学习报告图卡。')
+  }
+
+  const downloadPosterPng = () => {
+    const svg = reportPosterSvg(report)
+    const width = REPORT_POSTER_WIDTH
+    const height = reportPosterHeight(report)
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const scale = 2
+        const canvas = document.createElement('canvas')
+        canvas.width = width * scale
+        canvas.height = height * scale
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('no canvas')
+        ctx.scale(scale, scale)
+        ctx.drawImage(img, 0, 0)
+        canvas.toBlob((out) => {
+          URL.revokeObjectURL(url)
+          if (!out) {
+            setNote('浏览器没给出 PNG 数据；可改用「下载 SVG 图卡」。')
+            return
+          }
+          const link = document.createElement('a')
+          link.href = URL.createObjectURL(out)
+          link.download = `comm-lab-学习报告-${dayStamp}.png`
+          link.click()
+          URL.revokeObjectURL(link.href)
+          setNote('已下载 PNG 版学习报告图卡（2 倍分辨率）。')
+        }, 'image/png')
+      } catch {
+        URL.revokeObjectURL(url)
+        setNote('这个浏览器不支持把 SVG 转成 PNG；请用「下载 SVG 图卡」。')
+      }
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      setNote('图卡渲染失败；请用「下载 SVG 图卡」。')
+    }
+    img.src = url
+  }
 
   const onCopy = async () => {
     try {
@@ -137,6 +186,12 @@ export function ReportPage() {
           }}
         >
           下载 CSV
+        </button>
+        <button type="button" onClick={downloadPosterPng}>
+          下载 PNG 图卡
+        </button>
+        <button type="button" onClick={downloadPosterSvg}>
+          下载 SVG 图卡
         </button>
         <button type="button" onClick={() => void onCopy()}>
           复制全文

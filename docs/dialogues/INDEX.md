@@ -3718,3 +3718,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 存档：docs/dialogues/session-527.md
 - `docs/tech-report.md` 新增 9.4：写明 OpenMAIC 路线与依赖，本作品按确定性方式借鉴三件事——课堂模式六步（#/lesson）、随堂挑战成绩记入本机并汇总进学习报告（#/report，下一步先复习→新屏→错题）、PBL 项目任务卡（#/project，每包 3 张、4 条验收由引擎现算）；回到 1.2 纯前端边界。
 - 重排验证 PDF 仍 30 页；无代码改动，测试 1094、断言 238 不变；随后按 R682 重出交付物。
+
+### R683 学习报告导出图卡（SVG / PNG）
+- 存档：docs/dialogues/session-528.md
+- `src/course/reportPoster.ts`：纯字符串拼一张 900 宽 SVG（四张总览卡、近 7 天柱、下一步最多 4 条、页脚），`escapeXml` 挡注入、`clip` 按码点裁剪、`reportPosterHeight` 随下一步条数变（380+46n+40，封顶 4 条）。
+- `src/labs/ReportPage.tsx`：加「下载 SVG 图卡」「下载 PNG 图卡」；PNG 走 Blob→Image→canvas 2 倍→toBlob，渲染/画布/Blob 失败都给降级提示并回收对象 URL。
+- 测试：`tests/report-poster.test.ts` 3 条（尺寸与关键数字、XML 转义与注入、高度封顶/兜底/裁剪/稳定性）；修正两处口径假设（到点复习不算在学、空痕迹仍推荐接着看）→ 1097 测试（测试文件 149）。
+- 5 份现行文档 1094→1097、文件数 148→149；体积句 gzip 82.85→82.84 kB；check:docs 238 断言 0 不符；tsc/lint/build 全过。
