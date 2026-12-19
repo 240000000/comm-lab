@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { CoursePack } from "../content/schema.ts";
 import { challengeQuestions, judgeChallenge, type ChallengeQuestion } from "../course/challenge.ts";
 import { packHash } from "../router.ts";
+import { QUIZ_KEY, appendQuizRun, parseQuizLog, serializeQuizLog } from "../course/quizLog.ts";
 
 type Answer = { question: ChallengeQuestion; input: string; verdict: "right" | "wrong" | "skipped" };
 
@@ -18,6 +19,8 @@ export function PackChallenge({ pack }: { pack: CoursePack }) {
   const [draft, setDraft] = useState("");
   const [checked, setChecked] = useState<"right" | "wrong" | "skipped" | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [logged, setLogged] = useState(false);
+  const loggedRef = useRef(false);
 
   const question = questions[index];
   const total = questions.length;
@@ -28,6 +31,8 @@ export function PackChallenge({ pack }: { pack: CoursePack }) {
     setDraft("");
     setChecked(null);
     setAnswers([]);
+    setLogged(false);
+    loggedRef.current = false;
   };
 
   const retry = () => {
@@ -50,6 +55,27 @@ export function PackChallenge({ pack }: { pack: CoursePack }) {
   };
 
   const next = () => {
+    // 最后一题点「看成绩」时交卷：把这一轮成绩记到本机（commlab.quiz.v1），学习报告据此算正确率。
+    if (index === total - 1 && !loggedRef.current) {
+      loggedRef.current = true;
+      const countOf = (verdict: Answer["verdict"]) =>
+        answers.filter((item) => item.verdict === verdict).length;
+      try {
+        const nextLog = appendQuizRun(parseQuizLog(window.localStorage.getItem(QUIZ_KEY)), {
+          pack: pack.id,
+          at: Date.now(),
+          total,
+          right: countOf("right"),
+          wrong: countOf("wrong"),
+          skipped: countOf("skipped"),
+        });
+        window.localStorage.setItem(QUIZ_KEY, serializeQuizLog(nextLog));
+        setLogged(true);
+      } catch {
+        // 存储不可用时不拦成绩页，只是这轮不进报告。
+        setLogged(false);
+      }
+    }
     setIndex((value) => value + 1);
     setDraft("");
     setChecked(null);
@@ -76,6 +102,11 @@ export function PackChallenge({ pack }: { pack: CoursePack }) {
     return (
       <section className="pack-challenge" aria-label="本册挑战题结果">
         <h2>挑战结束：答对 {rightCount} / {total}</h2>
+        {logged ? (
+          <p className="pack-challenge-logged">
+            已记入<a href="#/report">学习报告</a>（本机）。
+          </p>
+        ) : null}
         <ol className="pack-challenge-result">
           {answers.map((item) => (
             <li key={item.question.pointId}>

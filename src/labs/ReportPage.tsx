@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { loadAllPacks } from '../content/packs'
 import { readReviews } from '../course/review'
 import { readMistakes } from '../answer/mistakeBook'
+import { QUIZ_KEY, parseQuizLog } from '../course/quizLog'
 import { buildStudyReport, formatReportTime, reportCsv, reportMarkdown } from '../course/studyReport'
 import type { CoursePack } from '../content/schema'
 
@@ -52,10 +53,17 @@ export function ReportPage() {
 
   const report = useMemo(() => {
     if (state.kind !== 'ready') return null
+    let quizLog: ReturnType<typeof parseQuizLog> = []
+    try {
+      quizLog = parseQuizLog(window.localStorage.getItem(QUIZ_KEY))
+    } catch {
+      quizLog = []
+    }
     return buildStudyReport({
       packs: state.packs,
       records: readReviews(window.localStorage),
       mistakes: readMistakes(),
+      quizLog,
       now,
     })
   }, [state, now])
@@ -181,6 +189,17 @@ export function ReportPage() {
           <strong className="report-card-value">{report.mistakes.total} 条</strong>
           <span className="report-card-note">踩过的错法都记在本机</span>
         </article>
+        <article className="report-card">
+          <span className="report-card-label">随堂挑战</span>
+          <strong className="report-card-value">
+            {report.quiz.rounds > 0 ? `${report.quiz.percent}%` : '还没做'}
+          </strong>
+          <span className="report-card-note">
+            {report.quiz.rounds > 0
+              ? `${report.quiz.rounds} 轮，答对 ${report.quiz.right} / ${report.quiz.total} 题`
+              : '在课包末尾点「开始挑战」'}
+          </span>
+        </article>
       </section>
 
       <section className="report-section" aria-label="近 7 天押题">
@@ -220,6 +239,38 @@ export function ReportPage() {
             ))}
           </ol>
         )}
+      </section>
+
+      <section className="report-section" aria-label="随堂挑战">
+        <h2>随堂挑战</h2>
+        {report.quiz.rounds === 0 ? (
+          <p className="report-section-note">
+            还没做过本册挑战：在任一课包末尾点「开始挑战」，交卷后成绩会自动记到这里。
+          </p>
+        ) : (
+          <>
+            <p className="report-section-note">
+              共 {report.quiz.rounds} 轮 / {report.quiz.total} 题，答对 {report.quiz.right} 题（{report.quiz.percent}%），
+              跳过 {report.quiz.skipped} 题。
+            </p>
+            <ul className="report-mistakes">
+              {report.quiz.recent.map((run) => (
+                <li key={`${run.pack}:${run.at}`}>
+                  <span className="report-mistake-when">{formatReportTime(run.at)}</span>
+                  <span>
+                    {state.packs.find((one) => one.id === run.pack)?.title ?? run.pack}：答对 {run.right} /{' '}
+                    {run.total} 题{run.skipped > 0 ? `（跳过 ${run.skipped}）` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="report-section-note">
+          成绩只记在本题浏览器里（最多 60 轮），每次交卷自动追加；想清零可在
+          <a href="#/pack?id=comm">课包页</a>重做挑战覆盖不了历史，需在浏览器存储里删除
+          <code>commlab.quiz.v1</code>。
+        </p>
       </section>
 
       <section className="report-section" aria-label="每份课程包">

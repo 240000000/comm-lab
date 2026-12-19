@@ -7215,3 +7215,14 @@ video::-webkit-media-controls-overlay-play-button {
     font-size: 10px;
   }
 }
+
+.pack-challenge-logged {
+  margin: 2px 0 8px;
+  color: var(--brand, #0f766e);
+  font-size: 13px;
+}
+
+.pack-challenge-logged a {
+  color: inherit;
+  text-decoration: underline;
+}

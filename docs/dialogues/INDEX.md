@@ -3706,3 +3706,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `src/course/project.ts` + `src/labs/ProjectPage.tsx`（`#/project?id=…`）：每包等距挑 3 屏派生 PBL 卡（角色/情境/目标/4 步骤/4 条验收：默认读数、反例读数、公式定义、迁移一题/交付物）；打勾进度存 `commlab.projects.v1`，可复制任务卡 Markdown。
 - 路由加 `report` / `project`；`App.tsx` 懒加载并在页脚加入口；`PathPage` 加「学习报告 →」；`LimitsPage` 新增「学习闭环」小节；`App.css` 追加两页样式。
 - 测试：`tests/study-report.test.ts` 3 条、`tests/project.test.ts` 6 条、`tests/router.test.ts` +2 条 → 1090（测试文件 147）；5 份现行文档 1079→1090、文件数 145→147；体积句 222.46 kB / gzip 82.82 kB / CSS 102,399 B。
+
+### R681 随堂挑战成绩记入学习报告（测 → 报告闭环）
+- 存档：docs/dialogues/session-526.md
+- `src/course/quizLog.ts`：`QuizRun` / `QUIZ_KEY='commlab.quiz.v1'` / `QUIZ_LIMIT=60`；`parseQuizLog` 校验课包非空、计数为非负整数、对错跳之和 ≤ 总题数；`appendQuizRun` 超上限丢最旧；`quizSummary` 出轮数/答对/正确率/最近 5 轮（新在前）/按包分布。
+- `PackChallenge.tsx`：最后一题点「看成绩」时交卷落本机（try/catch 容错），成绩页提示「已记入学习报告（本机）」。
+- `studyReport.ts`：`buildStudyReport` 收可选 `quizLog`，产出 `quiz` 汇总；`reportMarkdown` 加「随堂挑战」节、`reportCsv` 加轮数/正确率/按包行；`ReportPage` 总览加「随堂挑战」卡并展示最近几轮。
+- `tests/quiz-log.test.ts` 4 条（解析容错与上限、追加丢最旧、汇总口径、与报告联动）→ 1094 测试（测试文件 148）；5 份现行文档 1090→1094、文件数 147→148；体积句 222.49 kB / gzip 82.85 kB / CSS 102,546 B。

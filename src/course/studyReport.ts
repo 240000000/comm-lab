@@ -17,6 +17,7 @@ import {
   type ReviewRecord,
 } from './review.ts'
 import { resultCsv } from './resultExport.ts'
+import { quizSummary, type QuizRun, type QuizSummary } from './quizLog.ts'
 
 export type ReportPackRow = {
   pack: string
@@ -61,6 +62,8 @@ export type StudyReport = {
   /** 下一步推荐：先到点复习，再看各包下一屏，最后是错题重做。 */
   nextSteps: ReportNext[]
   mistakes: { total: number; recent: ReportMistake[] }
+  /** 随堂挑战汇总：轮数、正确率与最近几轮。 */
+  quiz: QuizSummary
 }
 
 function percentOf(done: number, total: number): number {
@@ -94,9 +97,12 @@ export function buildStudyReport(input: {
   packs: CoursePack[]
   records: ReviewRecord[]
   mistakes: MistakeEntry[]
+  /** 随堂挑战成绩记录（`commlab.quiz.v1`）；不传就当没做过。 */
+  quizLog?: QuizRun[]
   now: number
 }): StudyReport {
   const { packs, records, mistakes, now } = input
+  const quiz = quizSummary(input.quizLog ?? [])
   const paths = pathOf(packs, records)
   const overall = overallOf(paths)
   const mastery = masteryOf(records, now)
@@ -173,6 +179,7 @@ export function buildStudyReport(input: {
     packs: rows,
     nextSteps: [...reviewSteps, ...nextSteps, ...mistakeSteps].slice(0, 6),
     mistakes: { total: mistakes.length, recent: recentMistakes },
+    quiz,
   }
 }
 
@@ -191,6 +198,19 @@ export function reportMarkdown(report: StudyReport): string {
   )
   lines.push(`- 近 7 天押题：${report.activityTotal} 次（${report.activity.join(' / ')}，从旧到新）`)
   lines.push(`- 错题本：${report.mistakes.total} 条`)
+  lines.push('')
+  lines.push('## 随堂挑战')
+  lines.push('')
+  if (report.quiz.rounds === 0) {
+    lines.push('- 还没做过本册挑战：在任一课包末尾点「开始挑战」。')
+  } else {
+    lines.push(
+      `- 共 ${report.quiz.rounds} 轮 / ${report.quiz.total} 题，答对 ${report.quiz.right} 题（${report.quiz.percent}%），跳过 ${report.quiz.skipped} 题`,
+    )
+    for (const run of report.quiz.recent.slice(0, 3)) {
+      lines.push(`- ${formatReportTime(run.at)} · ${run.pack}：答对 ${run.right} / ${run.total}`)
+    }
+  }
   lines.push('')
   lines.push('## 每份课程包')
   lines.push('')
@@ -237,7 +257,15 @@ export function reportCsv(report: StudyReport): string {
     { label: '近 7 天押题', value: String(report.activityTotal) },
     { label: '近 7 天分布（旧→新）', value: report.activity.join(' / ') },
     { label: '错题本', value: String(report.mistakes.total) },
+    { label: '随堂挑战轮数', value: String(report.quiz.rounds) },
+    { label: '随堂挑战正确率', value: `${report.quiz.percent}%（答对 ${report.quiz.right} / ${report.quiz.total} 题）` },
   ]
+  for (const row of report.quiz.byPack) {
+    rows.push({
+      label: `随堂挑战 · ${row.pack}`,
+      value: `${row.rounds} 轮，答对 ${row.right} / ${row.total} 题（${row.percent}%）`,
+    })
+  }
   for (const row of report.packs) {
     rows.push({
       label: `课程包 · ${row.title}`,
