@@ -1,19 +1,25 @@
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /**
  * 手机与平板真页闸门：一屏能不能看见实验台。
  *
- * 判据三条（都在真页上量，不看 CSS 猜）：
+ * 判据（都在真页上量，不看 CSS 猜）：
  *  1. 页面本身不许横向溢出（scrollWidth ≤ innerWidth + 1）——药丸横条自己可以滑，但它不能把整页撑宽；
  *  2. 换包横条在窄屏上必须是一排（高度 ≤ 60），竖着堆六行会把实验台挤到屏幕外；
  *  3. 画布顶边要落在首屏内（top < 视口高度），否则打开页面只能看见标题和滑块；
- *  4. 换知识点之后视线要回到题目：长包平铺 148 个点，点完还停在半截书单里就等于没换。
+ *  4. 换知识点之后视线要回到题目：长包平铺 148 个点，点完还停在半截书单里就等于没换；
+ *  5. 每个路由都得真的渲染出内容（body 有高度、ready 选择器命中），白屏不能算通过。
  *
- * 用法：node scripts/spot-mobile.mjs [--base http://localhost:5174/] [--out docs/criteria/R329-手机真页.json]
+ * 覆盖：内容包清单现读 public/content/index.json（七包），路由清单见 PAGES；
+ * 两者都由 tests/spot-mobile-scenes.test.ts 对着 router.ts 与包清单钉住，加页漏测会红。
+ *
+ * 用法：node scripts/spot-mobile.mjs [--base http://localhost:5174/] [--out docs/criteria/R684-手机真页.json]
  */
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const PORT = 9346
 const argOf = (name) => {
@@ -22,15 +28,33 @@ const argOf = (name) => {
 }
 const BASE = (argOf('base') || 'http://localhost:5174/').replace(/\/?$/, '/')
 const OUT = argOf('out') || ''
-const PACKS = ['signals', 'dsp', 'dsp-downey', 'comm', 'circuit', 'mit6003']
+const PACKS = JSON.parse(readFileSync(resolve(ROOT, 'public/content/index.json'), 'utf8')).packs.map((one) => one.id)
 const VIEWS = [
   { name: '手机 390×844', width: 390, height: 844 },
   { name: '平板 768×1024', width: 768, height: 1024 },
 ]
+/** 站内每个路由一个场景；ready 是这一页必然出现的根元素，命中才算加载完。 */
+const PAGES = [
+  { name: '首页', hash: '#/', ready: '.home' },
+  { name: '课程视图', hash: '#/course', ready: '.course-tree' },
+  { name: '答题模式', hash: '#/solve', ready: '.solve-head' },
+  { name: 'QAM 实验台', hash: '#/qam', ready: '.lab-qam' },
+  { name: '卷积码实验台', hash: '#/conv', ready: '.bit-row' },
+  { name: 'OFDM 实验台', hash: '#/ofdm', ready: '.lab-ofdm' },
+  { name: '任务模式', hash: '#/mission', ready: '.lab-mission' },
+  { name: '学习路径', hash: '#/path', ready: '.path-page' },
+  { name: '学习日历', hash: '#/calendar', ready: '.calendar-page' },
+  { name: '反例索引', hash: '#/counterexamples', ready: '.counter-page' },
+  { name: '复习队列', hash: '#/review', ready: '.limits-head' },
+  { name: '全站搜屏', hash: '#/search', ready: '.search-head' },
+  { name: '课堂模式', hash: '#/lesson', ready: '.lesson-page' },
+  { name: '学习报告', hash: '#/report', ready: '.report-page' },
+  { name: '项目任务卡', hash: '#/project?id=comm', ready: '.project-page' },
+  { name: '已知限制', hash: '#/limits', ready: '.limits-head' },
+]
 const SCENES = [
-  ...PACKS.map((id) => ({ name: '包 ' + id, url: BASE + '#/pack?id=' + id, pack: true })),
-  { name: '课程视图', url: BASE + '#/course', pack: false },
-  { name: '答题模式', url: BASE + '#/solve', pack: false },
+  ...PACKS.map((id) => ({ name: '包 ' + id, url: BASE + '#/pack?id=' + id, pack: true, ready: '.readout' })),
+  ...PAGES.map((one) => ({ name: one.name, url: BASE + one.hash, pack: false, ready: one.ready })),
 ]
 const STRIP_MAX = 60
 const wait = (ms) => new Promise((one) => setTimeout(one, ms))
@@ -84,6 +108,7 @@ const PROBE = `(() => {
     canvasWidth: canvas ? Math.round(canvas.getBoundingClientRect().width) : null,
     readouts: readoutBoxes.length,
     readoutsOver: readoutBoxes.filter((one) => one.right > innerWidth + 1).length,
+    bodyHeight: Math.round(document.body.getBoundingClientRect().height),
     treeVisible: (() => {
       const tree = document.querySelector('.course-tree')
       if (!tree) return false
@@ -146,13 +171,14 @@ for (const view of VIEWS) {
     let ready = false
     for (let i = 0; i < 60 && !ready; i += 1) {
       await wait(200)
-      ready = await page.eval("document.querySelectorAll('.readout, .solve-head, .lab-head').length > 0")
+      ready = await page.eval('document.querySelectorAll(' + JSON.stringify(scene.ready) + ').length > 0')
     }
     await wait(350)
     const data = await page.eval(PROBE)
     const row = { view: view.name, scene: scene.name, ready, ...data }
     rows.push(row)
-    if (!ready) problems.push(row.view + ' / ' + row.scene + '：页面没加载出来')
+    if (!ready) problems.push(row.view + ' / ' + row.scene + '：页面没加载出来（' + scene.ready + ' 一直没出现）')
+    if (data.bodyHeight < 200) problems.push(row.view + ' / ' + row.scene + '：页面几乎是空的（' + data.bodyHeight + 'px）')
     if (data.scrollWidth > data.innerWidth + 1) {
       problems.push(row.view + ' / ' + row.scene + '：页面横向溢出 ' + data.scrollWidth + ' > ' + data.innerWidth)
     }

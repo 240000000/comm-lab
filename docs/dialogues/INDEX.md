@@ -3725,3 +3725,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `src/labs/ReportPage.tsx`：加「下载 SVG 图卡」「下载 PNG 图卡」；PNG 走 Blob→Image→canvas 2 倍→toBlob，渲染/画布/Blob 失败都给降级提示并回收对象 URL。
 - 测试：`tests/report-poster.test.ts` 3 条（尺寸与关键数字、XML 转义与注入、高度封顶/兜底/裁剪/稳定性）；修正两处口径假设（到点复习不算在学、空痕迹仍推荐接着看）→ 1097 测试（测试文件 149）。
 - 5 份现行文档 1094→1097、文件数 148→149；体积句 gzip 82.85→82.84 kB；check:docs 238 断言 0 不符；tsc/lint/build 全过。
+
+### R684 窄屏真页闸门补全：七包 + 全路由，顺手修回首屏的图
+- 存档：docs/dialogues/session-529.md
+- `scripts/spot-mobile.mjs`：PACKS 现读 `public/content/index.json`（补上漏掉的 image 包），PAGES 覆盖 16 个非包路由各带 ready 选择器；加白屏判据（body 高度 <200 判失败），2 视口 × 23 页 = 46 次。
+- 新增 `tests/spot-mobile-scenes.test.ts` 4 条：包清单现读且七包齐、Route 全覆盖、hash 解析与 ready 选择器在 JSX 里真存在、视口与判据没被删——加页漏补走查先红。
+- 真页抓出回归：手机 390 宽下七包画布顶 960–1049px（R328 证据是 684–744px），首屏看不到图；PackPage 图表容器加 `.course-chart-wrap`，App.css 在 ≤600px 用 flex+order 排成「题目→图→读数→其余」，桌面不动；复跑 547–602px，46/46 全过，证据 `docs/criteria/R684-手机真页.json`。
+- 评语对照去掉不被闸门核的自指硬数；5 份现行文档 1097→1101、文件数 149→150；体积句 gzip 82.83 kB / CSS 102,809 B；check:docs 238 断言 0 不符。

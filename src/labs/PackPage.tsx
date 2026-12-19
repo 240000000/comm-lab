@@ -1096,7 +1096,7 @@ export function PackPage() {
             </p>
           ) : null}
 
-          <div className={compareView ? 'course-chart-compare' : undefined}>
+          <div className={compareView ? 'course-chart-wrap course-chart-compare' : 'course-chart-wrap'}>
           <div
             className={
               view.matrix && seriesOfView(view).length > 0 ? 'course-chart course-figure-stack' : 'course-chart'

@@ -7226,3 +7226,26 @@ video::-webkit-media-controls-overlay-play-button {
   color: inherit;
   text-decoration: underline;
 }
+
+/* R684：窄屏把图与读数提到题目后面。
+   R328 立过「手机第一屏看得到图」，后来加的交互提示、讲法档、预设按钮与参数条
+   一块块把画布推到 960–1049px（R684 真页闸门当场抓到，历史证据 R328 是 684–744px）。
+   窄屏改成 flex 列 + order：题目 → 图 → 读数 → 其余控件；桌面版保持原顺序不动。 */
+@media (max-width: 600px) {
+  .course-main {
+    display: flex;
+    flex-direction: column;
+  }
+  .course-main > .course-question {
+    order: 1;
+  }
+  .course-main > .course-chart-wrap {
+    order: 2;
+  }
+  .course-main > .readouts {
+    order: 3;
+  }
+  .course-main > :not(.course-question):not(.course-chart-wrap):not(.readouts) {
+    order: 4;
+  }
+}
