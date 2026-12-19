@@ -395,8 +395,80 @@ else {
   }
 }
 
+// 人物与分支叙事实操：只量「有立绘元素」不够，要看 SVG 立绘真加载出来、7 位守望者能编队、
+// 分支抉择能用键盘选中并给出回应。放在最后跑，免得改过的编队/抉择影响前面的布阵链路。
+const heroCheck = { name: '守望者立绘与分支抉择链路' }
+await page.send('Page.navigate', { url: 'about:blank' })
+await wait(120)
+await page.send('Page.navigate', { url: BASE + '#/siege' })
+for (let i = 0; i < 100; i += 1) {
+  await wait(200)
+  if (await page.eval("document.querySelectorAll('.siege-story-actions button').length > 0")) break
+}
+await wait(400)
+heroCheck.stage = await page.eval(`(() => {
+  const img = document.querySelector('.siege-hero-portrait')
+  const choices = [...document.querySelectorAll('.siege-choice')]
+  const members = [...document.querySelectorAll('.siege-team-member')]
+  return {
+    portrait: !!img,
+    portraitLoaded: !!img && img.complete && img.naturalWidth > 0,
+    portraitAlt: img?.getAttribute('alt') ?? '',
+    choices: choices.length,
+    kinds: choices.map((one) => one.querySelector('.siege-choice-kind')?.textContent?.trim() ?? ''),
+    members: members.length,
+    onMembers: members.filter((one) => one.getAttribute('aria-pressed') === 'true').length,
+    onNames: members.filter((one) => one.getAttribute('aria-pressed') === 'true').map((one) => one.querySelector('span')?.textContent?.trim() ?? ''),
+    bonus: document.querySelector('.siege-team-bonus')?.textContent?.trim() ?? '',
+    scene: document.querySelector('.siege-story-act')?.textContent?.trim() ?? '',
+    narration: document.querySelector('.siege-narration')?.textContent?.trim() ?? '',
+  }
+})()`)
+const s = heroCheck.stage
+if (!s.portraitLoaded) problems.push('守望者立绘：SVG 立绘没加载出来（人物形象不可见）')
+if (!/立绘/.test(s.portraitAlt)) problems.push('守望者立绘：没有人物名与称号的替代文本')
+if (s.choices !== 3 || !s.kinds.includes('+') || !s.kinds.includes('++-')) problems.push('分支抉择：三选项与 +/++- 资源交换形态不齐')
+if (s.members !== 7 || s.onMembers !== 3) problems.push('守望者编队：七位人物或三人编队不齐')
+if (s.narration.length < 20 || !s.scene.includes('·')) problems.push('场景叙事：旁白或幕/节点/场景名缺失')
+
+// 键盘选一个分支抉择：Tab 到 .siege-choice → Enter → 选中态与角色回应都要出来。
+await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+heroCheck.tabbedChoice = false
+for (let i = 0; i < 30; i += 1) {
+  await page.tab()
+  await wait(60)
+  const one = await page.eval(FOCUS)
+  if (/siege-choice/.test(one.cls || '')) { await page.enter(); heroCheck.tabbedChoice = true; break }
+}
+await wait(300)
+heroCheck.choiceAfter = await page.eval(`(() => ({
+  on: document.querySelectorAll('.siege-choice.is-on').length,
+  reply: document.querySelector('.siege-choice-reply')?.textContent?.trim() ?? '',
+}))()`)
+if (!heroCheck.tabbedChoice) problems.push('分支抉择：Tab 链里找不到抉择按钮')
+else if (heroCheck.choiceAfter.on !== 1 || heroCheck.choiceAfter.reply.length < 4) {
+  problems.push('分支抉择：Enter 没选中选项或没给出角色回应')
+}
+// 换一位守望者入队：编队加成文本要跟着变，证明人物不是摆设。
+heroCheck.teamChange = await page.eval(`(() => {
+  const before = document.querySelector('.siege-team-bonus')?.textContent?.trim() ?? ''
+  const off = [...document.querySelectorAll('.siege-team-member')].find((one) => one.getAttribute('aria-pressed') === 'false')
+  if (!off) return { changed: false }
+  off.click()
+  return { changed: true, name: off.querySelector('span')?.textContent?.trim() ?? '' }
+})()`)
+await wait(300)
+heroCheck.teamAfter = await page.eval(`(() => ({
+  bonus: document.querySelector('.siege-team-bonus')?.textContent?.trim() ?? '',
+  on: document.querySelectorAll('.siege-team-member.is-on').length,
+}))()`)
+if (!heroCheck.teamChange.changed) problems.push('守望者编队：找不到可换上的人物')
+else if (heroCheck.teamAfter.bonus === s.bonus || heroCheck.teamAfter.on !== 3) {
+  problems.push('守望者编队：换人后天赋加成没跟着变')
+}
+
 stop()
-const result = { checked: rows.length + 2, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck }
+const result = { checked: rows.length + 3, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck, heroCheck }
 if (OUT) {
   mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true })
   writeFileSync(resolve(ROOT, OUT), JSON.stringify(result, null, 2) + '\n')
@@ -413,4 +485,6 @@ if (problems.length) {
   for (const one of problems.slice(0, 40)) console.error('  - ' + one)
   process.exit(1)
 }
-console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵全过，0 问题。')
+console.log((heroCheck.stage?.portraitLoaded && heroCheck.choiceAfter?.on === 1 && heroCheck.teamAfter?.on === 3 ? '·' : '!') + ' ' + heroCheck.name
+  + '：立绘加载 / 七人编队 / 三选项 / Tab+Enter 选抉择 / 换人后天赋变化')
+console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵 + 人物抉择链路全过，0 问题。')

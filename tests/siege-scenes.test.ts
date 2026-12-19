@@ -169,6 +169,35 @@ test('键盘布阵：canvas 可 Tab、准星与焦点环在，真页闸门真的
   for (const marker of [
     'siegeCheck', "await page.key('1', 'Digit1', 49, '1')",
     "await page.key('ArrowRight', 'ArrowRight', 39)", 'siege-quiz-option',
-    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 2',
+    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 3',
   ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+})
+
+test('人物与分支叙事：英雄/故事/引擎/页面/样式五层都接上，删一层就红', () => {
+  const heroes = read('src/course/heroes.ts')
+  const story = read('src/course/story.ts')
+  for (const marker of [
+    'export const HEROES', 'export function heroPortraitSvg', 'export function teamBonus',
+    'export function heroLine', 'export const DEFAULT_TEAM', 'data:image/svg+xml',
+  ]) assert.match(heroes, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export function chapterBeat', 'export function chapterChoices', 'export function resolveChoice',
+    'export function endingOf', 'export function epilogueLines', 'export function interlude',
+    'export const ENDINGS', "id: 'coherence'", "id: 'entropy'",
+  ]) assert.match(story, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export type StartOptions', 'export function canUseHeroSkill', 'export function castHeroSkill',
+    'team: string[]', 'bonus: TeamBonus', 'choice: ChoiceEffect', 'heroCd: number',
+    'state.choice.bannedTower', 'state.bonus.damage[tower.tower]', 'state.bonus.waveEnergy',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'siege-hero-portrait', 'siege-hero-meta', 'siege-narration', 'siege-story-choices',
+    'siege-choice', 'siege-team-member', 'siege-team-bar', 'siege-skill is-hero', 'siege-ending',
+    'chapterBeat(topicId)', 'teamBonus(team)', 'castHeroSkill(s, c)', 'epilogueLines(ending',
+    'endingOf(affinity)', 'interlude(topicId', 'portraitUri(',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of ['.siege-stage-frame {', '.siege-choices-list {', '.siege-team-list {', '.siege-team-bar {', '.siege-ending {']) {
+    assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-stage-frame \{ grid-template-columns: minmax\(0, 1fr\)/)
 })

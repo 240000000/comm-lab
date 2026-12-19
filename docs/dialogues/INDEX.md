@@ -3767,3 +3767,13 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `scripts/spot-keyboard.mjs` 加 `Cdp.key()` 与「灯塔防线键盘布阵链路」：从 Tab 进战场起全程真按键 → 验焦点环 → 数字键选卡 → 方向键移准星（核对 aria-live）→ Enter 唤起知识检定 → Tab 到检定选项 + Enter 答题 → 断言塔数 +1。第一版口径错在以为 Enter 立刻落塔，实测 `deployTower` 先挂检定、答完才 `applyDeploy`，改成完整闭环；冷启动等待条件改 `.siege-story-actions button`，两次方向键间补 120 ms 防批处理合并。
 - `tests/keyboard-scenes.test.ts`、`tests/siege-scenes.test.ts`、`tests/siege.test.ts` 各补一条：钉住实操链路判据、canvas 可 Tab 与准星/焦点环、图元层准星与预览优先级。
 - 真页证据 `docs/criteria/R688-手机真页.json`（50/50）与 `R688-键盘真页.json`（25 站 + 弹窗 + 布阵链路全过）；tsc 0 / lint 0/0 / 1145 测试（155 文件）/ check:docs 238 断言 0 不符；5 份现行文档测试条数 1142→1145 同步，体积句 gzip 83.58→83.57 kB、CSS 118,138→118,411 B。
+
+### R689 七位守望者与分支叙事
+- 存档：docs/dialogues/session-534.md
+- 用户指出人物形象、故事情节、玩法、知识点与主流作品差距大；调研主流 Roguelike 骨架（永久死亡/程序生成/局内构筑、+/++-/?? 资源交换、角色专属被动与主动技、树状分支与多结局）后分三个大版本补，本轮做人物与叙事层。
+- `src/course/heroes.ts`：七位守望者对应七本内容包（岑时/柳阶/陶听/祁容/柯谐/黎三/顾影），各有姓名、称号、性格、口头禅、两段小传、被动天赋、七种互不重样的专属主动技、羁绊与羁绊台词；**立绘是程序化 SVG**（渐变/头肩剪影/学派徽记/装饰环/名牌），零外部资源，页面用 data URI 当 `<img>`。`teamBonus(team)` 主将全额、辅佐六折、羁绊再加一层，输出集中的 TeamBonus；`heroLine()` 确定性台词。
+- `src/course/story.ts`：13 章独立场景/旁白/出场人物/本章台词；六类抉择模板按 + / ++- / ? 排布并按章哈希组成三选项，效果含带宽能量相干度、主塔类强化、封塔、敌方变凶、额外检定、技能冷却减半；相干倾向 ±5 落到三结局（相干纪元 / 十三灯长明 / 灰烬里的回声），`epilogueLines()` 与 `interlude()` 补尾声和章间过场。
+- `src/course/siege.ts`：`StartOptions` 与 state 新字段（team/bonus/choice/heroCd/surge/slow/affinity）；天赋落进伤害乘区、光环、射程、溅射、每波能量、连击能量；封塔/敌方强度/透支/额外检定真生效；`castHeroSkill` 七分支（减速/回收带宽抽卡/显影下一波/回相干度/补盾/随机升塔/八秒 ×1.6）。`SiegeSave` 扩展 affinity/team/endings 兼容旧档，`mergeSiegeRun` 合并倾向与结局。
+- `src/labs/SiegePage.tsx`：剧情区改成立绘人物卡 + 场景旁白 + 打字机 + 三选一抉择 + 七人编队面板；战斗 HUD 加编队头像条与状态特效、技能区加主将专属技；结算按倾向显示走向与 ch13 三结局尾声。选抉择/换人重建这一局（仍 story 阶段），主按钮始终能推进，R688 闸门不受影响。
+- `scripts/spot-keyboard.mjs` 加「守望者立绘与分支抉择链路」：验 SVG 立绘真加载（naturalWidth>0）、七人编队、三选项与 +/++-、Tab+Enter 选抉择出回应、换人后天赋文本变化。
+- `tests/heroes.test.ts` 4 条 + `tests/story.test.ts` 5 条 + `tests/siege.test.ts` 追加 5 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1160 测试**（157 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择链路全过（`R689-手机真页.json`、`R689-键盘真页.json`）。5 份现行文档 1145→1160、155→157；体积句 gzip 83.57→83.58 kB、CSS 118,411→122,245 B。

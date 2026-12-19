@@ -11,15 +11,20 @@ import { loadAllPacks } from '../content/packs.ts'
 import { codexOf, codexStats, cardById, type CodexCard } from '../course/codex.ts'
 import { boardOf, type Board } from '../course/siegeDraw.ts'
 import {
-  ACHIEVEMENTS, ACTS, CHAPTER_LORE, chapterLore, chapterMissions, EPILOGUE, enemyBandOf,
+  ACHIEVEMENTS, ACTS, CHAPTER_LORE, chapterLore, chapterMissions, enemyBandOf,
   FACTIONS, PROLOGUE, TOWER_CLASSES, towerClassOf, type DialogueLine,
 } from '../course/lore.ts'
 import {
-  answerQuiz, beginBattle, canUseSkill, castSkill, deployTower, GRID_H, GRID_W,
-  mergeSiegeRun, nextWave, parseSiegeSave, sellTower, serializeSiegeSave, siegeReport,
-  siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
+  answerQuiz, beginBattle, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployTower,
+  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, sellTower, serializeSiegeSave,
+  siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
+import { HEROES, heroOf, portraitUri, teamBonus } from '../course/heroes.ts'
+import {
+  beatHeroHint, chapterBeat, endingOf, epilogueLines, interlude, resolveChoice,
+  type ChoiceEffect,
+} from '../course/story.ts'
 
 type LoadState =
   | { kind: 'loading' }
@@ -42,7 +47,7 @@ function loadSave(): SiegeSave {
   try {
     return parseSiegeSave(window.localStorage.getItem(SIEGE_STORAGE_KEY))
   } catch {
-    return { runs: [], achievements: [], codexSeen: [] }
+    return parseSiegeSave(null)
   }
 }
 
@@ -245,6 +250,11 @@ export function SiegePage() {
   const [hoverCell, setHoverCell] = useState<number | null>(null)
   // 键盘准星：canvas 拿到焦点后，方向键在 12×8 网格里走，Enter 等于在准星处点一下。
   const [cursorCell, setCursorCell] = useState<number | null>(null)
+  // 人物与分支叙事：编队、本章场景、已选抉择（抉择效果要在开局时算进引擎）。
+  const [team, setTeam] = useState<string[]>(() => loadSave().team)
+  const [choiceId, setChoiceId] = useState<string | null>(null)
+  const [choiceResolved, setChoiceResolved] = useState<{ id: string; effect: ChoiceEffect; affinity: number; reply: string } | null>(null)
+  const choiceRef = useRef<typeof choiceResolved>(null)
   const [storyIndex, setStoryIndex] = useState(0)
   const [typed, setTyped] = useState(0)
   const [panel, setPanel] = useState<'map' | 'codex' | 'achievements'>('map')
@@ -262,7 +272,8 @@ export function SiegePage() {
     twRef.current = selectedTower
     hoverRef.current = hoverCell
     cursorRef.current = cursorCell
-  }, [selectedCard, selectedTower, hoverCell, cursorCell])
+    choiceRef.current = choiceResolved
+  }, [selectedCard, selectedTower, hoverCell, cursorCell, choiceResolved])
 
   const apply = (fn: (s: SiegeState, codex: CodexCard[]) => SiegeState) => {
     const cur = stateRef.current
@@ -285,7 +296,7 @@ export function SiegePage() {
         const s = loadSave()
         if (!alive) return
         codexRef.current = codex
-        const state = startSiege(codex, initialTopic)
+        const state = startSiege(codex, initialTopic, 20261219, { team: s.team, affinity: s.affinity })
         stateRef.current = state
         setSnap(state)
         setSave(s)
@@ -325,8 +336,13 @@ export function SiegePage() {
         if ((next.phase === 'won' || next.phase === 'lost') && reportedRef.current !== key) {
           reportedRef.current = key
           const report = siegeReport(next)
+          const beatAffinity = choiceRef.current?.affinity ?? 0
           setSave((prev) => {
-            const merged = mergeSiegeRun(prev, report, [], Date.now())
+            const merged = mergeSiegeRun(prev, report, [], Date.now(), {
+              affinity: beatAffinity,
+              team: next.team,
+              ending: report.won && next.topicId === 'ch13' ? endingOf(prev.affinity + beatAffinity).id : undefined,
+            })
             try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
             return merged
           })
@@ -339,9 +355,15 @@ export function SiegePage() {
   }, [load.kind])
 
   // 剧情打字机
-  const storyLines = useMemo(
-    () => (load.kind === 'ready' ? storyFor(topicId, save.runs.length === 0) : []),
-    [load.kind, topicId, save.runs.length],
+  const beat = useMemo(() => chapterBeat(topicId), [topicId])
+  const storyLines: DialogueLine[] = useMemo(
+    () => (load.kind !== 'ready' ? [] : [
+      ...storyFor(topicId, save.runs.length === 0),
+      { who: '旁白', side: 'left', text: beat.narration },
+      { who: beat.heroName, side: 'right', text: beat.line },
+      { who: '旁白', side: 'left', text: beatHeroHint(topicId) },
+    ]),
+    [load.kind, topicId, save.runs.length, beat],
   )
   const currentLine = storyLines[Math.min(storyIndex, storyLines.length - 1)]
   useEffect(() => {
@@ -357,16 +379,53 @@ export function SiegePage() {
 
   const enterChapter = (nextTopic: string, firstTime = false) => {
     reportedRef.current = ''
-    const state = startSiege(codexRef.current, nextTopic)
+    const state = startSiege(codexRef.current, nextTopic, 20261219, { team, affinity: save.affinity })
     stateRef.current = state
     setSnap(state)
     setTopicId(nextTopic)
     setStoryIndex(0)
     setTyped(0)
+    setChoiceId(null)
+    setChoiceResolved(null)
     setSelectedCard(null)
     setSelectedTower(null)
+    setHoverCell(null)
+    setCursorCell(null)
     try { window.localStorage.setItem(TOPIC_KEY, nextTopic) } catch { /* 隐私模式 */ }
     if (firstTime) setFilter((f) => ({ ...f, chapter: '' }))
+  }
+
+  /** 选一个分支抉择：效果要在开局时算进引擎，所以重建这一局（仍是 story 阶段）。 */
+  const chooseBeat = (id: string) => {
+    if (choiceId === id) return
+    const resolved = resolveChoice(beat, id)
+    if (!resolved) return
+    setChoiceId(id)
+    setChoiceResolved({ id, effect: resolved.effect, affinity: resolved.affinity, reply: resolved.reply })
+    const fresh = startSiege(codexRef.current, topicId, 20261219, {
+      team, choice: resolved.effect, affinity: save.affinity,
+    })
+    stateRef.current = fresh
+    setSnap(fresh)
+    setStoryIndex(0)
+    setTyped(0)
+  }
+
+  /** 换编队：主将是第一位，最多三人；同样重建这一局让天赋立刻生效。 */
+  const toggleMember = (id: string) => {
+    const next = team.includes(id) ? team.filter((one) => one !== id) : [...team, id].slice(-3)
+    if (next.length === 0) return
+    setTeam(next)
+    setSave((prev) => {
+      const merged = { ...prev, team: next }
+      try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
+      return merged
+    })
+    const fresh = startSiege(codexRef.current, topicId, 20261219, {
+      team: next, choice: choiceResolved?.effect ?? {}, affinity: save.affinity,
+    })
+    stateRef.current = fresh
+    setSnap(fresh)
   }
 
   // 鼠标点击和键盘 Enter 走同一条落子逻辑，画布不另算一份游戏状态。
@@ -437,6 +496,8 @@ export function SiegePage() {
   const stats = codexStats(codex)
   const summary = siegeSummary(save)
   const report = siegeReport(state)
+  const affinity = save.affinity + (choiceResolved?.affinity ?? 0)
+  const ending = endingOf(affinity)
   const missions = chapterMissions(state.topicId)
   const lore = chapterLore(state.topicId)
   const selectedTowerRow = state.towers.find((one) => one.uid === selectedTower)
@@ -470,22 +531,80 @@ export function SiegePage() {
       {/* 剧情对话 */}
       {state.phase === 'story' ? (
         <section className="siege-story" aria-label="本章剧情">
-          <div className="siege-story-act">{ACTS.find((a) => a.id === lore.act)?.name} · {lore.node}</div>
-          <div className={`siege-dialogue is-${currentLine?.side ?? 'left'}`}>
-            <span className="siege-dialogue-who">{currentLine?.who}</span>
-            <p>{currentLine?.text.slice(0, typed) ?? ''}<span className="siege-caret">▍</span></p>
+          <div className="siege-story-act">{ACTS.find((a) => a.id === lore.act)?.name} · {lore.node} · {beat.scene}</div>
+          <div className="siege-stage-frame">
+            <div className="siege-hero-card" style={{ borderColor: heroOf(beat.heroId).color }}>
+              <img className="siege-hero-portrait" src={portraitUri(heroOf(beat.heroId))} alt={`${heroOf(beat.heroId).name} · ${heroOf(beat.heroId).title} 立绘`} />
+              <div className="siege-hero-meta">
+                <b>{heroOf(beat.heroId).name}</b>
+                <span>{heroOf(beat.heroId).title} · {heroOf(beat.heroId).faction}</span>
+                <p className="siege-hero-persona">{heroOf(beat.heroId).persona}</p>
+                <p className="siege-hero-quote">「{heroOf(beat.heroId).quote}」</p>
+                <p className="siege-hero-passive">天赋「{heroOf(beat.heroId).passive.name}」：{heroOf(beat.heroId).passive.desc}</p>
+                <p className="siege-hero-skill">专属技「{heroOf(beat.heroId).skill.name}」：{heroOf(beat.heroId).skill.desc}</p>
+                <p className="siege-hero-bio">{heroOf(beat.heroId).bio.join(' ')}</p>
+              </div>
+            </div>
+            <div className="siege-story-text">
+              <p className="siege-narration">{beat.narration}</p>
+              <div className={`siege-dialogue is-${currentLine?.side ?? 'left'}`}>
+                <span className="siege-dialogue-who">{currentLine?.who}</span>
+                <p>{currentLine?.text.slice(0, typed) ?? ''}<span className="siege-caret">▍</span></p>
+              </div>
+              <div className="siege-story-actions">
+                <span className="siege-story-count">{Math.min(storyIndex + 1, storyLines.length)} / {storyLines.length}</span>
+                <button type="button" className="course-btn" onClick={() => {
+                  if (storyIndex < storyLines.length - 1) { setTyped(0); setStoryIndex(storyIndex + 1) }
+                  else apply((s) => beginBattle(s))
+                }}>
+                  {storyIndex < storyLines.length - 1 ? '继续 →' : '进入防线 · 开始布阵'}
+                </button>
+                <a className="course-btn" href={lore ? `#/arcade?ch=${state.topicId}` : '#/arcade'}>先做本章闯关题 →</a>
+              </div>
+            </div>
           </div>
-          <div className="siege-story-actions">
-            <span className="siege-story-count">{Math.min(storyIndex + 1, storyLines.length)} / {storyLines.length}</span>
-            <button type="button" className="course-btn" onClick={() => {
-              if (storyIndex < storyLines.length - 1) { setTyped(0); setStoryIndex(storyIndex + 1) }
-              else apply((s) => beginBattle(s))
-            }}>
-              {storyIndex < storyLines.length - 1 ? '继续 →' : '进入防线 · 开始布阵'}
-            </button>
-            <a className="course-btn" href={lore ? `#/arcade?ch=${state.topicId}` : '#/arcade'}>先做本章闯关题 →</a>
+
+          <div className="siege-story-choices" role="group" aria-label="本章抉择">
+            <div className="siege-choices-head">本章抉择 · 选一条路再开打（不选也能直接开打，默认走最稳那条）</div>
+            <div className="siege-choices-list">
+              {beat.choices.map((one) => (
+                <button type="button" key={one.id}
+                  className={`siege-choice${choiceId === one.id ? ' is-on' : ''}`}
+                  aria-pressed={choiceId === one.id}
+                  onClick={() => chooseBeat(one.id)}>
+                  <span className="siege-choice-kind">{one.kind}</span>
+                  <b>{one.text}</b>
+                  <small>{one.cost}</small>
+                </button>
+              ))}
+            </div>
+            {choiceResolved ? (
+              <p className="siege-choice-reply">{heroOf(beat.heroId).name}：{choiceResolved.reply} · 相干倾向 {choiceResolved.affinity >= 0 ? '+' : ''}{choiceResolved.affinity}</p>
+            ) : null}
+          </div>
+
+          <div className="siege-team" role="group" aria-label="守望者编队">
+            <div className="siege-team-head">守望者编队 · 第一位是主将（专属技由主将决定）· 当前 {teamBonus(team).bonds.length} 对羁绊</div>
+            <div className="siege-team-list">
+              {HEROES.map((hero) => (
+                <button type="button" key={hero.id}
+                  className={`siege-team-member${team.includes(hero.id) ? ' is-on' : ''}`}
+                  style={{ borderColor: hero.color }}
+                  aria-pressed={team.includes(hero.id)}
+                  onClick={() => toggleMember(hero.id)}>
+                  <img src={portraitUri(hero, 64)} alt="" />
+                  <span>{hero.name}</span>
+                  <small>{team[0] === hero.id ? '主将' : team.includes(hero.id) ? '辅佐' : hero.title}</small>
+                </button>
+              ))}
+            </div>
+            <p className="siege-team-bonus">
+              编队加成：起始带宽 +{Math.round(teamBonus(team).startBandwidth)} · 能量 +{Math.round(teamBonus(team).startEnergy)}
+              {teamBonus(team).bonds.length ? ` · 羁绊「${teamBonus(team).bonds.map((one) => `${heroOf(one.a).name}×${heroOf(one.b).name}`).join('、')}」` : ''}
+            </p>
           </div>
           <p className="siege-story-objective">本章目标：{lore.objective} · 主线频段「{enemyBandOf(lore.dominant).name}」 · 天敌塔「{towerClassOf(enemyBandOf(lore.dominant).weakTo).name}」</p>
+          <p className="siege-interlude">{interlude(topicId, CHAPTER_LORE[Math.min(12, CHAPTER_LORE.findIndex((one) => one.topicId === topicId) + 1)].topicId).title}：{interlude(topicId, CHAPTER_LORE[Math.min(12, CHAPTER_LORE.findIndex((one) => one.topicId === topicId) + 1)].topicId).text}</p>
         </section>
       ) : null}
 
@@ -596,6 +715,20 @@ export function SiegePage() {
               <div className="siege-wave">第 <b>{state.wave}</b> / {state.waveTotal} 波</div>
               <div className="siege-combo">连击 <b>{state.combo}</b> · 检定 {state.quizRight}/{state.quizCount}</div>
             </div>
+            <div className="siege-team-bar" role="group" aria-label="出战守望者">
+              {state.team.map((id, index) => {
+                const hero = heroOf(id)
+                return (
+                  <span key={id} className={`siege-team-chip${index === 0 ? ' is-lead' : ''}`} style={{ borderColor: hero.color }}>
+                    <img src={portraitUri(hero, 44)} alt="" />
+                    <b>{hero.name}</b>
+                    <small>{index === 0 ? `主将 · ${hero.skill.name}` : '辅佐'}</small>
+                  </span>
+                )
+              })}
+              {state.surge > 0 ? <span className="siege-team-fx">伤害 ×1.6 · {Math.ceil(state.surge / 60)}s</span> : null}
+              {state.slow > 0 ? <span className="siege-team-fx">全场减速 · {Math.ceil(state.slow / 60)}s</span> : null}
+            </div>
             <div className="siege-canvas-wrap">
               <canvas
                 ref={canvasRef}
@@ -667,7 +800,17 @@ export function SiegePage() {
                   </button>
                 )
               })}
-              <span className="siege-skill-note">技能前挂一次知识检定，答对威力翻倍</span>
+              <button
+                type="button"
+                className="siege-skill is-hero"
+                disabled={!canUseHeroSkill(state)}
+                title={state.bonus.skill.desc}
+                onClick={() => apply((s, c) => castHeroSkill(s, c))}
+              >
+                <span>{state.bonus.skill.glyph} {state.bonus.skill.name} · {heroOf(state.team[0]).name}</span>
+                <small>{state.bonus.skill.cost} 能量{state.heroCd > 0 ? ` · 冷却 ${Math.ceil(state.heroCd / 60)}s` : ''}</small>
+              </button>
+              <span className="siege-skill-note">四通用技能前挂知识检定（答对威力翻倍）；守望者专属技即时生效</span>
             </div>
             {selectedTowerRow ? (
               <div className="siege-tower-actions" role="group" aria-label="塔操作">
@@ -738,8 +881,17 @@ export function SiegePage() {
           {report.achievements.length > 0 ? (
             <p className="siege-result-ach">本局解锁：{report.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id).join('、')}</p>
           ) : null}
-          {state.phase === 'won' && state.topicId === 'ch13' ? (
-            <p className="siege-epilogue">{EPILOGUE.map((one) => one.text).join(' ')}</p>
+          {state.phase === 'won' ? (
+            <div className="siege-ending">
+              <span className="eyebrow">相干倾向 {affinity >= 0 ? '+' : ''}{affinity} · {state.topicId === 'ch13' ? `结局「${ending.name}」` : `当前走向「${ending.name}」`}</span>
+              {state.topicId === 'ch13' ? (
+                <>
+                  <h3>{ending.glyph} {ending.name}</h3>
+                  <p className="siege-epilogue">{epilogueLines(ending, state.team).map((one) => one.text).join(' ')}</p>
+                </>
+              ) : null}
+              <p className="siege-ending-hint">{ending.hint}{state.topicId === 'ch13' ? '' : ' · 十三盏灯全亮后，倾向会决定最后的结局。'}</p>
+            </div>
           ) : null}
           <div className="siege-result-actions">
             <button type="button" className="course-btn" onClick={() => enterChapter(state.topicId)}>重打本章</button>

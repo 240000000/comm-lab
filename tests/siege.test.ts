@@ -13,12 +13,13 @@ import type { CoursePack } from '../src/content/schema.ts'
 import { TOPICS } from '../src/course/concepts.ts'
 import { codexOf, codexStats, type CodexCard } from '../src/course/codex.ts'
 import { boardOf } from '../src/course/siegeDraw.ts'
+import { DEFAULT_TEAM, HEROES, teamBonus } from '../src/course/heroes.ts'
 import {
   ACHIEVEMENTS, CHAPTER_LORE, ENEMY_BANDS, TOWER_CLASSES, chapterMissions,
   counterMultiplier, waveCount,
 } from '../src/course/lore.ts'
 import {
-  answerQuiz, applySkill, beginBattle, canDeploy, canUseSkill, castSkill, damageOf, SKILLS,
+  answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, SKILLS,
   deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
@@ -149,7 +150,9 @@ test('开局：story 阶段、手牌与波次就绪、资源与进度归位', ()
   assert.equal(s.waveTotal, waveCount('ch08'))
   assert.equal(s.hand.length, 12)
   assert.ok(s.spawnQueue.length >= 5)
-  assert.equal(s.core, 100)
+  assert.equal(s.coreMax, 100 + teamBonus(DEFAULT_TEAM).coreMax)
+  assert.equal(s.core, s.coreMax)
+  assert.equal(s.team.join(','), DEFAULT_TEAM.join(','))
   assert.equal(s.pendingQuiz, null)
   assert.equal(s.missionsDone.length, 0)
   assert.equal(beginBattle(beginBattle(s)).phase, 'battle')
@@ -263,8 +266,12 @@ test('可复现：同 seed 同操作序列逐位相同', () => {
 })
 
 test('存档：坏 JSON 当新档，合并去重，汇总口径', () => {
-  assert.deepEqual(parseSiegeSave('{{{'), { runs: [], achievements: [], codexSeen: [] })
-  assert.deepEqual(parseSiegeSave('{"runs":[{"chapter":"ch01"}]}'), { runs: [], achievements: [], codexSeen: [] })
+  const fresh = parseSiegeSave(null)
+  assert.deepEqual(parseSiegeSave('{{{'), fresh)
+  assert.deepEqual(parseSiegeSave('{"runs":[{"chapter":"ch01"}]}'), fresh)
+  assert.equal(fresh.affinity, 0)
+  assert.deepEqual(fresh.team, DEFAULT_TEAM)
+  assert.deepEqual(fresh.endings, [])
   const report = siegeReport(play('ch01', 1))
   let save = mergeSiegeRun(parseSiegeSave(null), report, ['a:1', 'b:2'], 1000)
   assert.equal(save.runs.length, 1)
@@ -311,4 +318,91 @@ test('图元层：键盘准星单独画框，没悬停时顶上来算落点，�
   assert.equal(both.preview?.x, at(hover).x, '鼠标悬停优先于键盘准星')
   assert.equal(boardOf(s, codex, { cursorCell: -1 }).cursor, null)
   assert.equal(boardOf(s, codex, { cursorCell: GRID_W * GRID_H }).cursor, null)
+})
+
+test('开局选项：编队天赋、抉择效果、倾向都算进初始资源', () => {
+  const base = startSiege(codex, 'ch05', 7)
+  const opts = { team: ['comm', 'dsp'], choice: { bandwidth: 14, energy: 10, core: -6, extraQuiz: 1, towerBonus: 0.2, tower: 'amp' as const }, affinity: 3 }
+  const rich = startSiege(codex, 'ch05', 7, opts)
+  assert.ok(rich.bandwidth > base.bandwidth)
+  assert.ok(rich.energy > base.energy)
+  assert.equal(rich.quizCharges, base.quizCharges + 1)
+  assert.equal(rich.affinity, 3)
+  assert.equal(rich.team.join(','), 'comm,dsp')
+  assert.equal(rich.coreMax, 100 + teamBonus(opts.team).coreMax)
+  assert.equal(rich.core, rich.coreMax - 6)
+  assert.equal(rich.heroCdMax, Math.max(120, Math.round(teamBonus(opts.team).skill.cooldown)))
+  assert.equal(rich.bonus.skill.id, rich.bonus.lead.skill.id)
+  assert.equal(startSiege(codex, 'ch05', 7, opts).bandwidth, rich.bandwidth, '同 seed 同选项逐位可复现')
+})
+
+test('伤害：编队天赋、抉择强化与爆发叠在克制/协同/连击之上', () => {
+  let s = beginBattle(startSiege(codex, 'ch01', 5, { team: ['signals'], choice: { tower: 'amp', towerBonus: 0.2 } }))
+  const amp = codex.find((one) => one.tower === 'amp')!
+  s = applyDeploy(s, codex, amp.id, freeCells('ch01')[0])
+  const tower = s.towers[0]
+  const full = damageOf(s, tower, 'noise')
+  assert.ok(full > damageOf({ ...s, choice: {} }, tower, 'noise'), '抉择强化要生效')
+  assert.ok(full > damageOf({ ...s, bonus: teamBonus(['image']) }, tower, 'noise'), '编队天赋要生效')
+  assert.ok(damageOf({ ...s, surge: 100 }, tower, 'noise') > full * 1.5, '伽马校正 ×1.6')
+  assert.ok(damageOf({ ...s, combo: 4 }, tower, 'noise') > full)
+  assert.ok(tower.range >= amp.range, '编队射程加区要生效')
+})
+
+test('抉择代价：封塔、敌方变凶、透支相干度都不是摆设', () => {
+  const amp = codex.find((one) => one.tower === 'amp')!
+  let s = beginBattle(startSiege(codex, 'ch01', 6, { choice: { bannedTower: 'amp', enemyScale: 1.12, core: -6 } }))
+  assert.equal(canDeploy(s, codex, amp.id, freeCells('ch01')[0]), false, '被封的塔类不能部署')
+  const otherId = s.hand.find((id) => codex.find((one) => one.id === id)?.tower !== 'amp')!
+  assert.equal(canDeploy(s, codex, otherId, freeCells('ch01')[1]), true)
+  assert.equal(s.core, s.coreMax - 6)
+  let ticked = s
+  for (let i = 0; i < 60 && ticked.enemies.length === 0; i += 1) ticked = stepSiege(ticked)
+  assert.ok(ticked.enemies.length > 0)
+  const plain = beginBattle(startSiege(codex, 'ch01', 6))
+  let plainTicked = plain
+  for (let i = 0; i < 60 && plainTicked.enemies.length === 0; i += 1) plainTicked = stepSiege(plainTicked)
+  assert.ok(ticked.enemies[0].maxHp > plainTicked.enemies[0].maxHp, '敌方强度系数要落在敌人血量上')
+})
+
+test('守望者专属技：七种效果各能放一次，扣能量进冷却且真的改战局', () => {
+  for (const hero of HEROES) {
+    let s = beginBattle(startSiege(codex, 'ch01', 3, { team: [hero.id] }))
+    s = { ...s, energy: 120 }
+    s = applyDeploy(s, codex, s.hand[0], freeCells('ch01')[0])
+    assert.equal(s.bonus.skill.effect, hero.skill.effect)
+    assert.equal(canUseHeroSkill(s), true)
+    const next = castHeroSkill(s, codex)
+    assert.ok(next.energy < s.energy, `${hero.name} 技能没扣能量`)
+    assert.ok(next.heroCd > 0 && next.stats.skillsUsed === 1)
+    assert.equal(canUseHeroSkill(next), false, '冷却里不能连放')
+    switch (hero.skill.effect) {
+      case 'slow': assert.ok(next.slow > 0); break
+      case 'surge': assert.ok(next.surge > 0); break
+      case 'insight': assert.ok(next.quizCharges > s.quizCharges && next.log.some((line) => line.includes('显影'))); break
+      case 'bandwidth': assert.ok(next.bandwidth > s.bandwidth && next.hand.length > s.hand.length); break
+      case 'core': assert.ok(next.core >= s.core); break
+      case 'shield': assert.ok(next.log.some((line) => line.includes('护盾'))); break
+      case 'upgrade': assert.equal(next.stats.upgrades, 1); assert.ok(next.towers[0].level >= 2); break
+    }
+    let cooled = next
+    for (let i = 0; i < next.heroCdMax; i += 1) cooled = { ...cooled, heroCd: Math.max(0, cooled.heroCd - 1) }
+    assert.equal(canUseHeroSkill(cooled), true, '冷却走完要能再放')
+  }
+})
+
+test('存档：倾向、编队与结局随战报合并，坏字段不把页面带崩', () => {
+  const report = siegeReport(play('ch01', 1))
+  const fresh = parseSiegeSave(null)
+  const merged = mergeSiegeRun(fresh, report, [], 1000, { affinity: 2, team: ['image'], ending: 'balance' })
+  assert.equal(merged.affinity, 2)
+  assert.deepEqual(merged.team, ['image'])
+  assert.deepEqual(merged.endings, ['balance'])
+  const again = mergeSiegeRun(merged, report, [], 1001, { affinity: 3, ending: 'coherence' })
+  assert.equal(again.affinity, 5)
+  assert.equal(again.endings.length, 2)
+  assert.deepEqual(parseSiegeSave(serializeSiegeSave(again)), again)
+  const legacy = parseSiegeSave('{"runs":[],"achievements":[],"codexSeen":[]}')
+  assert.equal(legacy.affinity, 0)
+  assert.deepEqual(legacy.team, DEFAULT_TEAM)
 })

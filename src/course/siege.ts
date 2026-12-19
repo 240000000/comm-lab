@@ -26,6 +26,8 @@ import {
   enemyBandOf, SIEGE_KEY, SIEGE_LIMIT, TOWER_CLASSES, waveCount, waveSize,
 } from './lore.ts'
 import { TOPICS } from './concepts.ts'
+import { DEFAULT_TEAM, teamBonus, type TeamBonus } from './heroes.ts'
+import type { ChoiceEffect } from './story.ts'
 import { createRng } from '../core/rng.ts'
 
 // ---------------------------------------------------------------- 网格 / 路径
@@ -165,6 +167,17 @@ export type SiegeState = {
   missionsDone: string[]
   rngState: number
   uid: number
+  // ---- 人物与叙事层（R689）：编队、天赋、抉择效果、英雄技能、倾向 ----
+  team: string[]
+  bonus: TeamBonus
+  choice: ChoiceEffect
+  heroCd: number
+  heroCdMax: number
+  /** 伽马校正：全场伤害 ×1.6 的剩余 tick。 */
+  surge: number
+  /** 卷积回溯：全场减速的剩余 tick。 */
+  slow: number
+  affinity: number
 }
 
 // ---------------------------------------------------------------- 工具
@@ -275,24 +288,30 @@ function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, 
 // ---------------------------------------------------------------- 开局
 
 /** 开一局：phase='story'，序章/本章剧情放完由 `beginBattle` 进战斗。 */
-export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219): SiegeState {
+/** 开局选项：编队、本章抉择效果、累积倾向。不传时与旧版完全同参。 */
+export type StartOptions = { team?: string[]; choice?: ChoiceEffect; affinity?: number }
+
+export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219, options: StartOptions = {}): SiegeState {
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
   const waveTotal = waveCount(topicId)
+  const bonus = teamBonus(options.team ?? DEFAULT_TEAM)
+  const choice = options.choice ?? {}
+  const coreMax = 100 + bonus.coreMax
   const state: SiegeState = {
     topicId,
     seed,
     phase: 'story',
     tick: 0,
-    bandwidth: 34 + index,
-    energy: 30,
-    core: 100,
-    coreMax: 100,
+    bandwidth: Math.max(8, 34 + index + bonus.startBandwidth + (choice.bandwidth ?? 0)),
+    energy: 30 + bonus.startEnergy + (choice.energy ?? 0),
+    core: Math.min(coreMax, Math.max(20, coreMax + (choice.core ?? 0))),
+    coreMax,
     wave: 1,
     waveTotal,
     spawnQueue: waveQueue(topicId, 1, waveTotal, seed),
     spawnTimer: 30,
     betweenWaves: false,
-    quizCharges: 2,
+    quizCharges: 2 + (choice.extraQuiz ?? 0),
     towers: [],
     enemies: [],
     projectiles: [],
@@ -312,6 +331,14 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219)
     missionsDone: [],
     rngState: hashId(`${topicId}:${seed}:battle`),
     uid: 1,
+    team: bonus.members.map((one) => one.id),
+    bonus,
+    choice,
+    heroCd: 0,
+    heroCdMax: Math.max(120, Math.round(bonus.skill.cooldown * (choice.skillCdScale ?? 1))),
+    surge: 0,
+    slow: 0,
+    affinity: options.affinity ?? 0,
   }
   return state
 }
@@ -340,17 +367,20 @@ export function synergyOf(state: SiegeState, tower: PlacedTower): number {
     if (Math.abs(here.x - there.x) + Math.abs(here.y - there.y) > 2) continue
     if (other.faction === tower.faction) bonus += 0.15
     if (other.chapter === tower.chapter) bonus += 0.1
-    if (other.tower === 'array') bonus += 0.2
+    if (other.tower === 'array') bonus += 0.2 + state.bonus.aura
   }
   return Math.min(0.9, bonus)
 }
 
-/** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击。 */
+/** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击 × 编队天赋 × 抉择强化 × 爆发。 */
 export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand): number {
   const counter = counterMultiplier(tower.tower, band)
   const synergy = 1 + synergyOf(state, tower)
   const combo = 1 + Math.min(6, state.combo) * 0.05
-  return tower.power * counter * synergy * combo
+  const team = 1 + (state.bonus.damage[tower.tower] ?? 0)
+  const picked = state.choice.tower === tower.tower ? 1 + (state.choice.towerBonus ?? 0) : 1
+  const surge = state.surge > 0 ? 1.6 : 1
+  return tower.power * counter * synergy * combo * team * picked * surge
 }
 
 // ---------------------------------------------------------------- 部署 / 升级 / 出售 / 技能
@@ -375,7 +405,7 @@ function towerFromCard(state: SiegeState, card: CodexCard, cell: number, boost: 
     level,
     cooldownLeft: 0,
     power: Math.round(card.power * (level === 2 ? 1.5 : 1)),
-    range: card.range,
+    range: card.range + (state.bonus.range[card.tower] ?? 0),
     rate: card.cooldown,
     shield: 0,
   }
@@ -385,6 +415,7 @@ export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string,
   const card = cardById(codex, cardId)
   if (!card || state.phase !== 'battle' || state.pendingQuiz) return false
   if (!state.hand.includes(cardId) || state.bandwidth < card.cost) return false
+  if (state.choice.bannedTower && state.choice.bannedTower === card.tower) return false
   if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_W * GRID_H) return false
   if (siegePath(state.topicId).includes(cell)) return false
   if (state.towers.some((one) => one.cell === cell)) return false
@@ -499,6 +530,66 @@ export function applySkill(state: SiegeState, skill: Skill, boost: boolean): Sie
   return next
 }
 
+/**
+ * 守望者主动技能：编队主将专属的第五手牌，与四个通用技能并列。
+ * 通用技能挂知识检定，守望者技能给即时战术效果——两条线互不抢资源。
+ */
+export function canUseHeroSkill(state: SiegeState): boolean {
+  return state.phase === 'battle' && !state.pendingQuiz && state.heroCd <= 0 && state.energy >= state.bonus.skill.cost
+}
+
+export function castHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
+  if (!canUseHeroSkill(state)) return state
+  const next = cloneState(state)
+  const skill = next.bonus.skill
+  next.energy -= skill.cost
+  next.heroCd = next.heroCdMax
+  next.stats.skillsUsed += 1
+  switch (skill.effect) {
+    case 'slow':
+      next.slow = 240
+      note(next, `${skill.name}：全场病害减速 4 秒`)
+      break
+    case 'bandwidth':
+      next.bandwidth += 12
+      next.hand.push(drawHand(codex, next.topicId, next.seed + next.uid, 1)[0] ?? next.hand[0])
+      note(next, `${skill.name}：回收 12 带宽并抽一张新卡`)
+      break
+    case 'insight': {
+      next.energy += 14
+      next.quizCharges += 1
+      const preview = waveQueue(next.topicId, Math.min(next.waveTotal, next.wave + 1), next.waveTotal, next.seed)[0]
+      note(next, `${skill.name}：显影下一波主频段「${enemyBandOf(preview).name}」，能量 +14`)
+      break
+    }
+    case 'core':
+      next.core = Math.min(next.coreMax, next.core + 14)
+      for (const tower of next.towers) tower.shield += 8
+      note(next, `${skill.name}：相干度 +14，全塔上护盾`)
+      break
+    case 'shield':
+      for (const tower of next.towers) tower.shield += 24
+      note(next, `${skill.name}：全塔护盾补满`)
+      break
+    case 'upgrade': {
+      const target = next.towers.length ? next.towers[next.uid % next.towers.length] : undefined
+      if (target && target.level < 3) {
+        target.level += 1
+        target.power = Math.round(target.power * 1.35)
+        target.range += 0.4
+        next.stats.upgrades += 1
+        note(next, `${skill.name}：「${cardById(codex, target.cardId)?.title.slice(0, 14) ?? '一座塔'}」升到 ${target.level} 级`)
+      } else next.energy += 10
+      break
+    }
+    case 'surge':
+      next.surge = 480
+      note(next, `${skill.name}：8 秒内全场伤害 ×1.6`)
+      break
+  }
+  return next
+}
+
 /** 判一次知识检定：答对执行强化动作 + 连击与能量，答错只给基础效果。 */
 export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number): SiegeState {
   if (!state.pendingQuiz) return state
@@ -511,7 +602,7 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
     next.quizRight += 1
     next.combo += 1
     next.maxCombo = Math.max(next.maxCombo, next.combo)
-    next.energy += 10 + 2 * next.combo
+    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo
     note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
   } else {
     next.combo = 0
@@ -545,7 +636,11 @@ function spawnStep(state: SiegeState, rng: () => number): void {
   if (state.spawnTimer > 0) { state.spawnTimer -= 1; return }
   const band = state.spawnQueue.shift()!
   const boss = state.wave === state.waveTotal && state.spawnQueue.length < 3 && enemyBandOf(band).hp > 0 && rng() < 0.34
-  state.enemies.push(enemyOf(band, state.wave, state.topicId, boss, state.uid))
+  const spawned = enemyOf(band, state.wave, state.topicId, boss, state.uid)
+  const scale = state.choice.enemyScale ?? 1
+  spawned.hp *= scale
+  spawned.maxHp *= scale
+  state.enemies.push(spawned)
   state.uid += 1
   state.spawnTimer = 16 + Math.floor(rng() * 10)
 }
@@ -554,7 +649,7 @@ function moveStep(state: SiegeState, path: number[]): void {
   const survivors: SiegeEnemy[] = []
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0) continue
-    const factor = enemy.slow > 0 ? 0.45 : 1
+    const factor = enemy.slow > 0 || state.slow > 0 ? 0.45 : 1
     enemy.pos += enemy.speed * factor
     if (enemy.slow > 0) enemy.slow -= 1
     if (enemy.pos >= path.length - 1) {
@@ -614,7 +709,7 @@ function attackStep(state: SiegeState, path: number[]): void {
       for (const enemy of state.enemies) {
         if (enemy.hp <= 0) continue
         const p = pathPoint(path, enemy.pos)
-        if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.6) hurt(state, enemy, dmg * 0.65, path, color)
+        if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.6 + state.bonus.splash) hurt(state, enemy, dmg * 0.65, path, color)
       }
       state.particles.push({ x: at.x, y: at.y, life: 14, color, kind: 'boom' })
     } else if (tower.tower === 'code') {
@@ -663,8 +758,8 @@ function waveStep(state: SiegeState): void {
   }
   state.betweenWaves = true
   state.bandwidth += 10 + state.wave
-  state.energy = Math.min(120, state.energy + 12)
-  state.quizCharges = 2
+  state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy)
+  state.quizCharges = 2 + (state.choice.extraQuiz ?? 0)
   note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${10 + state.wave}`)
 }
 
@@ -679,6 +774,9 @@ export function stepSiege(state: SiegeState): SiegeState {
   for (const skill of Object.keys(next.cooldowns) as Skill[]) {
     if (next.cooldowns[skill] > 0) next.cooldowns[skill] -= 1
   }
+  if (next.heroCd > 0) next.heroCd -= 1
+  if (next.surge > 0) next.surge -= 1
+  if (next.slow > 0) next.slow -= 1
   spawnStep(next, rng)
   moveStep(next, path)
   attackStep(next, path)
@@ -809,7 +907,15 @@ export type SiegeRun = {
   quizCount: number
   achievements: string[]
 }
-export type SiegeSave = { runs: SiegeRun[]; achievements: string[]; codexSeen: string[] }
+export type SiegeSave = {
+  runs: SiegeRun[]
+  achievements: string[]
+  codexSeen: string[]
+  /** 分支抉择累积的相干倾向，决定结局。旧档没有这个字段时按 0 处理。 */
+  affinity: number
+  team: string[]
+  endings: string[]
+}
 
 function isRun(value: unknown): value is SiegeRun {
   if (!value || typeof value !== 'object') return false
@@ -825,7 +931,7 @@ function isRun(value: unknown): value is SiegeRun {
 
 /** 读存档：坏 JSON / 坏字段一律当新档，绝不把页面带崩。 */
 export function parseSiegeSave(raw: string | null): SiegeSave {
-  const empty: SiegeSave = { runs: [], achievements: [], codexSeen: [] }
+  const empty: SiegeSave = { runs: [], achievements: [], codexSeen: [], affinity: 0, team: [...DEFAULT_TEAM], endings: [] }
   if (!raw) return empty
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -836,6 +942,9 @@ export function parseSiegeSave(raw: string | null): SiegeSave {
       runs: Array.isArray(row.runs) ? row.runs.filter(isRun).slice(-SIEGE_LIMIT) : [],
       achievements: strList(row.achievements).filter((one) => ACHIEVEMENTS.some((a) => a.id === one)),
       codexSeen: strList(row.codexSeen),
+      affinity: typeof row.affinity === 'number' && Number.isFinite(row.affinity) ? row.affinity : 0,
+      team: strList(row.team).length ? strList(row.team).slice(0, 3) : [...DEFAULT_TEAM],
+      endings: strList(row.endings),
     }
   } catch {
     return empty
@@ -847,7 +956,7 @@ export function serializeSiegeSave(save: SiegeSave): string {
 }
 
 /** 合并一局战报进存档：通关章数、成就、图鉴检视都累加去重。 */
-export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string[], now: number): SiegeSave {
+export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string[], now: number, extra: { affinity?: number; team?: string[]; ending?: string } = {}): SiegeSave {
   const run: SiegeRun = {
     chapter: report.topicId, at: now, won: report.won, stars: report.stars,
     core: report.core, quizRight: report.quizRight, quizCount: report.quizCount,
@@ -857,6 +966,9 @@ export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string
     runs: [...save.runs.filter((one) => !(one.chapter === run.chapter && one.at === now)), run].slice(-SIEGE_LIMIT),
     achievements: [...new Set([...save.achievements, ...report.achievements])],
     codexSeen: [...new Set([...save.codexSeen, ...seen])].slice(-800),
+    affinity: save.affinity + (extra.affinity ?? 0),
+    team: extra.team?.length ? extra.team.slice(0, 3) : save.team,
+    endings: extra.ending ? [...new Set([...save.endings, extra.ending])] : save.endings,
   }
 }
 
