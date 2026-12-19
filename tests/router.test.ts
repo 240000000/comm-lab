@@ -110,3 +110,14 @@ test('评语与回应页有独立路由', () => {
   assert.equal(parseHash('#/review'), 'review')
   assert.equal(parseHash('#/review/'), 'review')
 })
+
+test('#/report 回 report，带查询串也认得出', () => {
+  assert.equal(parseHash('#/report'), 'report')
+  assert.equal(parseHash('#/report?from=path'), 'report')
+})
+
+test('#/project 回 project，?id=comm 能解析出课包', () => {
+  assert.equal(parseHash('#/project'), 'project')
+  assert.equal(parseHash('#/project?id=signals'), 'project')
+  assert.equal(parsePackQuery('#/project?id=signals').id, 'signals')
+})

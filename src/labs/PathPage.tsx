@@ -93,7 +93,7 @@ export function PathPage() {
   return (
     <main className="lab course path-page">
       <p className="lede">
-        <a href="#/">← 首页</a> · 学习路径
+        <a href="#/">← 首页</a> · 学习路径 · <a href="#/report">学习报告 →</a>
       </p>
       <h1>从上次停下的那一屏继续</h1>
       <p className="lede">

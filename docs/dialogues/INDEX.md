@@ -3698,3 +3698,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `scripts/make-pdf.mjs` 的 `@page` 页边距 18mm/16mm → 16mm/14mm；tech-report 31 页 → **30 页**（红线 ≤30），作品介绍保持 9 页。
 - 重新导出两份 PDF（R679 锚点）、打 R679 zip 并更新 `deliverables/交付清单.md`。
 - 回归：1079 测试、238 断言；体积不变（脚本不进 bundle）。
+
+### R680 学习闭环：学习报告 + 项目任务卡（借鉴 OpenMAIC 复盘与 PBL）
+- 存档：docs/dialogues/session-525.md
+- `src/course/studyReport.ts`：`buildStudyReport` 复用 `pathOf / masteryOf / packProgress / recentActivity`，产出总览、掌握度、7 天活动、每包进度、最近错题，`nextSteps` 先到点复习、再各包下一屏、最后错题；`reportMarkdown` / `reportCsv`（UTF-8 CSV 转义）与 `relativeDay` / `formatReportTime`。
+- `src/labs/ReportPage.tsx`（`#/report`）：总览四卡、7 天柱条、下一步、每包进度、错题；下载 Markdown/CSV、复制全文、刷新；空状态。
+- `src/course/project.ts` + `src/labs/ProjectPage.tsx`（`#/project?id=…`）：每包等距挑 3 屏派生 PBL 卡（角色/情境/目标/4 步骤/4 条验收：默认读数、反例读数、公式定义、迁移一题/交付物）；打勾进度存 `commlab.projects.v1`，可复制任务卡 Markdown。
+- 路由加 `report` / `project`；`App.tsx` 懒加载并在页脚加入口；`PathPage` 加「学习报告 →」；`LimitsPage` 新增「学习闭环」小节；`App.css` 追加两页样式。
+- 测试：`tests/study-report.test.ts` 3 条、`tests/project.test.ts` 6 条、`tests/router.test.ts` +2 条 → 1090（测试文件 147）；5 份现行文档 1079→1090、文件数 145→147；体积句 222.46 kB / gzip 82.82 kB / CSS 102,399 B。

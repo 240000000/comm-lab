@@ -23,6 +23,8 @@ const CounterexamplePage = lazy(() =>
 const ReviewPage = lazy(() => import('./labs/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const SearchPage = lazy(() => import('./labs/SearchPage').then((m) => ({ default: m.SearchPage })))
 const LessonPage = lazy(() => import('./labs/LessonPage').then((m) => ({ default: m.LessonPage })))
+const ReportPage = lazy(() => import('./labs/ReportPage').then((m) => ({ default: m.ReportPage })))
+const ProjectPage = lazy(() => import('./labs/ProjectPage').then((m) => ({ default: m.ProjectPage })))
 import { HomeBackdrop } from './labs/HomeBackdrop'
 import { HomeParticles } from './labs/HomeParticles'
 import { PackShelf } from './labs/PackShelf'
@@ -428,6 +430,22 @@ export default function App() {
     )
   }
 
+  if (route === 'report') {
+    return (
+      <PageShell>
+        <ReportPage />
+      </PageShell>
+    )
+  }
+
+  if (route === 'project') {
+    return (
+      <PageShell>
+        <ProjectPage key={hash} />
+      </PageShell>
+    )
+  }
+
   if (route === 'path') {
     return (
       <PageShell>
@@ -695,6 +713,9 @@ export default function App() {
           </a>
           <a className="foot-limits" href="#/search">
             搜一屏 · 查看
+          </a>
+          <a className="foot-limits" href="#/report">
+            学习报告 · 查看
           </a>
         </footer>
       </main>
