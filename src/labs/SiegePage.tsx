@@ -15,8 +15,8 @@ import {
   FACTIONS, PROLOGUE, TOWER_CLASSES, towerClassOf, type DialogueLine,
 } from '../course/lore.ts'
 import {
-  answerQuiz, beginBattle, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployTower,
-  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, sellTower, serializeSiegeSave,
+  answerQuiz, beginBattle, canPickRelic, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
+  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
@@ -25,6 +25,11 @@ import {
   beatHeroHint, chapterBeat, endingOf, epilogueLines, interlude, resolveChoice,
   type ChoiceEffect,
 } from '../course/story.ts'
+import { relicOf, UNLOCK_TIERS, unlockedRelics, unlockTier } from '../course/relics.ts'
+import {
+  ASCENSIONS, ascensionRule, campaignMap, mapLayers, mapNodesOfLayer, NODE_KINDS,
+  nodeSupply, runScore, waveIntent, type MapNodeKind,
+} from '../course/campaign.ts'
 
 type LoadState =
   | { kind: 'loading' }
@@ -257,7 +262,7 @@ export function SiegePage() {
   const choiceRef = useRef<typeof choiceResolved>(null)
   const [storyIndex, setStoryIndex] = useState(0)
   const [typed, setTyped] = useState(0)
-  const [panel, setPanel] = useState<'map' | 'codex' | 'achievements'>('map')
+  const [panel, setPanel] = useState<'map' | 'codex' | 'achievements' | 'route'>('map')
   const [filter, setFilter] = useState({ chapter: '', faction: '', tower: '', q: '' })
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const selRef = useRef<string | null>(null)
@@ -296,7 +301,10 @@ export function SiegePage() {
         const s = loadSave()
         if (!alive) return
         codexRef.current = codex
-        const state = startSiege(codex, initialTopic, 20261219, { team: s.team, affinity: s.affinity })
+        const state = startSiege(codex, initialTopic, 20261219, {
+          team: s.team, affinity: s.affinity, ascension: s.ascension,
+          bossPool: unlockedRelics(s.unlockPoints),
+        })
         stateRef.current = state
         setSnap(state)
         setSave(s)
@@ -337,11 +345,17 @@ export function SiegePage() {
           reportedRef.current = key
           const report = siegeReport(next)
           const beatAffinity = choiceRef.current?.affinity ?? 0
+          const score = runScore({
+            won: report.won, stars: report.stars, wave: next.wave,
+            quizRight: report.quizRight, kills: report.kills, ascension: next.ascension,
+            relics: next.relics.map(relicOf).filter((one): one is NonNullable<typeof one> => !!one),
+          })
           setSave((prev) => {
             const merged = mergeSiegeRun(prev, report, [], Date.now(), {
               affinity: beatAffinity,
               team: next.team,
               ending: report.won && next.topicId === 'ch13' ? endingOf(prev.affinity + beatAffinity).id : undefined,
+              score, ascension: next.ascension, relics: next.relics,
             })
             try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
             return merged
@@ -377,9 +391,19 @@ export function SiegePage() {
     return () => window.clearInterval(timer)
   }, [storyIndex, currentLine, snap?.phase])
 
-  const enterChapter = (nextTopic: string, firstTime = false) => {
+  /** 一局的开局选项：编队、抉择、倾向、难度词条与已解锁的 Boss 遗物池，全部从存档现读。 */
+  const runOptions = (extra: { team?: string[]; choice?: ChoiceEffect; nodeKind?: MapNodeKind } = {}) => ({
+    team: extra.team ?? team,
+    choice: extra.choice ?? choiceResolved?.effect ?? {},
+    affinity: save.affinity,
+    ascension: save.ascension,
+    bossPool: unlockedRelics(save.unlockPoints),
+    nodeKind: extra.nodeKind ?? ('battle' as MapNodeKind),
+  })
+
+  const enterChapter = (nextTopic: string, firstTime = false, nodeKind: MapNodeKind = 'battle') => {
     reportedRef.current = ''
-    const state = startSiege(codexRef.current, nextTopic, 20261219, { team, affinity: save.affinity })
+    const state = startSiege(codexRef.current, nextTopic, 20261219, runOptions({ nodeKind }))
     stateRef.current = state
     setSnap(state)
     setTopicId(nextTopic)
@@ -402,9 +426,7 @@ export function SiegePage() {
     if (!resolved) return
     setChoiceId(id)
     setChoiceResolved({ id, effect: resolved.effect, affinity: resolved.affinity, reply: resolved.reply })
-    const fresh = startSiege(codexRef.current, topicId, 20261219, {
-      team, choice: resolved.effect, affinity: save.affinity,
-    })
+    const fresh = startSiege(codexRef.current, topicId, 20261219, runOptions({ choice: resolved.effect }))
     stateRef.current = fresh
     setSnap(fresh)
     setStoryIndex(0)
@@ -421,9 +443,19 @@ export function SiegePage() {
       try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
       return merged
     })
-    const fresh = startSiege(codexRef.current, topicId, 20261219, {
-      team: next, choice: choiceResolved?.effect ?? {}, affinity: save.affinity,
+    const fresh = startSiege(codexRef.current, topicId, 20261219, runOptions({ team: next }))
+    stateRef.current = fresh
+    setSnap(fresh)
+  }
+
+  /** 进阶难度：改存档并重建本局，词条在开局就落进资源与敌方血量。 */
+  const setAscension = (level: number) => {
+    setSave((prev) => {
+      const merged = { ...prev, ascension: level }
+      try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
+      return merged
     })
+    const fresh = startSiege(codexRef.current, topicId, 20261219, { ...runOptions(), ascension: level })
     stateRef.current = fresh
     setSnap(fresh)
   }
@@ -498,6 +530,8 @@ export function SiegePage() {
   const report = siegeReport(state)
   const affinity = save.affinity + (choiceResolved?.affinity ?? 0)
   const ending = endingOf(affinity)
+  const intent = waveIntent(state.topicId, Math.min(state.waveTotal, state.wave + 1), state.waveTotal, state.seed)
+  const routeNodes = campaignMap()
   const missions = chapterMissions(state.topicId)
   const lore = chapterLore(state.topicId)
   const selectedTowerRow = state.towers.find((one) => one.uid === selectedTower)
@@ -603,6 +637,25 @@ export function SiegePage() {
               {teamBonus(team).bonds.length ? ` · 羁绊「${teamBonus(team).bonds.map((one) => `${heroOf(one.a).name}×${heroOf(one.b).name}`).join('、')}」` : ''}
             </p>
           </div>
+          <div className="siege-ascension" role="group" aria-label="进阶难度">
+            <div className="siege-team-head">
+              进阶难度 {save.ascension} · {ascensionRule(save.ascension).desc} · 永久解锁点 {save.unlockPoints}
+              {unlockTier(save.unlockPoints).next !== null ? ` / 下一档 ${unlockTier(save.unlockPoints).next}` : ' / 全 Boss 遗物已解锁'}
+              （{UNLOCK_TIERS[unlockTier(save.unlockPoints).tier].name}）
+            </div>
+            <div className="siege-asc-list">
+              {ASCENSIONS.map((rule) => (
+                <button type="button" key={rule.level}
+                  className={`siege-asc-btn${save.ascension === rule.level ? ' is-on' : ''}`}
+                  aria-pressed={save.ascension === rule.level}
+                  title={rule.desc}
+                  onClick={() => setAscension(rule.level)}>
+                  {rule.level} · {rule.name}
+                </button>
+              ))}
+            </div>
+            <p className="siege-team-bonus">局末分数换解锁点，逐档把带负面强遗物放进三选一池；难度越高分数加成越大。</p>
+          </div>
           <p className="siege-story-objective">本章目标：{lore.objective} · 主线频段「{enemyBandOf(lore.dominant).name}」 · 天敌塔「{towerClassOf(enemyBandOf(lore.dominant).weakTo).name}」</p>
           <p className="siege-interlude">{interlude(topicId, CHAPTER_LORE[Math.min(12, CHAPTER_LORE.findIndex((one) => one.topicId === topicId) + 1)].topicId).title}：{interlude(topicId, CHAPTER_LORE[Math.min(12, CHAPTER_LORE.findIndex((one) => one.topicId === topicId) + 1)].topicId).text}</p>
         </section>
@@ -616,6 +669,7 @@ export function SiegePage() {
               <button type="button" className={panel === 'map' ? 'is-on' : ''} onClick={() => setPanel('map')}>战役地图</button>
               <button type="button" className={panel === 'codex' ? 'is-on' : ''} onClick={() => setPanel('codex')}>知识图鉴</button>
               <button type="button" className={panel === 'achievements' ? 'is-on' : ''} onClick={() => setPanel('achievements')}>任务成就</button>
+              <button type="button" className={panel === 'route' ? 'is-on' : ''} onClick={() => setPanel('route')}>远征路线</button>
             </div>
 
             {panel === 'map' ? (
@@ -705,6 +759,50 @@ export function SiegePage() {
                 </ul>
               </div>
             ) : null}
+
+            {panel === 'route' ? (
+              <div className="siege-route" role="group" aria-label="远征路线">
+                <p className="siege-route-intro">三幕树状远征：同层并列节点是可选分支，节点类型决定本章开局补给。点节点直接带补给开一局。</p>
+                <div className="siege-route-legend">
+                  {(Object.keys(NODE_KINDS) as MapNodeKind[]).map((kind) => (
+                    <span key={kind} className={`siege-route-kind is-${kind}`} title={NODE_KINDS[kind].desc}>
+                      {NODE_KINDS[kind].glyph} {NODE_KINDS[kind].name}
+                    </span>
+                  ))}
+                </div>
+                <div className="siege-route-layers">
+                  {mapLayers(routeNodes).map((layer, at) => {
+                    const here = mapNodesOfLayer(routeNodes, layer)
+                    return (
+                      <div className="siege-route-layer" key={layer}>
+                        <div className="siege-route-layer-head">
+                          第 {at + 1} 段 · {ACTS.find((a) => a.id === here[0]?.act)?.name ?? '远征'}
+                          <small>可接 {here[0]?.next.length ?? 0} 个下一层节点</small>
+                        </div>
+                        <div className="siege-route-branches">
+                          {here.map((node) => {
+                            const info = NODE_KINDS[node.kind]
+                            const supply = nodeSupply(node.kind)
+                            return (
+                              <button type="button" key={node.id}
+                                className={`siege-route-node is-${node.kind}${node.topicId === state.topicId ? ' is-current' : ''}`}
+                                aria-label={`${node.name} · ${info.name} · ${info.desc}`}
+                                title={`${info.desc} · 开局补给：带宽 +${supply.bandwidth} / 能量 +${supply.energy} / 相干度 +${supply.core}${supply.relicOffer ? ' / 开局即出遗物三选一' : ''}`}
+                                onClick={() => enterChapter(node.topicId, false, node.kind)}>
+                                <span className="siege-route-node-glyph">{info.glyph}</span>
+                                <span className="siege-route-node-name">{node.name}</span>
+                                <span className="siege-route-node-kind">{info.name}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+                <p className="siege-route-hint">共 {routeNodes.length} 个节点 / {mapLayers(routeNodes).length} 段；精英与相干核心清完波必出 Boss 级遗物三选一，篝火回相干度、补给站换带宽。</p>
+              </div>
+            ) : null}
           </aside>
 
           <main className="siege-stage">
@@ -728,6 +826,19 @@ export function SiegePage() {
               })}
               {state.surge > 0 ? <span className="siege-team-fx">伤害 ×1.6 · {Math.ceil(state.surge / 60)}s</span> : null}
               {state.slow > 0 ? <span className="siege-team-fx">全场减速 · {Math.ceil(state.slow / 60)}s</span> : null}
+            </div>
+            <div className="siege-intel" aria-label="敌人意图与本局构筑">
+              <div className="siege-intent">
+                <b>下一波</b> 第 {intent.wave} 波 · {intent.bandName} ×{intent.size} · {intent.note}
+                <small>{intent.scout}</small>
+              </div>
+              <div className="siege-relics" role="group" aria-label="已持有遗物">
+                {state.relics.length ? state.relics.map((id) => {
+                  const one = relicOf(id)
+                  return one ? <span className="siege-relic-chip" key={id} title={`${one.desc}（${one.lore}）`}>{one.glyph} {one.name}</span> : null
+                }) : <span className="siege-relic-empty">暂无遗物 · 清完一波可三选一</span>}
+              </div>
+              <span className="siege-asc-chip">进阶 {state.ascension} · {ascensionRule(state.ascension).name} · Boss「{state.bossRule.name}」</span>
             </div>
             <div className="siege-canvas-wrap">
               <canvas
@@ -754,9 +865,37 @@ export function SiegePage() {
                 </div>
               ) : null}
             </div>
+            {state.betweenWaves && state.offer.length > 0 ? (
+              <div className="siege-offer" role="group" aria-label="三选一战术遗物">
+                <div className="siege-offer-head">第 {state.wave} 波清空 · 三选一战术遗物（本局构筑，选一条永久改写规则）</div>
+                <div className="siege-offer-list">
+                  {state.offer.map((id) => {
+                    const one = relicOf(id)
+                    if (!one) return null
+                    return (
+                      <button type="button" key={id}
+                        className={`siege-offer-card is-${one.rarity}`}
+                        aria-label={`选择遗物 ${one.name}：${one.desc}${one.drawback ? `；代价 ${one.drawback}` : ''}`}
+                        disabled={!canPickRelic(state, id)}
+                        onClick={() => apply((s) => pickRelic(s, id))}>
+                        <span className="siege-offer-glyph">{one.glyph}</span>
+                        <b>{one.name}</b>
+                        <span className="siege-offer-rarity">{one.rarity === 'boss' ? 'Boss 遗物' : one.rarity === 'rare' ? '稀有' : '普通'}</span>
+                        <span className="siege-offer-desc">{one.desc}</span>
+                        <span className="siege-offer-lore">{one.lore}</span>
+                        {one.drawback ? <span className="siege-offer-drawback">代价 · {one.drawback}</span> : null}
+                      </button>
+                    )
+                  })}
+                </div>
+                {state.relic.drawbacks.length ? (
+                  <p className="siege-offer-note">已背负的代价：{state.relic.drawbacks.join('、')}</p>
+                ) : null}
+              </div>
+            ) : null}
             <p className="siege-tip">
               {selectedCardRow
-                ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地或把准星移过去按 Enter 部署（${selectedCardRow.cost} 带宽）`
+                ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地或把准星移过去按 Enter 部署（${deployCost(state, selectedCardRow)} 带宽）`
                 : selectedTowerRow
                   ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
                   : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
@@ -767,7 +906,7 @@ export function SiegePage() {
                 const card = cardById(codex, id)
                 if (!card) return null
                 const cls = towerClassOf(card.tower)
-                const afford = state.bandwidth >= card.cost
+                const afford = state.bandwidth >= deployCost(state, card)
                 return (
                   <button
                     type="button"
@@ -777,7 +916,7 @@ export function SiegePage() {
                   >
                     <span className="siege-card-top"><i style={{ color: cls.color }}>{cls.glyph}</i>{cls.short}<em>{'★'.repeat(card.rarity)}</em></span>
                     <span className="siege-card-name">{card.title}</span>
-                    <span className="siege-card-meta">强度 {card.power} · 射程 {card.range} · {card.cost} 带宽</span>
+                    <span className="siege-card-meta">强度 {card.power} · 射程 {card.range} · {deployCost(state, card)} 带宽</span>
                     {card.affixes.length > 0 ? <span className="siege-card-affix">{card.affixes[0]}</span> : null}
                   </button>
                 )

@@ -169,7 +169,7 @@ test('键盘布阵：canvas 可 Tab、准星与焦点环在，真页闸门真的
   for (const marker of [
     'siegeCheck', "await page.key('1', 'Digit1', 49, '1')",
     "await page.key('ArrowRight', 'ArrowRight', 39)", 'siege-quiz-option',
-    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 3',
+    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 4',
   ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })
 
@@ -200,4 +200,41 @@ test('人物与分支叙事：英雄/故事/引擎/页面/样式五层都接上�
     assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   }
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-stage-frame \{ grid-template-columns: minmax\(0, 1fr\)/)
+})
+
+test('Roguelike 玩法层：遗物/战役/引擎/页面/样式/真页闸门六层都接上，删一层就红', () => {
+  const relics = read('src/course/relics.ts')
+  const campaign = read('src/course/campaign.ts')
+  for (const marker of [
+    'export const RELICS', 'export function relicBonus', 'export function relicOffer',
+    'export const UNLOCK_TIERS', 'export function unlockedRelics', 'export function unlockTier',
+    "rarity: 'boss'", 'drawback:',
+  ]) assert.match(relics, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export const BOSS_RULES', 'export function bossRuleOf', 'export function waveIntent',
+    'export const ASCENSIONS', 'export function ascensionRule', 'export function campaignMap',
+    'export function mapLayers', 'export function mapNodesOfLayer', 'export const NODE_KINDS',
+    'export function nodeSupply', 'export function runScore',
+  ]) assert.match(campaign, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export function deployCost', 'export function canPickRelic', 'export function pickRelic',
+    'relic: RelicBonus', 'offer: string[]', 'bossRule: BossRule', 'nodeKind: MapNodeKind',
+    'state.relic.counter', 'next.relic.energyRegen', 'unlockPoints: number',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'siege-intel', 'siege-intent', 'siege-relics', 'siege-asc-chip', 'siege-offer',
+    'siege-offer-card', 'siege-ascension', 'siege-asc-btn', 'siege-route', 'siege-route-node',
+    'canPickRelic(state, id)', 'pickRelic(s, id)', 'mapLayers(routeNodes)',
+    'mapNodesOfLayer(routeNodes, layer)', 'NODE_KINDS', 'nodeSupply(node.kind)',
+    'runScore({', 'deployCost(state, card)', '远征路线',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of [
+    '.siege-intel {', '.siege-offer {', '.siege-offer-list {', '.siege-asc-list {',
+    '.siege-route-layer {', '.siege-route-node {',
+  ]) assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-offer-list \{ grid-template-columns: minmax\(0, 1fr\)/)
+  for (const marker of [
+    'roguelikeCheck', 'siege-asc-btn', 'siege-route-node', 'siege-intent small',
+    'checked: rows.length + 4',
+  ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })

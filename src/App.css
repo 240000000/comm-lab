@@ -8251,6 +8251,177 @@ video::-webkit-media-controls-overlay-play-button {
 }
 .siege-foot .foot-limits { margin-right: 14px; }
 
+/* ---- R690 局内构筑、进阶难度与远征路线 ---- */
+/* 剧情区：进阶难度与永久解锁 */
+.siege-ascension {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.siege-asc-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.siege-asc-btn {
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.siege-asc-btn:hover { border-color: var(--accent); }
+.siege-asc-btn.is-on {
+  border-color: var(--accent);
+  background: var(--brand-tint);
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+
+/* 战斗 HUD：下一波意图、本局遗物、难度与 Boss 规则 */
+.siege-intel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.siege-intent { flex: 1 1 260px; }
+.siege-intent b { margin-right: 6px; color: var(--brand-deep); }
+.siege-intent small { display: block; color: var(--dim); font-size: 11px; }
+.siege-relics { display: flex; flex-wrap: wrap; gap: 5px; }
+.siege-relic-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand-deep);
+  font-size: 11px;
+  cursor: help;
+}
+.siege-relic-empty, .siege-asc-chip { color: var(--dim); font-size: 11px; }
+.siege-asc-chip {
+  padding: 2px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+}
+
+/* 三选一遗物：本局构筑的核心动作 */
+.siege-offer {
+  margin: 12px 0;
+  padding: 14px;
+  border: 2px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--brand-tint);
+  box-shadow: var(--shadow-2);
+}
+.siege-offer-head { margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--brand-deep); }
+.siege-offer-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.siege-offer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.siege-offer-card:hover { border-color: var(--accent); box-shadow: var(--shadow-2); }
+.siege-offer-card:disabled { opacity: .5; cursor: default; }
+.siege-offer-card.is-rare { border-color: var(--accent-deep, var(--accent)); }
+.siege-offer-card.is-boss { border-width: 2px; border-color: var(--warn); background: var(--bg); }
+.siege-offer-glyph { font-size: 24px; color: var(--accent); line-height: 1; }
+.siege-offer-card b { font-size: 13px; }
+.siege-offer-rarity {
+  align-self: flex-start;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--accent);
+  font-size: 10px;
+}
+.siege-offer-card.is-boss .siege-offer-rarity { background: var(--warn); color: var(--surface); }
+.siege-offer-desc { font-size: 12px; font-weight: 600; }
+.siege-offer-lore { font-size: 11px; color: var(--dim); line-height: 1.6; }
+.siege-offer-drawback {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  color: var(--warn);
+  font-size: 11px;
+}
+.siege-offer-note { margin: 10px 0 0; font-size: 11px; color: var(--warn); }
+
+/* 远征路线：三幕树状分支 */
+.siege-route-intro, .siege-route-hint { margin: 0 0 12px; font-size: 11px; color: var(--dim); line-height: 1.7; }
+.siege-route-hint { margin: 12px 0 0; }
+.siege-route-legend { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+.siege-route-kind {
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 10px;
+  cursor: help;
+}
+.siege-route-kind.is-elite, .siege-route-kind.is-boss { border-color: var(--warn); color: var(--brand-deep); }
+.siege-route-layers { display: grid; gap: 10px; }
+.siege-route-layer {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+.siege-route-layer-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-deep);
+}
+.siege-route-layer-head small { color: var(--dim); font-weight: 400; }
+.siege-route-branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+.siege-route-node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.siege-route-node:hover, .siege-route-node.is-current { border-color: var(--accent); background: var(--brand-tint); }
+.siege-route-node.is-elite, .siege-route-node.is-boss { border-color: var(--warn); }
+.siege-route-node.is-current { box-shadow: var(--shadow-2); }
+.siege-route-node-glyph { font-size: 16px; color: var(--accent); }
+.siege-route-node-name { font-size: 11px; line-height: 1.5; font-weight: 600; }
+.siege-route-node-kind { font-size: 10px; color: var(--dim); }
+
 @media (max-width: 1100px) {
   .siege-layout { grid-template-columns: 220px minmax(0, 1fr); }
   .siege-info { grid-column: 1 / -1; }
@@ -8272,4 +8443,8 @@ video::-webkit-media-controls-overlay-play-button {
   .siege-choices-list { grid-template-columns: minmax(0, 1fr); }
   .siege-team-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .siege-team-member img { width: 36px; height: 36px; }
+  .siege-asc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .siege-offer-list { grid-template-columns: minmax(0, 1fr); }
+  .siege-intel { padding: 8px; }
+  .siege-intent { flex-basis: 100%; }
 }

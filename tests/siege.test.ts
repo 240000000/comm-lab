@@ -14,13 +14,15 @@ import { TOPICS } from '../src/course/concepts.ts'
 import { codexOf, codexStats, type CodexCard } from '../src/course/codex.ts'
 import { boardOf } from '../src/course/siegeDraw.ts'
 import { DEFAULT_TEAM, HEROES, teamBonus } from '../src/course/heroes.ts'
+import { relicBonus, relicOf } from '../src/course/relics.ts'
+import { ascensionRule, bossRuleOf, nodeSupply } from '../src/course/campaign.ts'
 import {
   ACHIEVEMENTS, CHAPTER_LORE, ENEMY_BANDS, TOWER_CLASSES, chapterMissions,
   counterMultiplier, waveCount,
 } from '../src/course/lore.ts'
 import {
-  answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, SKILLS,
-  deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave,
+  answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
+  deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState,
@@ -405,4 +407,137 @@ test('存档：倾向、编队与结局随战报合并，坏字段不把页面�
   const legacy = parseSiegeSave('{"runs":[],"achievements":[],"codexSeen":[]}')
   assert.equal(legacy.affinity, 0)
   assert.deepEqual(legacy.team, DEFAULT_TEAM)
+})
+
+test('Roguelike 开局：遗物规则表、进阶词条、节点补给与 Boss 池都落进初始状态', () => {
+  const base = startSiege(codex, 'ch05', 7)
+  const opts = { relics: ['guard-band', 'agc', 'high-order-qam'], ascension: 7, nodeKind: 'shop' as const, bossPool: ['over-sampling'] }
+  const s = startSiege(codex, 'ch05', 7, opts)
+  assert.deepEqual(s.relics, opts.relics)
+  assert.deepEqual(s.relic, relicBonus(opts.relics))
+  assert.equal(s.ascension, 7)
+  assert.equal(s.nodeKind, 'shop')
+  assert.equal(s.elite, false)
+  assert.equal(s.bossRule.id, bossRuleOf('ch05').id)
+  assert.deepEqual(s.bossPool, ['over-sampling'])
+  assert.equal(s.coreMax, base.coreMax + ascensionRule(7).coreMax - 20, '高阶 QAM 的相干度上限代价要生效')
+  assert.equal(s.bandwidth, base.bandwidth + ascensionRule(7).startBandwidth + nodeSupply('shop').bandwidth)
+  assert.ok(s.enemyScale >= 1 + ascensionRule(7).enemyHp)
+  assert.equal(s.quizCharges, Math.max(0, base.quizCharges + s.relic.quizCharges + ascensionRule(7).quizCharges))
+  assert.equal(s.energy, base.energy + s.relic.waveEnergy)
+  // 不存在的遗物被过滤掉，同 seed 同选项逐位复现
+  assert.deepEqual(startSiege(codex, 'ch05', 7, { relics: ['不存在的'] }).relics, [])
+  assert.deepEqual(startSiege(codex, 'ch05', 7, opts).relics, s.relics)
+  const elite = startSiege(codex, 'ch05', 7, { nodeKind: 'elite' })
+  assert.equal(elite.elite, true)
+  assert.equal(elite.energy, base.energy + nodeSupply('elite').energy)
+  assert.equal(startSiege(codex, 'ch05', 7, { nodeKind: 'rest' }).core, elite.core + nodeSupply('rest').core)
+})
+
+test('遗物改写部署成本：交织器便宜、过采样核心更贵，canDeploy 同源', () => {
+  const s0 = beginBattle(startSiege(codex, 'ch01', 3))
+  const card = codex.find((one) => one.id === s0.hand[0])!
+  assert.equal(deployCost(s0, card), card.cost)
+  const cheap = startSiege(codex, 'ch01', 3, { relics: ['interleaver'] })
+  assert.equal(deployCost(cheap, card), Math.max(1, card.cost - 1))
+  const boss = startSiege(codex, 'ch01', 3, { relics: ['over-sampling', 'interleaver'] })
+  assert.equal(deployCost(boss, card), Math.max(1, card.cost - 1 + 2))
+  const poor = beginBattle({ ...boss, bandwidth: 1 })
+  assert.equal(canDeploy(poor, codex, card.id, freeCells('ch01')[0]), false)
+})
+
+test('三选一遗物：只有波间能选，选完重算规则表、清掉 offer，Boss 代价立刻生效', () => {
+  const s = beginBattle(startSiege(codex, 'ch01', 9))
+  const offer = { ...s, betweenWaves: true, offer: ['matched-load', 'high-order-qam'] }
+  assert.equal(canPickRelic(s, 'matched-load'), false, '不在波间不能选')
+  assert.equal(canPickRelic(offer, '不存在的'), false)
+  assert.equal(canPickRelic(offer, 'matched-load'), true)
+  assert.equal(pickRelic(s, 'matched-load'), s, '非法选取不该改状态')
+  const next = pickRelic(offer, 'matched-load')
+  assert.deepEqual(next.relics, ['matched-load'])
+  assert.deepEqual(next.relic, relicBonus(['matched-load']))
+  assert.deepEqual(next.offer, [])
+  assert.ok(next.log.some((one) => one.includes('获得遗物')))
+  const boss = pickRelic({ ...s, betweenWaves: true, offer: ['high-order-qam', 'coherent-core'] }, 'high-order-qam')
+  assert.equal(boss.coreMax, s.coreMax - 20)
+  assert.ok(boss.core <= boss.coreMax)
+  assert.ok(Math.abs(boss.relic.damage - 0.35) < 1e-9)
+  assert.ok(boss.log.some((one) => one.includes('代价')))
+  const ml = pickRelic({ ...s, betweenWaves: true, offer: ['max-likelihood'] }, 'max-likelihood')
+  assert.equal(ml.quizCharges, s.quizCharges + 1)
+  assert.ok(ml.enemyScale > s.enemyScale, '最大似然的敌方血量代价要生效')
+})
+
+test('伤害：遗物的克制/全伤/塔类专精/连击步长都进乘区，射程也吃遗物', () => {
+  const amp = codex.find((one) => one.tower === 'amp')!
+  let s = beginBattle(startSiege(codex, 'ch01', 5))
+  s = applyDeploy(s, codex, amp.id, freeCells('ch01')[0])
+  const tower = s.towers[0]
+  const plain = damageOf(s, tower, 'noise')
+  const withRelic = (ids: string[]) => damageOf({ ...s, relics: ids, relic: relicBonus(ids) }, tower, 'noise')
+  assert.ok(withRelic(['matched-load']) > plain, '全塔伤害')
+  assert.ok(withRelic(['shannon-bound']) > plain, '克制倍率')
+  assert.ok(withRelic(['power-amp']) > plain, '塔类专精')
+  assert.equal(relicBonus(['lowpass']).towerDamage.amp, undefined, '滤波塔专精不该给放大塔加成')
+  const combo = { ...s, combo: 3, relic: relicBonus(['viterbi']), relics: ['viterbi'] }
+  assert.ok(damageOf(combo, tower, 'noise') > damageOf({ ...s, combo: 3 }, tower, 'noise'), '连击步长')
+  let wide = beginBattle(startSiege(codex, 'ch01', 5, { relics: ['eye-diagram'] }))
+  wide = applyDeploy(wide, codex, amp.id, freeCells('ch01')[0])
+  assert.ok(wide.towers[0].range > tower.range)
+})
+
+test('波间补给：真打完一波生成确定性三选一，未解锁时不出 Boss 遗物', () => {
+  const reach = (opts: Parameters<typeof startSiege>[3] = {}) => {
+    let s = beginBattle(startSiege(codex, 'ch01', 12, opts))
+    const cells = freeCells('ch01')
+    let di = 0
+    let ticks = 0
+    while (s.phase === 'battle' && ticks < 30000) {
+      if (s.pendingQuiz) { s = answerQuiz(s, codex, 0); continue }
+      if (s.betweenWaves) return s
+      if (di < 8 && s.hand.length) {
+        const id = s.hand[di % s.hand.length]
+        const cell = cells[di % cells.length]
+        if (canDeploy(s, codex, id, cell)) s = deployTower(s, codex, id, cell)
+        di += 1
+      }
+      s = stepSiege(s)
+      ticks += 1
+    }
+    return s
+  }
+  const a = reach()
+  const b = reach()
+  assert.equal(a.betweenWaves, true, '要真的走到波间')
+  assert.deepEqual(a.offer, b.offer, '同 seed 同操作逐位复现')
+  assert.ok(a.offer.length >= 1 && a.offer.length <= 3)
+  assert.equal(new Set(a.offer).size, a.offer.length)
+  assert.ok(a.offer.every((id) => !!relicOf(id)))
+  assert.ok(a.offer.every((id) => relicOf(id)?.rarity !== 'boss'), '没解锁不该出 Boss 遗物')
+  assert.equal(canPickRelic(a, a.offer[0]), true)
+  assert.equal(pickRelic(a, a.offer[0]).offer.length, 0)
+  const elite = reach({ nodeKind: 'elite' })
+  assert.equal(elite.betweenWaves, true)
+  assert.ok(elite.offer.every((id) => relicOf(id)?.rarity !== 'boss'), '精英节点没解锁 Boss 池也不该出 Boss 遗物')
+})
+
+test('存档：局末分数换解锁点、进阶难度与遗物见闻随战报合并', () => {
+  const report = siegeReport(play('ch01', 1))
+  const fresh = parseSiegeSave(null)
+  assert.equal(fresh.unlockPoints, 0)
+  assert.equal(fresh.ascension, 0)
+  assert.deepEqual(fresh.relicsSeen, [])
+  const merged = mergeSiegeRun(fresh, report, [], 1000, { score: 46, ascension: 3, relics: ['matched-load', 'high-order-qam'] })
+  assert.equal(merged.unlockPoints, 46)
+  assert.equal(merged.ascension, 3)
+  assert.deepEqual(merged.relicsSeen, ['matched-load', 'high-order-qam'])
+  const again = mergeSiegeRun(merged, report, [], 1001, { score: 8, relics: ['matched-load', 'agc'] })
+  assert.equal(again.unlockPoints, 54)
+  assert.equal(again.ascension, 3)
+  assert.equal(again.relicsSeen.length, 3)
+  assert.equal(parseSiegeSave(serializeSiegeSave(again)).unlockPoints, 54)
+  const legacy = parseSiegeSave('{"runs":[],"achievements":[],"codexSeen":[]}')
+  assert.equal(legacy.unlockPoints, 0)
+  assert.equal(legacy.ascension, 0)
+  assert.deepEqual(legacy.relicsSeen, [])
 })

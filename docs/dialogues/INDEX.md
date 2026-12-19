@@ -3777,3 +3777,13 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `src/labs/SiegePage.tsx`：剧情区改成立绘人物卡 + 场景旁白 + 打字机 + 三选一抉择 + 七人编队面板；战斗 HUD 加编队头像条与状态特效、技能区加主将专属技；结算按倾向显示走向与 ch13 三结局尾声。选抉择/换人重建这一局（仍 story 阶段），主按钮始终能推进，R688 闸门不受影响。
 - `scripts/spot-keyboard.mjs` 加「守望者立绘与分支抉择链路」：验 SVG 立绘真加载（naturalWidth>0）、七人编队、三选项与 +/++-、Tab+Enter 选抉择出回应、换人后天赋文本变化。
 - `tests/heroes.test.ts` 4 条 + `tests/story.test.ts` 5 条 + `tests/siege.test.ts` 追加 5 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1160 测试**（157 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择链路全过（`R689-手机真页.json`、`R689-键盘真页.json`）。5 份现行文档 1145→1160、155→157；体积句 gzip 83.57→83.58 kB、CSS 118,411→122,245 B。
+
+### R690 Roguelike 局内构筑与战役层
+- 存档：docs/dialogues/session-535.md
+- 用户指出与主流玩法游戏差距大；本轮补主流 Roguelike 的四个零件：局内构筑、看得见的下一手、下一局不一样、永久成长。
+- `src/course/relics.ts`：29 条遗物（common/rare/boss），每条带 `lore` 知识点落点与 15 类 `hook`，`relicBonus` 汇总成一张 RelicBonus 表供引擎只读；六条 Boss 遗物强但带负面；`relicOffer` 按 seed/波次确定性三选一、去已持有、精英或末波且已解锁才出 Boss；`UNLOCK_TIERS` 四档按分数逐档开池。
+- `src/course/campaign.ts`：五类 Boss 特殊规则按章循环、`waveIntent` 现算下一波频段/数量/对策/侦察提示、`ASCENSIONS` 十档词条、`campaignMap` 三幕树状分支路线、`NODE_KINDS` 七类节点与 `nodeSupply` 补给差异、`runScore` 局末分数换解锁点。
+- `src/course/siege.ts`：`StartOptions`/`SiegeState` 扩出 relics/relic/offer/elite/ascension/bossRule/nodeKind/enemyScale/bossPool；新增 `deployCost`、`canPickRelic`、`pickRelic`；遗物乘区进 `damageOf`，规则改写进 waveStep/spawnStep/moveStep/killStep/answerQuiz/stepSiege；`SiegeSave` 加 unlockPoints/ascension/relicsSeen，旧档兼容。
+- `src/labs/SiegePage.tsx` + `src/App.css`：剧情区十档进阶难度与解锁进度；战斗 HUD 加敌人意图、侦察、遗物 chip 与进阶/Boss chip；波间三选一遗物界面（含效果、知识点落点、代价）；侧栏「远征路线」画三幕树状分支并可带补给开局；手牌与提示改走 `deployCost`；R690 全套样式与 600px 窄屏适配。
+- `scripts/spot-keyboard.mjs` 加「Roguelike 玩法层实操链路」：Tab+Enter 切难度、验意图/侦察/chip、切远征路线验 20 节点与七类图例、Tab+Enter 带补给开局；`checked` 升到 `rows.length + 4`。篝火节点的 `supply.core` 一开始被 coreMax 钳掉，改由 `coreMax` 承接才让节点补给真生效。
+- `tests/relics.test.ts` 4 条 + `tests/campaign.test.ts` 6 条 + `tests/siege.test.ts` 追加 6 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1177 测试**（159 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择 + Roguelike 链路全过（`R690-手机真页.json`、`R690-键盘真页.json`）。5 份现行文档 1160→1177、157→159；体积句 gzip 83.58→83.59 kB、CSS 122,245→126,725 B。

@@ -28,6 +28,8 @@ import {
 import { TOPICS } from './concepts.ts'
 import { DEFAULT_TEAM, teamBonus, type TeamBonus } from './heroes.ts'
 import type { ChoiceEffect } from './story.ts'
+import { relicBonus, relicOffer, relicOf, type RelicBonus } from './relics.ts'
+import { ascensionRule, bossRuleOf, nodeSupply, type BossRule, type MapNodeKind } from './campaign.ts'
 import { createRng } from '../core/rng.ts'
 
 // ---------------------------------------------------------------- 网格 / 路径
@@ -178,6 +180,16 @@ export type SiegeState = {
   /** 卷积回溯：全场减速的剩余 tick。 */
   slow: number
   affinity: number
+  // ---- Roguelike 层（R690）：局内遗物构筑 / 三选一 / Boss 规则 / 难度词条 ----
+  relics: string[]
+  relic: RelicBonus
+  offer: string[]
+  elite: boolean
+  ascension: number
+  bossRule: BossRule
+  nodeKind: MapNodeKind
+  enemyScale: number
+  bossPool: string[]
 }
 
 // ---------------------------------------------------------------- 工具
@@ -199,6 +211,9 @@ function cloneState(state: SiegeState): SiegeState {
     projectiles: state.projectiles.map((one) => ({ ...one })),
     particles: state.particles.map((one) => ({ ...one })),
     hand: [...state.hand],
+    relics: [...state.relics],
+    offer: [...state.offer],
+    bossPool: [...state.bossPool],
     spawnQueue: [...state.spawnQueue],
     cooldowns: { ...state.cooldowns },
     stats: {
@@ -289,29 +304,45 @@ function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, 
 
 /** 开一局：phase='story'，序章/本章剧情放完由 `beginBattle` 进战斗。 */
 /** 开局选项：编队、本章抉择效果、累积倾向。不传时与旧版完全同参。 */
-export type StartOptions = { team?: string[]; choice?: ChoiceEffect; affinity?: number }
+export type StartOptions = {
+  team?: string[]
+  choice?: ChoiceEffect
+  affinity?: number
+  relics?: string[]
+  ascension?: number
+  nodeKind?: MapNodeKind
+  bossPool?: string[]
+}
 
 export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219, options: StartOptions = {}): SiegeState {
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
   const waveTotal = waveCount(topicId)
   const bonus = teamBonus(options.team ?? DEFAULT_TEAM)
   const choice = options.choice ?? {}
-  const coreMax = 100 + bonus.coreMax
+  const relics = (options.relics ?? []).filter((id) => !!relicOf(id))
+  const relic = relicBonus(relics)
+  const asc = ascensionRule(options.ascension ?? 0)
+  const nodeKind = options.nodeKind ?? 'battle'
+  const supply = nodeSupply(nodeKind)
+  const drawbackCore = (relics.includes('high-order-qam') ? 20 : 0) + (relics.includes('coherent-core') ? 15 : 0)
+  // 篝火休整的补给要落进上限，否则开局 core 已满、+18 会被 min(coreMax, …) 直接吃掉。
+  const coreMax = Math.max(50, 100 + bonus.coreMax + asc.coreMax - drawbackCore + supply.core)
+  const enemyScale = 1 + asc.enemyHp + (relics.includes('max-likelihood') ? 0.15 : 0) + ((choice.enemyScale ?? 1) - 1)
   const state: SiegeState = {
     topicId,
     seed,
     phase: 'story',
     tick: 0,
-    bandwidth: Math.max(8, 34 + index + bonus.startBandwidth + (choice.bandwidth ?? 0)),
-    energy: 30 + bonus.startEnergy + (choice.energy ?? 0),
-    core: Math.min(coreMax, Math.max(20, coreMax + (choice.core ?? 0))),
+    bandwidth: Math.max(8, 34 + index + bonus.startBandwidth + (choice.bandwidth ?? 0) + asc.startBandwidth + supply.bandwidth),
+    energy: 30 + bonus.startEnergy + (choice.energy ?? 0) + supply.energy,
+    core: Math.min(coreMax, Math.max(20, coreMax + (choice.core ?? 0) + supply.core)),
     coreMax,
     wave: 1,
     waveTotal,
     spawnQueue: waveQueue(topicId, 1, waveTotal, seed),
     spawnTimer: 30,
     betweenWaves: false,
-    quizCharges: 2 + (choice.extraQuiz ?? 0),
+    quizCharges: Math.max(0, 2 + (choice.extraQuiz ?? 0) + relic.quizCharges + asc.quizCharges),
     towers: [],
     enemies: [],
     projectiles: [],
@@ -339,6 +370,15 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     surge: 0,
     slow: 0,
     affinity: options.affinity ?? 0,
+    relics,
+    relic,
+    offer: [],
+    elite: nodeKind === 'elite' || nodeKind === 'boss',
+    ascension: asc.level,
+    bossRule: bossRuleOf(topicId),
+    nodeKind,
+    enemyScale,
+    bossPool: options.bossPool ?? [],
   }
   return state
 }
@@ -374,13 +414,15 @@ export function synergyOf(state: SiegeState, tower: PlacedTower): number {
 
 /** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击 × 编队天赋 × 抉择强化 × 爆发。 */
 export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand): number {
-  const counter = counterMultiplier(tower.tower, band)
+  const raw = counterMultiplier(tower.tower, band)
+  const counter = raw + state.relic.counter * (raw > 1 ? 1 : 0.5)
   const synergy = 1 + synergyOf(state, tower)
-  const combo = 1 + Math.min(6, state.combo) * 0.05
+  const combo = 1 + Math.min(6, state.combo) * (0.05 + state.relic.comboStep)
   const team = 1 + (state.bonus.damage[tower.tower] ?? 0)
+  const relic = 1 + state.relic.damage + (state.relic.towerDamage[tower.tower] ?? 0)
   const picked = state.choice.tower === tower.tower ? 1 + (state.choice.towerBonus ?? 0) : 1
   const surge = state.surge > 0 ? 1.6 : 1
-  return tower.power * counter * synergy * combo * team * picked * surge
+  return tower.power * counter * synergy * combo * team * relic * picked * surge
 }
 
 // ---------------------------------------------------------------- 部署 / 升级 / 出售 / 技能
@@ -405,17 +447,24 @@ function towerFromCard(state: SiegeState, card: CodexCard, cell: number, boost: 
     level,
     cooldownLeft: 0,
     power: Math.round(card.power * (level === 2 ? 1.5 : 1)),
-    range: card.range + (state.bonus.range[card.tower] ?? 0),
+    range: card.range + (state.bonus.range[card.tower] ?? 0) + state.relic.range,
     rate: card.cooldown,
     shield: 0,
   }
 }
 
+/** 部署成本：遗物能改规则（便宜/更贵），Boss 遗物的负面也落在这里。 */
+export function deployCost(state: SiegeState, card: CodexCard): number {
+  const extra = state.relic.costScale + (state.relics.includes('over-sampling') ? 2 : 0)
+  return Math.max(1, card.cost + extra)
+}
+
 export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string, cell: number): boolean {
   const card = cardById(codex, cardId)
   if (!card || state.phase !== 'battle' || state.pendingQuiz) return false
-  if (!state.hand.includes(cardId) || state.bandwidth < card.cost) return false
+  if (!state.hand.includes(cardId) || state.bandwidth < deployCost(state, card)) return false
   if (state.choice.bannedTower && state.choice.bannedTower === card.tower) return false
+  if (state.bossRule.kind === 'banTower' && state.wave === state.waveTotal && state.bossRule.tower === card.tower) return false
   if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_W * GRID_H) return false
   if (siegePath(state.topicId).includes(cell)) return false
   if (state.towers.some((one) => one.cell === cell)) return false
@@ -436,7 +485,7 @@ export function applyDeploy(state: SiegeState, codex: CodexCard[], cardId: strin
   const card = cardById(codex, cardId)
   if (!card) return state
   const next = cloneState(state)
-  next.bandwidth -= card.cost
+  next.bandwidth -= deployCost(next, card)
   const tower = towerFromCard(next, card, cell, boost)
   next.uid += 1
   next.towers.push(tower)
@@ -602,7 +651,7 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
     next.quizRight += 1
     next.combo += 1
     next.maxCombo = Math.max(next.maxCombo, next.combo)
-    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo
+    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy
     note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
   } else {
     next.combo = 0
@@ -629,6 +678,30 @@ export function nextWave(state: SiegeState): SiegeState {
   return next
 }
 
+/** 三选一遗物：局内构筑的核心动作，选完立刻重算规则表并清掉本次 offer。 */
+export function canPickRelic(state: SiegeState, relicId: string): boolean {
+  return state.phase === 'battle' && state.betweenWaves && !state.pendingQuiz
+    && state.offer.includes(relicId) && !!relicOf(relicId)
+}
+
+export function pickRelic(state: SiegeState, relicId: string): SiegeState {
+  if (!canPickRelic(state, relicId)) return state
+  const next = cloneState(state)
+  const before = next.relic
+  next.relics = [...next.relics, relicId]
+  next.relic = relicBonus(next.relics)
+  next.offer = []
+  next.quizCharges = Math.max(0, next.quizCharges + next.relic.quizCharges - before.quizCharges)
+  const relic = relicOf(relicId)!
+  if (relic.id === 'high-order-qam' || relic.id === 'coherent-core') {
+    next.coreMax = Math.max(50, next.coreMax - (relic.id === 'high-order-qam' ? 20 : 15))
+    next.core = Math.min(next.core, next.coreMax)
+  }
+  if (relic.id === 'max-likelihood') next.enemyScale += 0.15
+  note(next, `获得遗物「${relic.name}」：${relic.desc}${relic.drawback ? `（代价：${relic.drawback}）` : ''}`)
+  return next
+}
+
 // ---------------------------------------------------------------- 单步推进
 
 function spawnStep(state: SiegeState, rng: () => number): void {
@@ -637,9 +710,15 @@ function spawnStep(state: SiegeState, rng: () => number): void {
   const band = state.spawnQueue.shift()!
   const boss = state.wave === state.waveTotal && state.spawnQueue.length < 3 && enemyBandOf(band).hp > 0 && rng() < 0.34
   const spawned = enemyOf(band, state.wave, state.topicId, boss, state.uid)
-  const scale = state.choice.enemyScale ?? 1
+  const scale = state.enemyScale
   spawned.hp *= scale
   spawned.maxHp *= scale
+  if (boss) {
+    const rule = state.bossRule
+    if (rule.kind === 'shield') { spawned.hp *= rule.value; spawned.maxHp *= rule.value }
+    if (rule.kind === 'haste') spawned.speed *= rule.value
+    if (rule.kind === 'bandShift' && rule.band) spawned.band = rule.band
+  }
   state.enemies.push(spawned)
   state.uid += 1
   state.spawnTimer = 16 + Math.floor(rng() * 10)
@@ -655,6 +734,7 @@ function moveStep(state: SiegeState, path: number[]): void {
     if (enemy.pos >= path.length - 1) {
       // 漏过：先扣塔上护盾，再扣相干度
       let leak = enemyBandOf(enemy.band).leak * (enemy.boss ? 3 : 1)
+        * (enemy.boss && state.bossRule.kind === 'heavyLeak' ? state.bossRule.value : 1)
       for (const tower of state.towers) {
         if (leak <= 0) break
         if (tower.shield <= 0) continue
@@ -684,6 +764,7 @@ function targetInRange(state: SiegeState, tower: PlacedTower, path: number[]): S
 
 function hurt(state: SiegeState, enemy: SiegeEnemy, amount: number, path: number[], color: string): void {
   enemy.hp -= amount
+  if (state.relic.slowOnHit > 0) enemy.slow = Math.max(enemy.slow, state.relic.slowOnHit)
   const at = pathPoint(path, enemy.pos)
   state.particles.push({ x: at.x, y: at.y, life: 10, color, kind: 'hit' })
 }
@@ -709,7 +790,7 @@ function attackStep(state: SiegeState, path: number[]): void {
       for (const enemy of state.enemies) {
         if (enemy.hp <= 0) continue
         const p = pathPoint(path, enemy.pos)
-        if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.6 + state.bonus.splash) hurt(state, enemy, dmg * 0.65, path, color)
+        if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.6 + state.bonus.splash + state.relic.splash) hurt(state, enemy, dmg * 0.65, path, color)
       }
       state.particles.push({ x: at.x, y: at.y, life: 14, color, kind: 'boom' })
     } else if (tower.tower === 'code') {
@@ -736,8 +817,9 @@ function killStep(state: SiegeState, path: number[]): void {
     if (enemy.hp > 0) { survivors.push(enemy); continue }
     state.stats.kills += 1
     state.stats.byBand[enemy.band] = (state.stats.byBand[enemy.band] ?? 0) + 1
-    state.energy = Math.min(120, state.energy + (enemy.boss ? 6 : 1.2))
+    if (!state.relics.includes('error-propagation')) state.energy = Math.min(120, state.energy + (enemy.boss ? 6 : 1.2))
     state.bandwidth += enemy.boss ? 4 : 0.4
+    if (state.relic.coreOnKill > 0) state.core = Math.min(state.coreMax, state.core + state.relic.coreOnKill)
     const at = pathPoint(path, enemy.pos)
     state.particles.push({ x: at.x, y: at.y, life: 16, color: enemyBandOf(enemy.band).color, kind: 'boom' })
   }
@@ -757,10 +839,16 @@ function waveStep(state: SiegeState): void {
     return
   }
   state.betweenWaves = true
-  state.bandwidth += 10 + state.wave
-  state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy)
-  state.quizCharges = 2 + (state.choice.extraQuiz ?? 0)
-  note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${10 + state.wave}`)
+  const asc = ascensionRule(state.ascension)
+  const gain = Math.max(2, 10 + state.wave + state.relic.waveBandwidth + asc.waveBandwidth
+    - (state.relics.includes('wideband-array') ? 4 : 0))
+  state.bandwidth += gain
+  state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy + state.relic.waveEnergy)
+  state.quizCharges = Math.max(0, 2 + (state.choice.extraQuiz ?? 0) + state.relic.quizCharges + asc.quizCharges)
+  if (state.relic.shieldOnWave > 0) for (const tower of state.towers) tower.shield += state.relic.shieldOnWave
+  state.offer = relicOffer(state.relics, state.seed, state.wave, state.elite || state.wave + 1 >= state.waveTotal, state.bossPool)
+    .map((one) => one.id)
+  note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${gain}${state.offer.length ? ' · 三选一遗物' : ''}`)
 }
 
 /** 推进一个 tick：纯函数，返回新 state；检定弹窗时战斗冻结。 */
@@ -770,7 +858,7 @@ export function stepSiege(state: SiegeState): SiegeState {
   const rng = createRng(next.rngState).next
   const path = siegePath(next.topicId)
   next.tick += 1
-  next.energy = Math.min(120, next.energy + 0.2)
+  next.energy = Math.min(120, next.energy + 0.2 + next.relic.energyRegen)
   for (const skill of Object.keys(next.cooldowns) as Skill[]) {
     if (next.cooldowns[skill] > 0) next.cooldowns[skill] -= 1
   }
@@ -915,6 +1003,10 @@ export type SiegeSave = {
   affinity: number
   team: string[]
   endings: string[]
+  /** 局末分数换来的永久解锁点，决定 Boss 遗物池。 */
+  unlockPoints: number
+  ascension: number
+  relicsSeen: string[]
 }
 
 function isRun(value: unknown): value is SiegeRun {
@@ -931,7 +1023,10 @@ function isRun(value: unknown): value is SiegeRun {
 
 /** 读存档：坏 JSON / 坏字段一律当新档，绝不把页面带崩。 */
 export function parseSiegeSave(raw: string | null): SiegeSave {
-  const empty: SiegeSave = { runs: [], achievements: [], codexSeen: [], affinity: 0, team: [...DEFAULT_TEAM], endings: [] }
+  const empty: SiegeSave = {
+    runs: [], achievements: [], codexSeen: [], affinity: 0,
+    team: [...DEFAULT_TEAM], endings: [], unlockPoints: 0, ascension: 0, relicsSeen: [],
+  }
   if (!raw) return empty
   try {
     const parsed: unknown = JSON.parse(raw)
@@ -945,6 +1040,9 @@ export function parseSiegeSave(raw: string | null): SiegeSave {
       affinity: typeof row.affinity === 'number' && Number.isFinite(row.affinity) ? row.affinity : 0,
       team: strList(row.team).length ? strList(row.team).slice(0, 3) : [...DEFAULT_TEAM],
       endings: strList(row.endings),
+      unlockPoints: typeof row.unlockPoints === 'number' && Number.isFinite(row.unlockPoints) ? row.unlockPoints : 0,
+      ascension: typeof row.ascension === 'number' && Number.isFinite(row.ascension) ? Math.max(0, Math.min(9, row.ascension)) : 0,
+      relicsSeen: strList(row.relicsSeen),
     }
   } catch {
     return empty
@@ -956,7 +1054,9 @@ export function serializeSiegeSave(save: SiegeSave): string {
 }
 
 /** 合并一局战报进存档：通关章数、成就、图鉴检视都累加去重。 */
-export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string[], now: number, extra: { affinity?: number; team?: string[]; ending?: string } = {}): SiegeSave {
+export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string[], now: number, extra: {
+  affinity?: number; team?: string[]; ending?: string; score?: number; ascension?: number; relics?: string[]
+} = {}): SiegeSave {
   const run: SiegeRun = {
     chapter: report.topicId, at: now, won: report.won, stars: report.stars,
     core: report.core, quizRight: report.quizRight, quizCount: report.quizCount,
@@ -969,6 +1069,9 @@ export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string
     affinity: save.affinity + (extra.affinity ?? 0),
     team: extra.team?.length ? extra.team.slice(0, 3) : save.team,
     endings: extra.ending ? [...new Set([...save.endings, extra.ending])] : save.endings,
+    unlockPoints: save.unlockPoints + (extra.score ?? 0),
+    ascension: extra.ascension ?? save.ascension,
+    relicsSeen: [...new Set([...save.relicsSeen, ...(extra.relics ?? [])])],
   }
 }
 

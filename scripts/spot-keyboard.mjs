@@ -467,8 +467,103 @@ else if (heroCheck.teamAfter.bonus === s.bonus || heroCheck.teamAfter.on !== 3) 
   problems.push('守望者编队：换人后天赋加成没跟着变')
 }
 
+// R690 局内构筑实操：难度词条、敌人意图、树状路线都得真能键盘点，不能只是 JSX 里躺着。
+const roguelikeCheck = { name: 'Roguelike 玩法层实操链路' }
+await page.send('Page.navigate', { url: 'about:blank' })
+await wait(120)
+await page.send('Page.navigate', { url: BASE + '#/siege' })
+for (let i = 0; i < 100; i += 1) {
+  await wait(200)
+  if (await page.eval("document.querySelectorAll('.siege-story-actions button').length > 0")) break
+}
+await wait(400)
+roguelikeCheck.stage = await page.eval(`(() => ({
+  asc: document.querySelectorAll('.siege-asc-btn').length,
+  ascOn: document.querySelector('.siege-asc-btn.is-on')?.textContent?.trim() ?? '',
+  ascHead: document.querySelector('.siege-ascension .siege-team-head')?.textContent?.trim() ?? '',
+}))()`)
+if (roguelikeCheck.stage.asc !== 10) problems.push('进阶难度：十档词条不齐')
+// 键盘切一档难度：Tab 到未选中的 .siege-asc-btn → Enter → 选中态与说明都要变。
+await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+roguelikeCheck.tabbedAsc = false
+for (let i = 0; i < 40; i += 1) {
+  await page.tab()
+  await wait(50)
+  const one = await page.eval(FOCUS)
+  if (/siege-asc-btn/.test(one.cls || '') && !/is-on/.test(one.cls || '')) {
+    await page.enter(); roguelikeCheck.tabbedAsc = true; break
+  }
+}
+await wait(300)
+roguelikeCheck.ascAfter = await page.eval(`(() => ({
+  on: document.querySelector('.siege-asc-btn.is-on')?.textContent?.trim() ?? '',
+  head: document.querySelector('.siege-ascension .siege-team-head')?.textContent?.trim() ?? '',
+}))()`)
+if (!roguelikeCheck.tabbedAsc) problems.push('进阶难度：Tab 链里找不到难度按钮')
+else if (roguelikeCheck.ascAfter.on === roguelikeCheck.stage.ascOn || roguelikeCheck.ascAfter.head === roguelikeCheck.stage.ascHead) {
+  problems.push('进阶难度：Enter 没切换词条或说明没跟着变')
+}
+// 推进到战斗：下一波意图、侦察提示、遗物槽、进阶/Boss chip 都要在真页上读得到。
+roguelikeCheck.advanced = await page.eval(`(async () => {
+  let n = 0
+  while (!document.querySelector('.siege-canvas') && n < 30) {
+    const b = document.querySelector('.siege-story-actions button')
+    if (!b) break
+    b.click(); n += 1
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  return n
+})()`)
+await wait(300)
+roguelikeCheck.intel = await page.eval(`(() => ({
+  intent: document.querySelector('.siege-intent')?.textContent?.trim() ?? '',
+  scout: document.querySelector('.siege-intent small')?.textContent?.trim() ?? '',
+  empty: !!document.querySelector('.siege-relic-empty'),
+  chip: document.querySelector('.siege-asc-chip')?.textContent?.trim() ?? '',
+  offer: document.querySelectorAll('.siege-offer-card').length,
+}))()`)
+if (!/第 \d+ 波/.test(roguelikeCheck.intel.intent)) problems.push('敌人意图：下一波预告缺失')
+if (!/侦察/.test(roguelikeCheck.intel.scout)) problems.push('敌人意图：seed 现算的侦察提示缺失')
+if (!roguelikeCheck.intel.empty) problems.push('局内遗物：开局不该持有遗物')
+if (!/进阶/.test(roguelikeCheck.intel.chip) || !/Boss/.test(roguelikeCheck.intel.chip)) problems.push('进阶/Boss：词条说明缺失')
+if (roguelikeCheck.intel.offer !== 0) problems.push('三选一遗物：不该在开局就出现 offer')
+// 远征路线面板：点 tab 后量节点、图例、层数与当前节点，再用 Tab+Enter 真开一局。
+roguelikeCheck.routeTab = await page.eval(`(() => {
+  const b = [...document.querySelectorAll('.siege-panel-tabs button')].find((one) => /远征路线/.test(one.textContent))
+  if (!b) return false
+  b.click(); return true
+})()`)
+await wait(300)
+roguelikeCheck.route = await page.eval(`(() => ({
+  nodes: document.querySelectorAll('.siege-route-node').length,
+  kinds: document.querySelectorAll('.siege-route-kind').length,
+  layers: document.querySelectorAll('.siege-route-layer').length,
+  current: document.querySelectorAll('.siege-route-node.is-current').length,
+  hint: document.querySelector('.siege-route-hint')?.textContent?.trim() ?? '',
+}))()`)
+if (!roguelikeCheck.routeTab) problems.push('远征路线：侧栏没有远征路线 tab')
+if (roguelikeCheck.route.nodes < 13) problems.push('远征路线：树状节点少于 13 章')
+if (roguelikeCheck.route.kinds !== 7) problems.push('远征路线：七类节点图例不齐')
+if (roguelikeCheck.route.layers < 10) problems.push('远征路线：分层不足')
+if (roguelikeCheck.route.current < 1) problems.push('远征路线：没高亮当前章节点')
+await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+roguelikeCheck.tabbedNode = false
+for (let i = 0; i < 60; i += 1) {
+  await page.tab()
+  await wait(50)
+  const one = await page.eval(FOCUS)
+  if (/siege-route-node/.test(one.cls || '')) { await page.enter(); roguelikeCheck.tabbedNode = true; break }
+}
+await wait(400)
+roguelikeCheck.nodeAfter = await page.eval(`(() => ({
+  story: document.querySelectorAll('.siege-story-actions button').length,
+  act: document.querySelector('.siege-story-act')?.textContent?.trim() ?? '',
+}))()`)
+if (!roguelikeCheck.tabbedNode) problems.push('远征路线：Tab 链里找不到节点按钮')
+else if (roguelikeCheck.nodeAfter.story === 0) problems.push('远征路线：Enter 没带节点补给开出一局')
+
 stop()
-const result = { checked: rows.length + 3, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck, heroCheck }
+const result = { checked: rows.length + 4, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck, heroCheck, roguelikeCheck }
 if (OUT) {
   mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true })
   writeFileSync(resolve(ROOT, OUT), JSON.stringify(result, null, 2) + '\n')
@@ -487,4 +582,6 @@ if (problems.length) {
 }
 console.log((heroCheck.stage?.portraitLoaded && heroCheck.choiceAfter?.on === 1 && heroCheck.teamAfter?.on === 3 ? '·' : '!') + ' ' + heroCheck.name
   + '：立绘加载 / 七人编队 / 三选项 / Tab+Enter 选抉择 / 换人后天赋变化')
-console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵 + 人物抉择链路全过，0 问题。')
+console.log((roguelikeCheck.tabbedAsc && roguelikeCheck.routeTab && roguelikeCheck.tabbedNode ? '·' : '!') + ' ' + roguelikeCheck.name
+  + '：十档词条 / Tab+Enter 切难度 / 敌人意图与侦察 / 进阶 Boss chip / 树状路线 ' + roguelikeCheck.route.nodes + ' 节点 / Tab+Enter 带补给开局')
+console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵 + 人物抉择 + Roguelike 玩法层全过，0 问题。')
