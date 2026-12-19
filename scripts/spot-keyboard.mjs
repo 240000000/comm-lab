@@ -562,8 +562,61 @@ roguelikeCheck.nodeAfter = await page.eval(`(() => ({
 if (!roguelikeCheck.tabbedNode) problems.push('远征路线：Tab 链里找不到节点按钮')
 else if (roguelikeCheck.nodeAfter.story === 0) problems.push('远征路线：Enter 没带节点补给开出一局')
 
+// R691 知识点深度融合实操：天赋树要能 Tab、教材锚点要真能跳去那一屏，洞察标记 HUD 要在。
+const insightCheck = { name: '知识点深度融合实操链路' }
+await page.send('Page.navigate', { url: 'about:blank' })
+await wait(120)
+await page.send('Page.navigate', { url: BASE + '#/siege' })
+for (let i = 0; i < 100; i += 1) {
+  await wait(200)
+  if (await page.eval("document.querySelectorAll('.siege-story-actions button').length > 0")) break
+}
+await wait(300)
+insightCheck.advanced = await page.eval(`(async () => {
+  let n = 0
+  while (!document.querySelector('.siege-canvas') && n < 30) {
+    const b = document.querySelector('.siege-story-actions button')
+    if (!b) break
+    b.click(); n += 1
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  return n
+})()`)
+await wait(300)
+insightCheck.tokens = await page.eval("document.querySelector('.siege-tokens')?.textContent?.trim() ?? ''")
+if (!/洞察标记/.test(insightCheck.tokens)) problems.push('洞察标记：战斗 HUD 里没有战术资源区')
+insightCheck.tab = await page.eval(`(() => {
+  const b = [...document.querySelectorAll('.siege-panel-tabs button')].find((one) => /知识天赋/.test(one.textContent))
+  if (!b) return false
+  b.click(); return true
+})()`)
+await wait(300)
+insightCheck.tree = await page.eval(`(() => ({
+  nodes: document.querySelectorAll('.siege-insight-node').length,
+  links: document.querySelectorAll('.siege-insight-body a').length,
+  summary: document.querySelector('.siege-insight-summary')?.textContent?.trim() ?? '',
+  intro: document.querySelector('.siege-insight-intro')?.textContent?.trim() ?? '',
+}))()`)
+if (!insightCheck.tab) problems.push('知识天赋：侧栏没有知识天赋 tab')
+if (insightCheck.tree.nodes !== 15) problems.push('知识天赋：六类塔两阶 + 三幕共 15 节点不齐')
+if (insightCheck.tree.links < 15) problems.push('知识天赋：每个节点都要有教材锚点链接')
+if (!/已解锁/.test(insightCheck.tree.summary) || !/全塔伤害/.test(insightCheck.tree.summary)) problems.push('知识天赋：解锁进度与加成汇总缺失')
+if (!/767 屏/.test(insightCheck.tree.intro)) problems.push('知识天赋：没写清解锁来源是 767 屏检视')
+await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+insightCheck.tabbedAnchor = false
+for (let i = 0; i < 80; i += 1) {
+  await page.tab()
+  await wait(50)
+  const one = await page.eval(FOCUS)
+  if (one.tag === 'A' && /^↗/.test(one.text || '')) { await page.enter(); insightCheck.tabbedAnchor = true; break }
+}
+await wait(400)
+insightCheck.anchorAfter = await page.eval('location.hash')
+if (!insightCheck.tabbedAnchor) problems.push('知识天赋：Tab 链里找不到教材锚点链接')
+else if (insightCheck.anchorAfter === '#/siege') problems.push('知识天赋：Enter 没跳去锚定的那一屏')
+
 stop()
-const result = { checked: rows.length + 4, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck, heroCheck, roguelikeCheck }
+const result = { checked: rows.length + 5, tabSteps: TAB_STEPS, problems, rows, dialogCheck, siegeCheck, heroCheck, roguelikeCheck, insightCheck }
 if (OUT) {
   mkdirSync(dirname(resolve(ROOT, OUT)), { recursive: true })
   writeFileSync(resolve(ROOT, OUT), JSON.stringify(result, null, 2) + '\n')
@@ -584,4 +637,6 @@ console.log((heroCheck.stage?.portraitLoaded && heroCheck.choiceAfter?.on === 1 
   + '：立绘加载 / 七人编队 / 三选项 / Tab+Enter 选抉择 / 换人后天赋变化')
 console.log((roguelikeCheck.tabbedAsc && roguelikeCheck.routeTab && roguelikeCheck.tabbedNode ? '·' : '!') + ' ' + roguelikeCheck.name
   + '：十档词条 / Tab+Enter 切难度 / 敌人意图与侦察 / 进阶 Boss chip / 树状路线 ' + roguelikeCheck.route.nodes + ' 节点 / Tab+Enter 带补给开局')
-console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵 + 人物抉择 + Roguelike 玩法层全过，0 问题。')
+console.log((insightCheck.tab && insightCheck.tabbedAnchor && insightCheck.tree.nodes === 15 ? '·' : '!') + ' ' + insightCheck.name
+  + '：洞察标记 HUD / 天赋树 ' + insightCheck.tree.nodes + ' 节点 / 教材锚点 ' + insightCheck.tree.links + ' 条 / Tab+Enter 跳去那一屏')
+console.log('\n键盘真页闸门 ' + rows.length + ' 站 × ' + TAB_STEPS + ' Tab + Shift+Tab + 弹窗链路 + 塔防键盘布阵 + 人物抉择 + Roguelike 玩法层 + 知识点融合全过，0 问题。')

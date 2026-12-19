@@ -15,8 +15,8 @@ import {
   FACTIONS, PROLOGUE, TOWER_CLASSES, towerClassOf, type DialogueLine,
 } from '../course/lore.ts'
 import {
-  answerQuiz, beginBattle, canPickRelic, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
-  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave,
+  answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
+  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
@@ -26,6 +26,7 @@ import {
   type ChoiceEffect,
 } from '../course/story.ts'
 import { relicOf, UNLOCK_TIERS, unlockedRelics, unlockTier } from '../course/relics.ts'
+import { insightBonus, quizTactic, relicAnchor } from '../course/insight.ts'
 import {
   ASCENSIONS, ascensionRule, campaignMap, mapLayers, mapNodesOfLayer, NODE_KINDS,
   nodeSupply, runScore, waveIntent, type MapNodeKind,
@@ -262,7 +263,7 @@ export function SiegePage() {
   const choiceRef = useRef<typeof choiceResolved>(null)
   const [storyIndex, setStoryIndex] = useState(0)
   const [typed, setTyped] = useState(0)
-  const [panel, setPanel] = useState<'map' | 'codex' | 'achievements' | 'route'>('map')
+  const [panel, setPanel] = useState<'map' | 'codex' | 'achievements' | 'route' | 'insight'>('map')
   const [filter, setFilter] = useState({ chapter: '', faction: '', tower: '', q: '' })
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const selRef = useRef<string | null>(null)
@@ -303,7 +304,7 @@ export function SiegePage() {
         codexRef.current = codex
         const state = startSiege(codex, initialTopic, 20261219, {
           team: s.team, affinity: s.affinity, ascension: s.ascension,
-          bossPool: unlockedRelics(s.unlockPoints),
+          bossPool: unlockedRelics(s.unlockPoints), codexSeen: s.codexSeen,
         })
         stateRef.current = state
         setSnap(state)
@@ -399,6 +400,7 @@ export function SiegePage() {
     ascension: save.ascension,
     bossPool: unlockedRelics(save.unlockPoints),
     nodeKind: extra.nodeKind ?? ('battle' as MapNodeKind),
+    codexSeen: save.codexSeen,
   })
 
   const enterChapter = (nextTopic: string, firstTime = false, nodeKind: MapNodeKind = 'battle') => {
@@ -532,6 +534,8 @@ export function SiegePage() {
   const ending = endingOf(affinity)
   const intent = waveIntent(state.topicId, Math.min(state.waveTotal, state.wave + 1), state.waveTotal, state.seed)
   const routeNodes = campaignMap()
+  const insightTree = insightBonus(codex, save.codexSeen)
+  const insightNodes = insightTree.nodes
   const missions = chapterMissions(state.topicId)
   const lore = chapterLore(state.topicId)
   const selectedTowerRow = state.towers.find((one) => one.uid === selectedTower)
@@ -670,6 +674,7 @@ export function SiegePage() {
               <button type="button" className={panel === 'codex' ? 'is-on' : ''} onClick={() => setPanel('codex')}>知识图鉴</button>
               <button type="button" className={panel === 'achievements' ? 'is-on' : ''} onClick={() => setPanel('achievements')}>任务成就</button>
               <button type="button" className={panel === 'route' ? 'is-on' : ''} onClick={() => setPanel('route')}>远征路线</button>
+              <button type="button" className={panel === 'insight' ? 'is-on' : ''} onClick={() => setPanel('insight')}>知识天赋</button>
             </div>
 
             {panel === 'map' ? (
@@ -803,6 +808,30 @@ export function SiegePage() {
                 <p className="siege-route-hint">共 {routeNodes.length} 个节点 / {mapLayers(routeNodes).length} 段；精英与相干核心清完波必出 Boss 级遗物三选一，篝火回相干度、补给站换带宽。</p>
               </div>
             ) : null}
+
+            {panel === 'insight' ? (
+              <div className="siege-insight" role="group" aria-label="知识天赋树">
+                <p className="siege-insight-intro">天赋不是点出来的，是**真看过** 767 屏知识点换来的：在图鉴里检视过一屏，对应塔类与幕的进度 +1，加成由该组代表屏的真实读数现算。</p>
+                <div className="siege-insight-summary">
+                  已解锁 {insightTree.bonus.unlocked.length}/{insightNodes.length} 节点 · 起始带宽 +{Math.round(insightTree.bonus.startBandwidth)}
+                  {' · '}相干度上限 +{Math.round(insightTree.bonus.coreMax)} · 每波能量 +{Math.round(insightTree.bonus.waveEnergy)}
+                  {' · '}全塔伤害 +{Math.round(insightTree.bonus.damage * 100)}% · 射程 +{insightTree.bonus.range.toFixed(2)}
+                </div>
+                <div className="siege-insight-tree">
+                  {insightNodes.map((node) => (
+                    <div key={node.id} className={`siege-insight-node${node.unlocked ? ' is-on' : ''}`}>
+                      <span className="siege-insight-glyph">{node.glyph}</span>
+                      <div className="siege-insight-body">
+                        <b>{node.name}<em>{node.unlocked ? '已解锁' : `${node.seen}/${node.required} 屏`}</em></b>
+                        <small>{node.desc}</small>
+                        <a href={node.anchor.href} title="去这一屏自己拖一遍">↗ {node.anchor.title} {node.anchor.readingText}</a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="siege-route-hint">图鉴里的「点卡记入检视」就是解锁动作；↗ 直达那一屏，读数、结论与理论都在卡面数值里。</p>
+              </div>
+            ) : null}
           </aside>
 
           <main className="siege-stage">
@@ -840,6 +869,18 @@ export function SiegePage() {
               </div>
               <span className="siege-asc-chip">进阶 {state.ascension} · {ascensionRule(state.ascension).name} · Boss「{state.bossRule.name}」</span>
             </div>
+            <div className="siege-tokens" role="group" aria-label="洞察标记">
+              <span className="siege-tokens-head">洞察标记 {state.tokens.length}/{state.tokenCap} · 答对检定攒下，点一下消耗成战术效果</span>
+              {state.tokens.length ? state.tokens.map((token, at) => (
+                <button type="button" key={`${token.id}-${at}`} className="siege-token"
+                  disabled={!canSpendToken(state, at)}
+                  title={`${token.desc}（来自「${token.title}」）`}
+                  onClick={() => apply((s) => spendToken(s, at))}>
+                  {token.glyph} {token.name}
+                </button>
+              )) : <span className="siege-tokens-empty">暂无 · 部署 / 升级 / 技能前的知识检定答对即可获得</span>}
+              {state.pierce > 0 ? <span className="siege-team-fx">破甲 ×1.25 · {Math.ceil(state.pierce / 60)}s</span> : null}
+            </div>
             <div className="siege-canvas-wrap">
               <canvas
                 ref={canvasRef}
@@ -872,6 +913,7 @@ export function SiegePage() {
                   {state.offer.map((id) => {
                     const one = relicOf(id)
                     if (!one) return null
+                    const anchor = relicAnchor(one, codex)
                     return (
                       <button type="button" key={id}
                         className={`siege-offer-card is-${one.rarity}`}
@@ -883,6 +925,7 @@ export function SiegePage() {
                         <span className="siege-offer-rarity">{one.rarity === 'boss' ? 'Boss 遗物' : one.rarity === 'rare' ? '稀有' : '普通'}</span>
                         <span className="siege-offer-desc">{one.desc}</span>
                         <span className="siege-offer-lore">{one.lore}</span>
+                        <span className="siege-offer-anchor" title="这一条规则锚定在 767 屏的哪一屏、哪一格真实读数上">↗ 教材锚点 · {anchor.title} {anchor.readingText}</span>
                         {one.drawback ? <span className="siege-offer-drawback">代价 · {one.drawback}</span> : null}
                       </button>
                     )
@@ -998,6 +1041,12 @@ export function SiegePage() {
               ))}
             </div>
             <p className="siege-quiz-hint">答对：连击 +1、能量 +{10 + 2 * (state.combo + 1)}，本步强化；答错照常执行但不给加成。</p>
+            {(() => {
+              const card = cardById(codex, state.pendingQuiz.cardId)
+              if (!card) return null
+              const token = quizTactic(state.pendingQuiz.quiz, card)
+              return <p className="siege-quiz-token">这一屏答对还会攒下「{token.glyph} {token.name}」：{token.desc}</p>
+            })()}
             <a className="course-btn" href={state.pendingQuiz.quiz.href}>去这一屏找答案 →</a>
           </section>
         </div>

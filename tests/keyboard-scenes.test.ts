@@ -106,7 +106,8 @@ test('键盘闸门：塔防页的键盘实操链路判据不许删', () => {
     'siege-quiz-option', 'siegeCheck.quizOpened', 'siegeCheck.quizAnswered',
     'heroCheck', 'portraitLoaded', 'siege-choice-reply', 'heroCheck.teamAfter',
     'roguelikeCheck', 'siege-asc-btn', 'siege-route-node', 'siege-intent small',
-    'checked: rows.length + 4',
+    'insightCheck', 'siege-insight-node', 'siege-tokens', '知识天赋',
+    'checked: rows.length + 5',
   ]) assert.match(script, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.match(script, /type: text \? 'rawKeyDown' : 'keyDown'/)
 })

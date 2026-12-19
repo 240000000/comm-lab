@@ -169,7 +169,7 @@ test('键盘布阵：canvas 可 Tab、准星与焦点环在，真页闸门真的
   for (const marker of [
     'siegeCheck', "await page.key('1', 'Digit1', 49, '1')",
     "await page.key('ArrowRight', 'ArrowRight', 39)", 'siege-quiz-option',
-    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 4',
+    'siegeCheck.quizOpened', 'siegeCheck.quizAnswered', 'checked: rows.length + 5',
   ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
 })
 
@@ -235,6 +235,33 @@ test('Roguelike 玩法层：遗物/战役/引擎/页面/样式/真页闸门六�
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.siege-offer-list \{ grid-template-columns: minmax\(0, 1fr\)/)
   for (const marker of [
     'roguelikeCheck', 'siege-asc-btn', 'siege-route-node', 'siege-intent small',
-    'checked: rows.length + 4',
+    'checked: rows.length + 5',
   ]) assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+})
+
+test('知识点深度融合：天赋树/遗物锚点/战术标记三层在引擎、页面、样式、闸门都接上', () => {
+  const insight = read('src/course/insight.ts')
+  for (const marker of [
+    'export function insightTree', 'export function insightBonus', 'export function relicAnchor',
+    'export function quizTactic', 'export const TOKEN_KINDS', 'export function emptyInsight',
+    'magnitudeBonus', 'actRanges',
+  ]) assert.match(insight, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export function canSpendToken', 'export function spendToken', 'insight: InsightBonus',
+    'tokens: InsightToken[]', 'state.insight.damage', 'state.insight.range',
+    'next.insight.quizEnergy', 'state.insight.waveEnergy', 'quizTactic(pending.quiz, card)',
+    'codexSeen?: string[]',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'siege-insight', 'siege-insight-node', 'siege-insight-summary', 'siege-offer-anchor',
+    'siege-tokens', 'siege-token', 'siege-quiz-token', 'insightBonus(codex, save.codexSeen)',
+    'relicAnchor(one, codex)', 'quizTactic(state.pendingQuiz.quiz, card)',
+    'canSpendToken(state, at)', 'spendToken(s, at)', 'codexSeen: save.codexSeen', '知识天赋',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of ['.siege-insight-tree {', '.siege-insight-node {', '.siege-tokens {', '.siege-token {', '.siege-quiz-token {']) {
+    assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
+  for (const marker of ['insightCheck', 'siege-insight-node', 'siege-tokens', 'checked: rows.length + 5']) {
+    assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
 })

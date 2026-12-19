@@ -30,6 +30,7 @@ import { DEFAULT_TEAM, teamBonus, type TeamBonus } from './heroes.ts'
 import type { ChoiceEffect } from './story.ts'
 import { relicBonus, relicOffer, relicOf, type RelicBonus } from './relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply, type BossRule, type MapNodeKind } from './campaign.ts'
+import { emptyInsight, insightBonus, quizTactic, type InsightBonus, type InsightToken } from './insight.ts'
 import { createRng } from '../core/rng.ts'
 
 // ---------------------------------------------------------------- 网格 / 路径
@@ -190,6 +191,11 @@ export type SiegeState = {
   nodeKind: MapNodeKind
   enemyScale: number
   bossPool: string[]
+  // ---- 知识点深度融合层（R691）：天赋加成、洞察标记与破甲剩余 tick ----
+  insight: InsightBonus
+  tokens: InsightToken[]
+  tokenCap: number
+  pierce: number
 }
 
 // ---------------------------------------------------------------- 工具
@@ -212,6 +218,7 @@ function cloneState(state: SiegeState): SiegeState {
     particles: state.particles.map((one) => ({ ...one })),
     hand: [...state.hand],
     relics: [...state.relics],
+    tokens: [...state.tokens],
     offer: [...state.offer],
     bossPool: [...state.bossPool],
     spawnQueue: [...state.spawnQueue],
@@ -312,6 +319,8 @@ export type StartOptions = {
   ascension?: number
   nodeKind?: MapNodeKind
   bossPool?: string[]
+  /** 图鉴已检视的屏：天赋树解锁条件，直接由存档现算。 */
+  codexSeen?: string[]
 }
 
 export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219, options: StartOptions = {}): SiegeState {
@@ -324,16 +333,17 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
   const asc = ascensionRule(options.ascension ?? 0)
   const nodeKind = options.nodeKind ?? 'battle'
   const supply = nodeSupply(nodeKind)
+  const insight = options.codexSeen?.length ? insightBonus(codex, options.codexSeen).bonus : emptyInsight()
   const drawbackCore = (relics.includes('high-order-qam') ? 20 : 0) + (relics.includes('coherent-core') ? 15 : 0)
   // 篝火休整的补给要落进上限，否则开局 core 已满、+18 会被 min(coreMax, …) 直接吃掉。
-  const coreMax = Math.max(50, 100 + bonus.coreMax + asc.coreMax - drawbackCore + supply.core)
+  const coreMax = Math.max(50, 100 + bonus.coreMax + asc.coreMax - drawbackCore + supply.core + insight.coreMax)
   const enemyScale = 1 + asc.enemyHp + (relics.includes('max-likelihood') ? 0.15 : 0) + ((choice.enemyScale ?? 1) - 1)
   const state: SiegeState = {
     topicId,
     seed,
     phase: 'story',
     tick: 0,
-    bandwidth: Math.max(8, 34 + index + bonus.startBandwidth + (choice.bandwidth ?? 0) + asc.startBandwidth + supply.bandwidth),
+    bandwidth: Math.max(8, 34 + index + bonus.startBandwidth + (choice.bandwidth ?? 0) + asc.startBandwidth + supply.bandwidth + insight.startBandwidth),
     energy: 30 + bonus.startEnergy + (choice.energy ?? 0) + supply.energy,
     core: Math.min(coreMax, Math.max(20, coreMax + (choice.core ?? 0) + supply.core)),
     coreMax,
@@ -379,6 +389,10 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     nodeKind,
     enemyScale,
     bossPool: options.bossPool ?? [],
+    insight,
+    tokens: [],
+    tokenCap: 3,
+    pierce: 0,
   }
   return state
 }
@@ -415,14 +429,16 @@ export function synergyOf(state: SiegeState, tower: PlacedTower): number {
 /** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击 × 编队天赋 × 抉择强化 × 爆发。 */
 export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand): number {
   const raw = counterMultiplier(tower.tower, band)
-  const counter = raw + state.relic.counter * (raw > 1 ? 1 : 0.5)
+  const counter = raw + (state.relic.counter + state.insight.counter) * (raw > 1 ? 1 : 0.5)
   const synergy = 1 + synergyOf(state, tower)
   const combo = 1 + Math.min(6, state.combo) * (0.05 + state.relic.comboStep)
   const team = 1 + (state.bonus.damage[tower.tower] ?? 0)
   const relic = 1 + state.relic.damage + (state.relic.towerDamage[tower.tower] ?? 0)
+    + state.insight.damage + (state.insight.towerDamage[tower.tower] ?? 0)
   const picked = state.choice.tower === tower.tower ? 1 + (state.choice.towerBonus ?? 0) : 1
   const surge = state.surge > 0 ? 1.6 : 1
-  return tower.power * counter * synergy * combo * team * relic * picked * surge
+  const pierce = state.pierce > 0 ? 1.25 : 1
+  return tower.power * counter * synergy * combo * team * relic * picked * surge * pierce
 }
 
 // ---------------------------------------------------------------- 部署 / 升级 / 出售 / 技能
@@ -447,7 +463,7 @@ function towerFromCard(state: SiegeState, card: CodexCard, cell: number, boost: 
     level,
     cooldownLeft: 0,
     power: Math.round(card.power * (level === 2 ? 1.5 : 1)),
-    range: card.range + (state.bonus.range[card.tower] ?? 0) + state.relic.range,
+    range: card.range + (state.bonus.range[card.tower] ?? 0) + state.relic.range + state.insight.range,
     rate: card.cooldown,
     shield: 0,
   }
@@ -651,7 +667,14 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
     next.quizRight += 1
     next.combo += 1
     next.maxCombo = Math.max(next.maxCombo, next.combo)
-    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy
+    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy + next.insight.quizEnergy
+    // 答对哪一屏的题，就拿到哪一屏对应的战术标记：知识点直接变战斗资源。
+    const card = cardById(codex, pending.cardId)
+    if (card && next.tokens.length < next.tokenCap) {
+      const token = quizTactic(pending.quiz, card)
+      next.tokens = [...next.tokens, token]
+      note(next, `获得洞察标记「${token.name}」· 来自「${token.title.slice(0, 14)}」`)
+    }
     note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
   } else {
     next.combo = 0
@@ -699,6 +722,34 @@ export function pickRelic(state: SiegeState, relicId: string): SiegeState {
   }
   if (relic.id === 'max-likelihood') next.enemyScale += 0.15
   note(next, `获得遗物「${relic.name}」：${relic.desc}${relic.drawback ? `（代价：${relic.drawback}）` : ''}`)
+  return next
+}
+
+/** 洞察标记：答对检定攒下的战术资源，消耗后按知识点所属塔类给出对应效果。 */
+export function canSpendToken(state: SiegeState, at: number): boolean {
+  return state.phase === 'battle' && !state.pendingQuiz
+    && Number.isInteger(at) && at >= 0 && at < state.tokens.length
+}
+
+export function spendToken(state: SiegeState, at: number): SiegeState {
+  if (!canSpendToken(state, at)) return state
+  const next = cloneState(state)
+  const token = next.tokens[at]
+  next.tokens = next.tokens.filter((_, i) => i !== at)
+  switch (token.kind) {
+    case 'pierce': next.pierce = 480; break
+    case 'slow': next.slow = Math.max(next.slow, 360); break
+    case 'surge': next.surge = Math.max(next.surge, 480); break
+    case 'shield': for (const tower of next.towers) tower.shield += 12; break
+    case 'refund': next.bandwidth += 14; break
+    case 'chain': {
+      const hit = next.towers.reduce((sum, one) => sum + one.power, 0) / Math.max(1, next.towers.length)
+      for (const enemy of next.enemies) enemy.hp -= Math.max(8, Math.round(hit * 1.5))
+      next.particles.push({ x: 6, y: 4, life: 12, color: '#b0455f', kind: 'boom' })
+      break
+    }
+  }
+  note(next, `消耗洞察标记「${token.name}」：${token.desc}`)
   return next
 }
 
@@ -843,7 +894,7 @@ function waveStep(state: SiegeState): void {
   const gain = Math.max(2, 10 + state.wave + state.relic.waveBandwidth + asc.waveBandwidth
     - (state.relics.includes('wideband-array') ? 4 : 0))
   state.bandwidth += gain
-  state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy + state.relic.waveEnergy)
+  state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy + state.relic.waveEnergy + state.insight.waveEnergy)
   state.quizCharges = Math.max(0, 2 + (state.choice.extraQuiz ?? 0) + state.relic.quizCharges + asc.quizCharges)
   if (state.relic.shieldOnWave > 0) for (const tower of state.towers) tower.shield += state.relic.shieldOnWave
   state.offer = relicOffer(state.relics, state.seed, state.wave, state.elite || state.wave + 1 >= state.waveTotal, state.bossPool)
@@ -865,6 +916,7 @@ export function stepSiege(state: SiegeState): SiegeState {
   if (next.heroCd > 0) next.heroCd -= 1
   if (next.surge > 0) next.surge -= 1
   if (next.slow > 0) next.slow -= 1
+  if (next.pierce > 0) next.pierce -= 1
   spawnStep(next, rng)
   moveStep(next, path)
   attackStep(next, path)

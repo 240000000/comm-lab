@@ -16,13 +16,14 @@ import { boardOf } from '../src/course/siegeDraw.ts'
 import { DEFAULT_TEAM, HEROES, teamBonus } from '../src/course/heroes.ts'
 import { relicBonus, relicOf } from '../src/course/relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply } from '../src/course/campaign.ts'
+import { insightBonus, quizTactic, TOKEN_KINDS } from '../src/course/insight.ts'
 import {
   ACHIEVEMENTS, CHAPTER_LORE, ENEMY_BANDS, TOWER_CLASSES, chapterMissions,
   counterMultiplier, waveCount,
 } from '../src/course/lore.ts'
 import {
-  answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
-  deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic,
+  answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
+  deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState,
@@ -540,4 +541,81 @@ test('存档：局末分数换解锁点、进阶难度与遗物见闻随战报�
   assert.equal(legacy.unlockPoints, 0)
   assert.equal(legacy.ascension, 0)
   assert.deepEqual(legacy.relicsSeen, [])
+})
+
+test('知识天赋进开局：图鉴检视过的屏现算成加成，落进带宽/相干度上限/射程/伤害', () => {
+  const seen = codex.map((one) => one.id)
+  const { bonus } = insightBonus(codex, seen)
+  const plain = startSiege(codex, 'ch05', 7)
+  const learned = startSiege(codex, 'ch05', 7, { codexSeen: seen })
+  assert.deepEqual(learned.insight, bonus)
+  assert.equal(learned.bandwidth, plain.bandwidth + insightBonus(codex, seen).bonus.startBandwidth)
+  assert.equal(learned.coreMax, plain.coreMax + bonus.coreMax)
+  assert.equal(learned.tokens.length, 0)
+  assert.equal(learned.tokenCap, 3)
+  assert.equal(learned.pierce, 0)
+  const amp = codex.find((one) => one.tower === 'amp')!
+  let a = beginBattle(plain)
+  a = applyDeploy(a, codex, amp.id, freeCells('ch05')[0])
+  let b = beginBattle(learned)
+  b = applyDeploy(b, codex, amp.id, freeCells('ch05')[0])
+  assert.ok(b.towers[0].range >= a.towers[0].range, '天赋射程要落进塔')
+  assert.ok(damageOf(b, b.towers[0], 'noise') > damageOf(a, a.towers[0], 'noise'), '天赋伤害要落进乘区')
+  assert.equal(startSiege(codex, 'ch05', 7, { codexSeen: seen }).insight.damage, bonus.damage)
+})
+
+test('答对检定攒洞察标记：标记来自那一屏、按塔类给战术效果，上限 3 个', () => {
+  let s = beginBattle(startSiege(codex, 'ch01', 21))
+  const card = codex.find((one) => one.id === s.hand[0])!
+  const expected = quizTactic(card.quiz, card)
+  // 部署挂检定 → 答对 → 拿到这一屏对应的标记
+  s = deployTower(s, codex, card.id, freeCells('ch01')[0])
+  assert.ok(s.pendingQuiz)
+  const answered = answerQuiz(s, codex, card.quiz.answer)
+  assert.equal(answered.tokens.length, 1)
+  assert.equal(answered.tokens[0].kind, expected.kind)
+  assert.equal(answered.tokens[0].cardId, card.id)
+  assert.ok(TOKEN_KINDS[answered.tokens[0].kind])
+  // 答错不给标记
+  const wrong = answerQuiz(s, codex, (card.quiz.answer + 1) % card.quiz.options.length)
+  assert.equal(wrong.tokens.length, 0)
+  // 攒满 3 个后不再增加
+  let many = answered
+  for (let i = 0; i < 5; i += 1) {
+    const id = many.hand.find((one) => codex.find((c) => c.id === one)?.quiz)!
+    const pending = deployTower(many, codex, id, freeCells('ch01')[i + 1])
+    if (!pending.pendingQuiz) continue
+    many = answerQuiz(pending, codex, codex.find((c) => c.id === id)!.quiz!.answer)
+  }
+  assert.ok(many.tokens.length <= many.tokenCap)
+})
+
+test('消耗洞察标记：六种战术效果都真生效，非法消耗不改状态', () => {
+  const base = beginBattle(startSiege(codex, 'ch01', 31))
+  const amp = codex.find((one) => one.tower === 'amp')!
+  let withTower = applyDeploy(base, codex, amp.id, freeCells('ch01')[0])
+  if (withTower.pendingQuiz) withTower = answerQuiz(withTower, codex, amp.quiz!.answer)
+  for (const kind of Object.keys(TOKEN_KINDS) as Array<keyof typeof TOKEN_KINDS>) {
+    const token = { id: `t:${kind}`, kind, name: TOKEN_KINDS[kind].name, glyph: TOKEN_KINDS[kind].glyph, desc: TOKEN_KINDS[kind].desc, cardId: amp.id, title: amp.title }
+    const s = { ...withTower, tokens: [token] }
+    assert.equal(canSpendToken(s, 0), true)
+    assert.equal(canSpendToken(s, 1), false)
+    assert.equal(canSpendToken({ ...s, pendingQuiz: s.pendingQuiz ?? { quiz: amp.quiz!, cardId: amp.id, action: { kind: 'deploy', cardId: amp.id, cell: 1 } } }, 0), false)
+    assert.equal(spendToken(s, 3), s)
+    const next = spendToken(s, 0)
+    assert.equal(next.tokens.length, 0)
+    assert.ok(next.log.some((one) => one.includes('消耗洞察标记')))
+    switch (kind) {
+      case 'pierce': assert.equal(next.pierce, 480); assert.ok(damageOf(next, next.towers[0], 'noise') > damageOf(s, s.towers[0], 'noise')); break
+      case 'slow': assert.equal(next.slow, 360); break
+      case 'surge': assert.equal(next.surge, 480); break
+      case 'shield': assert.ok(next.towers[0].shield >= s.towers[0].shield + 12); break
+      case 'refund': assert.equal(next.bandwidth, s.bandwidth + 14); break
+      case 'chain': assert.ok(next.enemies.every((one, i) => one.hp <= s.enemies[i].hp)); break
+    }
+  }
+  // 破甲会随时间衰减
+  let ticked = { ...withTower, pierce: 5 }
+  for (let i = 0; i < 6; i += 1) ticked = stepSiege(ticked)
+  assert.equal(ticked.pierce, 0)
 })

@@ -3781,9 +3781,18 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 ### R690 Roguelike 局内构筑与战役层
 - 存档：docs/dialogues/session-535.md
 - 用户指出与主流玩法游戏差距大；本轮补主流 Roguelike 的四个零件：局内构筑、看得见的下一手、下一局不一样、永久成长。
-- `src/course/relics.ts`：29 条遗物（common/rare/boss），每条带 `lore` 知识点落点与 15 类 `hook`，`relicBonus` 汇总成一张 RelicBonus 表供引擎只读；六条 Boss 遗物强但带负面；`relicOffer` 按 seed/波次确定性三选一、去已持有、精英或末波且已解锁才出 Boss；`UNLOCK_TIERS` 四档按分数逐档开池。
+- `src/course/relics.ts`：30 条遗物（common/rare/boss），每条带 `lore` 知识点落点与 15 类 `hook`，`relicBonus` 汇总成一张 RelicBonus 表供引擎只读；六条 Boss 遗物强但带负面；`relicOffer` 按 seed/波次确定性三选一、去已持有、精英或末波且已解锁才出 Boss；`UNLOCK_TIERS` 四档按分数逐档开池。
 - `src/course/campaign.ts`：五类 Boss 特殊规则按章循环、`waveIntent` 现算下一波频段/数量/对策/侦察提示、`ASCENSIONS` 十档词条、`campaignMap` 三幕树状分支路线、`NODE_KINDS` 七类节点与 `nodeSupply` 补给差异、`runScore` 局末分数换解锁点。
 - `src/course/siege.ts`：`StartOptions`/`SiegeState` 扩出 relics/relic/offer/elite/ascension/bossRule/nodeKind/enemyScale/bossPool；新增 `deployCost`、`canPickRelic`、`pickRelic`；遗物乘区进 `damageOf`，规则改写进 waveStep/spawnStep/moveStep/killStep/answerQuiz/stepSiege；`SiegeSave` 加 unlockPoints/ascension/relicsSeen，旧档兼容。
 - `src/labs/SiegePage.tsx` + `src/App.css`：剧情区十档进阶难度与解锁进度；战斗 HUD 加敌人意图、侦察、遗物 chip 与进阶/Boss chip；波间三选一遗物界面（含效果、知识点落点、代价）；侧栏「远征路线」画三幕树状分支并可带补给开局；手牌与提示改走 `deployCost`；R690 全套样式与 600px 窄屏适配。
 - `scripts/spot-keyboard.mjs` 加「Roguelike 玩法层实操链路」：Tab+Enter 切难度、验意图/侦察/chip、切远征路线验 20 节点与七类图例、Tab+Enter 带补给开局；`checked` 升到 `rows.length + 4`。篝火节点的 `supply.core` 一开始被 coreMax 钳掉，改由 `coreMax` 承接才让节点补给真生效。
 - `tests/relics.test.ts` 4 条 + `tests/campaign.test.ts` 6 条 + `tests/siege.test.ts` 追加 6 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1177 测试**（159 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择 + Roguelike 链路全过（`R690-手机真页.json`、`R690-键盘真页.json`）。5 份现行文档 1160→1177、157→159；体积句 gzip 83.58→83.59 kB、CSS 122,245→126,725 B。
+
+### R691 知识点深度融合
+- 存档：docs/dialogues/session-536.md
+- 三段式改造最后一段：把 767 屏从背景文字变成数值来源、天赋解锁条件与战斗内战术资源。
+- `src/course/insight.ts`：15 节点天赋树（六类塔两阶 + 三幕，`actRanges` 与 `CHAPTER_LORE.act` 同源），解锁条件 = 图鉴检视过的屏数，加成由代表屏 `reading` 经 `magnitudeBonus` 现算派生；`insightBonus` 汇总成一张表；`relicAnchor` 按 `lore` 关键词把 30 条遗物锚到最贴合的一屏并给出真实读数；`quizTactic` 把六类塔映射成六种洞察标记。
+- `src/course/siege.ts`：`StartOptions` 加 `codexSeen`，state 加 insight/tokens/tokenCap/pierce；天赋落进开局资源、伤害/射程/检定能量/每波能量；`answerQuiz` 答对产标记；`canSpendToken` / `spendToken` 六种战术效果；`stepSiege` 递减破甲。
+- `src/labs/SiegePage.tsx` + `src/App.css`：侧栏「知识天赋」面板、遗物卡教材锚点、洞察标记 HUD、检定弹窗战术预告，以及 R691 全套样式。
+- `scripts/spot-keyboard.mjs` 加「知识点深度融合实操链路」：验洞察标记 HUD、天赋树 15 节点与 15 条锚点、Tab+Enter 真跳去那一屏；`checked` 升到 `rows.length + 5`。订正 R690 存档里「29 条遗物」为实际的 30 条。
+- `tests/insight.test.ts` 4 条 + `tests/siege.test.ts` 追加 3 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1185 测试**（160 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择 + Roguelike + 知识点融合全过（`R691-手机真页.json`、`R691-键盘真页.json`）。5 份现行文档 1177→1185、159→160；体积句 gzip 83.59→83.57 kB、CSS 126,725→128,771 B。
