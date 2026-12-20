@@ -3840,3 +3840,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户说玩法单调，要多塔融合成更强装置。调研合成设计：净增益但递减、代价落在格子/时间/竞争、确定性配方+可查图鉴好过随机、保留非融合退路。
 - 新模块 `fusion.ts`：15 种确定性配方（名字/图标/双频段/专属机制），净增益 ×1.85（<2 不无脑）、带宽代价 6、等级较高+1。`PlacedTower` 加 `fused`/`fusion`，双态塔取两塔类最高克制，`attackStep` 叠加 6 种融合机制。引擎 `canFuse`/`fusionPreview`/`fuseTowers`；页面选中塔后列可融合对象与预览、图鉴加 15 配方表。
 - `tests/fusion.test.ts` 2 条、`tests/siege.test.ts` +1、`tests/siege-scenes.test.ts` +1。真页 CDP 实测放 2 塔→选塔→「锐波棱镜」→融合后 2→1 塔。门禁：tsc 0 / lint 0/0 / **1203 测试**（162 文件）/ check:docs 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R697-手机真页.json`、`R697-键盘真页.json`）。5 份文档 1199→1203；CSS 129,729→130,801 B。
+
+### R698 全操作检定 · 塔位上限 · 星级消耗
+- 存档：docs/dialogues/session-543.md
+- 用户提三条：部署装置/选遗物/放技能都要答题；装置要有数量上限；不同星级装置不同消耗。
+- 引擎：`deployTower` 总挂检定；`pickRelic(state, codex, relicId)` 挂检定（题取 `relicAnchor` 锚定屏）；`castHeroSkill` 挂检定；`PendingAction` 加 relic/hero，`answerQuiz` 分发；`quizCharges` 改语义为「每波答对奖励额度」（用完仍弹题、答对只记账）；`SiegeState.maxTowers=6`、`canDeploy` 拒收；`codex.ts` cost 改 `rarity<=2 ? 2+rarity : rarity*2`（★3/★★4/★★★6/★★★★8/★★★★★10）。
+- 页面：HUD 塔数 n/6 与奖励 N；手牌塔满标「塔位已满 n/6」；遗物面板与技能说明写明要过检定；检定弹窗显示本波奖励剩余。样式 `.siege-tower-limit` `.siege-card-full`。
+- 测试：新增 siege 3 条（塔位上限/星级消耗/全操作检定）+ scenes 1 条；旧测试 4 条按新行为更新。真页 CDP 实测：6 次部署每次弹检定（奖励 2→1→0，0 仍弹）、满 6 座后卡片标「塔位已满 6/6」、第 7 次无弹窗。
+- 门禁：tsc 0 / lint 0/0 / **1207 测试**（162 文件）/ check:docs 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R698-手机真页.json`、`R698-键盘真页.json`）。5 份文档 1203→1207；体积句 CSS 130,801→130,916 B。commit + tag R698，交付物重出。

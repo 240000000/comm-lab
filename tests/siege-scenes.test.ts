@@ -225,7 +225,7 @@ test('Roguelike 玩法层：遗物/战役/引擎/页面/样式/真页闸门六�
   for (const marker of [
     'siege-intel', 'siege-intent', 'siege-relics', 'siege-asc-chip', 'siege-offer',
     'siege-offer-card', 'siege-ascension', 'siege-asc-btn', 'siege-route', 'siege-route-node',
-    'canPickRelic(state, id)', 'pickRelic(s, id)', 'mapLayers(routeNodes)',
+    'canPickRelic(state, id)', 'pickRelic(s, c, id)', 'mapLayers(routeNodes)',
     'mapNodesOfLayer(routeNodes, layer)', 'NODE_KINDS', 'nodeSupply(node.kind)',
     'runScore({', 'deployCost(state, card)', '远征路线',
   ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
@@ -348,4 +348,22 @@ test('R697 塔融合：配方模块、引擎、页面、样式与图鉴五层接
   for (const rule of ['.siege-fusion {', '.siege-fusion-codex {', '.siege-fusion-grid {', '.siege-fusion-btn {']) {
     assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   }
+})
+
+test('R698 全操作检定 + 塔位上限 + 星级消耗：引擎、页面、样式三层都接上', () => {
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  for (const marker of [
+    'maxTowers: number', 'maxTowers: 6', 'state.towers.length >= state.maxTowers',
+    'function applyPickRelic', 'function applyHeroSkill',
+    "{ kind: 'relic'; relicId: string }", "{ kind: 'hero' }",
+    '本波奖励额度已用完',
+  ]) assert.match(siege, new RegExp(esc(marker)))
+  for (const marker of [
+    'siege-tower-limit', 'siege-card-full', '塔位已满', 'pickRelic(s, c, id)',
+    '选定前有一道知识检定', '本波奖励剩余', '本波奖励额度已用完',
+  ]) assert.match(page, new RegExp(esc(marker)))
+  for (const rule of ['.siege-tower-limit', '.siege-card-full']) {
+    assert.match(css, new RegExp(esc(rule)))
+  }
+  assert.match(read('src/course/codex.ts'), /rarity <= 2 \? 2 \+ rarity : rarity \* 2/)
 })

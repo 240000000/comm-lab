@@ -372,11 +372,13 @@ test('抉择代价：封塔、敌方变凶、透支相干度都不是摆设', ()
 test('守望者专属技：七种效果各能放一次，扣能量进冷却且真的改战局', () => {
   for (const hero of HEROES) {
     let s = beginBattle(startSiege(codex, 'ch01', 3, { team: [hero.id] }))
-    s = { ...s, energy: 120 }
+    s = { ...s, energy: 120, quizCharges: 0 }
     s = applyDeploy(s, codex, s.hand[0], freeCells('ch01')[0])
     assert.equal(s.bonus.skill.effect, hero.skill.effect)
     assert.equal(canUseHeroSkill(s), true)
-    const next = castHeroSkill(s, codex)
+    const armed = castHeroSkill(s, codex)
+    assert.ok(armed.pendingQuiz, `${hero.name} 专属技前应挂知识检定`)
+    const next = answerQuiz(armed, codex, armed.pendingQuiz.quiz.answer)
     assert.ok(next.energy < s.energy, `${hero.name} 技能没扣能量`)
     assert.ok(next.heroCd > 0 && next.stats.skillsUsed === 1)
     assert.equal(canUseHeroSkill(next), false, '冷却里不能连放')
@@ -454,19 +456,26 @@ test('三选一遗物：只有波间能选，选完重算规则表、清掉 offe
   assert.equal(canPickRelic(s, 'matched-load'), false, '不在波间不能选')
   assert.equal(canPickRelic(offer, '不存在的'), false)
   assert.equal(canPickRelic(offer, 'matched-load'), true)
-  assert.equal(pickRelic(s, 'matched-load'), s, '非法选取不该改状态')
-  const next = pickRelic(offer, 'matched-load')
+  assert.equal(pickRelic(s, codex, 'matched-load'), s, '非法选取不该改状态')
+  const armed = pickRelic(offer, codex, 'matched-load')
+  assert.ok(armed.pendingQuiz, 'R698：选遗物前要挂知识检定')
+  assert.deepEqual(armed.relics, [], '答完检定之前遗物还没入账')
+  assert.equal(canPickRelic(armed, 'matched-load'), false, '检定挂起时不能再点')
+  const next = answerQuiz(armed, codex, armed.pendingQuiz.quiz.answer)
   assert.deepEqual(next.relics, ['matched-load'])
   assert.deepEqual(next.relic, relicBonus(['matched-load']))
   assert.deepEqual(next.offer, [])
   assert.ok(next.log.some((one) => one.includes('获得遗物')))
-  const boss = pickRelic({ ...s, betweenWaves: true, offer: ['high-order-qam', 'coherent-core'] }, 'high-order-qam')
+  const armedBoss = pickRelic({ ...s, betweenWaves: true, offer: ['high-order-qam', 'coherent-core'] }, codex, 'high-order-qam')
+  const boss = answerQuiz(armedBoss, codex, armedBoss.pendingQuiz!.quiz.answer)
   assert.equal(boss.coreMax, s.coreMax - 20)
   assert.ok(boss.core <= boss.coreMax)
   assert.ok(Math.abs(boss.relic.damage - 0.35) < 1e-9)
   assert.ok(boss.log.some((one) => one.includes('代价')))
-  const ml = pickRelic({ ...s, betweenWaves: true, offer: ['max-likelihood'] }, 'max-likelihood')
-  assert.equal(ml.quizCharges, s.quizCharges + 1)
+  const armedMl = pickRelic({ ...s, betweenWaves: true, offer: ['max-likelihood'] }, codex, 'max-likelihood')
+  const ml = answerQuiz(armedMl, codex, armedMl.pendingQuiz!.quiz.answer)
+  assert.equal(ml.relic.quizCharges, 1, '最大似然额外给一次检定额度')
+  assert.equal(ml.quizCharges, s.quizCharges, '答对先扣 1 次额度、遗物补回 1 次，结果持平')
   assert.ok(ml.enemyScale > s.enemyScale, '最大似然的敌方血量代价要生效')
 })
 
@@ -517,7 +526,9 @@ test('波间补给：真打完一波生成确定性三选一，未解锁时不�
   assert.ok(a.offer.every((id) => !!relicOf(id)))
   assert.ok(a.offer.every((id) => relicOf(id)?.rarity !== 'boss'), '没解锁不该出 Boss 遗物')
   assert.equal(canPickRelic(a, a.offer[0]), true)
-  assert.equal(pickRelic(a, a.offer[0]).offer.length, 0)
+  const armedPick = pickRelic(a, codex, a.offer[0])
+  assert.ok(armedPick.pendingQuiz, '选遗物要过检定')
+  assert.equal(answerQuiz(armedPick, codex, armedPick.pendingQuiz.quiz.answer).offer.length, 0)
   const elite = reach({ nodeKind: 'elite' })
   assert.equal(elite.betweenWaves, true)
   assert.ok(elite.offer.every((id) => relicOf(id)?.rarity !== 'boss'), '精英节点没解锁 Boss 池也不该出 Boss 遗物')
@@ -813,4 +824,66 @@ test('R697 塔融合：布阵期两塔并一、净增益、带宽代价、双态
   const extra = applyDeploy(live, codex, s0.hand[2], cells[2])
   assert.equal(canFuse(extra, t.uid, extra.towers[1].uid), false, '战斗中不能融')
   assert.equal(fuseTowers(s, a.uid, a.uid), s, '同一座塔不能自融')
+})
+
+test('R698 塔位上限：最多 6 座，铺满后 canDeploy 拒收；出售或融合腾位后又能放', () => {
+  let s = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
+  const cells = freeCells('ch01')
+  for (let i = 0; i < 6; i += 1) s = applyDeploy(s, codex, s.hand[0], cells[i], false)
+  assert.equal(s.towers.length, 6)
+  assert.equal(s.maxTowers, 6, '基础塔位上限 6')
+  const card = s.hand[0]
+  const freeCell = cells.find((c) => !s.towers.some((t) => t.cell === c))!
+  assert.equal(canDeploy(s, codex, card, freeCell), false, '铺满 6 座不能再部署')
+  assert.equal(deployTower(s, codex, card, freeCell), s, 'deployTower 也不该改状态')
+  const sold = sellTower(s, codex, s.towers[0].uid)
+  assert.equal(sold.towers.length, 5)
+  assert.equal(canDeploy(sold, codex, card, freeCell), true, '腾出塔位后能再放')
+  const fused = fuseTowers(s, s.towers[0].uid, s.towers[1].uid)
+  assert.equal(fused.towers.length, 5)
+  assert.equal(canDeploy(fused, codex, card, freeCell), true, '融合腾位后能再放')
+})
+
+test('R698 星级消耗：★3 / ★★4 / ★★★6 / ★★★★8 / ★★★★★10，逐星递增且同星同价', () => {
+  const byRarity = new Map<number, number>()
+  for (const card of codex) {
+    const want = card.rarity <= 2 ? 2 + card.rarity : card.rarity * 2
+    assert.equal(card.cost, want, `${card.id} 的消耗应与 ${card.rarity} 星匹配`)
+    if (byRarity.has(card.rarity)) assert.equal(byRarity.get(card.rarity), card.cost, '同星级必须同消耗')
+    byRarity.set(card.rarity, card.cost)
+  }
+  const rarities = [...byRarity.keys()].sort((a, b) => a - b)
+  assert.ok(rarities.length >= 3, '至少有 3 个星级档位')
+  for (let i = 1; i < rarities.length; i += 1) {
+    assert.ok(byRarity.get(rarities[i])! > byRarity.get(rarities[i - 1])!, '星级越高消耗越多')
+  }
+})
+
+test('R698 全操作检定：部署必挂题（奖励额度用完也挂），答对按额度给奖励', () => {
+  const base = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
+  const cell = freeCells('ch01')[0]
+  const dry = { ...base, quizCharges: 0 }
+  const armedDry = deployTower(dry, codex, dry.hand[0], cell)
+  assert.ok(armedDry.pendingQuiz, '额度为 0 也要过知识检定')
+  assert.equal(armedDry.towers.length, 0, '答完之前不落塔')
+  const rightDry = answerQuiz(armedDry, codex, armedDry.pendingQuiz!.quiz.answer)
+  assert.equal(rightDry.towers.length, 1, '答对后落塔')
+  assert.equal(rightDry.quizRight, 1)
+  assert.equal(rightDry.combo, 0, '额度用完的答对不加连击')
+  assert.equal(rightDry.energy, dry.energy, '额度用完的答对不给能量')
+  assert.equal(rightDry.tokens.length, 0, '额度用完的答对不给洞察标记')
+  const rich = { ...base, quizCharges: 2 }
+  const armedRich = deployTower(rich, codex, rich.hand[0], cell)
+  const rightRich = answerQuiz(armedRich, codex, armedRich.pendingQuiz!.quiz.answer)
+  assert.equal(rightRich.towers.length, 1)
+  assert.equal(rightRich.combo, 1)
+  assert.equal(rightRich.quizCharges, 1, '用掉一次额度')
+  assert.ok(rightRich.energy > rich.energy)
+  assert.equal(rightRich.tokens.length, 1)
+  const armedWrong = deployTower(rich, codex, rich.hand[0], cell)
+  const q = armedWrong.pendingQuiz!.quiz
+  const wrong = answerQuiz(armedWrong, codex, (q.answer + 1) % q.options.length)
+  assert.equal(wrong.towers.length, 1, '答错照常执行')
+  assert.equal(wrong.combo, 0)
+  assert.equal(wrong.quizRight, 0)
 })

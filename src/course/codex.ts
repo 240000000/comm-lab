@@ -173,7 +173,8 @@ function affixesOf(point: PackPoint): string[] {
 /** 数值/机制：全由 rarity、现算读数、塔类派生，保证内容一改数值跟着改。 */
 function statsOf(tower: TowerClass, rarity: number, reading: number) {
   const bonus = magnitudeBonus(reading)
-  const cost = 2 + rarity
+  // R698：星级越高越贵——★3 / ★★4 / ★★★6 / ★★★★8 / ★★★★★10，配合塔数上限形成「少而精 vs 多而杂」的取舍。
+  const cost = rarity <= 2 ? 2 + rarity : rarity * 2
   let power = 6 + rarity * 2 + bonus
   let range = 2 + Math.floor(rarity / 2)
   let cooldown = Math.max(6, 26 - rarity * 3)

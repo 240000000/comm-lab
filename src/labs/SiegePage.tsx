@@ -881,7 +881,8 @@ export function SiegePage() {
               <div className="siege-res siege-band"><span>带宽</span><b>{Math.floor(state.bandwidth)}</b></div>
               <div className="siege-res siege-energy"><span>能量</span><b>{Math.floor(state.energy)}</b></div>
               <div className="siege-wave">第 <b>{state.wave}</b> / {state.waveTotal} 波</div>
-              <div className="siege-combo">连击 <b>{state.combo}</b> · 检定 {state.quizRight}/{state.quizCount}</div>
+              <div className="siege-tower-limit" title="场上知识塔上限：铺满后只能升级、出售或融合腾位">知识塔 <b>{state.towers.length}</b>/{state.maxTowers}</div>
+              <div className="siege-combo">连击 <b>{state.combo}</b> · 检定 {state.quizRight}/{state.quizCount} · 奖励 <b>{state.quizCharges}</b></div>
             </div>
             <div className="siege-team-bar" role="group" aria-label="出战守望者">
               {state.team.map((id, index) => {
@@ -963,7 +964,7 @@ export function SiegePage() {
             </div>
             {state.betweenWaves && state.offer.length > 0 ? (
               <div className="siege-offer" role="group" aria-label="三选一战术遗物">
-                <div className="siege-offer-head">第 {state.wave} 波清空 · 三选一战术遗物（本局构筑，选一条永久改写规则）</div>
+                <div className="siege-offer-head">第 {state.wave} 波清空 · 三选一战术遗物（选一条永久改写规则 · 选定前有一道知识检定）</div>
                 <div className="siege-offer-list">
                   {state.offer.map((id) => {
                     const one = relicOf(id)
@@ -974,7 +975,7 @@ export function SiegePage() {
                         className={`siege-offer-card is-${one.rarity}`}
                         aria-label={`选择遗物 ${one.name}：${one.desc}${one.drawback ? `；代价 ${one.drawback}` : ''}`}
                         disabled={!canPickRelic(state, id)}
-                        onClick={() => apply((s) => pickRelic(s, id))}>
+                        onClick={() => apply((s, c) => pickRelic(s, c, id))}>
                         <span className="siege-offer-glyph">{one.glyph}</span>
                         <b>{one.name}</b>
                         <span className="siege-offer-rarity">{one.rarity === 'boss' ? 'Boss 遗物' : one.rarity === 'rare' ? '稀有' : '普通'}</span>
@@ -1005,16 +1006,18 @@ export function SiegePage() {
                 if (!card) return null
                 const cls = towerClassOf(card.tower)
                 const afford = state.bandwidth >= deployCost(state, card)
+                const room = state.towers.length < state.maxTowers
                 return (
                   <button
                     type="button"
                     key={id}
-                    className={`siege-card${selectedCard === id ? ' is-selected' : ''}${afford ? '' : ' is-poor'}`}
+                    className={`siege-card${selectedCard === id ? ' is-selected' : ''}${afford && room ? '' : ' is-poor'}`}
                     onClick={() => { setSelectedCard(selectedCard === id ? null : id); setSelectedTower(null) }}
                   >
                     <span className="siege-card-top"><i style={{ color: cls.color }}>{cls.glyph}</i>{cls.short}<em>{'★'.repeat(card.rarity)}</em></span>
                     <span className="siege-card-name">{card.title}</span>
                     <span className="siege-card-meta">强度 {card.power} · 射程 {card.range} · {deployCost(state, card)} 带宽</span>
+                    {room ? null : <span className="siege-card-full">塔位已满 {state.towers.length}/{state.maxTowers}</span>}
                     {card.affixes.length > 0 ? <span className="siege-card-affix">{card.affixes[0]}</span> : null}
                   </button>
                 )
@@ -1047,7 +1050,7 @@ export function SiegePage() {
                 <span>{state.bonus.skill.glyph} {state.bonus.skill.name} · {heroOf(state.team[0]).name}</span>
                 <small>{state.bonus.skill.cost} 能量{state.heroCd > 0 ? ` · 冷却 ${Math.ceil(state.heroCd / 60)}s` : ''}</small>
               </button>
-              <span className="siege-skill-note">四通用技能前挂知识检定（答对威力翻倍）；守望者专属技即时生效</span>
+              <span className="siege-skill-note">部署装置 / 选遗物 / 放技能都要过知识检定：答对强化这一步并叠连击，答错照常执行但不给加成</span>
             </div>
             {selectedTowerRow ? (
               <div className="siege-tower-actions" role="group" aria-label="塔操作">
@@ -1101,7 +1104,7 @@ export function SiegePage() {
       {state.pendingQuiz ? (
         <div className="siege-quiz-mask" role="dialog" aria-modal="true" aria-label="知识检定">
           <section className="siege-quiz">
-            <span className="eyebrow">知识检定 · 答对强化这一步</span>
+            <span className="eyebrow">知识检定 · 答对强化这一步 · 本波奖励剩余 {state.quizCharges}</span>
             <h2>{state.pendingQuiz.quiz.prompt}</h2>
             <p className="siege-quiz-kind">
               {state.pendingQuiz.quiz.kind === 'hit' ? '数值命中' : state.pendingQuiz.quiz.kind === 'match' ? '定义配对' : '结论判断'}
@@ -1114,7 +1117,9 @@ export function SiegePage() {
                 </button>
               ))}
             </div>
-            <p className="siege-quiz-hint">答对：连击 +1、能量 +{10 + 2 * (state.combo + 1)}，本步强化；答错照常执行但不给加成。</p>
+            <p className="siege-quiz-hint">{state.quizCharges > 0
+              ? `答对：连击 +1、能量 +${10 + 2 * (state.combo + 1)}，本步强化；答错照常执行但不给加成。`
+              : '本波奖励额度已用完：答对只记 1 次答对，不再叠连击与能量；答错照常执行。'}</p>
             {(() => {
               const card = cardById(codex, state.pendingQuiz.cardId)
               if (!card) return null

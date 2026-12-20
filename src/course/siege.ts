@@ -30,7 +30,7 @@ import { DEFAULT_TEAM, teamBonus, type TeamBonus } from './heroes.ts'
 import type { ChoiceEffect } from './story.ts'
 import { relicBonus, relicOffer, relicOf, type RelicBonus } from './relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply, type BossRule, type MapNodeKind } from './campaign.ts'
-import { emptyInsight, insightBonus, quizTactic, type InsightBonus, type InsightToken } from './insight.ts'
+import { emptyInsight, insightBonus, quizTactic, relicAnchor, type InsightBonus, type InsightToken } from './insight.ts'
 import { FUSION_BANDWIDTH_COST, FUSION_MULTIPLIER, fusionLevel, recipeOf, type FusionRecipe } from './fusion.ts'
 import { createRng } from '../core/rng.ts'
 
@@ -127,6 +127,8 @@ export type PendingAction =
   | { kind: 'deploy'; cardId: string; cell: number }
   | { kind: 'upgrade'; uid: string }
   | { kind: 'skill'; skill: Skill }
+  | { kind: 'relic'; relicId: string }
+  | { kind: 'hero' }
 
 export type PendingQuiz = { quiz: CodexQuiz; cardId: string; action: PendingAction }
 
@@ -162,6 +164,8 @@ export type SiegeState = {
   /** 布阵准备期：进战斗后先冻结刷怪，玩家点「放怪」才开打；波间也复用它。 */
   preparing: boolean
   quizCharges: number
+  /** 场上知识塔上限：铺满后只能升级/出售/融合，不能再新部署（R698）。 */
+  maxTowers: number
   towers: PlacedTower[]
   enemies: SiegeEnemy[]
   projectiles: Projectile[]
@@ -403,6 +407,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     betweenWaves: false,
     preparing: true,
     quizCharges: Math.max(0, 2 + (choice.extraQuiz ?? 0) + relic.quizCharges + asc.quizCharges),
+    maxTowers: 6,
     towers: [],
     enemies: [],
     projectiles: [],
@@ -537,6 +542,7 @@ export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string,
   const card = cardById(codex, cardId)
   if (!card || state.phase !== 'battle' || state.pendingQuiz) return false
   if (!state.hand.includes(cardId) || state.bandwidth < deployCost(state, card)) return false
+  if (state.towers.length >= state.maxTowers) return false
   if (state.choice.bannedTower && state.choice.bannedTower === card.tower) return false
   if (state.bossRule.kind === 'banTower' && state.wave === state.waveTotal && state.bossRule.tower === card.tower) return false
   if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_W * GRID_H) return false
@@ -548,10 +554,8 @@ export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string,
 export function deployTower(state: SiegeState, codex: CodexCard[], cardId: string, cell: number): SiegeState {
   if (!canDeploy(state, codex, cardId, cell)) return state
   const next = cloneState(state)
-  if (next.quizCharges > 0 && armQuiz(next, codex, cardId, { kind: 'deploy', cardId, cell })) {
-    next.quizCharges -= 1
-    return next
-  }
+  // R698：部署必挂知识检定（不再受每波次数限制）；答对才拿本波奖励额度，答错照常落塔。
+  if (armQuiz(next, codex, cardId, { kind: 'deploy', cardId, cell })) return next
   return applyDeploy(next, codex, cardId, cell, false)
 }
 
@@ -719,6 +723,16 @@ export function canUseHeroSkill(state: SiegeState): boolean {
 export function castHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
   if (!canUseHeroSkill(state)) return state
   const next = cloneState(state)
+  // R698：主将专属技同样挂知识检定（与通用技能一致，答对强化这一步）。
+  const source = next.towers.length > 0
+    ? next.towers[next.uid % next.towers.length].cardId
+    : next.hand[next.uid % Math.max(1, next.hand.length)]
+  if (armQuiz(next, codex, source, { kind: 'hero' })) return next
+  return applyHeroSkill(next, codex)
+}
+
+function applyHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
+  const next = cloneState(state)
   const skill = next.bonus.skill
   next.energy -= skill.cost
   next.heroCd = next.heroCdMax
@@ -778,17 +792,23 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
   next.quizCount += 1
   if (right) {
     next.quizRight += 1
-    next.combo += 1
-    next.maxCombo = Math.max(next.maxCombo, next.combo)
-    next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy + next.insight.quizEnergy
-    // 答对哪一屏的题，就拿到哪一屏对应的战术标记：知识点直接变战斗资源。
-    const card = cardById(codex, pending.cardId)
-    if (card && next.tokens.length < next.tokenCap) {
-      const token = quizTactic(pending.quiz, card)
-      next.tokens = [...next.tokens, token]
-      note(next, `获得洞察标记「${token.name}」· 来自「${token.title.slice(0, 14)}」`)
+    if (next.quizCharges > 0) {
+      next.quizCharges -= 1
+      next.combo += 1
+      next.maxCombo = Math.max(next.maxCombo, next.combo)
+      next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy + next.insight.quizEnergy
+      // 答对哪一屏的题，就拿到哪一屏对应的战术标记：知识点直接变战斗资源。
+      const card = cardById(codex, pending.cardId)
+      if (card && next.tokens.length < next.tokenCap) {
+        const token = quizTactic(pending.quiz, card)
+        next.tokens = [...next.tokens, token]
+        note(next, `获得洞察标记「${token.name}」· 来自「${token.title.slice(0, 14)}」`)
+      }
+      note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
+    } else {
+      // R698：每波只有前 quizCharges 次答对拿满额奖励；之后题照答、账照记，不再叠连击与能量。
+      note(next, `检定答对（本波奖励额度已用完，只记账）· ${pending.quiz.hint.slice(0, 24)}`)
     }
-    note(next, `检定答对（连击 ${next.combo}）· ${pending.quiz.hint.slice(0, 24)}`)
   } else {
     next.combo = 0
     note(next, `检定答错 · 正确答案：${pending.quiz.options[pending.quiz.answer]}`)
@@ -796,6 +816,8 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
   const action = pending.action
   if (action.kind === 'deploy') next = applyDeploy(next, codex, action.cardId, action.cell, right)
   else if (action.kind === 'upgrade') next = applyUpgrade(next, codex, action.uid, right)
+  else if (action.kind === 'relic') next = applyPickRelic(next, action.relicId)
+  else if (action.kind === 'hero') next = applyHeroSkill(next, codex)
   else next = applySkill(next, action.skill, right)
   return next
 }
@@ -806,7 +828,8 @@ export function nextWave(state: SiegeState): SiegeState {
   const next = cloneState(state)
   next.betweenWaves = false
   next.preparing = false
-  next.quizCharges = 2
+  // R698：每波答对奖励额度跟着遗物/进阶词条一起重置。
+  next.quizCharges = Math.max(0, 2 + (next.choice.extraQuiz ?? 0) + next.relic.quizCharges + ascensionRule(next.ascension).quizCharges)
   next.bandwidth += 6
   next.wave += 1
   next.spawnQueue = waveQueue(next.topicId, next.wave, next.waveTotal, next.seed)
@@ -834,7 +857,18 @@ export function canPickRelic(state: SiegeState, relicId: string): boolean {
     && state.offer.includes(relicId) && !!relicOf(relicId)
 }
 
-export function pickRelic(state: SiegeState, relicId: string): SiegeState {
+export function pickRelic(state: SiegeState, codex: CodexCard[], relicId: string): SiegeState {
+  if (!canPickRelic(state, relicId)) return state
+  const next = cloneState(state)
+  const relic = relicOf(relicId)!
+  // R698：选遗物也要过知识检定——题目取自遗物锚定的那一屏（教材锚点同源）。
+  const anchor = relicAnchor(relic, codex)
+  if (anchor.cardId && armQuiz(next, codex, anchor.cardId, { kind: 'relic', relicId })) return next
+  return applyPickRelic(next, relicId)
+}
+
+/** 遗物入账本体（不挂检定；由 pickRelic 或 answerQuiz 调用）。 */
+function applyPickRelic(state: SiegeState, relicId: string): SiegeState {
   if (!canPickRelic(state, relicId)) return state
   const next = cloneState(state)
   const before = next.relic

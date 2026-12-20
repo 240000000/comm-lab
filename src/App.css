@@ -7980,8 +7980,8 @@ video::-webkit-media-controls-overlay-play-button {
 }
 .siege-band b { color: var(--accent); }
 .siege-energy b { color: var(--warn); }
-.siege-wave, .siege-combo { color: var(--dim); }
-.siege-wave b, .siege-combo b { color: var(--text); }
+.siege-wave, .siege-combo, .siege-tower-limit { color: var(--dim); }
+.siege-wave b, .siege-combo b, .siege-tower-limit b { color: var(--text); }
 .siege-canvas-wrap { position: relative; }
 .siege-canvas {
   display: block;
@@ -8109,6 +8109,7 @@ video::-webkit-media-controls-overlay-play-button {
   white-space: nowrap;
 }
 .siege-card-affix { color: var(--brand-deep); }
+.siege-card-full { color: var(--status-danger); font-size: 10px; font-weight: 600; }
 .siege-skills {
   display: flex;
   flex-wrap: wrap;
