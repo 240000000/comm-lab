@@ -164,6 +164,8 @@ export type SiegeState = {
   /** 布阵准备期：进战斗后先冻结刷怪，玩家点「放怪」才开打；波间也复用它。 */
   preparing: boolean
   quizCharges: number
+  /** 上一次抽到的题所在屏：避免连续两道同题（R699 随机抽题）。 */
+  lastQuizId: string
   /** 场上知识塔上限：铺满后只能升级/出售/融合，不能再新部署（R698）。 */
   maxTowers: number
   towers: PlacedTower[]
@@ -407,6 +409,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     betweenWaves: false,
     preparing: true,
     quizCharges: Math.max(0, 2 + (choice.extraQuiz ?? 0) + relic.quizCharges + asc.quizCharges),
+    lastQuizId: '',
     maxTowers: 6,
     towers: [],
     enemies: [],
@@ -505,10 +508,16 @@ export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand)
 // ---------------------------------------------------------------- 部署 / 升级 / 出售 / 技能
 
 function armQuiz(state: SiegeState, codex: CodexCard[], cardId: string, action: PendingAction): boolean {
-  const card = cardById(codex, cardId)
-  if (!card || !card.quiz) return false
-  state.pendingQuiz = { quiz: card.quiz, cardId, action }
-  note(state, `知识检定 · ${card.title.slice(0, 18)}：答对强化这一步`)
+  // R699：每题现抽——不再复用「这张卡 / 这一屏」的固定题。
+  // 用 seed + 已答题数 + 时刻 + 动作 + 上一题做确定性抽样：同种子同操作序列逐位复现，且不连出同一题。
+  const pool = codex.filter((one) => one.quiz)
+  if (!pool.length) return false
+  let idx = hashId(`${state.seed}:${state.quizCount}:${state.tick}:${action.kind}:${cardId}:${state.lastQuizId}`) % pool.length
+  if (pool[idx].id === state.lastQuizId) idx = (idx + 1) % pool.length
+  const pick = pool[idx]
+  state.lastQuizId = pick.id
+  state.pendingQuiz = { quiz: pick.quiz, cardId: pick.id, action }
+  note(state, `知识检定 · ${pick.title.slice(0, 18)}：答对强化这一步`)
   return true
 }
 

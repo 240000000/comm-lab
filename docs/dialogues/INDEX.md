@@ -3848,3 +3848,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 页面：HUD 塔数 n/6 与奖励 N；手牌塔满标「塔位已满 n/6」；遗物面板与技能说明写明要过检定；检定弹窗显示本波奖励剩余。样式 `.siege-tower-limit` `.siege-card-full`。
 - 测试：新增 siege 3 条（塔位上限/星级消耗/全操作检定）+ scenes 1 条；旧测试 4 条按新行为更新。真页 CDP 实测：6 次部署每次弹检定（奖励 2→1→0，0 仍弹）、满 6 座后卡片标「塔位已满 6/6」、第 7 次无弹窗。
 - 门禁：tsc 0 / lint 0/0 / **1207 测试**（162 文件）/ check:docs 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R698-手机真页.json`、`R698-键盘真页.json`）。5 份文档 1203→1207；体积句 CSS 130,801→130,916 B。commit + tag R698，交付物重出。
+
+### R699 题目每次现抽
+- 存档：docs/dialogues/session-544.md
+- 用户要求「答题的题目每次都要是随机的」。根因：`armQuiz` 直接取部署卡/遗物锚点卡/技能卡的固定 `quiz`，同一张卡反复出同一题。
+- `siege.ts`：`armQuiz` 改从全题库 `codex.filter(c=>c.quiz)` 现抽，索引 `hashId(seed:quizCount:tick:action.kind:cardId:lastQuizId) % pool.length`（确定性、同种子复现）；新增 `SiegeState.lastQuizId`，同题顺延保不连出；`pendingQuiz.cardId` 记抽到那屏（题干/锚点/洞察标记随之走）。
+- 测试：改 1 条旧断言（洞察标记测试改取 `pendingQuiz.cardId` 那屏）；新增 siege 1 条 + scenes 1 条。真页 CDP：6 次部署题全不同。
+- 门禁：tsc 0 / lint 0/0 / **1209 测试** / 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R699-手机真页.json`、`R699-键盘真页.json`）。5 份文档 1207→1209；体积句 gzip 83.58→83.59 kB。commit + tag R699，交付物重出。

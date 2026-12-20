@@ -367,3 +367,15 @@ test('R698 全操作检定 + 塔位上限 + 星级消耗：引擎、页面、样
   }
   assert.match(read('src/course/codex.ts'), /rarity <= 2 \? 2 \+ rarity : rarity \* 2/)
 })
+
+test('R699 题目每次现抽：armQuiz 从全题库抽样、记住上一题、状态带 lastQuizId', () => {
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  for (const marker of [
+    'const pool = codex.filter((one) => one.quiz)',
+    'state.lastQuizId = pick.id',
+    'lastQuizId: string',
+    "lastQuizId: ''",
+    'pool[idx].id === state.lastQuizId',
+  ]) assert.match(siege, new RegExp(esc(marker)))
+  assert.match(siege, /state\.pendingQuiz = \{ quiz: pick\.quiz, cardId: pick\.id, action \}/)
+})

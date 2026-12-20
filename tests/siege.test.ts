@@ -576,20 +576,21 @@ test('知识天赋进开局：图鉴检视过的屏现算成加成，落进带�
   assert.equal(startSiege(codex, 'ch05', 7, { codexSeen: seen }).insight.damage, bonus.damage)
 })
 
-test('答对检定攒洞察标记：标记来自那一屏、按塔类给战术效果，上限 3 个', () => {
+test('答对检定攒洞察标记：标记跟着抽到的那一屏走、按塔类给战术效果，上限 3 个', () => {
   let s = beginBattle(startSiege(codex, 'ch01', 21))
   const card = codex.find((one) => one.id === s.hand[0])!
-  const expected = quizTactic(card.quiz, card)
-  // 部署挂检定 → 答对 → 拿到这一屏对应的标记
+  // R699：题目每次现抽——标记来自抽到题的那一屏（pending.cardId），不是部署的那张卡。
   s = deployTower(s, codex, card.id, freeCells('ch01')[0])
   assert.ok(s.pendingQuiz)
-  const answered = answerQuiz(s, codex, card.quiz.answer)
+  const picked = codex.find((one) => one.id === s.pendingQuiz!.cardId)!
+  const expected = quizTactic(s.pendingQuiz.quiz, picked)
+  const answered = answerQuiz(s, codex, s.pendingQuiz.quiz.answer)
   assert.equal(answered.tokens.length, 1)
   assert.equal(answered.tokens[0].kind, expected.kind)
-  assert.equal(answered.tokens[0].cardId, card.id)
+  assert.equal(answered.tokens[0].cardId, picked.id)
   assert.ok(TOKEN_KINDS[answered.tokens[0].kind])
   // 答错不给标记
-  const wrong = answerQuiz(s, codex, (card.quiz.answer + 1) % card.quiz.options.length)
+  const wrong = answerQuiz(s, codex, (s.pendingQuiz.quiz.answer + 1) % s.pendingQuiz.quiz.options.length)
   assert.equal(wrong.tokens.length, 0)
   // 攒满 3 个后不再增加
   let many = answered
@@ -597,7 +598,7 @@ test('答对检定攒洞察标记：标记来自那一屏、按塔类给战术�
     const id = many.hand.find((one) => codex.find((c) => c.id === one)?.quiz)!
     const pending = deployTower(many, codex, id, freeCells('ch01')[i + 1])
     if (!pending.pendingQuiz) continue
-    many = answerQuiz(pending, codex, codex.find((c) => c.id === id)!.quiz!.answer)
+    many = answerQuiz(pending, codex, pending.pendingQuiz!.quiz.answer)
   }
   assert.ok(many.tokens.length <= many.tokenCap)
 })
@@ -886,4 +887,32 @@ test('R698 全操作检定：部署必挂题（奖励额度用完也挂），答
   assert.equal(wrong.towers.length, 1, '答错照常执行')
   assert.equal(wrong.combo, 0)
   assert.equal(wrong.quizRight, 0)
+})
+
+test('R699 题目每次现抽：同一张卡反复部署也不重样，不连出同题且同种子逐位复现', () => {
+  const deal = (seed: number) => {
+    let s = { ...beginBattle(startSiege(codex, 'ch01', seed), true), bandwidth: 999, quizCharges: 0 }
+    const cards: string[] = []
+    const wanted: string[] = []
+    for (let i = 0; i < 6; i += 1) {
+      const played = s.hand[0]
+      s = deployTower(s, codex, played, freeCells('ch01')[i])
+      if (!s.pendingQuiz) break
+      cards.push(s.pendingQuiz.cardId)
+      wanted.push(played)
+      s = answerQuiz(s, codex, s.pendingQuiz.quiz.answer)
+    }
+    return { cards, wanted }
+  }
+  const a = deal(31)
+  const b = deal(31)
+  assert.equal(a.cards.length, 6)
+  assert.deepEqual(a.cards, b.cards, '同种子同操作逐位复现')
+  assert.equal(new Set(a.cards).size, 6, '连续 6 次抽到的题不该重复')
+  for (let i = 1; i < a.cards.length; i += 1) assert.notEqual(a.cards[i], a.cards[i - 1], '不连出同题')
+  // 抽到的题不再固定来自「刚部署的那张卡」
+  const notSameCard = a.cards.filter((id, i) => id !== a.wanted[i]).length
+  assert.ok(notSameCard >= 4, `题不该总等于部署卡的固定题，只重合 ${6 - notSameCard} 次`)
+  // 换一个种子，题目序列也不同
+  assert.notDeepEqual(deal(32).cards, a.cards)
 })
