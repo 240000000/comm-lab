@@ -3884,3 +3884,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户：「1和3都做吧」——推送 main 与 tag；报告再突出「意图控制策略」、复核两处 TODO、清理临时目录。
 - `docs/tech-report.md` 第七章章首新增粗体「意图控制策略」段；压字回 30 页（作者取舍 34 屏 id 清单缩为示例、第七章冗句压缩）；两处 TODO（`ingest.ts` 占位问句、`CoursePage.tsx` TodoScreen）复核为有意设计保留；删 6 个 `.tmp-runtime-edge-*`。
 - 门禁：tsc 0 / lint 0/0 / **1217 测试** / 238 断言 / 报告 30 页。`gen-number-audit.ts` 重生成数字覆盖表。commit + tag R703，交付物重出。
+
+### R704 主视频重录为 v13
+- 存档：docs/dialogues/session-549.md
+- 用户：「等上面那些所有任务都做完之后你就去吧视频重新录制一份，内容要详略得当，把已经有的所有功能都要演示一遍。」
+- 旁白重写 15 段（VoxCPM2 克隆声线），录屏 Edge headless + CDP `Page.startScreencast` 按旁白逐句定时动作；`docs/video-script.md` 重写为 v13 对照稿（15 段表 + 每段屏幕与口播）。
+- 成片 6:41.7（401.7 秒）、1920×1080、30 fps、60.5 MB；门禁：tsc 0 / lint 0/0 / **1217 测试** / 238 断言；commit + tag R704，交付物重出。
