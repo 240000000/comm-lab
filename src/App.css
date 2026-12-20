@@ -8133,6 +8133,22 @@ video::-webkit-media-controls-overlay-play-button {
 .siege-skill:disabled { opacity: 0.45; cursor: default; }
 .siege-skill small { color: var(--dim); font-size: 10px; }
 .siege-skill-note { color: var(--dim); font-size: 11px; }
+/* R697：塔融合面板——两塔并一，确定性配方与净增益写清楚。 */
+.siege-fusion-codex { margin-bottom: 10px; font-size: 12px; color: var(--foreground); }
+.siege-fusion-codex summary { cursor: pointer; color: var(--accent-deep, var(--accent)); }
+.siege-fusion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 8px; }
+.siege-fusion-recipe { padding: 5px 8px; border: 0.5px solid var(--border); border-radius: var(--r-sm); background: var(--muted); font-size: 11px; }
+.siege-fusion { margin-top: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--card); }
+.siege-fusion-head { font-size: 12px; color: var(--muted-foreground); margin-bottom: 8px; }
+.siege-fusion-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.siege-fusion-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  max-width: 260px; padding: 8px 10px; text-align: left;
+  border: 0.5px solid var(--accent); border-radius: var(--r-sm); background: var(--brand-tint);
+}
+.siege-fusion-btn b { font-size: 13px; font-weight: 500; }
+.siege-fusion-btn small { font-size: 11px; color: var(--muted-foreground); }
+.siege-fusion-empty { font-size: 12px; color: var(--muted-foreground); }
 .siege-tower-actions {
   display: flex;
   flex-wrap: wrap;

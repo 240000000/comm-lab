@@ -16,6 +16,7 @@ import { boardOf } from '../src/course/siegeDraw.ts'
 import { DEFAULT_TEAM, HEROES, teamBonus } from '../src/course/heroes.ts'
 import { relicBonus, relicOf } from '../src/course/relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply } from '../src/course/campaign.ts'
+import { FUSION_BANDWIDTH_COST } from '../src/course/fusion.ts'
 import { insightBonus, quizTactic, TOKEN_KINDS } from '../src/course/insight.ts'
 import {
   ACHIEVEMENTS, CHAPTER_LORE, ENEMY_BANDS, TOWER_CLASSES, chapterMissions,
@@ -23,7 +24,7 @@ import {
 } from '../src/course/lore.ts'
 import {
   answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
-  deployTower, drawHand, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
+  canFuse, deployTower, drawHand, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState, type WaveKind, waveRecipe,
@@ -776,4 +777,40 @@ test('R696 经济稀缺：击杀不再白给带宽、维护费随塔数递增、
   // 首次部署花 cost；升到 2 级花 cost*(1+1)=2×，升到 3 级花 3×——边际成本递增。
   assert.ok(spec.cost > 0 && spec.cost * 3 > spec.cost * 2 && spec.cost * 2 > spec.cost, '升级成本应递增')
   assert.equal(tower.level, 1, '刚部署的塔是 1 级')
+})
+
+test('R697 塔融合：布阵期两塔并一、净增益、带宽代价、双态克制，战斗中不可融', () => {
+  const s0 = beginBattle(startSiege(codex, 'ch01', 7), true)
+  const path = siegePath('ch01')
+  const cells = freeCells('ch01').filter((c) => !path.includes(c))
+  assert.ok(cells.length >= 2)
+  // 手牌里找两张不同塔类的卡
+  const cardA = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'amp')
+  const cardB = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'filter')
+  assert.ok(cardA && cardB, '手牌应有放大与滤波各一张')
+  let s = applyDeploy(s0, codex, cardA, cells[0])
+  s = applyDeploy(s, codex, cardB, cells[1])
+  assert.equal(s.towers.length, 2)
+  const a = s.towers[0], b = s.towers[1]
+  assert.equal(canFuse(s, a.uid, b.uid), true, '布阵期可融合')
+  const preview = fusionPreview(s, a.uid, b.uid)
+  assert.ok(preview?.recipe && preview.recipe.id === 'amp+filter', '异塔配方应解析')
+  assert.equal(preview.level, 2, '两座 1 级融合升到 2 级')
+  const bw = s.bandwidth
+  const fused = fuseTowers(s, a.uid, b.uid)
+  assert.equal(fused.towers.length, 1, '两塔并一塔位')
+  assert.equal(fused.bandwidth, bw - FUSION_BANDWIDTH_COST, '扣带宽代价')
+  assert.equal(fused.stats.fusions, 1)
+  const t = fused.towers[0]
+  assert.deepEqual(t.fused, ['amp', 'filter'], '双态塔保留两塔类')
+  assert.equal(t.fusion, 'amp+filter')
+  assert.ok(t.power > a.power + b.power, '净增益：融合威力应大于两塔之和')
+  // 双态克制：对白噪声（amp 克）与码间串扰（filter 克）都拿 1.6 倍，而不是 0.62
+  assert.ok(damageOf(fused, t, 'noise') > damageOf(fused, { ...t, fused: ['filter'], fusion: null }, 'noise'))
+  assert.ok(damageOf(fused, t, 'isi') > damageOf(fused, { ...t, fused: ['amp'], fusion: null }, 'isi'))
+  // 战斗中不可融合、重复融合不可行
+  const live = { ...fused, preparing: false, betweenWaves: false, bandwidth: 999 }
+  const extra = applyDeploy(live, codex, s0.hand[2], cells[2])
+  assert.equal(canFuse(extra, t.uid, extra.towers[1].uid), false, '战斗中不能融')
+  assert.equal(fuseTowers(s, a.uid, a.uid), s, '同一座塔不能自融')
 })

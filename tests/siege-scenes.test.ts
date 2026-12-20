@@ -330,3 +330,22 @@ test('R696 设计合理性：波次呼吸、意图透明、射程环常驻、经
     assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   }
 })
+
+test('R697 塔融合：配方模块、引擎、页面、样式与图鉴五层接上', () => {
+  for (const marker of [
+    'export const FUSION_RECIPES', 'export function recipeOf', 'export const FUSION_MULTIPLIER',
+    'fusionLevel', 'bandOf',
+  ]) assert.match(read('src/course/fusion.ts'), new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'fused: TowerClass[]', 'fusion: string | null', 'export function canFuse',
+    'export function fuseTowers', 'export function fusionPreview',
+    'Math.max(...(tower.fused ?? [tower.tower])', 'next.stats.fusions',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'FUSION_RECIPES', 'fusionPreview', 'canFuse', 'fuseTowers',
+    'siege-fusion-codex', 'siege-fusion-btn', '塔融合 · 选另一座塔合流',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of ['.siege-fusion {', '.siege-fusion-codex {', '.siege-fusion-grid {', '.siege-fusion-btn {']) {
+    assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
+})

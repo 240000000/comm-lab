@@ -16,11 +16,12 @@ import {
 } from '../course/lore.ts'
 import {
   answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
-  GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, waveRecipe,
+  canFuse, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, waveRecipe,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
 import { HEROES, heroImage, heroOf, portraitUri, teamBonus, type Hero } from '../course/heroes.ts'
+import { FUSION_RECIPES } from '../course/fusion.ts'
 import {
   beatHeroHint, chapterBeat, endingOf, epilogueLines, interlude, resolveChoice,
   type ChoiceEffect,
@@ -734,6 +735,16 @@ export function SiegePage() {
 
             {panel === 'codex' ? (
               <div className="siege-codex">
+                <details className="siege-fusion-codex">
+                  <summary>融合配方图鉴 · {FUSION_RECIPES.length} 种确定性组合（点开查）</summary>
+                  <div className="siege-fusion-grid">
+                    {FUSION_RECIPES.map((one) => (
+                      <span key={one.id} className="siege-fusion-recipe" title={one.desc}>
+                        {one.glyph} {one.name} · {towerClassOf(one.a).short}+{towerClassOf(one.b).short}
+                      </span>
+                    ))}
+                  </div>
+                </details>
                 <p className="siege-codex-count">{stats.cards} 张卡 / {stats.quizzes} 道检定题 · 六类塔 {TOWER_CLASSES.map((t) => stats.towers[t.id]).join(' / ')}</p>
                 <div className="siege-codex-filters">
                   <select aria-label="按章筛选" value={filter.chapter} onChange={(e) => setFilter({ ...filter, chapter: e.target.value })}>
@@ -1044,6 +1055,25 @@ export function SiegePage() {
                 <button type="button" className="course-btn" onClick={() => apply((s, c) => upgradeTower(s, c, selectedTowerRow.uid))}>升级</button>
                 <button type="button" className="course-btn" onClick={() => { apply((s, c) => sellTower(s, c, selectedTowerRow.uid)); setSelectedTower(null) }}>出售回收</button>
                 <a className="course-btn" href={cardById(codex, selectedTowerRow.cardId)?.href ?? '#/pack'}>看这一屏 →</a>
+              </div>
+            ) : null}
+            {selectedTowerRow && (state.preparing || state.betweenWaves) ? (
+              <div className="siege-fusion" role="group" aria-label="塔融合">
+                <div className="siege-fusion-head">塔融合 · 选另一座塔合流（两塔并一，威力 ×1.85；花 6 带宽；只在布阵期/波间）</div>
+                <div className="siege-fusion-list">
+                  {state.towers.filter((one) => one.uid !== selectedTowerRow.uid && canFuse(state, selectedTowerRow.uid, one.uid)).map((one) => {
+                    const preview = fusionPreview(state, selectedTowerRow.uid, one.uid)
+                    return (
+                      <button type="button" key={one.uid} className="siege-fusion-btn"
+                        onClick={() => { apply((s) => fuseTowers(s, selectedTowerRow.uid, one.uid)); setSelectedTower(null) }}>
+                        <b>{preview?.glyph ?? '✦'} {preview?.name ?? '融合'}</b>
+                        <small>{preview?.desc} · 将升到 {preview?.level} 级</small>
+                      </button>
+                    )
+                  })}
+                  {!state.towers.some((one) => one.uid !== selectedTowerRow.uid && canFuse(state, selectedTowerRow.uid, one.uid))
+                    ? <span className="siege-fusion-empty">没有可融合的塔（融合后塔、带宽不足或战斗中不能融）</span> : null}
+                </div>
               </div>
             ) : null}
           </main>

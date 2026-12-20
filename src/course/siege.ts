@@ -31,6 +31,7 @@ import type { ChoiceEffect } from './story.ts'
 import { relicBonus, relicOffer, relicOf, type RelicBonus } from './relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply, type BossRule, type MapNodeKind } from './campaign.ts'
 import { emptyInsight, insightBonus, quizTactic, type InsightBonus, type InsightToken } from './insight.ts'
+import { FUSION_BANDWIDTH_COST, FUSION_MULTIPLIER, fusionLevel, recipeOf, type FusionRecipe } from './fusion.ts'
 import { createRng } from '../core/rng.ts'
 
 // ---------------------------------------------------------------- 网格 / 路径
@@ -83,6 +84,10 @@ export type PlacedTower = {
   uid: string
   cardId: string
   tower: TowerClass
+  /** 融合塔拥有的全部塔类（单塔为 [tower]）；双态塔对两种频段都有克制。 */
+  fused: TowerClass[]
+  /** 异塔融合配方 id；同塔融合为 null。 */
+  fusion: string | null
   faction: string
   chapter: string
   cell: number
@@ -131,6 +136,7 @@ export type SiegeStats = {
   counterHits: number
   deploys: number
   upgrades: number
+  fusions: number
   sells: number
   skillsUsed: number
   chainMax: number
@@ -409,7 +415,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     combo: 0,
     maxCombo: 0,
     stats: {
-      kills: 0, leaks: 0, counterHits: 0, deploys: 0, upgrades: 0, sells: 0,
+      kills: 0, leaks: 0, counterHits: 0, deploys: 0, upgrades: 0, fusions: 0, sells: 0,
       skillsUsed: 0, chainMax: 0, factionsUsed: [], towersUsed: [], byBand: {},
     },
     log: [`【${chapterLore(topicId).node}】${chapterLore(topicId).epigraph}`, `第一波 · ${chapterLore(topicId).objective}`],
@@ -477,7 +483,8 @@ export function synergyOf(state: SiegeState, tower: PlacedTower): number {
 
 /** 一次攻击的实际伤害：卡面强度 × 克制 × 协同 × 连击 × 编队天赋 × 抉择强化 × 爆发。 */
 export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand): number {
-  const raw = counterMultiplier(tower.tower, band)
+  // 双态塔对两种频段都按最优克制结算（融合的「兼得两种克制」承诺）。
+  const raw = Math.max(...(tower.fused ?? [tower.tower]).map((one) => counterMultiplier(one, band)))
   const counter = raw + (state.relic.counter + state.insight.counter) * (raw > 1 ? 1 : 0.5)
   const synergy = 1 + synergyOf(state, tower)
   const combo = 1 + Math.min(6, state.combo) * (0.05 + state.relic.comboStep)
@@ -506,6 +513,8 @@ function towerFromCard(state: SiegeState, card: CodexCard, cell: number, boost: 
     uid: `t${state.uid}`,
     cardId: card.id,
     tower: card.tower,
+    fused: [card.tower],
+    fusion: null,
     faction: card.faction,
     chapter: card.chapter,
     cell,
@@ -587,6 +596,61 @@ export function applyUpgrade(state: SiegeState, codex: CodexCard[], uid: string,
   live.rate = Math.max(5, live.rate - 3)
   next.stats.upgrades += 1
   note(next, `升级「${card.title.slice(0, 16)}」到 ${live.level} 级${boost ? '（检定强化）' : ''}`)
+  return next
+}
+
+// ---------------------------------------------------------------- 塔融合（R697）
+
+/** 融合是否允许：布阵期或波间、两塔存在且不同 uid、带宽够、不能是已融合塔。 */
+export function canFuse(state: SiegeState, uidA: string, uidB: string): boolean {
+  if (state.phase !== 'battle' || state.pendingQuiz) return false
+  if (!state.preparing && !state.betweenWaves) return false
+  if (uidA === uidB) return false
+  const a = state.towers.find((one) => one.uid === uidA)
+  const b = state.towers.find((one) => one.uid === uidB)
+  if (!a || !b) return false
+  if (a.fused.length > 1 || b.fused.length > 1) return false
+  if (state.bandwidth < FUSION_BANDWIDTH_COST) return false
+  return true
+}
+
+/** 融合预览：同名同塔走升阶、异塔走确定性配方；界面照它显示「会变成什么」。 */
+export function fusionPreview(state: SiegeState, uidA: string, uidB: string): { name: string; glyph: string; desc: string; level: number; recipe: FusionRecipe | null } | null {
+  const a = state.towers.find((one) => one.uid === uidA)
+  const b = state.towers.find((one) => one.uid === uidB)
+  if (!a || !b) return null
+  const recipe = recipeOf(a.tower, b.tower)
+  return {
+    name: recipe?.name ?? `${TOWER_CLASSES.find((one) => one.id === a.tower)!.short}·进阶`,
+    glyph: recipe?.glyph ?? '✦',
+    desc: recipe?.desc ?? '同类合流，阶级 +1，威力 ×1.85',
+    level: fusionLevel(a.level, b.level),
+    recipe,
+  }
+}
+
+/** 执行融合：两座塔并成一座双态塔，威力 ×1.85、等级 +1、带宽成本、占用 1 格。 */
+export function fuseTowers(state: SiegeState, uidA: string, uidB: string): SiegeState {
+  if (!canFuse(state, uidA, uidB)) return state
+  const next = cloneState(state)
+  const a = next.towers.find((one) => one.uid === uidA)!
+  const b = next.towers.find((one) => one.uid === uidB)!
+  const recipe = recipeOf(a.tower, b.tower)
+  const fused = [...new Set([...a.fused, ...b.fused])] as TowerClass[]
+  const level = fusionLevel(a.level, b.level)
+  const kept = { ...a }
+  kept.fused = fused
+  kept.fusion = recipe?.id ?? null
+  kept.level = level
+  kept.power = Math.round((a.power + b.power) * FUSION_MULTIPLIER / 2 * (1 + (level - Math.max(a.level, b.level)) * 0.2))
+  kept.range = Math.max(a.range, b.range) + (recipe ? 1 : 0)
+  kept.rate = Math.max(5, Math.min(a.rate, b.rate) - 1)
+  kept.shield = a.shield + b.shield
+  kept.cooldownLeft = 0
+  next.towers = next.towers.filter((one) => one.uid !== uidA && one.uid !== uidB).concat(kept)
+  next.bandwidth -= FUSION_BANDWIDTH_COST
+  next.stats.fusions = (next.stats.fusions ?? 0) + 1
+  note(next, `融合「${recipe?.name ?? a.tower + '·进阶'}」· ${fused.join('+')} · ${level} 级（两塔并一，净增益 ×${FUSION_MULTIPLIER}）`)
   return next
 }
 
@@ -920,6 +984,30 @@ function attackStep(state: SiegeState, path: number[]): void {
       state.stats.chainMax = Math.max(state.stats.chainMax, chain)
     } else {
       hurt(state, main, dmg * 0.9, path, color)
+    }
+    // R697：异塔融合的专属机制在主塔行为之上叠加（双态塔兼得两种打法）。
+    if (tower.fusion) {
+      const recipe = recipeOf(tower.fused[0], tower.fused[1] ?? tower.fused[0])
+      if (recipe) {
+        if (recipe.mechanic === 'chain') {
+          for (const enemy of targets.slice(1, 3)) hurt(state, enemy, dmg * 0.5, path, color)
+        } else if (recipe.mechanic === 'splash') {
+          for (const enemy of targets.slice(1, 3)) {
+            const p = pathPoint(path, enemy.pos)
+            if (Math.hypot(p.x - at.x, p.y - at.y) <= 1.8) hurt(state, enemy, dmg * 0.45, path, color)
+          }
+        } else if (recipe.mechanic === 'slow') {
+          for (const enemy of targets.slice(0, 3)) enemy.slow = Math.max(enemy.slow, 60)
+        } else if (recipe.mechanic === 'repair') {
+          state.core = Math.min(state.coreMax, state.core + dmg * 0.1)
+        } else if (recipe.mechanic === 'aura') {
+          for (const other of state.towers) {
+            if (other.uid === tower.uid) continue
+            const a = cellXY(other.cell)
+            if (Math.hypot(a.x - here.x, a.y - here.y) <= 2) other.shield += dmg * 0.06
+          }
+        }
+      }
     }
     tower.cooldownLeft = tower.rate
   }
