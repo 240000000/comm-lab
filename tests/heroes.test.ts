@@ -2,13 +2,14 @@
  * 七位守望者的覆盖清单：形象、天赋、羁绊、编队加成、台词与立绘都要能被单测钉住。
  *
  * 主流策略游戏的角色层最怕「有名字没机制」或「有机制没形象」，这里两边都验：
- * 立绘是程序化 SVG（零外部资源），天赋与羁绊是纯函数算出来的真实数值。
+ * 立绘是 ComfyUI 生成的位图（public/heroes/），SVG 是缺资源时的降级；天赋与羁绊
+ * 是纯函数算出来的真实数值。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import {
-  DEFAULT_TEAM, HEROES, heroLine, heroOf, heroPortraitSvg, portraitUri, teamBonus,
+  DEFAULT_TEAM, HEROES, heroImage, heroLine, heroOf, heroPortraitSvg, portraitUri, teamBonus,
 } from '../src/course/heroes.ts'
 import { FACTIONS, TOWER_CLASSES } from '../src/course/lore.ts'
 
@@ -80,4 +81,21 @@ test('台词：同人物同场合逐字确定，不同场合能读出不同声�
   }
   assert.notEqual(heroLine('signals', 'greet'), heroLine('signals', 'battle'))
   assert.equal(heroOf('不存在的守望者').id, HEROES[0].id)
+})
+
+test('R692 位图立绘：七位守望者各有方头像与竖版大图，路径带 BASE_URL 且文件真的在', () => {
+  for (const hero of HEROES) {
+    const face = heroImage(hero)
+    const full = heroImage(hero, true)
+    assert.match(face, /^(\/|\/comm\/)heroes\//i, `${hero.name} 头像路径不对：${face}`)
+    assert.match(full, /-full\.webp$/i, `${hero.name} 大图路径不对：${full}`)
+    // 去掉 BASE_URL 前缀后在 public/ 里找真文件
+    const rel = face.replace(/^.*?\/heroes\//, 'heroes/')
+    const relFull = full.replace(/^.*?\/heroes\//, 'heroes/')
+    assert.ok(existsSync(new URL(`../public/${rel}`, import.meta.url)), `${rel} 不存在`)
+    assert.ok(existsSync(new URL(`../public/${relFull}`, import.meta.url)), `${relFull} 不存在`)
+  }
+  // SVG 降级仍在：位图挂了也能用 data URI 顶上，不是二选一。
+  assert.ok(portraitUri(HEROES[0]).startsWith('data:image/svg+xml;charset=utf-8,'))
+  assert.equal(new Set(HEROES.map((one) => heroImage(one))).size, HEROES.length, '七人的头像不能重名')
 })

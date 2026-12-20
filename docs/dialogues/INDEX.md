@@ -3796,3 +3796,12 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `src/labs/SiegePage.tsx` + `src/App.css`：侧栏「知识天赋」面板、遗物卡教材锚点、洞察标记 HUD、检定弹窗战术预告，以及 R691 全套样式。
 - `scripts/spot-keyboard.mjs` 加「知识点深度融合实操链路」：验洞察标记 HUD、天赋树 15 节点与 15 条锚点、Tab+Enter 真跳去那一屏；`checked` 升到 `rows.length + 5`。订正 R690 存档里「29 条遗物」为实际的 30 条。
 - `tests/insight.test.ts` 4 条 + `tests/siege.test.ts` 追加 3 条 + 两份场景清单各补覆盖断言。tsc 0 / lint 0/0 / **1185 测试**（160 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站 + 弹窗 + 布阵 + 人物抉择 + Roguelike + 知识点融合全过（`R691-手机真页.json`、`R691-键盘真页.json`）。5 份现行文档 1177→1185、159→160；体积句 gzip 83.59→83.57 kB、CSS 126,725→128,771 B。
+
+### R692 空白战场修复与 ComfyUI 立绘
+- 存档：docs/dialogues/session-537.md
+- 用户在预览面板上手实测，暴露两个真问题：战斗画布全空白（玩法不可用）、角色立绘太丑。本轮一并修。
+- 空白画布根因：rAF effect 依赖 `load.kind`，剧情阶段 canvas 未挂载时取到 `ctx=null` 并被闭包锁死，进战斗后 effect 不重跑；原 `catch {}` 静默吞异常，闸门只验 DOM 不验像素，所以一路绿灯。修法为 loop 内每帧现取 canvas 上下文，catch 改 `console.warn`；CDP 像素探针从全透明 `[0,0,0,0]` 变为米色+网格色。
+- `scripts/spot-keyboard.mjs` 加画布像素判据（`getImageData`，≥4 色且 alpha 非 0，实测 36 色），`heroCheck` 加 `portraitReal` 验加载的是位图不是 SVG 降级。
+- ComfyUI（0.48.0）在 8188 启动（`--disable-mmap --lowvram`），NoobAI-XL 动漫链路为七位守望者各出一张成年学者半身像（832×1216 / 28 步 / cfg 5 / clip skip 2 / 固定 seed，20–25 秒/张），着装配色贴合人设、带合规负向词，stddev 50–79 无黑图、逐张看图验收。裁 256 方头像 + 512×748 竖版大图，WEBP 共 14 文件 452 KB 放 `public/heroes/`。
+- `heroes.ts` 新增 `heroImage` 走 `BASE_URL` 子路径约定，SVG 保留降级；`SiegePage.tsx` 抽 `HeroPortrait` 组件（真图优先、`onError` 退 SVG）；`App.css` 加 `object-fit: cover`。
+- `tests/heroes.test.ts` +1、`tests/siege-scenes.test.ts` +1、`tests/keyboard-scenes.test.ts` 钉判据。tsc 0 / lint 0/0 / **1187 测试**（160 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站全链路 / smoke 三条全过（`R692-手机真页.json`、`R692-键盘真页.json`）。5 份现行文档 1185→1187；体积句 gzip 83.57→83.58 kB、CSS 128,771→128,920 B。

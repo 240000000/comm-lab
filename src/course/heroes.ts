@@ -247,3 +247,13 @@ export function heroPortraitSvg(hero: Hero, size = 160): string {
 export function portraitUri(hero: Hero, size?: number): string {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroPortraitSvg(hero, size))
 }
+
+/**
+ * R692：ComfyUI 生成的写实立绘（成年学者半身像，832×1216 出图后裁成 webp）。
+ * 方头像给编队 chip / 手牌上的小圆框，竖版给剧情大图。资源走 public/heroes/，
+ * 与助手形象同一套 BASE_URL 约定，部署在子路径下也不会断链。
+ */
+export function heroImage(hero: Hero, full = false): string {
+  const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/'
+  return `${base.replace(/\/?$/, '/')}heroes/${hero.id}${full ? '-full' : ''}.webp`
+}

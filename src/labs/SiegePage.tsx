@@ -20,7 +20,7 @@ import {
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
-import { HEROES, heroOf, portraitUri, teamBonus } from '../course/heroes.ts'
+import { HEROES, heroImage, heroOf, portraitUri, teamBonus, type Hero } from '../course/heroes.ts'
 import {
   beatHeroHint, chapterBeat, endingOf, epilogueLines, interlude, resolveChoice,
   type ChoiceEffect,
@@ -241,6 +241,14 @@ function Stars({ n }: { n: number }) {
   return <span className="siege-stars" aria-label={`${n} 星`}>{'★'.repeat(n)}{'☆'.repeat(3 - n)}</span>
 }
 
+/** 立绘：ComfyUI 真图优先，缺资源时退回程序化 SVG，保证任何部署下都不空框。 */
+function HeroPortrait({ hero, full = false, className, alt }: { hero: Hero; full?: boolean; className?: string; alt?: string }) {
+  return (
+    <img className={className} src={heroImage(hero, full)} alt={alt ?? `${hero.name} · ${hero.title}`}
+      onError={(e) => { const el = e.currentTarget; if (!el.dataset.fallback) { el.dataset.fallback = '1'; el.src = portraitUri(hero, full ? 512 : 64) } }} />
+  )
+}
+
 // ---------------------------------------------------------------- 主组件
 
 export function SiegePage() {
@@ -320,11 +328,11 @@ export function SiegePage() {
   // rAF：stepSiege 推进 + boardOf 画图 + 结算写档
   useEffect(() => {
     if (load.kind !== 'ready') return
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d') ?? null
     let raf = 0
     let frame = 0
     const loop = () => {
+      // canvas 在剧情阶段不挂载，进战斗才出现；每帧现取才能拿到真正的 2d 上下文。
+      const ctx = canvasRef.current?.getContext('2d') ?? null
       const cur = stateRef.current
       if (cur) {
         const next = stepSiege(cur)
@@ -339,7 +347,10 @@ export function SiegePage() {
               selectedCard: selRef.current, selectedTower: twRef.current,
               hoverCell: hoverRef.current, cursorCell: cursorRef.current,
             }))
-          } catch { /* 画布不支持 roundRect 等特性时静默降级，不影响战斗 */ }
+          } catch (error) {
+            // 以前这里静默吞异常，画布空白而闸门只验 DOM 就一路绿灯；现在至少留下告警。
+            console.warn('[siege] 画布绘制失败', error)
+          }
         }
         const key = `${next.topicId}:${next.seed}:${next.phase}`
         if ((next.phase === 'won' || next.phase === 'lost') && reportedRef.current !== key) {
@@ -572,7 +583,8 @@ export function SiegePage() {
           <div className="siege-story-act">{ACTS.find((a) => a.id === lore.act)?.name} · {lore.node} · {beat.scene}</div>
           <div className="siege-stage-frame">
             <div className="siege-hero-card" style={{ borderColor: heroOf(beat.heroId).color }}>
-              <img className="siege-hero-portrait" src={portraitUri(heroOf(beat.heroId))} alt={`${heroOf(beat.heroId).name} · ${heroOf(beat.heroId).title} 立绘`} />
+              <HeroPortrait hero={heroOf(beat.heroId)} full className="siege-hero-portrait"
+                alt={`${heroOf(beat.heroId).name} · ${heroOf(beat.heroId).title} 立绘`} />
               <div className="siege-hero-meta">
                 <b>{heroOf(beat.heroId).name}</b>
                 <span>{heroOf(beat.heroId).title} · {heroOf(beat.heroId).faction}</span>
@@ -630,7 +642,7 @@ export function SiegePage() {
                   style={{ borderColor: hero.color }}
                   aria-pressed={team.includes(hero.id)}
                   onClick={() => toggleMember(hero.id)}>
-                  <img src={portraitUri(hero, 64)} alt="" />
+                  <HeroPortrait hero={hero} alt="" />
                   <span>{hero.name}</span>
                   <small>{team[0] === hero.id ? '主将' : team.includes(hero.id) ? '辅佐' : hero.title}</small>
                 </button>
@@ -847,7 +859,7 @@ export function SiegePage() {
                 const hero = heroOf(id)
                 return (
                   <span key={id} className={`siege-team-chip${index === 0 ? ' is-lead' : ''}`} style={{ borderColor: hero.color }}>
-                    <img src={portraitUri(hero, 44)} alt="" />
+                    <HeroPortrait hero={hero} alt="" />
                     <b>{hero.name}</b>
                     <small>{index === 0 ? `主将 · ${hero.skill.name}` : '辅佐'}</small>
                   </span>

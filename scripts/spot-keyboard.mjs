@@ -337,6 +337,20 @@ siegeCheck.advanced = await page.eval(`(async () => {
 siegeCheck.battleReady = await page.eval("!!document.querySelector('.siege-canvas') && !!document.querySelector('.siege-hand')")
 if (!siegeCheck.battleReady) problems.push('灯塔防线键盘布阵：剧情没能推进到布阵阶段')
 else {
+  // R692：DOM 齐全但 canvas 全透明也会一路绿灯（剧情阶段抢先取到 ctx=null），
+  // 这一条直接量像素——画布上必须出现网格/路径/塔的非背景色，空格子糊弄不过去。
+  await wait(300)
+  siegeCheck.painted = await page.eval(`(() => {
+    const c = document.querySelector('.siege-canvas')
+    if (!c || !c.getContext) return null
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    const seen = new Set()
+    for (let i = 0; i < d.length; i += 4 * 37) seen.add(d[i] + ',' + d[i+1] + ',' + d[i+2] + ',' + d[i+3])
+    return { colors: seen.size, alpha: d[3] }
+  })()`)
+  if (!siegeCheck.painted || siegeCheck.painted.colors < 4 || siegeCheck.painted.alpha === 0) {
+    problems.push('灯塔防线键盘布阵：canvas 画布是空的（没有网格/路径/塔的像素）')
+  }
   await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
   let reached = false
   for (let i = 0; i < 40; i += 1) {
@@ -413,6 +427,7 @@ heroCheck.stage = await page.eval(`(() => {
   return {
     portrait: !!img,
     portraitLoaded: !!img && img.complete && img.naturalWidth > 0,
+    portraitReal: !!img && (img.getAttribute('src') ?? '').includes('.webp'),
     portraitAlt: img?.getAttribute('alt') ?? '',
     choices: choices.length,
     kinds: choices.map((one) => one.querySelector('.siege-choice-kind')?.textContent?.trim() ?? ''),
@@ -425,7 +440,8 @@ heroCheck.stage = await page.eval(`(() => {
   }
 })()`)
 const s = heroCheck.stage
-if (!s.portraitLoaded) problems.push('守望者立绘：SVG 立绘没加载出来（人物形象不可见）')
+if (!s.portraitLoaded) problems.push('守望者立绘：立绘没加载出来（人物形象不可见）')
+if (!s.portraitReal) problems.push('守望者立绘：加载的是 SVG 降级图，ComfyUI 位图资源没接上')
 if (!/立绘/.test(s.portraitAlt)) problems.push('守望者立绘：没有人物名与称号的替代文本')
 if (s.choices !== 3 || !s.kinds.includes('+') || !s.kinds.includes('++-')) problems.push('分支抉择：三选项与 +/++- 资源交换形态不齐')
 if (s.members !== 7 || s.onMembers !== 3) problems.push('守望者编队：七位人物或三人编队不齐')
@@ -625,16 +641,16 @@ for (const row of rows) {
   console.log((row.shiftBack ? '·' : '!') + ' ' + row.scene + '：' + row.inPage + '/' + row.steps + ' 个站内焦点，回退 ' + (row.shiftBack ? 'OK' : 'FAIL'))
 }
 console.log((dialogCheck.focusReturned ? '·' : '!') + ' ' + dialogCheck.name + '：Enter 开 / 焦点入 dialog / 关闭叉焦点环 / Escape 关 / 焦点归还')
-console.log((siegeCheck.towers && siegeCheck.towers.after > siegeCheck.towers.before ? '·' : '!') + ' ' + siegeCheck.name
-  + '：Tab 进战场 / 焦点环 / 数字键选卡 / 方向键移准星 / Enter 部署（'
+console.log((siegeCheck.towers && siegeCheck.towers.after > siegeCheck.towers.before && (siegeCheck.painted?.colors ?? 0) >= 4 ? '·' : '!') + ' ' + siegeCheck.name
+  + '：画布有像素（' + (siegeCheck.painted?.colors ?? '?') + ' 色）/ Tab 进战场 / 焦点环 / 数字键选卡 / 方向键移准星 / Enter 部署（'
   + (siegeCheck.towers?.before ?? '?') + ' → ' + (siegeCheck.towers?.after ?? '?') + ' 座塔）')
 if (problems.length) {
   console.error('\n键盘真页闸门发现 ' + problems.length + ' 处问题：')
   for (const one of problems.slice(0, 40)) console.error('  - ' + one)
   process.exit(1)
 }
-console.log((heroCheck.stage?.portraitLoaded && heroCheck.choiceAfter?.on === 1 && heroCheck.teamAfter?.on === 3 ? '·' : '!') + ' ' + heroCheck.name
-  + '：立绘加载 / 七人编队 / 三选项 / Tab+Enter 选抉择 / 换人后天赋变化')
+console.log((heroCheck.stage?.portraitLoaded && heroCheck.stage?.portraitReal && heroCheck.choiceAfter?.on === 1 && heroCheck.teamAfter?.on === 3 ? '·' : '!') + ' ' + heroCheck.name
+  + '：ComfyUI 位图立绘加载 / 七人编队 / 三选项 / Tab+Enter 选抉择 / 换人后天赋变化')
 console.log((roguelikeCheck.tabbedAsc && roguelikeCheck.routeTab && roguelikeCheck.tabbedNode ? '·' : '!') + ' ' + roguelikeCheck.name
   + '：十档词条 / Tab+Enter 切难度 / 敌人意图与侦察 / 进阶 Boss chip / 树状路线 ' + roguelikeCheck.route.nodes + ' 节点 / Tab+Enter 带补给开局')
 console.log((insightCheck.tab && insightCheck.tabbedAnchor && insightCheck.tree.nodes === 15 ? '·' : '!') + ' ' + insightCheck.name

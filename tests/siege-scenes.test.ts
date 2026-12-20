@@ -7,7 +7,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseHash } from '../src/router.ts'
 
@@ -17,6 +17,7 @@ const lore = read('src/course/lore.ts')
 const codex = read('src/course/codex.ts')
 const siege = read('src/course/siege.ts')
 const draw = read('src/course/siegeDraw.ts')
+const heroes = read('src/course/heroes.ts')
 const page = read('src/labs/SiegePage.tsx')
 const router = read('src/router.ts')
 const app = read('src/App.tsx')
@@ -263,5 +264,28 @@ test('知识点深度融合：天赋树/遗物锚点/战术标记三层在引擎
   }
   for (const marker of ['insightCheck', 'siege-insight-node', 'siege-tokens', 'checked: rows.length + 5']) {
     assert.match(keyboard, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
+})
+
+test('R692 画布不空与 ComfyUI 立绘：渲染时机、像素判据、真图资源三层都接上', () => {
+  for (const marker of [
+    // 画布在剧情阶段没挂载，rAF 必须每帧现取 ctx，不能在 effect 启动时取一次就锁死 null。
+    'canvasRef.current?.getContext', '每帧现取才能拿到真正的 2d 上下文',
+    "console.warn('[siege] 画布绘制失败', error)",
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'heroImage', 'function HeroPortrait', 'onError=', 'portraitUri(hero, full ? 512 : 64)',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'export function heroImage', 'public/heroes', "full ? '-full' : ''",
+  ]) assert.match(heroes, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of [
+    '.siege-hero-portrait {', 'object-position: center 20%',
+    '.siege-team-chip img {', '.siege-team-member img {', 'object-fit: cover',
+  ]) assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  // 七位人物各有方头像与竖版大图
+  for (const id of ['signals', 'dsp', 'dsp-downey', 'comm', 'circuit', 'mit6003', 'image']) {
+    assert.ok(existsSync(new URL(`../public/heroes/${id}.webp`, import.meta.url)), `${id} 头像缺失`)
+    assert.ok(existsSync(new URL(`../public/heroes/${id}-full.webp`, import.meta.url)), `${id} 大图缺失`)
   }
 })
