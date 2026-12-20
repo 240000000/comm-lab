@@ -28,3 +28,6 @@ dist-ssr
 
 # 交付物归档：视频与作品包放这里备查，但不进 git（二进制，且会被 pack 打进作品包）
 deliverables/
+
+# 真页闸门跑起来的无头浏览器临时 profile，不入库
+.tmp-runtime-edge-*/

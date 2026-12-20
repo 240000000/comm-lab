@@ -18,6 +18,7 @@
     "smoke:dock": "node scripts/smoke-dock.mjs",
     "spot:mobile": "node scripts/spot-mobile.mjs",
     "spot:keyboard": "node scripts/spot-keyboard.mjs",
+    "spot:runtime": "node scripts/spot-runtime.mjs",
     "content:coverage": "node scripts/content-coverage.ts",
     "content:alts": "node scripts/content-alts.ts",
     "content:export": "node scripts/content-export.ts",

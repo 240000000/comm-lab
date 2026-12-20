@@ -3805,3 +3805,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - ComfyUI（0.48.0）在 8188 启动（`--disable-mmap --lowvram`），NoobAI-XL 动漫链路为七位守望者各出一张成年学者半身像（832×1216 / 28 步 / cfg 5 / clip skip 2 / 固定 seed，20–25 秒/张），着装配色贴合人设、带合规负向词，stddev 50–79 无黑图、逐张看图验收。裁 256 方头像 + 512×748 竖版大图，WEBP 共 14 文件 452 KB 放 `public/heroes/`。
 - `heroes.ts` 新增 `heroImage` 走 `BASE_URL` 子路径约定，SVG 保留降级；`SiegePage.tsx` 抽 `HeroPortrait` 组件（真图优先、`onError` 退 SVG）；`App.css` 加 `object-fit: cover`。
 - `tests/heroes.test.ts` +1、`tests/siege-scenes.test.ts` +1、`tests/keyboard-scenes.test.ts` 钉判据。tsc 0 / lint 0/0 / **1187 测试**（160 文件）/ check:docs 238 断言 0 不符 / 窄屏 50/50 / 键盘 25 站全链路 / smoke 三条全过（`R692-手机真页.json`、`R692-键盘真页.json`）。5 份现行文档 1185→1187；体积句 gzip 83.57→83.58 kB、CSS 128,771→128,920 B。
+
+### R693 全站 bug 排查与运行时巡检闸门
+- 存档：docs/dialogues/session-538.md
+- 用户要求「再找找还有没有bug，彻底改完」。因 R692 空白画布是用户上手才发现，本轮用真页巡检、静态模式审查、交互态点击三路排查，并把盲区固化成常态门禁。
+- CDP 巡检 25 站（18 路由 + 7 包页）抓 console.error / 未捕获异常 / Log.error / HTTP 4xx / 全透明 canvas / 空白正文：抓到 `#/limits` 两条 React 重复 key——`src/labs/LimitsPage.tsx` 整段「学习闭环」section（15 行）被一字不差复制两遍，页面重复显示；删掉重复段。页脚「去学习报告」「去项目任务卡」也各重复一次，一并删掉。`#/search` 初始 96 字是搜索框正常态（实测输入有命中），巡检放行。
+- 静态审查：静默 catch 5 处均为 localStorage 隐私模式降级；ref 取用时机已修；相邻重复行属正常循环分支；相邻同 id 数据块无其它重复；三处除法均有零守卫。交互态 15 站点按钮 0 报错；8 个畸形 URL 全部正常降级。
+- 新闸门 `scripts/spot-runtime.mjs` + `npm run spot:runtime`：25 站运行时巡检，判据覆盖重复 key、异常、404、空白画布，证据 `R693-运行时真页.json`。README 命令表登记后重算数字覆盖表。
+- `tests/limits.test.ts` 4 条（section id 唯一、页脚链接唯一、now/next 非空、运行时闸门判据）。tsc 0 / lint 0/0 / **1191 测试**（161 文件）/ check:docs 238 断言 / 数字覆盖表 --check / 运行时 25 站 0 问题 / 窄屏 50/50 / 键盘 25 站 / smoke 三条全过。5 份文档 1187→1191、160→161；体积句 gzip 83.58→83.57 kB。

@@ -67,7 +67,7 @@
 | 命令 | 一句话 |
 | --- | --- |
 | `npm ci` | 按 `package-lock.json` 装 28 个包，4 秒（12-07 复测）；只需要 Node ≥ 24，没有别的依赖 |
-| `npm test`（1187 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
+| `npm test`（1191 条） | 用 Node 自带的 test runner 跑 `tests/*.test.ts`，约 13 秒；算法对不对靠它说话 |
 | `npm run check:docs` | 用 `src/core` 现算一遍，把文档里的数字、tag 名、表格与截图逐个对一遍，不一致就打印行号并退出 1 |
 | `npm run content:ingest` | 多模态导入：PDF 书 / PPTX 课件 / 视频字幕 / Markdown 讲义 → 章骨架与草稿；`--source <文件> --pack <id>`，加 `--preview` 只看不写，`--out` 指定草稿目录（默认 `docs/drafts`，不能指向 `public/`；视频读同目录同名 .srt/.vtt） |
 | `npm run content:formulas` | 从讲义/教材文本里抽出 `\( ... \)` 行内公式，人工确认后填进内容包；`--source <文件>` |
@@ -88,6 +88,7 @@
 | `npm run smoke:dock` | 无头浏览器走一遍助教链：八页都有小窗 → 问一句 → 点「打开这一屏 →」落到对的知识点 → 「让它失效」再「回到默认」读数原样回来 → 声音能关、375 宽打开面板不出界 |
 | `npm run spot:mobile` | 起无头浏览器把 390 与 768 两个宽度各走七份教材 + 16 个路由（共 46 次），查横向溢出、换包横条多高、画布还在不在首屏、窄屏书目折没折起、白屏；要先起页面（默认看 http://localhost:5174/） |
 | `npm run spot:keyboard` | 起无头浏览器只用键盘把七包 + 16 个路由各按 8 次 Tab 再 Shift+Tab 回退：查首焦点、焦点提示可不可见（同父同 class 克隆元素做常态基线）、看不见的焦点、卡住、主入口可达；再走一遍短片弹窗的 Enter 打开 → 焦点入 dialog → Escape 关闭并归还焦点；要先起页面 |
+| `npm run spot:runtime` | 运行时巡检：全站 25 站走一遍，抓 console.error、未捕获异常、404 资源与全透明 canvas（重复 key、空白画布这类「DOM 齐全但页面在悄悄报错」的盲区）；要先起页面 |
 | `npm run spot:points` | 375 宽把首页、课程视图、路径、排课、反例索引、五道题、边界页、七个包页与三百四十二屏全部走一遍，只查页面级横向溢出（R548 实测 0 页）；要先起页面 |
 | `npm run dev` | 起 Vite 开发服务器，200 ms 内 ready；改页面时用这个，热更新 |
 | `npm run preview` | 预览 `dist/` 里的构建产物，`base` 是 `/comm-lab/`，所以地址要带这一层 |
@@ -98,7 +99,7 @@
 
 **怎么排一学期**：`docs/works-intro.md` 第五节把通信原理 48 学时拆成 16 周（周次 / 讲什么 / 配哪一屏 / 课后交什么），并写了三条里程碑，可以直接抄进教学进度；学期之外，数字信号处理与电路两门课共用同一套「滑块—曲线—读数」手势。
 
-四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，1187 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
+四个实验台与课程视图的算法都在 `src/core` 与 `src/course` 里，1191 条单测覆盖的就是这些纯函数——页面只是把它们的输出画出来。因此改算法先看测试，改样式不必跑全量。
 
 每屏还折叠着一块「作者取舍」：为什么这样画、换一种画法会丢掉什么——三十四个实验台各写一到三条，每条不超过 160 字，数据字段由课程包 schema 校验；技术报告 9.3 是同一组问题的长写法，评委不必翻 PDF 才看到这些取舍。
 
@@ -145,7 +146,7 @@ comm-lab/
 │   ├── ui/              动效（2 个文件）：motion.ts 时长常量 · motion.css 过渡与焦点环
 │   ├── labs/            页面与图表组件（课程视图、答题模式、四个实验台、各 Canvas 图）
 │   └── App.tsx App.css index.css main.tsx compat.ts
-├── tests/               Node test runner，当前 1187 条用例
+├── tests/               Node test runner，当前 1191 条用例
 ├── docs/                技术报告、作品介绍、preview、视频脚本、图解、存档与对话索引
 ├── public/              七个内容包（`content/`，每包一个 course.json）、示例教材、OCR 资源、录音与短片
 └── scripts/             check-docs.mjs · pack.mjs · 其他一次性脚本
@@ -200,4 +201,4 @@ comm-lab/
 
 ---
 
-当前 1187 条用例，`npm run check:docs` 238 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
+当前 1191 条用例，`npm run check:docs` 238 条断言 0 不符。许可与引用见仓库根目录 `LICENSE`。
