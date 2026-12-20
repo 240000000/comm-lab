@@ -379,3 +379,20 @@ test('R699 题目每次现抽：armQuiz 从全题库抽样、记住上一题、�
   ]) assert.match(siege, new RegExp(esc(marker)))
   assert.match(siege, /state\.pendingQuiz = \{ quiz: pick\.quiz, cardId: pick\.id, action \}/)
 })
+
+test('R700 可读性修补：旧语义文案纠偏、满位/带宽不足点击反馈、战报按波归因', () => {
+  const relics = read('src/course/relics.ts')
+  const campaign = read('src/course/campaign.ts')
+  assert.ok(relics.includes('每波答对奖励次数 +1'), '软判决文案要按新语义写')
+  assert.ok(relics.includes('每波答对奖励 +1 次'), '最大似然文案要按新语义写')
+  assert.ok(!relics.includes('知识检定次数每波'), '旧的检定次数文案不许残留')
+  assert.ok(campaign.includes('每波答对奖励次数 −1') && campaign.includes('每波答对奖励次数 −2'))
+  assert.ok(!campaign.includes('每波检定次数'), '进阶词条旧文案不许残留')
+  for (const marker of ['leaksByWave: Record<string, number>', 'state.stats.leaksByWave[wKey]', 'leakWaves: { wave: number; count: number }[]']) {
+    assert.ok(siege.includes(marker), marker)
+  }
+  for (const marker of [
+    'cardNote', 'siege-tip-warn', '塔位已满', '带宽不足：这张卡要', '漏怪按波归因', 'report.leakWaves',
+  ]) assert.ok(page.includes(marker), `页面少了：${marker}`)
+  assert.ok(css.includes('.siege-tip-warn') && css.includes('.siege-result-leaks'))
+})

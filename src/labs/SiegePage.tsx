@@ -271,6 +271,8 @@ export function SiegePage() {
   const [save, setSave] = useState<SiegeSave>(() => loadSave())
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
   const [selectedTower, setSelectedTower] = useState<string | null>(null)
+  // 点不可用的手牌卡（塔位已满 / 带宽不足）时给一句原因，而不是默默选中。
+  const [cardNote, setCardNote] = useState('')
   const [hoverCell, setHoverCell] = useState<number | null>(null)
   // 键盘准星：canvas 拿到焦点后，方向键在 12×8 网格里走，Enter 等于在准星处点一下。
   const [cursorCell, setCursorCell] = useState<number | null>(null)
@@ -997,7 +999,9 @@ export function SiegePage() {
                 ? `已选「${selectedCardRow.title.slice(0, 18)}」· ${towerClassOf(selectedCardRow.tower).mechanic} · 点画布空地或把准星移过去按 Enter 部署（${deployCost(state, selectedCardRow)} 带宽）`
                 : selectedTowerRow
                   ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
-                  : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
+                  : cardNote
+                    ? <b className="siege-tip-warn">{cardNote}</b>
+                    : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
             </p>
             <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–4 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
             <div className="siege-hand" role="group" aria-label="手牌">
@@ -1012,7 +1016,12 @@ export function SiegePage() {
                     type="button"
                     key={id}
                     className={`siege-card${selectedCard === id ? ' is-selected' : ''}${afford && room ? '' : ' is-poor'}`}
-                    onClick={() => { setSelectedCard(selectedCard === id ? null : id); setSelectedTower(null) }}
+                    onClick={() => {
+                      if (selectedCard === id) { setSelectedCard(null); setCardNote(''); return }
+                      if (!room) { setSelectedCard(null); setSelectedTower(null); setCardNote(`塔位已满 ${state.towers.length}/${state.maxTowers}：先升级、出售或融合腾位，不能再部署`); return }
+                      if (!afford) { setSelectedCard(null); setSelectedTower(null); setCardNote(`带宽不足：这张卡要 ${deployCost(state, card)} 带宽，现在只有 ${Math.floor(state.bandwidth)}`); return }
+                      setSelectedCard(id); setSelectedTower(null); setCardNote('')
+                    }}
                   >
                     <span className="siege-card-top"><i style={{ color: cls.color }}>{cls.glyph}</i>{cls.short}<em>{'★'.repeat(card.rarity)}</em></span>
                     <span className="siege-card-name">{card.title}</span>
@@ -1145,6 +1154,9 @@ export function SiegePage() {
             <div><b>{report.maxCombo}</b><span>最高连击</span></div>
             <div><b>{report.missions.length}/{report.missionCount}</b><span>任务完成</span></div>
           </div>
+          {report.leaks > 0 && report.leakWaves.length > 0 ? (
+            <p className="siege-result-leaks">漏怪按波归因：{report.leakWaves.map((one) => `第 ${one.wave} 波 ×${one.count}`).join(' · ')}</p>
+          ) : null}
           {report.achievements.length > 0 ? (
             <p className="siege-result-ach">本局解锁：{report.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id).join('、')}</p>
           ) : null}

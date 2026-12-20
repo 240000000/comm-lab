@@ -145,6 +145,8 @@ export type SiegeStats = {
   factionsUsed: string[]
   towersUsed: string[]
   byBand: Record<string, number>
+  /** 每波漏怪数（键是波次）：结算按波归因用。 */
+  leaksByWave: Record<string, number>
 }
 
 export type SiegeState = {
@@ -242,6 +244,7 @@ function cloneState(state: SiegeState): SiegeState {
       factionsUsed: [...state.stats.factionsUsed],
       towersUsed: [...state.stats.towersUsed],
       byBand: { ...state.stats.byBand },
+      leaksByWave: { ...state.stats.leaksByWave },
     },
     log: [...state.log],
     missionsDone: [...state.missionsDone],
@@ -424,7 +427,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     maxCombo: 0,
     stats: {
       kills: 0, leaks: 0, counterHits: 0, deploys: 0, upgrades: 0, fusions: 0, sells: 0,
-      skillsUsed: 0, chainMax: 0, factionsUsed: [], towersUsed: [], byBand: {},
+      skillsUsed: 0, chainMax: 0, factionsUsed: [], towersUsed: [], byBand: {}, leaksByWave: {},
     },
     log: [`【${chapterLore(topicId).node}】${chapterLore(topicId).epigraph}`, `第一波 · ${chapterLore(topicId).objective}`],
     missionsDone: [],
@@ -965,6 +968,10 @@ function moveStep(state: SiegeState, path: number[]): void {
       }
       state.core = Math.max(0, state.core - leak * 6)
       state.stats.leaks += 1
+      {
+        const wKey = String(state.wave)
+        state.stats.leaksByWave[wKey] = (state.stats.leaksByWave[wKey] ?? 0) + 1
+      }
       note(state, `${enemyBandOf(enemy.band).name}${enemy.boss ? '（Boss）' : ''}漏过防线！`)
     } else {
       survivors.push(enemy)
@@ -1191,6 +1198,8 @@ export type SiegeReport = {
   counterHits: number
   factions: number
   classes: number
+  /** 漏怪按波归因：漏得最多的前几波（count 降序、同数按波次升序）。 */
+  leakWaves: { wave: number; count: number }[]
 }
 
 /** 结算：星级按相干度、任务数、检定正确率三项现算；成就按单局战报判定。 */
@@ -1230,6 +1239,11 @@ export function siegeReport(state: SiegeState): SiegeReport {
     counterHits: state.stats.counterHits,
     factions: state.stats.factionsUsed.length,
     classes: state.stats.towersUsed.length,
+    leakWaves: Object.entries(state.stats.leaksByWave)
+      .map(([wave, count]) => ({ wave: Number(wave), count }))
+      .filter((one) => Number.isFinite(one.wave) && one.count > 0)
+      .sort((a, b) => b.count - a.count || a.wave - b.wave)
+      .slice(0, 3),
   }
 }
 

@@ -916,3 +916,27 @@ test('R699 题目每次现抽：同一张卡反复部署也不重样，不连出
   // 换一个种子，题目序列也不同
   assert.notDeepEqual(deal(32).cards, a.cards)
 })
+
+test('R700 漏怪按波归因：不布塔打一局，战报给出漏得最多的前几波，且与总漏怪对得上', () => {
+  let s = beginBattle(startSiege(codex, 'ch01', 7), true)
+  let ticks = 0
+  while (s.phase === 'battle' && ticks < 400000) {
+    if (s.pendingQuiz) { s = answerQuiz(s, codex, s.pendingQuiz.quiz.answer); continue }
+    if (s.preparing) { s = launchWave(s); continue }
+    if (s.betweenWaves) { s = nextWave(s); continue }
+    s = stepSiege(s); ticks += 1
+  }
+  assert.equal(s.phase, 'lost', '不布塔应当失守')
+  const report = siegeReport(s)
+  assert.ok(report.leaks > 0)
+  const byWave = Object.values(s.stats.leaksByWave)
+  assert.equal(byWave.reduce((a, b) => a + b, 0), s.stats.leaks, '按波计数之和应等于总漏怪')
+  assert.ok(report.leakWaves.length >= 1 && report.leakWaves.length <= 3, '最多列 3 波')
+  assert.equal(report.leakWaves[0].count, Math.max(...byWave), '第一条应是漏得最多的一波')
+  for (let i = 1; i < report.leakWaves.length; i += 1) {
+    assert.ok(report.leakWaves[i - 1].count >= report.leakWaves[i].count, '按数量降序')
+  }
+  // 打赢的局如果没漏，就没有归因行
+  const clean = { ...s, phase: 'won' as const, stats: { ...s.stats, leaks: 0, leaksByWave: {} } }
+  assert.deepEqual(siegeReport(clean).leakWaves, [])
+})

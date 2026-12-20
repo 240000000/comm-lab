@@ -3855,3 +3855,9 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `siege.ts`：`armQuiz` 改从全题库 `codex.filter(c=>c.quiz)` 现抽，索引 `hashId(seed:quizCount:tick:action.kind:cardId:lastQuizId) % pool.length`（确定性、同种子复现）；新增 `SiegeState.lastQuizId`，同题顺延保不连出；`pendingQuiz.cardId` 记抽到那屏（题干/锚点/洞察标记随之走）。
 - 测试：改 1 条旧断言（洞察标记测试改取 `pendingQuiz.cardId` 那屏）；新增 siege 1 条 + scenes 1 条。真页 CDP：6 次部署题全不同。
 - 门禁：tsc 0 / lint 0/0 / **1209 测试** / 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R699-手机真页.json`、`R699-键盘真页.json`）。5 份文档 1207→1209；体积句 gzip 83.58→83.59 kB。commit + tag R699，交付物重出。
+
+### R700 审视后的小修
+- 存档：docs/dialogues/session-545.md
+- 用户问「再看看项目和游戏还有要优化的吗」。审视后修三件：① R698 改语义后三处旧文案没跟上（软判决/最大似然/进阶词条「每波检定次数」→「每波答对奖励次数」）；② 塔位已满/带宽不足时点手牌卡原来也会选中并给误导提示，现改为 `cardNote` 直接说原因（`.siege-tip-warn`）；③ 战报加按波漏怪归因（`SiegeStats.leaksByWave`、`SiegeReport.leakWaves` 前 3 波、结算显示「漏怪按波归因」行）。
+- `tests/siege.test.ts` +1、`tests/siege-scenes.test.ts` +1；真包平衡抽样：不布塔 lost、每波 1 塔 won（core 76 / 6 塔）、deployTower 全检定路径与 applyDeploy 一致。
+- 门禁：tsc 0 / lint 0/0 / **1211 测试** / 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R700-手机真页.json`、`R700-键盘真页.json`）。5 份文档 1209→1211；体积句 gzip 83.59→83.58 kB、CSS 130,916→131,043 B。commit + tag R700，交付物重出。

@@ -8568,3 +8568,6 @@ video::-webkit-media-controls-overlay-play-button {
   .siege-intel { padding: 8px; }
   .siege-intent { flex-basis: 100%; }
 }
+
+.siege-tip-warn { color: var(--status-danger); font-weight: 500; }
+.siege-result-leaks { margin: 10px 0 0; font-size: 12px; color: var(--dim); }

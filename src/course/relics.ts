@@ -66,7 +66,7 @@ export const RELICS: Relic[] = [
   { id: 'pll', name: '锁相环', glyph: '⌁', rarity: 'common', desc: '同步塔伤害 +22%', lore: 'PLL 追着相位跑，失锁就是频偏', hook: 'towerDamage', tower: 'sync', value: 0.22 },
   { id: 'phased-array', name: '相控阵', glyph: '❖', rarity: 'common', desc: '阵列塔伤害 +22%', lore: '相控阵靠相位差把波束转向', hook: 'towerDamage', tower: 'array', value: 0.22 },
   { id: 'splash-kernel', name: '扩散卷积核', glyph: '▦', rarity: 'rare', desc: '溅射半径 +0.8', lore: '图像卷积核越大，一个点影响越多邻域', hook: 'splash', value: 0.8 },
-  { id: 'soft-decision', name: '软判决', glyph: '◎', rarity: 'rare', desc: '知识检定次数每波 +1', lore: '软判决比硬判决多留了置信度信息', hook: 'quizCharges', value: 1 },
+  { id: 'soft-decision', name: '软判决', glyph: '◎', rarity: 'rare', desc: '每波答对奖励次数 +1', lore: '软判决比硬判决多留了置信度信息', hook: 'quizCharges', value: 1 },
   { id: 'raised-cosine', name: '升余弦滚降', glyph: '∿', rarity: 'rare', desc: '命中附带 40 tick 减速', lore: '滚降系数压掉码间串扰，代价是带宽变宽', hook: 'slowOnHit', value: 40 },
   { id: 'shannon-bound', name: '香农上限', glyph: '⇄', rarity: 'rare', desc: '全塔伤害 +14%、克制 +0.1', lore: '香农给出容量的天花板，也指明该怎么逼近它', hook: 'damage', value: 0.14 },
   { id: 'ofdm-subcarriers', name: '子载波组', glyph: '✺', rarity: 'rare', desc: '每波补给 +6 能量', lore: 'OFDM 把一条信道拆成许多正交子载波', hook: 'waveEnergy', value: 6 },
@@ -76,7 +76,7 @@ export const RELICS: Relic[] = [
   // ---- Boss 遗物：强但带明确负面（++-）----
   { id: 'high-order-qam', name: '高阶 QAM', glyph: '✦', rarity: 'boss', desc: '全塔伤害 +35%', lore: '256QAM 频谱效率高，但对 EVM 极其敏感', hook: 'damage', value: 0.35, drawback: '相干度上限 −20' },
   { id: 'over-sampling', name: '过采样核心', glyph: '✦', rarity: 'boss', desc: '克制倍率 +0.3', lore: '过采样把量化噪声摊到更宽的频带', hook: 'counter', value: 0.3, drawback: '部署成本 +2 带宽' },
-  { id: 'max-likelihood', name: '最大似然', glyph: '✦', rarity: 'boss', desc: '知识检定答对额外 +16 能量、每波 +1 检定', lore: '最大似然在已知噪声分布下才是最优判决', hook: 'quizEnergy', value: 16, drawback: '敌方血量 +15%' },
+  { id: 'max-likelihood', name: '最大似然', glyph: '✦', rarity: 'boss', desc: '知识检定答对额外 +16 能量、每波答对奖励 +1 次', lore: '最大似然在已知噪声分布下才是最优判决', hook: 'quizEnergy', value: 16, drawback: '敌方血量 +15%' },
   { id: 'wideband-array', name: '宽带阵列', glyph: '✦', rarity: 'boss', desc: '全塔射程 +1.4、溅射 +0.6', lore: '阵列孔径越大波束越窄，宽带下却难保持', hook: 'range', value: 1.4, drawback: '每波补给 −4 带宽' },
   { id: 'error-propagation', name: '误差扩散', glyph: '✦', rarity: 'boss', desc: '连击每层额外 +0.05 伤害', lore: '反馈结构里一个错会一路传下去', hook: 'comboStep', value: 0.05, drawback: '击杀不再回能量' },
   { id: 'coherent-core', name: '相干核', glyph: '✦', rarity: 'boss', desc: '每波补给 +10 带宽、+8 能量', lore: '相干解调要一路稳定的参考载波', hook: 'waveBandwidth', value: 10, drawback: '相干度上限 −15' },
