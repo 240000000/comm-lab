@@ -913,7 +913,8 @@ export function SiegePage() {
               </span>
               {state.betweenWaves ? (
                 <div className="siege-wave-banner">
-                  <span>第 {state.wave} 波清空，补给已到</span>
+                  <span>第 {state.wave} 波清空，补给已到 · 趁现在选手牌点空地布塔，塔会留到下一波</span>
+                  {state.core <= 40 ? <span className="siege-wave-warn">相干度偏低，先补一道防线再开波</span> : null}
                   <button type="button" className="course-btn" onClick={() => apply((s) => nextWave(s))}>提前开下一波（+6 带宽）</button>
                 </div>
               ) : null}

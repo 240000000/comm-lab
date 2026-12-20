@@ -619,3 +619,50 @@ test('消耗洞察标记：六种战术效果都真生效，非法消耗不改�
   for (let i = 0; i < 6; i += 1) ticked = stepSiege(ticked)
   assert.equal(ticked.pierce, 0)
 })
+
+test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动开波', () => {
+  const path = siegePath('ch01')
+  assert.ok(path.length >= 12 && path.length <= 40, `路径长度异常：${path.length}`)
+  // 靠近路径的可布格子
+  const near: number[] = []
+  for (let cell = 0; cell < GRID_W * GRID_H; cell += 1) {
+    if (path.includes(cell)) continue
+    const x = cell % GRID_W, y = Math.floor(cell / GRID_W)
+    if (path.some((p) => Math.abs((p % GRID_W) - x) + Math.abs(Math.floor(p / GRID_W) - y) <= 2)) near.push(cell)
+  }
+  const run = (perWave: number) => {
+    let s = beginBattle(startSiege(codex, 'ch01', 7))
+    let ticks = 0, placed = 0
+    while (s.phase === 'battle' && ticks < 300000) {
+      if (s.pendingQuiz) { s = answerQuiz(s, codex, s.pendingQuiz.quiz.answer); continue }
+      if (s.betweenWaves) {
+        // 波间不点「提前开波」： tick / 相干度 / 敌人必须原地不动，等玩家布塔
+        const held = stepSiege(s)
+        assert.equal(held.core, s.core, '波间不该掉相干度')
+        assert.equal(held.enemies.length, 0, '波间不该冒出敌人')
+        assert.equal(held.phase, 'battle', '波间不该自动结算')
+        for (let k = 0; k < perWave; k += 1) {
+          const cell = near[(placed * 5 + 7) % near.length]
+          const id = s.hand.find((one) => canDeploy(s, codex, one, cell))
+          if (id) {
+            const n = s.towers.length
+            s = applyDeploy(s, codex, id, cell)
+            if (s.towers.length > n) placed += 1
+          }
+        }
+        s = nextWave(s)
+        continue
+      }
+      s = stepSiege(s)
+      ticks += 1
+    }
+    return s
+  }
+  const bare = run(0)
+  assert.equal(bare.phase, 'lost', '一座塔都不放应该守不住')
+  assert.ok(bare.stats.leaks >= 10, `不布塔漏怪太少，节奏可能失衡：${bare.stats.leaks}`)
+  const guarded = run(1)
+  assert.equal(guarded.phase, 'won', '每波布一座塔应该能守住')
+  assert.ok(guarded.core > 30, `正常布塔后相干度太低：${guarded.core}`)
+  assert.ok(guarded.stats.leaks < bare.stats.leaks, '布塔应该明显减少漏怪')
+})

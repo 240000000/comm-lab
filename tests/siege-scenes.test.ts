@@ -289,3 +289,16 @@ test('R692 画布不空与 ComfyUI 立绘：渲染时机、像素判据、真图
     assert.ok(existsSync(new URL(`../public/heroes/${id}-full.webp`, import.meta.url)), `${id} 大图缺失`)
   }
 })
+
+test('波间提示：banner 明确催促布塔，相干度低时警告，平衡回归判据在', () => {
+  for (const marker of [
+    '趁现在选手牌点空地布塔，塔会留到下一波', 'siege-wave-warn',
+    'state.core <= 40 ?', '先补一道防线再开波',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(css, /\.siege-wave-warn \{/)
+  // 引擎层的平衡回归测试钉住「不布塔必败、每波一塔能守」。
+  const siegeTest = read('tests/siege.test.ts')
+  assert.match(siegeTest, /平衡回归：不布塔必败/)
+  assert.ok(siegeTest.includes("assert.equal(bare.phase, 'lost'"))
+  assert.ok(siegeTest.includes("assert.equal(guarded.phase, 'won'"))
+})

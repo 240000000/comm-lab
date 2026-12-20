@@ -8012,6 +8012,7 @@ video::-webkit-media-controls-overlay-play-button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.siege-wave-warn { color: var(--status-danger); font-weight: 500; }
 .siege-wave-banner {
   position: absolute;
   left: 50%; top: 14px;
