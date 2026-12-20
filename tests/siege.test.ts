@@ -700,7 +700,8 @@ test('R695 布阵期与战术暂停：放怪前不刷怪不推进，放怪后正
   assert.ok(live.log.some((one) => one.includes('放怪') || one.includes('熵潮来袭')))
   assert.equal(launchWave(live), live, '重复放怪不改状态（已开打）')
   for (let i = 0; i < 80; i += 1) live = stepSiege(live)
-  assert.ok(live.enemies.length > 0, '放怪后应该刷出敌人')
+  // 塔就放在出怪口旁时会把刚刷的怪清掉，所以「开打」看击杀或存活，不单看场上数量。
+  assert.ok(live.stats.kills + live.enemies.length > 0, '放怪后应该刷出敌人并开打')
   // 3) 速度随波次严格递增（同频段、同章）
   const speedAt = (wave: number) => {
     let st = beginBattle(startSiege(codex, 'ch01', 7))
@@ -1040,4 +1041,25 @@ test('R701 换手牌：花 3 带宽重抽整套，手牌换新；钱不够/检�
   assert.equal(redrawHand(poor, codex), poor, '钱不够原样返回')
   const armed = deployTower(s, codex, s.hand[0], freeCells('ch01')[0])
   assert.equal(canRedrawHand(armed), false, '检定挂起时不能换牌')
+})
+
+
+test('R702 路线按难度重排：13 章路径互不相同、按章递减、每条连续不自交且起终贴边', () => {
+  const paths = TOPICS.map((one) => siegePath(one.topicId))
+  assert.equal(new Set(paths.map((p) => p.join(','))).size, 13, '13 章路线不能重样')
+  const lens = paths.map((p) => p.length)
+  for (let i = 1; i < lens.length; i += 1) {
+    assert.ok(lens[i] <= lens[i - 1], `第 ${i + 1} 章路线不该比上一章更长：${lens[i - 1]} → ${lens[i]}`)
+  }
+  assert.ok(lens[0] >= 24 && lens[12] <= 18, `入门最长、终章最短：${lens[0]} / ${lens[12]}`)
+  assert.ok(lens[0] - lens[12] >= 6, '前后段落差要明显')
+  for (const p of paths) {
+    assert.equal(new Set(p).size, p.length, '路线不能自交')
+    assert.equal(p[0] % GRID_W, 0)
+    assert.equal(p[p.length - 1] % GRID_W, GRID_W - 1)
+    for (let i = 1; i < p.length; i += 1) {
+      const d = Math.abs((p[i] % GRID_W) - (p[i - 1] % GRID_W)) + Math.abs(Math.floor(p[i] / GRID_W) - Math.floor(p[i - 1] / GRID_W))
+      assert.equal(d, 1, '路线要四邻接')
+    }
+  }
 })

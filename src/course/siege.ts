@@ -41,21 +41,57 @@ export const GRID_H = 8
 export const CELL = 48
 
 /** 本章路径：由章号现算的蜿蜒折线，返回一串连续的网格 cell 索引。 */
+/**
+ * 13 章路线图（R702）：手工按难度排的路线，不再随机游走。
+ *
+ * 规则：路径越长，敌人暴露在塔火下的时间越久 → 越容易；越靠后的章路线越短、越直。
+ * 每章一条、互不相同；都是 12×8 网格里的四邻接折线，起点贴左边界、终点贴右边界。
+ * 这里写的是拐点 [x, y]，`siegePath` 会把拐点之间的格点展开成完整路径。
+ */
+export const SIEGE_ROUTES: Array<Array<[number, number]>> = [
+  // ch01 绪论灯塔 · 26 格 · 入门长蛇
+  [[0, 1], [8, 1], [8, 3], [3, 3], [3, 5], [11, 5]],
+  // ch02 频谱栈桥 · 25 格 · 回旋大 U
+  [[0, 3], [3, 3], [3, 0], [7, 0], [7, 7], [10, 7], [10, 4], [11, 4]],
+  // ch03 随机回廊 · 24 格 · 折返双弯
+  [[0, 6], [5, 6], [5, 2], [2, 2], [2, 0], [11, 0]],
+  // ch04 信道峡口 · 24 格 · 左绕长路
+  [[0, 1], [3, 1], [3, 4], [0, 4], [0, 7], [11, 7]],
+  // ch05 调制台 · 23 格 · 三折台阶
+  [[0, 2], [6, 2], [6, 5], [3, 5], [3, 7], [11, 7]],
+  // ch06 眼图哨所 · 23 格 · 上下穿行
+  [[0, 7], [0, 4], [5, 4], [5, 1], [9, 1], [9, 6], [11, 6]],
+  // ch07 键控要塞 · 21 格 · 高架折返
+  [[0, 3], [5, 3], [5, 0], [9, 0], [9, 6], [11, 6]],
+  // ch08 星座方阵 · 20 格 · 标准回字
+  [[0, 6], [3, 6], [3, 2], [7, 2], [7, 6], [11, 6]],
+  // ch09 最佳接收坞 · 20 格 · 错层台阶
+  [[0, 5], [2, 5], [2, 1], [6, 1], [6, 3], [8, 3], [8, 5], [11, 5]],
+  // ch10 信源闸 · 19 格 · 短折三连
+  [[0, 5], [4, 5], [4, 1], [8, 1], [8, 4], [11, 4]],
+  // ch11 纠错长城 · 18 格 · 直进直出
+  [[0, 1], [3, 1], [3, 4], [7, 4], [7, 7], [11, 7]],
+  // ch12 正交高地 · 18 格 · 窄折两弯
+  [[0, 4], [2, 4], [2, 2], [5, 2], [5, 4], [7, 4], [7, 6], [11, 6]],
+  // ch13 相干核心 · 17 格 · 最短最直
+  [[0, 0], [4, 0], [4, 2], [8, 2], [8, 5], [11, 5]],
+]
+
 export function siegePath(topicId: string): number[] {
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
-  const rng = createRng(7919 + index * 104729)
-  let y = 2 + Math.floor(rng.next() * 4)
-  const path: number[] = []
-  for (let x = 0; x < GRID_W; x += 1) {
-    path.push(y * GRID_W + x)
-    if (x < GRID_W - 1 && rng.next() < 0.6) {
-      const delta = (rng.next() < 0.5 ? -1 : 1) * (1 + Math.floor(rng.next() * 2))
-      const ny = Math.max(1, Math.min(GRID_H - 2, y + delta))
-      const step = ny > y ? 1 : -1
-      while (y !== ny) {
-        y += step
-        path.push(y * GRID_W + x)
-      }
+  const waypoints = SIEGE_ROUTES[index % SIEGE_ROUTES.length]
+  const path: number[] = [waypoints[0][1] * GRID_W + waypoints[0][0]]
+  for (let i = 1; i < waypoints.length; i += 1) {
+    const [x, y] = waypoints[i]
+    const [px, py] = waypoints[i - 1]
+    const sx = Math.sign(x - px)
+    const sy = Math.sign(y - py)
+    let cx = px
+    let cy = py
+    while (cx !== x || cy !== y) {
+      cx += sx
+      cy += sy
+      path.push(cy * GRID_W + cx)
     }
   }
   return path
