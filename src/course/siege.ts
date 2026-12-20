@@ -153,6 +153,8 @@ export type SiegeState = {
   spawnQueue: EnemyBand[]
   spawnTimer: number
   betweenWaves: boolean
+  /** 布阵准备期：进战斗后先冻结刷怪，玩家点「放怪」才开打；波间也复用它。 */
+  preparing: boolean
   quizCharges: number
   towers: PlacedTower[]
   enemies: SiegeEnemy[]
@@ -295,12 +297,14 @@ function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, 
   const spec = enemyBandOf(band)
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
   const hp = Math.round(spec.hp * (16 + wave * 5 + index * 2) * (boss ? 3.2 : 1))
+  // 速度随波次递增：第一波留给玩家布阵的余裕，末波明显更急。血量本来就是线性增长。
+  const speed = spec.speed * (0.04 + Math.min(wave, 12) * 0.0045)
   return {
     uid: `e${uid}`,
     band,
     hp,
     maxHp: hp,
-    speed: spec.speed * 0.055,
+    speed,
     pos: 0,
     slow: 0,
     boss,
@@ -352,6 +356,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     spawnQueue: waveQueue(topicId, 1, waveTotal, seed),
     spawnTimer: 30,
     betweenWaves: false,
+    preparing: true,
     quizCharges: Math.max(0, 2 + (choice.extraQuiz ?? 0) + relic.quizCharges + asc.quizCharges),
     towers: [],
     enemies: [],
@@ -397,11 +402,16 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
   return state
 }
 
-export function beginBattle(state: SiegeState): SiegeState {
+/**
+ * 剧情结束进入战斗。`prepare=true` 时先进布阵期（冻结刷怪，玩家点「放怪」开打）；
+ * 默认 false 保持旧行为（直接开打），历史测试与脚本不用改。
+ */
+export function beginBattle(state: SiegeState, prepare = false): SiegeState {
   if (state.phase !== 'story') return state
   const next = cloneState(state)
   next.phase = 'battle'
-  note(next, '相干核心已接入，防线开始运转。')
+  next.preparing = prepare
+  note(next, prepare ? '相干核心已接入 · 布阵期，先摆好塔再点「放怪」。' : '相干核心已接入，防线开始运转。')
   return next
 }
 
@@ -692,12 +702,26 @@ export function nextWave(state: SiegeState): SiegeState {
   if (state.phase !== 'battle' || !state.betweenWaves || state.pendingQuiz) return state
   const next = cloneState(state)
   next.betweenWaves = false
+  next.preparing = false
   next.quizCharges = 2
   next.bandwidth += 6
   next.wave += 1
   next.spawnQueue = waveQueue(next.topicId, next.wave, next.waveTotal, next.seed)
   next.spawnTimer = 24
   note(next, `第 ${next.wave} 波 · 提前开波奖励 6 带宽`)
+  return next
+}
+
+/**
+ * 布阵期点「放怪」开打：解除冻结，给一小段缓冲才刷第一只。
+ * 只认 preparing 状态，重复点不会重复刷怪。
+ */
+export function launchWave(state: SiegeState): SiegeState {
+  if (state.phase !== 'battle' || !state.preparing || state.pendingQuiz) return state
+  const next = cloneState(state)
+  next.preparing = false
+  next.spawnTimer = 36
+  note(next, `第 ${next.wave} 波 · 防线已就位，熵潮来袭`)
   return next
 }
 
@@ -904,7 +928,7 @@ function waveStep(state: SiegeState): void {
 
 /** 推进一个 tick：纯函数，返回新 state；检定弹窗时战斗冻结。 */
 export function stepSiege(state: SiegeState): SiegeState {
-  if (state.phase !== 'battle' || state.pendingQuiz) return state
+  if (state.phase !== 'battle' || state.pendingQuiz || state.preparing) return state
   const next = cloneState(state)
   const rng = createRng(next.rngState).next
   const path = siegePath(next.topicId)

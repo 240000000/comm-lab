@@ -302,3 +302,16 @@ test('波间提示：banner 明确催促布塔，相干度低时警告，平衡�
   assert.ok(siegeTest.includes("assert.equal(bare.phase, 'lost'"))
   assert.ok(siegeTest.includes("assert.equal(guarded.phase, 'won'"))
 })
+
+test('R695 布阵期与战术暂停：引擎、页面、闸门、样式四层都接上', () => {
+  for (const marker of [
+    'preparing: boolean', 'preparing: true', 'export function launchWave',
+    'state.preparing || state.pendingQuiz', 'const speed = spec.speed * (0.04 + Math.min(wave, 12) * 0.0045)',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'launchWave', 'beginBattle(s, true)', 'const planning = !!selRef.current || !!twRef.current',
+    'state.preparing ?', '放怪 · 开打第', '布阵期 · 现在摆塔不会掉相干度',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(css, /\.siege-launch \{/)
+  assert.match(keyboard, /siegeCheck\.preparing/)
+})

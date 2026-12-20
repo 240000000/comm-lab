@@ -23,7 +23,7 @@ import {
 } from '../src/course/lore.ts'
 import {
   answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
-  deployTower, drawHand, GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
+  deployTower, drawHand, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState,
@@ -665,4 +665,47 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
   assert.equal(guarded.phase, 'won', '每波布一座塔应该能守住')
   assert.ok(guarded.core > 30, `正常布塔后相干度太低：${guarded.core}`)
   assert.ok(guarded.stats.leaks < bare.stats.leaks, '布塔应该明显减少漏怪')
+})
+
+test('R695 布阵期与战术暂停：放怪前不刷怪不推进，放怪后正常开打，速度随波次递增', () => {
+  // 1) 进战斗先布阵：preparing=true 时 stepSiege 完全冻结（tick/core/敌人都不动），但仍可布塔。
+  const s = beginBattle(startSiege(codex, 'ch01', 7), true)
+  assert.equal(s.phase, 'battle')
+  assert.equal(s.preparing, true)
+  const held = stepSiege(s)
+  assert.equal(held.tick, s.tick, '布阵期不该推进 tick')
+  assert.equal(held.enemies.length, 0, '布阵期不该刷怪')
+  const card = s.hand[0]
+  const free = freeCells('ch01')[0]
+  const withTower = applyDeploy(s, codex, card, free)
+  assert.equal(withTower.towers.length, 1, '布阵期照样能布塔')
+  assert.equal(withTower.preparing, true, '布塔不该自动解除布阵期')
+  // 2) 放怪：解除 preparing，刷怪缓冲后开打
+  let live = launchWave(withTower)
+  assert.equal(live.preparing, false)
+  assert.ok(live.log.some((one) => one.includes('放怪') || one.includes('熵潮来袭')))
+  assert.equal(launchWave(live), live, '重复放怪不改状态（已开打）')
+  for (let i = 0; i < 80; i += 1) live = stepSiege(live)
+  assert.ok(live.enemies.length > 0, '放怪后应该刷出敌人')
+  // 3) 速度随波次严格递增（同频段、同章）
+  const speedAt = (wave: number) => {
+    let st = beginBattle(startSiege(codex, 'ch01', 7))
+    st = { ...st, wave, spawnQueue: ['noise'], spawnTimer: 0, enemies: [] }
+    for (let i = 0; i < 40; i += 1) st = stepSiege(st)
+    return st.enemies[0]?.speed ?? 0
+  }
+  const s1 = speedAt(1)
+  const s5 = speedAt(5)
+  const s9 = speedAt(9)
+  assert.ok(s1 > 0 && s5 > s1 && s9 > s5, `速度应随波次递增：${s1} / ${s5} / ${s9}`)
+})
+
+test('血量随波次递增：同频段后一波更硬，与速度增长同向', () => {
+  const hpAt = (wave: number) => {
+    let st = beginBattle(startSiege(codex, 'ch01', 7))
+    st = { ...st, wave, spawnQueue: ['noise'], spawnTimer: 0, enemies: [] }
+    for (let i = 0; i < 40; i += 1) st = stepSiege(st)
+    return st.enemies[0]?.maxHp ?? 0
+  }
+  assert.ok(hpAt(5) > hpAt(1) && hpAt(9) > hpAt(5), '血量应随波次递增')
 })

@@ -351,6 +351,9 @@ else {
   if (!siegeCheck.painted || siegeCheck.painted.colors < 4 || siegeCheck.painted.alpha === 0) {
     problems.push('灯塔防线键盘布阵：canvas 画布是空的（没有网格/路径/塔的像素）')
   }
+  // R695：进战斗先布阵期，必须有「放怪」按钮；此时不刷怪，玩家有充足时间摆塔。
+  siegeCheck.preparing = await page.eval("!!document.querySelector('.siege-launch button')")
+  if (!siegeCheck.preparing) problems.push('灯塔防线布阵期：进战斗没有「放怪」按钮，怪会立刻涌来')
   await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
   let reached = false
   for (let i = 0; i < 40; i += 1) {
@@ -641,8 +644,8 @@ for (const row of rows) {
   console.log((row.shiftBack ? '·' : '!') + ' ' + row.scene + '：' + row.inPage + '/' + row.steps + ' 个站内焦点，回退 ' + (row.shiftBack ? 'OK' : 'FAIL'))
 }
 console.log((dialogCheck.focusReturned ? '·' : '!') + ' ' + dialogCheck.name + '：Enter 开 / 焦点入 dialog / 关闭叉焦点环 / Escape 关 / 焦点归还')
-console.log((siegeCheck.towers && siegeCheck.towers.after > siegeCheck.towers.before && (siegeCheck.painted?.colors ?? 0) >= 4 ? '·' : '!') + ' ' + siegeCheck.name
-  + '：画布有像素（' + (siegeCheck.painted?.colors ?? '?') + ' 色）/ Tab 进战场 / 焦点环 / 数字键选卡 / 方向键移准星 / Enter 部署（'
+console.log((siegeCheck.towers && siegeCheck.towers.after > siegeCheck.towers.before && (siegeCheck.painted?.colors ?? 0) >= 4 && siegeCheck.preparing ? '·' : '!') + ' ' + siegeCheck.name
+  + '：布阵期放怪按钮 / 画布有像素（' + (siegeCheck.painted?.colors ?? '?') + ' 色）/ Tab 进战场 / 焦点环 / 数字键选卡 / 方向键移准星 / Enter 部署（'
   + (siegeCheck.towers?.before ?? '?') + ' → ' + (siegeCheck.towers?.after ?? '?') + ' 座塔）')
 if (problems.length) {
   console.error('\n键盘真页闸门发现 ' + problems.length + ' 处问题：')

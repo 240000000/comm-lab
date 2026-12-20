@@ -16,7 +16,7 @@ import {
 } from '../course/lore.ts'
 import {
   answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
-  GRID_H, GRID_W, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken,
+  GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
@@ -335,7 +335,10 @@ export function SiegePage() {
       const ctx = canvasRef.current?.getContext('2d') ?? null
       const cur = stateRef.current
       if (cur) {
-        const next = stepSiege(cur)
+        // 战术暂停：选中手牌或塔时冻结战斗推进，画布照画，落塔/取消后自动恢复。
+        // 引擎层 preparing（布阵期）与 pendingQuiz（检定弹窗）也会让 stepSiege 原样返回。
+        const planning = !!selRef.current || !!twRef.current
+        const next = planning ? cur : stepSiege(cur)
         if (next !== cur) {
           stateRef.current = next
           frame += 1
@@ -605,7 +608,7 @@ export function SiegePage() {
                 <span className="siege-story-count">{Math.min(storyIndex + 1, storyLines.length)} / {storyLines.length}</span>
                 <button type="button" className="course-btn" onClick={() => {
                   if (storyIndex < storyLines.length - 1) { setTyped(0); setStoryIndex(storyIndex + 1) }
-                  else apply((s) => beginBattle(s))
+                  else apply((s) => beginBattle(s, true))
                 }}>
                   {storyIndex < storyLines.length - 1 ? '继续 →' : '进入防线 · 开始布阵'}
                 </button>
@@ -911,6 +914,12 @@ export function SiegePage() {
               <span className="siege-key-live" role="status" aria-live="polite">
                 {cursorCell === null ? '' : `准星：第 ${cursorCell % GRID_W + 1} 列、第 ${Math.floor(cursorCell / GRID_W) + 1} 行`}
               </span>
+              {state.preparing ? (
+                <div className="siege-launch" role="group" aria-label="布阵期">
+                  <span>布阵期 · 现在摆塔不会掉相干度，摆好了再放怪</span>
+                  <button type="button" className="course-btn" onClick={() => apply((s) => launchWave(s))}>放怪 · 开打第 {state.wave} 波 →</button>
+                </div>
+              ) : null}
               {state.betweenWaves ? (
                 <div className="siege-wave-banner">
                   <span>第 {state.wave} 波清空，补给已到 · 趁现在选手牌点空地布塔，塔会留到下一波</span>
