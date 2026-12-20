@@ -3827,3 +3827,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 引擎：速度改 `0.04 + min(wave,12)*0.0045`（第 1 波更慢、第 8 波更急）；`SiegeState` 加 `preparing`；`beginBattle(state, prepare=false)` 可选参数保持 24 处历史测试零改动，页面传 true 进布阵期；`stepSiege` 在 preparing 时完全冻结；新增 `launchWave()` 点「放怪」开刷。页面 rAF 里 `planning = selRef || twRef` 时跳过 stepSiege 实现战术暂停，落塔/取消后自动恢复；新增 `.siege-launch` 胶囊浮层与窄屏样式。
 - 判据：`tests/siege.test.ts` +2、`tests/siege-scenes.test.ts` +1、`spot-keyboard.mjs` 加布阵期按钮断言。真页实测：进战斗敌人 0、等 1.5 秒仍 0、点放怪后刷 6 只；选卡画面冻结、落塔后恢复。
 - 门禁：tsc 0 / lint 0/0 / **1196 测试**（161 文件）/ check:docs 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R695-手机真页.json`、`R695-键盘真页.json`）。5 份文档 1193→1196；体积句 gzip 83.58→83.57 kB、CSS 128,980→129,407 B。
+
+### R696 按主流塔防设计原则重构
+- 存档：docs/dialogues/session-541.md
+- 用户要求上网看这类游戏怎么玩、找设计不合理处。调研主流塔防×Roguelike：稀缺+空间+时序、波次是配方非血量、覆盖即几何、意图透明、风险回报；对照审查列出 8 条缺陷。
+- 本轮落地 P0 四条：① 波次配方 `WaveKind`/`waveRecipe()`（喘息→冲锋→混编→精英循环 + 终局峰值，每波带 name/hint/构成）；② 意图 HUD 显示波次类型、策略提示与各频段真实构成 chip；③ 射程环常驻（每塔淡虚线环，选中实线加粗）；④ 经济稀缺（击杀回带宽 0.4→0.12、补给 10+wave→7+⌊wave×0.6⌋、每塔每波维护费 1 带宽、升级成本 cost×level→cost×(level+1)，实测带宽峰值 175→71）。
+- 剩余 4 条已记录未做：敌人行为机制、索敌集火点、拦截/兵营机制、失败按波归因。
+- `tests/siege.test.ts` +2、`tests/siege-scenes.test.ts` +1。门禁：tsc 0 / lint 0/0 / **1199 测试**（161 文件）/ check:docs 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R696-手机真页.json`、`R696-键盘真页.json`）。5 份文档 1196→1199；体积句 gzip 83.57→83.58 kB、CSS 129,407→129,729 B。

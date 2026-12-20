@@ -8322,6 +8322,14 @@ video::-webkit-media-controls-overlay-play-button {
 .siege-intent { flex: 1 1 260px; }
 .siege-intent b { margin-right: 6px; color: var(--brand-deep); }
 .siege-intent small { display: block; color: var(--dim); font-size: 11px; }
+/* R696：波次类型与真实频段构成，玩家一眼看出该摆哪类塔。 */
+.siege-wave-kind { color: var(--brand-deep); font-weight: 500; }
+.siege-composition { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.siege-comp-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border: 0.5px solid var(--border);
+  border-radius: 999px; background: var(--muted); font-size: 11px; color: var(--foreground);
+}
 .siege-relics { display: flex; flex-wrap: wrap; gap: 5px; }
 .siege-relic-chip {
   padding: 2px 8px;

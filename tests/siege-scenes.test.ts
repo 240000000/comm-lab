@@ -315,3 +315,18 @@ test('R695 布阵期与战术暂停：引擎、页面、闸门、样式四层都
   assert.match(css, /\.siege-launch \{/)
   assert.match(keyboard, /siegeCheck\.preparing/)
 })
+
+test('R696 设计合理性：波次呼吸、意图透明、射程环常驻、经济稀缺四层接上', () => {
+  for (const marker of [
+    'export type WaveKind', 'export function waveRecipe', "kinds[(wave - 1) % kinds.length]",
+    "state.bandwidth += enemy.boss ? 2 : 0.12", 'const upkeep = state.towers.length',
+    'Math.max(2, 7 + Math.floor(state.wave * 0.6)', 'card.cost * (tower.level + 1)',
+  ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const marker of [
+    'waveRecipe', 'const composition', 'siege-composition', 'siege-wave-kind',
+    'recipe.hint', 'recipe.bands.filter', '射程环常驻',
+  ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  for (const rule of ['.siege-composition {', '.siege-comp-chip {', '.siege-wave-kind {']) {
+    assert.match(css, new RegExp(rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  }
+})

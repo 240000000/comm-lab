@@ -16,7 +16,7 @@ import {
 } from '../course/lore.ts'
 import {
   answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
-  GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken,
+  GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, waveRecipe,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
@@ -117,12 +117,21 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
       ctx.fillText(label, px(p.x), py(p.y) + 3)
     }
   }
-  // 塔的光环圈（阵列塔与协同）
+  // 射程环常驻（R696）：覆盖即几何，每座塔都得看得见它罩住哪段路；阵列塔另叠一层光环。
   for (const tower of board.towers) {
-    if (tower.glyph !== '❖') continue
-    ctx.strokeStyle = 'rgba(176,69,95,0.18)'
-    ctx.lineWidth = 2
-    ctx.beginPath(); ctx.arc(px(tower.x), py(tower.y), tower.range * sx * 0.85, 0, Math.PI * 2); ctx.stroke()
+    ctx.save()
+    ctx.strokeStyle = tower.color
+    ctx.globalAlpha = tower.selected ? 0.5 : 0.22
+    ctx.lineWidth = tower.selected ? 2 : 1
+    ctx.setLineDash(tower.selected ? [] : [4, 5])
+    ctx.beginPath(); ctx.arc(px(tower.x), py(tower.y), tower.range * sx, 0, Math.PI * 2); ctx.stroke()
+    ctx.setLineDash([])
+    if (tower.glyph === '❖') {
+      ctx.strokeStyle = 'rgba(176,69,95,0.18)'
+      ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(px(tower.x), py(tower.y), tower.range * sx * 0.85, 0, Math.PI * 2); ctx.stroke()
+    }
+    ctx.restore()
   }
   // 落点预览
   if (board.preview) {
@@ -546,7 +555,13 @@ export function SiegePage() {
   const report = siegeReport(state)
   const affinity = save.affinity + (choiceResolved?.affinity ?? 0)
   const ending = endingOf(affinity)
-  const intent = waveIntent(state.topicId, Math.min(state.waveTotal, state.wave + 1), state.waveTotal, state.seed)
+  const nextWaveNo = Math.min(state.waveTotal, state.wave + 1)
+  const intent = waveIntent(state.topicId, nextWaveNo, state.waveTotal, state.seed)
+  // R696：下一波真实构成（频段几只）当场现算，HUD 直接告诉玩家这波该摆什么塔。
+  const recipe = waveRecipe(state.topicId, nextWaveNo, state.waveTotal, state.seed)
+  const composition = [...new Set(recipe.bands)].map((band) => ({
+    band, count: recipe.bands.filter((one) => one === band).length,
+  })).sort((a, b) => b.count - a.count)
   const routeNodes = campaignMap()
   const insightTree = insightBonus(codex, save.codexSeen)
   const insightNodes = insightTree.nodes
@@ -873,8 +888,15 @@ export function SiegePage() {
             </div>
             <div className="siege-intel" aria-label="敌人意图与本局构筑">
               <div className="siege-intent">
-                <b>下一波</b> 第 {intent.wave} 波 · {intent.bandName} ×{intent.size} · {intent.note}
-                <small>{intent.scout}</small>
+                <b>下一波</b> 第 {intent.wave} 波 · <span className="siege-wave-kind">{recipe.name}</span> · {intent.note}
+                <small>{recipe.hint} · {intent.scout}</small>
+                <div className="siege-composition" role="group" aria-label="下一波频段构成">
+                  {composition.map((one) => (
+                    <span key={one.band} className={`siege-comp-chip is-${one.band}`} title={enemyBandOf(one.band).desc}>
+                      {enemyBandOf(one.band).glyph} {enemyBandOf(one.band).short} ×{one.count}
+                    </span>
+                  ))}
+                </div>
               </div>
               <div className="siege-relics" role="group" aria-label="已持有遗物">
                 {state.relics.length ? state.relics.map((id) => {

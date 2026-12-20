@@ -277,20 +277,59 @@ export function drawHand(codex: CodexCard[], topicId: string, seed: number, size
   return chosen.slice(0, size).map((one) => one.id)
 }
 
-/** 一波敌人：本章主频段加权，随机掺入别的病害，末波追加 3 只 Boss。 */
-export function waveQueue(topicId: string, wave: number, waveTotal: number, seed: number): EnemyBand[] {
+/**
+ * 波次配方（R696）：波次不是「随机撒频段」，而是有呼吸的形状——
+ * 喘息波（少而单一，补经济窗口）→ 冲锋波（快速频段）→ 混编波（逼构筑变宽）→ 精英波（主频+重甲）循环，
+ * 末波是峰值。每波给一个可读的 `kind` 与 `hint`，HUD 直接告诉玩家这波该摆什么塔。
+ */
+export type WaveKind = 'breather' | 'rush' | 'mixed' | 'elite' | 'finale'
+export type WaveRecipe = {
+  kind: WaveKind
+  name: string
+  hint: string
+  bands: EnemyBand[]
+  count: number
+}
+
+export function waveRecipe(topicId: string, wave: number, waveTotal: number, seed: number): WaveRecipe {
   const lore = chapterLore(topicId)
   const rng = createRng(hashId(`${topicId}:${wave}:${seed}:wave`))
-  const count = waveSize(topicId, wave)
-  const out: EnemyBand[] = []
+  const base = waveSize(topicId, wave)
+  const dominant = lore.dominant
+  const kinds: WaveKind[] = ['breather', 'rush', 'mixed', 'elite']
+  const kind: WaveKind = wave >= waveTotal ? 'finale' : kinds[(wave - 1) % kinds.length]
+  const nameOf: Record<WaveKind, string> = {
+    breather: '喘息波', rush: '冲锋波', mixed: '混编波', elite: '精英波', finale: '终局峰值',
+  }
+  const hintOf: Record<WaveKind, string> = {
+    breather: '单频段小股，趁机补塔攒带宽',
+    rush: '高频快速病害，摆减速与连锁',
+    mixed: '多频段混编，单塔堆叠会漏',
+    elite: '主频混重甲，克制塔加高伤',
+    finale: 'Boss 波，全克制阵型上阵',
+  }
+  // 喘息波比同序号少 2 只但保底 5 只；终局峰值多 3 只；其余按 waveSize。
+  const count = Math.max(5, base + (kind === 'breather' ? -2 : kind === 'finale' ? 3 : 0))
+  const bands: EnemyBand[] = []
+  const fast: EnemyBand[] = ['burst', 'offset', 'alias']
+  const heavy: EnemyBand[] = ['isi', 'fade']
   for (let i = 0; i < count; i += 1) {
-    if (rng.next() < 0.5) out.push(lore.dominant)
-    else out.push(ENEMY_BANDS[Math.floor(rng.next() * ENEMY_BANDS.length)].band)
+    if (kind === 'breather') bands.push(dominant)
+    else if (kind === 'rush') bands.push(rng.next() < 0.6 ? fast[Math.floor(rng.next() * fast.length)] : dominant)
+    else if (kind === 'elite') bands.push(rng.next() < 0.55 ? dominant : heavy[Math.floor(rng.next() * heavy.length)])
+    else if (kind === 'finale') bands.push(rng.next() < 0.6 ? dominant : ENEMY_BANDS[Math.floor(rng.next() * ENEMY_BANDS.length)].band)
+    else bands.push(rng.next() < 0.5 ? dominant : ENEMY_BANDS[Math.floor(rng.next() * ENEMY_BANDS.length)].band)
   }
-  if (wave === waveTotal) {
-    for (let i = 0; i < 3; i += 1) out.push(lore.dominant)
+  // 末波保底 3 只主频（历史判据），并让配方确定。
+  if (kind === 'finale') {
+    for (let i = 0; i < 3; i += 1) bands[Math.min(i, bands.length - 1)] = dominant
   }
-  return out
+  return { kind, name: nameOf[kind], hint: hintOf[kind], bands, count }
+}
+
+/** 一波敌人：从波次配方取频段序列（形状优先于随机撒点）。 */
+export function waveQueue(topicId: string, wave: number, waveTotal: number, seed: number): EnemyBand[] {
+  return waveRecipe(topicId, wave, waveTotal, seed).bands
 }
 
 function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, uid: number): SiegeEnemy {
@@ -528,7 +567,7 @@ export function upgradeTower(state: SiegeState, codex: CodexCard[], uid: string)
   const tower = state.towers.find((one) => one.uid === uid)
   const card = tower ? cardById(codex, tower.cardId) : undefined
   if (!tower || !card || tower.level >= 3 || state.phase !== 'battle' || state.pendingQuiz) return state
-  const cost = card.cost * tower.level
+  const cost = card.cost * (tower.level + 1)
   if (state.bandwidth < cost) return state
   const next = cloneState(state)
   if (armQuiz(next, codex, tower.cardId, { kind: 'upgrade', uid })) return next
@@ -541,7 +580,7 @@ export function applyUpgrade(state: SiegeState, codex: CodexCard[], uid: string,
   if (!tower || !card || tower.level >= 3) return state
   const next = cloneState(state)
   const live = next.towers.find((one) => one.uid === uid)!
-  next.bandwidth -= card.cost * live.level
+  next.bandwidth -= card.cost * (live.level + 1)
   live.level += 1
   live.power = Math.round(live.power * (boost ? 1.8 : 1.5))
   if (live.level === 3) live.range += 1
@@ -893,7 +932,8 @@ function killStep(state: SiegeState, path: number[]): void {
     state.stats.kills += 1
     state.stats.byBand[enemy.band] = (state.stats.byBand[enemy.band] ?? 0) + 1
     if (!state.relics.includes('error-propagation')) state.energy = Math.min(120, state.energy + (enemy.boss ? 6 : 1.2))
-    state.bandwidth += enemy.boss ? 4 : 0.4
+    // R696：击杀主要回能量，带宽不再白给（原来 0.4/只让后期钱多到花不掉，取舍消失）。
+    state.bandwidth += enemy.boss ? 2 : 0.12
     if (state.relic.coreOnKill > 0) state.core = Math.min(state.coreMax, state.core + state.relic.coreOnKill)
     const at = pathPoint(path, enemy.pos)
     state.particles.push({ x: at.x, y: at.y, life: 16, color: enemyBandOf(enemy.band).color, kind: 'boom' })
@@ -915,15 +955,18 @@ function waveStep(state: SiegeState): void {
   }
   state.betweenWaves = true
   const asc = ascensionRule(state.ascension)
-  const gain = Math.max(2, 10 + state.wave + state.relic.waveBandwidth + asc.waveBandwidth
+  const gain = Math.max(2, 7 + Math.floor(state.wave * 0.6) + state.relic.waveBandwidth + asc.waveBandwidth
     - (state.relics.includes('wideband-array') ? 4 : 0))
-  state.bandwidth += gain
+  // R696：灯塔维护费——每座塔每波扣 1 带宽，铺得越多维护越贵。
+  // 这把「多铺低级塔 vs 少铺高级塔」变成真取舍（边际成本上升），也堵住后期带宽溢出。
+  const upkeep = state.towers.length
+  state.bandwidth = Math.max(0, state.bandwidth + gain - upkeep)
   state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy + state.relic.waveEnergy + state.insight.waveEnergy)
   state.quizCharges = Math.max(0, 2 + (state.choice.extraQuiz ?? 0) + state.relic.quizCharges + asc.quizCharges)
   if (state.relic.shieldOnWave > 0) for (const tower of state.towers) tower.shield += state.relic.shieldOnWave
   state.offer = relicOffer(state.relics, state.seed, state.wave, state.elite || state.wave + 1 >= state.waveTotal, state.bossPool)
     .map((one) => one.id)
-  note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${gain}${state.offer.length ? ' · 三选一遗物' : ''}`)
+  note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${gain} − 维护 ${upkeep}（${state.towers.length} 座塔）${state.offer.length ? ' · 三选一遗物' : ''}`)
 }
 
 /** 推进一个 tick：纯函数，返回新 state；检定弹窗时战斗冻结。 */

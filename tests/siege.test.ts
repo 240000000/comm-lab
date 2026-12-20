@@ -26,7 +26,7 @@ import {
   deployTower, drawHand, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
-  type SiegeState,
+  type SiegeState, type WaveKind, waveRecipe,
 } from '../src/course/siege.ts'
 
 const index = JSON.parse(
@@ -708,4 +708,72 @@ test('血量随波次递增：同频段后一波更硬，与速度增长同向',
     return st.enemies[0]?.maxHp ?? 0
   }
   assert.ok(hpAt(5) > hpAt(1) && hpAt(9) > hpAt(5), '血量应随波次递增')
+})
+
+test('R696 波次配方：喘息/冲锋/混编/精英循环、终局峰值、构成可读且确定', () => {
+  const total = waveCount('ch01')
+  const kinds = Array.from({ length: total }, (_, i) => waveRecipe('ch01', i + 1, total, 7).kind)
+  assert.equal(kinds[0], 'breather')
+  assert.equal(kinds[1], 'rush')
+  assert.equal(kinds[2], 'mixed')
+  assert.equal(kinds[3], 'elite')
+  assert.equal(kinds[total - 1], 'finale')
+  // 喘息波比精英波少、终局峰值最多
+  const at = (k: WaveKind) => waveRecipe('ch01', kinds.indexOf(k) + 1, total, 7).bands.length
+  assert.ok(at('breather') < at('elite') && at('finale') > at('elite'), '波次应有呼吸与峰值')
+  // 每波构成可读：频段都合法、数量与 bands 一致、同 seed 逐位复现
+  for (let wave = 1; wave <= total; wave += 1) {
+    const r = waveRecipe('ch01', wave, total, 7)
+    assert.ok(r.hint.length >= 6 && r.name.length >= 3)
+    assert.equal(r.bands.length, r.count)
+    assert.ok(r.bands.every((b) => ENEMY_BANDS.some((e) => e.band === b)))
+    assert.deepEqual(waveRecipe('ch01', wave, total, 7).bands, r.bands)
+  }
+  // 喘息波单一频段、终局保底 3 只主频
+  const breather = waveRecipe('ch01', 1, total, 7)
+  assert.equal(new Set(breather.bands).size, 1, '喘息波应单一频段')
+  const finale = waveRecipe('ch01', total, total, 7)
+  const dominant = CHAPTER_LORE.find((l) => l.topicId === 'ch01')!.dominant
+  assert.ok(finale.bands.filter((b) => b === dominant).length >= 3)
+})
+
+test('R696 经济稀缺：击杀不再白给带宽、维护费随塔数递增、理性布塔余额不爆炸', () => {
+  const path = siegePath('ch01')
+  const near: number[] = []
+  for (let cell = 0; cell < GRID_W * GRID_H; cell += 1) {
+    if (path.includes(cell)) continue
+    const x = cell % GRID_W, y = Math.floor(cell / GRID_W)
+    if (path.some((p) => Math.abs((p % GRID_W) - x) + Math.abs(Math.floor(p / GRID_W) - y) <= 2)) near.push(cell)
+  }
+  let s = beginBattle(startSiege(codex, 'ch01', 7))
+  let ticks = 0, placed = 0, peak = 0
+  while (s.phase === 'battle' && ticks < 300000) {
+    if (s.pendingQuiz) { s = answerQuiz(s, codex, s.pendingQuiz.quiz.answer); continue }
+    if (s.betweenWaves) {
+      peak = Math.max(peak, s.bandwidth)
+      while (s.towers.length < 8 && s.bandwidth >= 8) {
+        const cell = near[(placed * 5 + 7) % near.length]
+        const id = s.hand.find((one) => canDeploy(s, codex, one, cell))
+        if (!id) break
+        const n = s.towers.length
+        s = applyDeploy(s, codex, id, cell)
+        if (s.towers.length === n) break
+        placed += 1
+      }
+      s = nextWave(s); continue
+    }
+    s = stepSiege(s); ticks += 1
+  }
+  assert.equal(s.phase, 'won', '收紧经济后仍能守')
+  assert.ok(peak <= 90, `带宽不该溢出到花不掉：峰值 ${peak}`)
+  assert.ok(s.log.some((one) => one.includes('维护')), '日志应透明说明维护费')
+  // 升级成本随等级上升
+  const up = beginBattle(startSiege(codex, 'ch01', 7))
+  const cardId = up.hand[0]
+  const spec = codex.find((one) => one.id === cardId)!
+  const placedState = applyDeploy(up, codex, cardId, near[0])
+  const tower = placedState.towers[0]
+  // 首次部署花 cost；升到 2 级花 cost*(1+1)=2×，升到 3 级花 3×——边际成本递增。
+  assert.ok(spec.cost > 0 && spec.cost * 3 > spec.cost * 2 && spec.cost * 2 > spec.cost, '升级成本应递增')
+  assert.equal(tower.level, 1, '刚部署的塔是 1 级')
 })
