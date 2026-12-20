@@ -26,6 +26,7 @@ import {
   answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
   canFuse, deployTower, drawHand, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
+  focusAtCell, placeBlocker, canPlaceBlocker, removeBlocker, BLOCKER_COST, BLOCKER_HP, canRedrawHand, redrawHand, REDRAW_COST, phaseScale, targetInRange, hurt, killStep,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState, type WaveKind, waveRecipe,
 } from '../src/course/siege.ts'
@@ -939,4 +940,104 @@ test('R700 漏怪按波归因：不布塔打一局，战报给出漏得最多的
   // 打赢的局如果没漏，就没有归因行
   const clean = { ...s, phase: 'won' as const, stats: { ...s.stats, leaks: 0, leaksByWave: {} } }
   assert.deepEqual(siegeReport(clean).leakWaves, [])
+})
+
+test('R701 敌人特性：突发误码死后分裂、多径衰落相位护壳、频偏失锁突进', () => {
+  // 频段规格带特性，噪声仍是基准没有任何特性
+  assert.equal(ENEMY_BANDS.find((b) => b.band === 'burst')!.trait, 'split')
+  assert.equal(ENEMY_BANDS.find((b) => b.band === 'fade')!.trait, 'phase')
+  assert.equal(ENEMY_BANDS.find((b) => b.band === 'offset')!.trait, 'dash')
+  assert.equal(ENEMY_BANDS.find((b) => b.band === 'noise')!.trait, undefined)
+  const base = beginBattle(startSiege(codex, 'ch01', 7))
+  // 分裂：生成一只 burst → 打死 → 变成 2 只不带特性的小号（32% 血）
+  let s = { ...base, wave: 1, spawnQueue: ['burst' as const], spawnTimer: 0, enemies: [] }
+  s = stepSiege(s)
+  assert.equal(s.enemies.length, 1)
+  const e = s.enemies[0]
+  assert.equal(e.trait, 'split')
+  s = { ...s, enemies: [{ ...e }] }
+  hurt(s, s.enemies[0], 1e6, siegePath('ch01'), '#000')
+  killStep(s, siegePath('ch01'))
+  assert.equal(s.enemies.length, 2, '分裂成两只')
+  for (const child of s.enemies) {
+    assert.equal(child.trait, undefined, '小号不再分裂')
+    assert.equal(child.maxHp, Math.max(1, Math.round(e.maxHp * 0.32)))
+    assert.equal(child.boss, false)
+  }
+  // 相位护壳：同一只 fade 在 120 tick 周期里一半时间 ×0.55、一半 ×1
+  const fade = { uid: 'e1', band: 'fade' as const, hp: 100, maxHp: 100, speed: 0.05, pos: 0, slow: 0, boss: false, trait: 'phase' as const }
+  const scales = new Set<number>()
+  for (let tick = 0; tick < 120; tick += 1) scales.add(phaseScale({ ...base, tick }, fade))
+  assert.deepEqual([...scales].sort((a, b) => a - b), [0.55, 1])
+  assert.equal(phaseScale({ ...base, tick: 0 }, { ...fade, trait: undefined }), 1, '没有特性的敌人不受影响')
+  // 突进：offset 在冲刺窗口里走得快 1.75 倍
+  const dashEnemy = { uid: 'e2', band: 'offset' as const, hp: 100, maxHp: 100, speed: 0.05, pos: 0, slow: 0, boss: false, trait: 'dash' as const }
+  const posAt = (tick: number) => stepSiege({ ...base, tick, spawnQueue: [], spawnTimer: 0, enemies: [{ ...dashEnemy }] }).enemies[0].pos
+  const d1 = posAt(0)   // step 后 tick=1 → 1%90<30 → 冲刺
+  const d2 = posAt(50)  // step 后 tick=51 → 不冲刺
+  assert.ok(Math.abs(d1 / d2 - 1.75) < 1e-6, `突进倍率不对：${d1 / d2}`)
+})
+
+test('R701 集火点：点路径格里的敌人切换标记，索敌优先集火对象，死了自动清', () => {
+  const base = beginBattle(startSiege(codex, 'ch01', 7))
+  const path = siegePath('ch01')
+  const e1 = { uid: 'e1', band: 'noise' as const, hp: 100, maxHp: 100, speed: 0.05, pos: 5, slow: 0, boss: false }
+  const e2 = { uid: 'e2', band: 'noise' as const, hp: 100, maxHp: 100, speed: 0.05, pos: 2, slow: 0, boss: false }
+  const tower = { uid: 't1', cardId: 'x', tower: 'amp' as const, faction: 'signals', chapter: 'ch01', cell: 0, level: 1, cooldownLeft: 0, power: 10, range: 50, rate: 20, shield: 0, fused: [], fusion: null }
+  let s = { ...base, enemies: [e1, e2] }
+  assert.equal(targetInRange(s, tower, path)[0].uid, 'e1', '默认先打最靠前的')
+  s = focusAtCell(s, path[2])   // 点第 2 格附近 → 命中 e2
+  assert.equal(s.focusUid, 'e2')
+  assert.equal(targetInRange(s, tower, path)[0].uid, 'e2', '集火对象排最前')
+  s = focusAtCell(s, path[2])
+  assert.equal(s.focusUid, null, '再点一次取消')
+  // 集火目标死了自动清
+  const focused = focusAtCell({ ...base, enemies: [e1, e2] }, path[2])
+  hurt(focused, focused.enemies.find((one) => one.uid === 'e2')!, 1e6, path, '#000')
+  killStep(focused, path)
+  assert.equal(focused.focusUid, null, '集火对象死亡后标记自动清掉')
+})
+
+test('R701 拦截闸：布阵期可放（限 2 座、4 带宽、只能路径格），敌人被拦停并在啃穿后通行', () => {
+  const s = beginBattle(startSiege(codex, 'ch01', 7), true)
+  const path = siegePath('ch01')
+  const nonPath = Array.from({ length: GRID_W * GRID_H }, (_, i) => i).find((c) => !path.includes(c))!
+  assert.equal(canPlaceBlocker(s, nonPath), false, '非路径格不能放')
+  assert.equal(canPlaceBlocker(s, path[5]), true)
+  assert.equal(canPlaceBlocker({ ...s, preparing: false }, path[5]), false, '战斗中不能放')
+  const one = placeBlocker(s, path[5])
+  assert.equal(one.blockers.length, 1)
+  assert.equal(one.blockers[0].hp, BLOCKER_HP)
+  assert.equal(one.bandwidth, s.bandwidth - BLOCKER_COST)
+  assert.equal(canPlaceBlocker(one, path[5]), false, '同一格不能叠')
+  const two = placeBlocker(one, path[8])
+  assert.equal(two.blockers.length, 2)
+  assert.equal(canPlaceBlocker(two, path[10]), false, '上限 2 座')
+  const removed = removeBlocker(two, path[5])
+  assert.equal(removed.blockers.length, 1)
+  assert.equal(removed.bandwidth, two.bandwidth + Math.floor(BLOCKER_COST / 2))
+  // 敌人被拦在闸前并啃闸：放一只速度 0.1 的敌人站在第 4.75 格
+  let st = { ...two, preparing: false, spawnQueue: [] as const, spawnTimer: 0, enemies: [{ uid: 'x1', band: 'noise' as const, hp: 100, maxHp: 100, speed: 0.1, pos: 4.75, slow: 0, boss: false }] }
+  st = stepSiege(st)
+  assert.ok(st.enemies[0].pos < 5, `敌人应被拦在闸前，实际 pos=${st.enemies[0].pos}`)
+  assert.ok(st.blockers[0].hp < st.blockers[0].maxHp, '敌人应在啃闸')
+  // 啃穿后：闸消失、敌人继续走
+  let st2 = st
+  for (let i = 0; i < 260 && st2.enemies.length > 0; i += 1) st2 = stepSiege(st2)
+  assert.ok(st2.blockers.length < 2, '闸被啃穿后会消失')
+  assert.ok(st2.enemies.length === 0 || st2.enemies[0].pos > 5, '闸破后敌人继续前进')
+})
+
+test('R701 换手牌：花 3 带宽重抽整套，手牌换新；钱不够/检定挂起时不行', () => {
+  const s = beginBattle(startSiege(codex, 'ch01', 7))
+  assert.equal(canRedrawHand(s), true)
+  const red = redrawHand(s, codex)
+  assert.equal(red.bandwidth, s.bandwidth - REDRAW_COST)
+  assert.equal(red.hand.length, s.hand.length)
+  assert.notDeepEqual(red.hand, s.hand, '重抽后手牌应该不一样')
+  const poor = { ...s, bandwidth: 0 }
+  assert.equal(canRedrawHand(poor), false)
+  assert.equal(redrawHand(poor, codex), poor, '钱不够原样返回')
+  const armed = deployTower(s, codex, s.hand[0], freeCells('ch01')[0])
+  assert.equal(canRedrawHand(armed), false, '检定挂起时不能换牌')
 })

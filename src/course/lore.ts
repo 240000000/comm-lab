@@ -47,6 +47,9 @@ export const FACTIONS: Faction[] = [
 /** 六种熵潮病害 = 六种敌人频段。每种有天敌塔类，构成策略克制环。 */
 export type EnemyBand = 'noise' | 'isi' | 'fade' | 'burst' | 'offset' | 'alias'
 
+/** 行为特性（R701）：数值之外的脾气。split 死后分裂 / phase 相位护壳 / dash 突进。 */
+export type EnemyTrait = 'split' | 'phase' | 'dash'
+
 export type EnemySpec = {
   band: EnemyBand
   name: string
@@ -62,6 +65,8 @@ export type EnemySpec = {
   speed: number
   /** 漏过防线时扣多少相干度（基地血）。 */
   leak: number
+  /** 行为特性（R701）：不填就是规规矩矩的数值怪。 */
+  trait?: EnemyTrait
 }
 
 /** 六类知识塔 = 六种防御机制。 */
@@ -92,9 +97,9 @@ export const TOWER_CLASSES: TowerClassSpec[] = [
 export const ENEMY_BANDS: EnemySpec[] = [
   { band: 'noise', name: '白噪声潮', short: '噪声', glyph: '≋', color: '#8896a5', desc: '加性高斯白噪声，功率谱铺满整条信道，最基础的信噪比杀手。', weakTo: 'amp', hp: 1, speed: 1, leak: 1 },
   { band: 'isi', name: '码间串扰', short: '串扰', glyph: '⧉', color: '#5f7d8c', desc: '前一个码元的尾巴盖住后一个，眼图闭合、判决失准。', weakTo: 'filter', hp: 1.25, speed: 0.82, leak: 1 },
-  { band: 'fade', name: '多径衰落', short: '衰落', glyph: '⌇', color: '#6b7f6a', desc: '多条路径叠出深衰落，信号忽强忽弱，最难缠的乘性干扰。', weakTo: 'array', hp: 1.5, speed: 0.9, leak: 2 },
-  { band: 'burst', name: '突发误码', short: '误码', glyph: '✖', color: '#a85a4a', desc: '成串的比特翻转，靠纠错编码与交织把它拆散。', weakTo: 'code', hp: 1.1, speed: 1.35, leak: 1 },
-  { band: 'offset', name: '频偏失锁', short: '失锁', glyph: '↯', color: '#96703f', desc: '载波与位定时错开，星座整体旋转，锁相环是解药。', weakTo: 'sync', hp: 0.9, speed: 1.5, leak: 1 },
+  { band: 'fade', name: '多径衰落', short: '衰落', glyph: '⌇', color: '#6b7f6a', desc: '多条路径叠出深衰落，信号忽强忽弱，最难缠的乘性干扰。', weakTo: 'array', hp: 1.5, speed: 0.9, leak: 2, trait: 'phase' },
+  { band: 'burst', name: '突发误码', short: '误码', glyph: '✖', color: '#a85a4a', desc: '成串的比特翻转，靠纠错编码与交织把它拆散。', weakTo: 'code', hp: 1.1, speed: 1.35, leak: 1, trait: 'split' },
+  { band: 'offset', name: '频偏失锁', short: '失锁', glyph: '↯', color: '#96703f', desc: '载波与位定时错开，星座整体旋转，锁相环是解药。', weakTo: 'sync', hp: 0.9, speed: 1.5, leak: 1, trait: 'dash' },
   { band: 'alias', name: '混叠尖峰', short: '混叠', glyph: '⋔', color: '#8c5a86', desc: '采样率不够时高频折回低频，成群涌来、单个很脆。', weakTo: 'mod', hp: 0.62, speed: 1.15, leak: 1 },
 ]
 

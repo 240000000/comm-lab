@@ -17,6 +17,7 @@ import {
 import {
   answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
   canFuse, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, waveRecipe,
+  focusAtCell, placeBlocker, BLOCKER_COST, BLOCKER_MAX, canRedrawHand, redrawHand, REDRAW_COST,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
@@ -177,6 +178,25 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
     }
     ctx.restore()
   }
+  // 拦截闸（R701）：路径格上的栏杆 + 耐久条
+  for (const block of board.blockers) {
+    const x = px(block.x)
+    const y = py(block.y)
+    ctx.fillStyle = '#5c6b73'
+    ctx.strokeStyle = '#2f3a40'
+    ctx.lineWidth = 2
+    ctx.beginPath(); ctx.roundRect(x - 14, y - 10, 28, 20, 4); ctx.fill(); ctx.stroke()
+    ctx.fillStyle = '#fff'
+    ctx.font = '11px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('闸', x, y + 1)
+    const ratio = block.maxHp > 0 ? Math.max(0, Math.min(1, block.hp / block.maxHp)) : 0
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'
+    ctx.fillRect(x - 14, y - 18, 28, 4)
+    ctx.fillStyle = ratio > 0.4 ? '#3f7d6a' : '#c0392b'
+    ctx.fillRect(x - 14, y - 18, 28 * ratio, 4)
+  }
   // 弹道
   for (const shot of board.shots) {
     ctx.strokeStyle = shot.color
@@ -217,6 +237,18 @@ function drawBoard(ctx: CanvasRenderingContext2D, board: Board): void {
     if (enemy.slow) {
       ctx.fillStyle = '#1f7a8c'
       ctx.fillText('❄', x + 12, y - r - 4)
+    }
+    // R701 行为特性徽记：分裂 / 相位护壳 / 突进
+    if (enemy.trait) {
+      ctx.fillStyle = '#4a4a4a'
+      ctx.font = '9px sans-serif'
+      ctx.fillText(enemy.trait === 'split' ? '✂' : enemy.trait === 'phase' ? '◐' : '»', x - 13, y - r - 4)
+    }
+    // R701 集火标记
+    if (enemy.focus) {
+      ctx.strokeStyle = '#c0392b'
+      ctx.lineWidth = 2
+      ctx.beginPath(); ctx.arc(x, y, r + 6, 0, Math.PI * 2); ctx.stroke()
     }
   }
   // 粒子
@@ -273,6 +305,8 @@ export function SiegePage() {
   const [selectedTower, setSelectedTower] = useState<string | null>(null)
   // 点不可用的手牌卡（塔位已满 / 带宽不足）时给一句原因，而不是默默选中。
   const [cardNote, setCardNote] = useState('')
+  // R701：点「拦截闸」按钮后进入放置态，下一次画布点击落在路径格上就放闸。
+  const [placingBlocker, setPlacingBlocker] = useState(false)
   const [hoverCell, setHoverCell] = useState<number | null>(null)
   // 键盘准星：canvas 拿到焦点后，方向键在 12×8 网格里走，Enter 等于在准星处点一下。
   const [cursorCell, setCursorCell] = useState<number | null>(null)
@@ -490,6 +524,12 @@ export function SiegePage() {
 
   // 鼠标点击和键盘 Enter 走同一条落子逻辑，画布不另算一份游戏状态。
   const activateCell = (cell: number) => {
+    // R701：拦截闸放置态——这次点击就落在路径格上放闸（非法格会被引擎拒掉）。
+    if (placingBlocker) {
+      apply((s) => placeBlocker(s, cell))
+      setPlacingBlocker(false)
+      return
+    }
     const tower = stateRef.current?.towers.find((one) => one.cell === cell)
     if (tower) {
       setSelectedTower(tower.uid)
@@ -501,6 +541,8 @@ export function SiegePage() {
       setSelectedCard(null)
     } else {
       setSelectedTower(null)
+      // R701：没选卡也没点塔时，点路径格里的敌人 = 切换集火标记。
+      apply((s) => focusAtCell(s, cell))
     }
   }
 
@@ -516,7 +558,7 @@ export function SiegePage() {
     else if (key === 'ArrowUp' || key === 'w') next = Math.max(0, y - 1) * GRID_W + x
     else if (key === 'ArrowDown' || key === 's') next = Math.min(GRID_H - 1, y + 1) * GRID_W + x
     else if (key === 'Enter' || key === ' ') activateCell(at)
-    else if (key === 'Escape') { setSelectedCard(null); setSelectedTower(null) }
+    else if (key === 'Escape') { setSelectedCard(null); setSelectedTower(null); setPlacingBlocker(false) }
     else if (/^[1-9]$/.test(key)) {
       const id = stateRef.current?.hand[Number(key) - 1]
       if (id) { setSelectedCard(id); setSelectedTower(null) }
@@ -1004,6 +1046,15 @@ export function SiegePage() {
                     : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
             </p>
             <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–4 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
+            <div className="siege-hand-tools">
+              <button type="button" className="course-btn" disabled={!canRedrawHand(state)} onClick={() => apply((s, c) => redrawHand(s, c))}>重抽手牌（{REDRAW_COST} 带宽）</button>
+              <button type="button" className={`course-btn siege-blocker-toggle${placingBlocker ? ' is-on' : ''}`}
+                disabled={!placingBlocker && !(state.blockers.length < BLOCKER_MAX && state.bandwidth >= BLOCKER_COST && (state.preparing || state.betweenWaves))}
+                onClick={() => setPlacingBlocker((v) => !v)}>
+                {placingBlocker ? '点路径格放拦截闸（Esc 取消）' : `拦截闸 ${state.blockers.length}/${BLOCKER_MAX}（${BLOCKER_COST} 带宽）`}
+              </button>
+              <span className="siege-hand-note">点路径上的敌人标集火（所有塔优先打它）</span>
+            </div>
             <div className="siege-hand" role="group" aria-label="手牌">
               {state.hand.map((id) => {
                 const card = cardById(codex, id)

@@ -3861,3 +3861,14 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户问「再看看项目和游戏还有要优化的吗」。审视后修三件：① R698 改语义后三处旧文案没跟上（软判决/最大似然/进阶词条「每波检定次数」→「每波答对奖励次数」）；② 塔位已满/带宽不足时点手牌卡原来也会选中并给误导提示，现改为 `cardNote` 直接说原因（`.siege-tip-warn`）；③ 战报加按波漏怪归因（`SiegeStats.leaksByWave`、`SiegeReport.leakWaves` 前 3 波、结算显示「漏怪按波归因」行）。
 - `tests/siege.test.ts` +1、`tests/siege-scenes.test.ts` +1；真包平衡抽样：不布塔 lost、每波 1 塔 won（core 76 / 6 塔）、deployTower 全检定路径与 applyDeploy 一致。
 - 门禁：tsc 0 / lint 0/0 / **1211 测试** / 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（`R700-手机真页.json`、`R700-键盘真页.json`）。5 份文档 1209→1211；体积句 gzip 83.59→83.58 kB、CSS 130,916→131,043 B。commit + tag R700，交付物重出。
+
+### R701 四项设计补齐：敌人特性、集火点、拦截闸、换手牌
+- 存档：docs/dialogues/session-546.md
+- 用户「全部做完」——把上一轮列的 4 条待优化全做掉。
+- 敌人特性：`EnemyTrait='split'|'phase'|'dash'`，burst→split（死后分裂 2 只 32% 血小号）、fade→phase（`phaseScale` 每 120 tick 一半 ×0.55）、offset→dash（每 90 tick 里 30 tick ×1.75）。
+- 集火点：`focusUid` + `focusAtCell(state,cell)`（点路径格敌人切换）；`targetInRange` 排序集火优先；死亡/漏过自动清。
+- 拦截闸：`SiegeBlocker`、BLOCKER_COST=4/MAX=2/HP=28；can/place/removeBlocker；moveStep 敌人被拦闸前每 tick 啃 0.35，穿后通行。
+- 换手牌：REDRAW_COST=3、canRedrawHand、redrawHand（重抽 12 张）。
+- 图元/页面：BoardEnemy.trait/focus、Board.blockers；drawBoard 画闸/集火圈/特性徽记；手牌上方工具行（重抽/拦截闸/提示）；activateCell 支持放置态与点敌集火；Esc 取消放置。
+- 测试 +5：siege 4 条（特性/集火/拦截/换牌，导出 targetInRange/hurt/killStep 供测试）+ scenes 1 条。平衡抽样 1/2/3 塔均 won core 76 leaks 5（击杀 71→85）。
+- 门禁：tsc 0 / lint 0/0 / **1216 测试** / 238 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站（R701 证据）。5 份文档 1211→1216；CSS 131,043→131,311 B，gzip 83.58。commit + tag R701，交付物重出。

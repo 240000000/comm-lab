@@ -20,7 +20,7 @@
 
 import type { CodexCard, CodexQuiz } from './codex.ts'
 import { cardById, cardsOfChapter } from './codex.ts'
-import type { EnemyBand, TowerClass } from './lore.ts'
+import type { EnemyBand, EnemyTrait, TowerClass } from './lore.ts'
 import {
   ACHIEVEMENTS, chapterLore, chapterMissions, counterMultiplier, ENEMY_BANDS,
   enemyBandOf, SIEGE_KEY, SIEGE_LIMIT, TOWER_CLASSES, waveCount, waveSize,
@@ -108,7 +108,23 @@ export type SiegeEnemy = {
   pos: number
   slow: number
   boss: boolean
+  /** 行为特性（R701）：来自频段规格；分裂出来的小号不再带特性。 */
+  trait?: EnemyTrait
 }
+
+/** 拦截闸：放在路径格上的路障，敌人被拦在它前面并啃它（R701）。 */
+export type SiegeBlocker = {
+  uid: string
+  cell: number
+  hp: number
+  maxHp: number
+}
+
+export const BLOCKER_COST = 4
+export const BLOCKER_MAX = 2
+export const BLOCKER_HP = 28
+/** 重抽手牌的花费（带宽）。 */
+export const REDRAW_COST = 3
 
 export type Projectile = { fromX: number; fromY: number; toX: number; toY: number; life: number; color: string; chain: number }
 export type Particle = { x: number; y: number; life: number; color: string; kind: 'hit' | 'boom' | 'heal' }
@@ -212,6 +228,10 @@ export type SiegeState = {
   tokens: InsightToken[]
   tokenCap: number
   pierce: number
+  // ---- 交互层（R701）：集火标记 / 拦截闸 ----
+  /** 手动集火标记：点中的敌人 uid，所有塔优先打它。 */
+  focusUid: string | null
+  blockers: SiegeBlocker[]
 }
 
 // ---------------------------------------------------------------- 工具
@@ -249,6 +269,7 @@ function cloneState(state: SiegeState): SiegeState {
     log: [...state.log],
     missionsDone: [...state.missionsDone],
     pendingQuiz: state.pendingQuiz ? { ...state.pendingQuiz } : null,
+    blockers: state.blockers.map((one) => ({ ...one })),
   }
 }
 
@@ -362,6 +383,7 @@ function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, 
     pos: 0,
     slow: 0,
     boss,
+    trait: spec.trait,
   }
 }
 
@@ -454,6 +476,8 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     tokens: [],
     tokenCap: 3,
     pierce: 0,
+    focusUid: null,
+    blockers: [],
   }
   return state
 }
@@ -953,9 +977,27 @@ function moveStep(state: SiegeState, path: number[]): void {
   for (const enemy of state.enemies) {
     if (enemy.hp <= 0) continue
     const factor = enemy.slow > 0 || state.slow > 0 ? 0.45 : 1
-    enemy.pos += enemy.speed * factor
+    // R701：频偏失锁会突进——每 90 tick 里 30 tick 速度 ×1.75。
+    const dash = enemy.trait === 'dash' && (state.tick % 90) < 30 ? 1.75 : 1
+    const nextPos = enemy.pos + enemy.speed * factor * dash
+    // R701 拦截闸：路径格上有栏杆时，敌人被拦在它前面、每 tick 啃它一点，啃穿才继续走。
+    let held = false
+    if (state.blockers.length > 0) {
+      for (const blocker of state.blockers) {
+        const bi = path.indexOf(blocker.cell)
+        if (bi < 0 || blocker.hp <= 0) continue
+        if (enemy.pos < bi && nextPos >= bi - 0.2) {
+          enemy.pos = Math.min(nextPos, bi - 0.05)
+          blocker.hp -= 0.35
+          held = true
+          break
+        }
+      }
+    }
+    if (!held) enemy.pos = nextPos
     if (enemy.slow > 0) enemy.slow -= 1
     if (enemy.pos >= path.length - 1) {
+      if (state.focusUid === enemy.uid) state.focusUid = null
       // 漏过：先扣塔上护盾，再扣相干度
       let leak = enemyBandOf(enemy.band).leak * (enemy.boss ? 3 : 1)
         * (enemy.boss && state.bossRule.kind === 'heavyLeak' ? state.bossRule.value : 1)
@@ -977,21 +1019,41 @@ function moveStep(state: SiegeState, path: number[]): void {
       survivors.push(enemy)
     }
   }
+  state.blockers = state.blockers.filter((one) => one.hp > 0)
   state.enemies = survivors
 }
 
-function targetInRange(state: SiegeState, tower: PlacedTower, path: number[]): SiegeEnemy[] {
+export function targetInRange(state: SiegeState, tower: PlacedTower, path: number[]): SiegeEnemy[] {
   const here = cellXY(tower.cell)
   return state.enemies
     .filter((enemy) => enemy.hp > 0)
     .map((enemy) => ({ enemy, at: pathPoint(path, enemy.pos) }))
     .filter((one) => Math.hypot(one.at.x - here.x, one.at.y - here.y) <= tower.range)
-    .sort((a, b) => b.enemy.pos - a.enemy.pos)
+    .sort((a, b) => {
+      // R701 集火点：手点过的敌人排在最前，其余按最靠前（pos 大）算。
+      if (state.focusUid) {
+        const fa = a.enemy.uid === state.focusUid ? 1 : 0
+        const fb = b.enemy.uid === state.focusUid ? 1 : 0
+        if (fa !== fb) return fb - fa
+      }
+      return b.enemy.pos - a.enemy.pos
+    })
     .map((one) => one.enemy)
 }
 
-function hurt(state: SiegeState, enemy: SiegeEnemy, amount: number, path: number[], color: string): void {
-  enemy.hp -= amount
+/**
+ * 多径衰落的相位护壳（R701）：每 120 tick 里有 60 tick 减伤 45%（忽强忽弱，可预判）。
+ * 用 uid 的哈希错开相位，避免全场同拍。
+ */
+export function phaseScale(state: SiegeState, enemy: SiegeEnemy): number {
+  if (enemy.trait !== 'phase') return 1
+  let h = 0
+  for (let i = 0; i < enemy.uid.length; i += 1) h = (h * 31 + enemy.uid.charCodeAt(i)) >>> 0
+  return (state.tick + (h % 120)) % 120 < 60 ? 0.55 : 1
+}
+
+export function hurt(state: SiegeState, enemy: SiegeEnemy, amount: number, path: number[], color: string): void {
+  enemy.hp -= amount * phaseScale(state, enemy)
   if (state.relic.slowOnHit > 0) enemy.slow = Math.max(enemy.slow, state.relic.slowOnHit)
   const at = pathPoint(path, enemy.pos)
   state.particles.push({ x: at.x, y: at.y, life: 10, color, kind: 'hit' })
@@ -1063,7 +1125,7 @@ function attackStep(state: SiegeState, path: number[]): void {
   }
 }
 
-function killStep(state: SiegeState, path: number[]): void {
+export function killStep(state: SiegeState, path: number[]): void {
   const survivors: SiegeEnemy[] = []
   for (const enemy of state.enemies) {
     if (enemy.hp > 0) { survivors.push(enemy); continue }
@@ -1075,6 +1137,17 @@ function killStep(state: SiegeState, path: number[]): void {
     if (state.relic.coreOnKill > 0) state.core = Math.min(state.coreMax, state.core + state.relic.coreOnKill)
     const at = pathPoint(path, enemy.pos)
     state.particles.push({ x: at.x, y: at.y, life: 16, color: enemyBandOf(enemy.band).color, kind: 'boom' })
+    // R701：突发误码死后分裂成两只小号——"一个错变一串"。
+    if (enemy.trait === 'split') {
+      for (let i = 0; i < 2; i += 1) {
+        const hp = Math.max(1, Math.round(enemy.maxHp * 0.32))
+        survivors.push({
+          uid: `${enemy.uid}s${i}`, band: enemy.band, hp, maxHp: hp,
+          speed: enemy.speed * 1.08, pos: enemy.pos, slow: 0, boss: false,
+        })
+      }
+    }
+    if (state.focusUid === enemy.uid) state.focusUid = null
   }
   state.enemies = survivors
 }
@@ -1355,3 +1428,72 @@ export function siegeSummary(save: SiegeSave) {
 }
 
 export const SIEGE_STORAGE_KEY = SIEGE_KEY
+
+
+// ---------------------------------------------------------------- R701 交互层：集火 / 拦截闸 / 换手牌
+
+/** 点画布上路径格里的敌人来切换集火标记：同一只再点一次就取消。 */
+export function focusAtCell(state: SiegeState, cell: number): SiegeState {
+  if (state.phase !== 'battle' || state.pendingQuiz) return state
+  const path = siegePath(state.topicId)
+  const idx = path.indexOf(cell)
+  if (idx < 0) return state
+  const hit = state.enemies
+    .filter((one) => one.hp > 0)
+    .map((one) => ({ one, d: Math.abs(one.pos - idx) }))
+    .filter((x) => x.d <= 1.5)
+    .sort((a, b) => a.d - b.d)[0]?.one
+  if (!hit) return state
+  const next = cloneState(state)
+  next.focusUid = next.focusUid === hit.uid ? null : hit.uid
+  note(next, next.focusUid ? `集火标记：${enemyBandOf(hit.band).name}（所有塔优先打它）` : '已取消集火标记')
+  return next
+}
+
+/** 拦截闸只能放在路径格上，且只限布阵期/波间、最多 2 座、带宽够。 */
+export function canPlaceBlocker(state: SiegeState, cell: number): boolean {
+  if (state.phase !== 'battle' || state.pendingQuiz) return false
+  if (!(state.preparing || state.betweenWaves)) return false
+  if (state.blockers.length >= BLOCKER_MAX) return false
+  if (state.bandwidth < BLOCKER_COST) return false
+  if (!Number.isInteger(cell) || cell < 0 || cell >= GRID_W * GRID_H) return false
+  if (!siegePath(state.topicId).includes(cell)) return false
+  if (state.blockers.some((one) => one.cell === cell)) return false
+  return true
+}
+
+export function placeBlocker(state: SiegeState, cell: number): SiegeState {
+  if (!canPlaceBlocker(state, cell)) return state
+  const next = cloneState(state)
+  next.bandwidth -= BLOCKER_COST
+  next.blockers.push({ uid: `b${next.uid}`, cell, hp: BLOCKER_HP, maxHp: BLOCKER_HP })
+  next.uid += 1
+  note(next, `拦截闸就位：路径第 ${siegePath(next.topicId).indexOf(cell) + 1} 格，敌人会在此被拦下`)
+  return next
+}
+
+/** 移除路径格上的拦截闸（退还一半带宽）。 */
+export function removeBlocker(state: SiegeState, cell: number): SiegeState {
+  const one = state.blockers.find((b) => b.cell === cell)
+  if (!one || state.phase !== 'battle' || state.pendingQuiz) return state
+  const next = cloneState(state)
+  next.blockers = next.blockers.filter((b) => b.cell !== cell)
+  next.bandwidth += Math.floor(BLOCKER_COST / 2)
+  note(next, '拆除拦截闸，退还一半带宽')
+  return next
+}
+
+/** 换手牌：花 3 带宽重抽 12 张（战斗中随时可用，检定挂起时不行）。 */
+export function canRedrawHand(state: SiegeState): boolean {
+  return state.phase === 'battle' && !state.pendingQuiz && state.bandwidth >= REDRAW_COST
+}
+
+export function redrawHand(state: SiegeState, codex: CodexCard[]): SiegeState {
+  if (!canRedrawHand(state)) return state
+  const next = cloneState(state)
+  next.bandwidth -= REDRAW_COST
+  next.hand = drawHand(codex, next.topicId, next.seed + next.uid * 13 + next.quizCount * 7 + next.tick + 1)
+  next.uid += 1
+  note(next, `重抽手牌（花 ${REDRAW_COST} 带宽）`)
+  return next
+}

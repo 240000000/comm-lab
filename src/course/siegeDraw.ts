@@ -20,7 +20,12 @@ export type BoardTower = {
 export type BoardEnemy = {
   x: number; y: number; color: string; glyph: string
   hp: number; maxHp: number; boss: boolean; slow: boolean
+  /** 行为特性（R701）：split / phase / dash，空串是没有。 */
+  trait: string
+  /** 是否被手动集火标记。 */
+  focus: boolean
 }
+export type BoardBlocker = { x: number; y: number; hp: number; maxHp: number }
 export type BoardShot = { fromX: number; fromY: number; toX: number; toY: number; color: string; chain: number }
 export type BoardParticle = { x: number; y: number; color: string; kind: string; life: number }
 
@@ -32,6 +37,7 @@ export type Board = {
   particles: BoardParticle[]
   preview: { x: number; y: number; ok: boolean; range: number } | null
   cursor: { x: number; y: number } | null
+  blockers: BoardBlocker[]
   width: number
   height: number
 }
@@ -75,8 +81,16 @@ export function boardOf(state: SiegeState, codex: CodexCard[], options: BoardOpt
       maxHp: enemy.maxHp,
       boss: enemy.boss,
       slow: enemy.slow > 0,
+      trait: enemy.trait ?? '',
+      focus: state.focusUid === enemy.uid,
     }
   })
+  const blockers: BoardBlocker[] = state.blockers.map((one) => ({
+    x: one.cell % GRID_W + 0.5,
+    y: Math.floor(one.cell / GRID_W) + 0.5,
+    hp: Math.max(0, one.hp),
+    maxHp: one.maxHp,
+  }))
   const shots: BoardShot[] = state.projectiles.map((one) => ({
     fromX: one.fromX + 0.5, fromY: one.fromY + 0.5,
     toX: one.toX + 0.5, toY: one.toY + 0.5,
@@ -103,5 +117,5 @@ export function boardOf(state: SiegeState, codex: CodexCard[], options: BoardOpt
       range: card?.range ?? 0,
     }
   }
-  return { path: points, towers, enemies, shots, particles, preview, cursor, width: GRID_W, height: GRID_H }
+  return { path: points, towers, enemies, shots, particles, preview, cursor, blockers, width: GRID_W, height: GRID_H }
 }

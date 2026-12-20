@@ -8571,3 +8571,7 @@ video::-webkit-media-controls-overlay-play-button {
 
 .siege-tip-warn { color: var(--status-danger); font-weight: 500; }
 .siege-result-leaks { margin: 10px 0 0; font-size: 12px; color: var(--dim); }
+
+.siege-hand-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.siege-blocker-toggle.is-on { background: var(--brand-tint); border-color: var(--brand-deep); color: var(--brand-deep); font-weight: 600; }
+.siege-hand-note { color: var(--dim); font-size: 11px; }

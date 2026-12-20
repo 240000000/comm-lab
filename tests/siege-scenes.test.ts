@@ -396,3 +396,26 @@ test('R700 可读性修补：旧语义文案纠偏、满位/带宽不足点击�
   ]) assert.ok(page.includes(marker), `页面少了：${marker}`)
   assert.ok(css.includes('.siege-tip-warn') && css.includes('.siege-result-leaks'))
 })
+
+test('R701 交互四件套：敌人特性 / 集火点 / 拦截闸 / 换手牌 在引擎、图元、页面、样式都接上', () => {
+  for (const marker of [
+    "trait?: EnemyTrait", 'export function phaseScale', "trait: spec.trait",
+    "if (enemy.trait === 'split')", 'export function focusAtCell', 'focusUid: string | null',
+    'export function canPlaceBlocker', 'export function placeBlocker', 'export function removeBlocker',
+    'BLOCKER_COST', 'export function canRedrawHand', 'export function redrawHand',
+  ]) assert.ok(siege.includes(marker), `siege 少了：${marker}`)
+  const lore = read('src/course/lore.ts')
+  for (const marker of ["trait: 'phase'", "trait: 'split'", "trait: 'dash'", 'export type EnemyTrait']) {
+    assert.ok(lore.includes(marker), `lore 少了：${marker}`)
+  }
+  const draw = read('src/course/siegeDraw.ts')
+  for (const marker of ['trait: string', 'focus: boolean', 'blockers: BoardBlocker[]']) {
+    assert.ok(draw.includes(marker), `siegeDraw 少了：${marker}`)
+  }
+  for (const marker of [
+    'focusAtCell', 'placeBlocker', 'canRedrawHand', 'redrawHand', 'BLOCKER_COST',
+    'siege-hand-tools', 'siege-blocker-toggle', '重抽手牌', '拦截闸', '点路径上的敌人标集火',
+    'blockers', 'board.blockers', 'enemy.focus', 'enemy.trait',
+  ]) assert.ok(page.includes(marker), `页面少了：${marker}`)
+  for (const rule of ['.siege-hand-tools', '.siege-blocker-toggle']) assert.ok(css.includes(rule), `样式少了：${rule}`)
+})
