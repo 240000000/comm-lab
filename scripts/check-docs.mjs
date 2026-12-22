@@ -616,8 +616,8 @@ if (tagRun.status !== 0) {
   structuralLine = `  轮次表 ${rows.length} 行，git tag -l ${tagList.length} 个；正文里的 tag 名已逐个核对。`;
 }
 
-// 表题与图题：md2docx 认「表题：」前缀，看不到就不给表编号，PDF 与仓库源稿就漂了。
-// 规则：表题恰好 9 条；每张表（连续 | 开头的行）上一行必须紧贴表题；图恰好 3 张且 alt 就是图题。
+// 表题与图题：题注写成「表N  内容」（编号 + 两个空格 + 标题，独占一行）。
+// 规则：表题恰好 9 条且编号 1–9 连续；每张表（连续 | 开头的行）上一行必须紧贴表题（可隔一个空行）；图至少 3 张且 alt 就是图题。
 let captionLine = '';
 {
   const reportLines = readFileSync(join(ROOT, 'docs/tech-report.md'), 'utf8').split(/\r?\n/);
@@ -625,7 +625,8 @@ let captionLine = '';
   const tables = [];
   const figures = [];
   reportLines.forEach((line, i) => {
-    if (line.startsWith('表题：')) captions.push(i + 1);
+    const cap = line.match(/^表(\d+)  (.*)$/);
+    if (cap) captions.push({ line: i + 1, num: Number(cap[1]) });
     if (line.startsWith('|') && (i === 0 || !reportLines[i - 1].startsWith('|'))) tables.push(i);
     const m = line.match(/^!\[(.*?)\]\((.*?)\)\s*$/);
     if (m) figures.push({ line: i + 1, alt: m[1] });
@@ -634,24 +635,35 @@ let captionLine = '';
   if (captions.length !== 9) {
     failures.push({
       file: 'docs/tech-report.md',
-      line: captions[0] ?? 0,
-      label: '「表题：」行数不是 9',
+      line: captions[0]?.line ?? 0,
+      label: '「表N  内容」题注行数不是 9',
       written: `${captions.length} 条`,
       actual: '8 条',
     });
   }
+  const nums = captions.map((c) => c.num).join(',');
+  if (nums !== '1,2,3,4,5,6,7,8,9') {
+    failures.push({
+      file: 'docs/tech-report.md',
+      line: captions[0]?.line ?? 0,
+      label: '表题编号不是从 1 到 9 连续编号',
+      written: nums || '空',
+      actual: '1,2,3,4,5,6,7,8,9',
+    });
+  }
+  const isCap = (s) => /^表\d+  \S/.test(s);
   for (const at of tables) {
     const prev = at > 0 ? reportLines[at - 1] : '';
     // pandoc 的 gfm 表格必须与上一段之间隔一个空行，否则整块会被当成一段文字；
-    // 所以「表题：」与表格之间允许（并要求）恰好一个空行，直贴的旧写法也照旧放行。
+    // 所以题注与表格之间允许（并要求）恰好一个空行，直贴的旧写法也照旧放行。
     const prev2 = at > 1 ? reportLines[at - 2] : '';
-    if (prev.startsWith('表题：') || (prev === '' && prev2.startsWith('表题：'))) continue;
+    if (isCap(prev) || (prev === '' && isCap(prev2))) continue;
     failures.push({
       file: 'docs/tech-report.md',
       line: at + 1,
-      label: '表格上一行不是「表题：」',
+      label: '表格上一行不是「表N  内容」题注',
       written: prev === '' ? '空行' : `「${prev.length > 30 ? `${prev.slice(0, 30)}…` : prev}」`,
-      actual: '紧贴一行「表题：…」',
+      actual: '紧贴一行「表N  内容」',
     });
   }
   if (figures.length < 3) {

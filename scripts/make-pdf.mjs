@@ -142,11 +142,11 @@ function main() {
     "p { text-indent: 2em; margin: 0 0 1.2mm; }",
     "h1 + p { text-align: center; text-indent: 0; margin: 0 0 5mm; }",
     "li { text-indent: 0; }",
-    "table { font-size: 9.5pt; line-height: 1.5; margin: 1mm 0 4mm; }",
-    "th, td { border: none; border-bottom: 0.5pt solid #000; padding: 1mm 1.6mm; text-indent: 0; vertical-align: top; text-align: left; }",
+    "table { display: table; font-size: 9.5pt; line-height: 1.5; margin: 1.5mm auto 4mm; width: auto; max-width: 100%; border-collapse: collapse; page-break-inside: avoid; overflow-x: visible; }",
+    "th, td { border: none; border-bottom: 0.5pt solid #000; padding: 1mm 1.6mm; text-indent: 0; vertical-align: middle; text-align: center; }",
     "thead th { border-top: 1.2pt solid #000; border-bottom: 0.75pt solid #000; background: none; font-family: 'SimHei', 'Heiti SC', sans-serif; font-weight: normal; }",
     "tbody tr:last-child td { border-bottom: 1.2pt solid #000; }",
-    "p.caption, .caption { font-family: 'SimHei', 'Heiti SC', sans-serif; font-size: 10.5pt; color: #000; text-align: center; text-indent: 0; margin: 4mm 0 1.5mm; page-break-after: avoid; }",
+    "p.caption, .caption { font-family: 'SimHei', 'Heiti SC', sans-serif; font-size: 10.5pt; color: #000; text-align: center; text-indent: 0; margin: 4mm 0 1.5mm; page-break-after: avoid; white-space: pre-wrap; }",
     "figcaption { font-family: 'SimSun', serif; font-size: 10pt; color: #000; text-align: center; text-indent: 0; margin-top: 1.5mm; }",
     "img { max-width: 88%; margin: 2mm auto 1mm; }",
     "blockquote { color: #222; border-left: 2px solid #888; text-indent: 0; font-size: 10.5pt; }",
@@ -157,7 +157,7 @@ function main() {
     ".pdf-toc-title { font-family: 'SimHei', sans-serif; font-size: 14pt; text-align: center; letter-spacing: 0.5em; margin: 0 0 3mm; }",
     ".pdf-toc li { font-family: 'SimSun', serif; font-size: 11pt; border-bottom: none; padding: 0.9mm 0; text-indent: 0; }",
   ].join("\n");
-  const styled = html.replace(/<p>表题：/g, '<p class="caption">表题：').replace("</head>", "<style>" + CSS + "\n" + PAPER_CSS + "</style></head>");
+  const styled = html.replace(/<p>表(\d+) ([^<]*)/g, '<p class="caption">表$1&nbsp;&nbsp;$2').replace("</head>", "<style>" + CSS + "\n" + PAPER_CSS + "</style></head>");
   const withStamp = styled.replace(/(<body[^>]*>)/, "$1" + stamp);
   const compose = (toc) => (toc ? withStamp.replace(/(<h2\b)/, toc + "$1") : withStamp);
   const printTo = (pageHtml, target) => {
