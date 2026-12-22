@@ -39,7 +39,7 @@ export function tocHtml(entries, pages) {
       return "<li><span>" + label + "</span><span>" + (pages[index] || "") + "</span></li>";
     })
     .join("");
-  return '<div class="pdf-toc"><div class="pdf-toc-title">· 目录 ·</div><ul>' + rows + "</ul></div>";
+  return '<div class="pdf-toc"><div class="pdf-toc-title">目　录</div><ul>' + rows + "</ul></div>";
 }
 
 function headingPages(file, entries, skipPages = 0) {
@@ -133,7 +133,31 @@ function main() {
   const tag = opts.tag || execFileSync("git", ["describe", "--tags", "--abbrev=0"], { cwd: ROOT, encoding: "utf8" }).trim();
   const sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
   const stamp = '<p class="pdf-stamp">对应提交 ' + sha + '（tag ' + tag + '）· ' + new Date().toISOString().slice(0, 10) + " · https://240000000.github.io/comm-lab/" + "</p>";
-  const styled = html.replace(/<p>表题：/g, '<p class="caption">表题：').replace("</head>", "<style>" + CSS + "</style></head>");
+  // 论文版式：宋体正文、黑体标题、首行缩进 2 字符、三线表，覆盖上面的网页版样式。
+  const PAPER_CSS = [
+    "body { font-family: 'SimSun', 'Songti SC', 'Noto Serif CJK SC', serif; background: #fff; color: #000; font-size: 12pt; line-height: 1.8; text-align: justify; }",
+    "h1 { font-family: 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', sans-serif; font-size: 18pt; font-weight: bold; text-align: center; margin: 4mm 0 6mm; }",
+    "h2 { font-family: 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', sans-serif; font-size: 14pt; border-bottom: none; padding-bottom: 0; margin: 7mm 0 3mm; }",
+    "h3 { font-family: 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', sans-serif; font-size: 12pt; margin: 4.5mm 0 2mm; }",
+    "p { text-indent: 2em; margin: 0 0 1.2mm; }",
+    "h1 + p { text-align: center; text-indent: 0; margin: 0 0 5mm; }",
+    "li { text-indent: 0; }",
+    "table { font-size: 9.5pt; line-height: 1.5; margin: 1mm 0 4mm; }",
+    "th, td { border: none; border-bottom: 0.5pt solid #000; padding: 1mm 1.6mm; text-indent: 0; vertical-align: top; text-align: left; }",
+    "thead th { border-top: 1.2pt solid #000; border-bottom: 0.75pt solid #000; background: none; font-family: 'SimHei', 'Heiti SC', sans-serif; font-weight: normal; }",
+    "tbody tr:last-child td { border-bottom: 1.2pt solid #000; }",
+    "p.caption, .caption { font-family: 'SimHei', 'Heiti SC', sans-serif; font-size: 10.5pt; color: #000; text-align: center; text-indent: 0; margin: 4mm 0 1.5mm; page-break-after: avoid; }",
+    "figcaption { font-family: 'SimSun', serif; font-size: 10pt; color: #000; text-align: center; text-indent: 0; margin-top: 1.5mm; }",
+    "img { max-width: 88%; margin: 2mm auto 1mm; }",
+    "blockquote { color: #222; border-left: 2px solid #888; text-indent: 0; font-size: 10.5pt; }",
+    "code { font-size: 9pt; background: #f4f4f4; }",
+    "pre { font-size: 8.6pt; line-height: 1.45; background: #f7f7f7; }",
+    ".pdf-stamp { font-size: 8.5pt; color: #555; text-align: right; text-indent: 0; margin: 0 0 4mm; }",
+    ".pdf-toc { margin: 2mm 0 8mm; }",
+    ".pdf-toc-title { font-family: 'SimHei', sans-serif; font-size: 14pt; text-align: center; letter-spacing: 0.5em; margin: 0 0 3mm; }",
+    ".pdf-toc li { font-family: 'SimSun', serif; font-size: 11pt; border-bottom: none; padding: 0.9mm 0; text-indent: 0; }",
+  ].join("\n");
+  const styled = html.replace(/<p>表题：/g, '<p class="caption">表题：').replace("</head>", "<style>" + CSS + "\n" + PAPER_CSS + "</style></head>");
   const withStamp = styled.replace(/(<body[^>]*>)/, "$1" + stamp);
   const compose = (toc) => (toc ? withStamp.replace(/(<h2\b)/, toc + "$1") : withStamp);
   const printTo = (pageHtml, target) => {
@@ -175,8 +199,9 @@ function main() {
     "n = doc.page_count",
     "for page in doc:",
     "    r = page.rect",
-    "    t = f'{page.number + 1} / {n}'",
-    "    page.insert_text((r.width / 2 - len(t) * 2.2, r.height - 16), t, fontsize=8, fontname='helv', color=(0.42, 0.45, 0.5))",
+    "    t = f'第 {page.number + 1} 页'",
+    "    w = sum(9 if ord(c) > 127 else 4.5 for c in t)",
+    "    page.insert_text((r.width / 2 - w / 2, r.height - 16), t, fontsize=9, fontname='china-s', color=(0.2, 0.2, 0.2))",
     "doc.saveIncr()",
     "doc.close()",
   ].join("\n");
