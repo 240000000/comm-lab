@@ -123,7 +123,7 @@ function main() {
 
   const work = mkdtempSync(join(tmpdir(), "make-pdf-"));
   const htmlPath = join(work, "doc.html");
-  const args = [docPath, "-f", "gfm", "-t", "html5", "--standalone", "--embed-resources",
+  const args = [docPath, "-f", "gfm+implicit_figures", "-t", "html5", "--standalone", "--embed-resources",
     "--resource-path=" + baseDir, "--metadata", "pagetitle=" + title, "-o", htmlPath];
   execFileSync("pandoc", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const html = readFileSync(htmlPath, "utf8");
