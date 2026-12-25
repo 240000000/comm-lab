@@ -3970,3 +3970,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 换章：`enterChapter` 清 `placingBlocker` 与 `cardNote`，避免上一章的拦截闸放置态带进新章。
 - 闸门补跑：smoke:pages 19/19、click-audit 12/12（首次因 `--base` 写成空格被忽略而跑 preview 报 OFDM 滑块没反应，正确参数与默认 preview 复跑均通过，CDP 确认非页面缺陷）、smoke:dock 全通。
 - 测试：新增 3 条 + 扩展 1 条源码闸门 → 1238 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1234→1238。commit + tag R715，交付物重出。
+### R716 全站跨页跳转补漏：point 别名 · 闯关带章直开 · 搜索跟随地址
+- 存档：docs/dialogues/session-561.md
+- 用户：「范围扩大到整个项目，继续改，直到完全没有错误」
+- `router.ts`：`parsePackQuery` 原只读 `kp`，而反例索引/日历/路径/项目卡/学习报告生成的链接是 `#/pack?id=…&point=…` → 全落包第一屏；改为 `kp ?? point`，并把 `point` 从滑块参数剔除；`#/lesson` 共用解析一并修好。
+- `ArcadePage.tsx`：`#/arcade?ch=ch08` 原只存 active、不开回合（停在选关地图），且 `/^ch\d\d$/` 放行 ch99；改为 ch01–ch13 白名单 + 读完包直接 `gameRound(chapters, initialChapter)`，实测进入「第 8 章 · 第 1/6 题」。
+- `SearchPage.tsx`：搜索页不随 hash 重挂也无监听，已在页内时 `?q=` 变化不更新输入框；加 `hashchange` 同步 `queryOf(location.hash)`，实测 `#/search?q=眼图` 出「2 屏命中」。
+- 附带：全站内部链接爬取逐条核对参数名；`spot-mobile-points.mjs` 782 屏漫游横向溢出 0；CDP 探针三项全通过、控制台 0 异常。
+- 测试：新增 4 条（router 两条 + arcade-scenes 一条 + 原测试扩展）→ 1241 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1238→1241；体积句 js 224.61→224.63 kB、gzip 83.58→83.59 kB。commit + tag R716，交付物重出。

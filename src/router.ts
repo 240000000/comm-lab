@@ -85,7 +85,7 @@ export function parsePackQuery(hash: string): PackQuery {
   const values: Record<string, number> = {}
   // 除了 id / kp / alt，其余键都当成滑块参数：数值才收，非数值忽略（手敲错地址不炸）。
   for (const [key, raw] of params) {
-    if (key === 'id' || key === 'kp' || key === 'alt') continue
+    if (key === 'id' || key === 'kp' || key === 'point' || key === 'alt') continue
     if (raw.trim() === '') continue
     const number = Number(raw)
     if (Number.isFinite(number)) values[key] = number
@@ -94,7 +94,10 @@ export function parsePackQuery(hash: string): PackQuery {
   const altNumber = Number(params.get('alt') ?? 0)
   return {
     id: (params.get('id') ?? '').trim(),
-    point: (params.get('kp') ?? '').trim(),
+    // R716：知识点的参数名在站内有两套写法——包页/课堂自己拼的是 `kp`，而反例索引、日历、路径、
+    // 项目任务卡、学习报告生成的是 `point=`。以前只读 `kp`，那些入口点进来全落在包的第一屏；
+    // 现在两种都认（`kp` 优先），并都从滑块参数里剔除。
+    point: (params.get('kp') ?? params.get('point') ?? '').trim(),
     params: values,
     alt: Number.isInteger(altNumber) && altNumber > 0 ? altNumber : 0,
   }

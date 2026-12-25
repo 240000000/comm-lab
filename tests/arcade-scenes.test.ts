@@ -91,3 +91,10 @@ test('闯关：选关地图、逐题作答、结算与本机进度都在，样�
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*\.arcade-options/)
   assert.match(css, /\.arcade-option\.is-right/)
 })
+
+
+test('R716 带 ?ch= 进闯关直接开这一章；非法章号忽略', () => {
+  assert.ok(page.includes('/^ch(0[1-9]|1[0-3])$/'), '闯关章号要收紧到 ch01–ch13')
+  assert.ok(page.includes('gameRound(chapters, initialChapter)'), '带 ch 进来应直接开这一章的回合')
+  assert.ok(page.includes("chapters.some((one) => one.topicId === initialChapter)"), '不存在的章号不能开局')
+})

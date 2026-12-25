@@ -16,6 +16,14 @@ export function SearchPage() {
   const [failedCount, setFailedCount] = useState(0)
   const [reload, setReload] = useState(0)
 
+  // R716：搜索页不随 hash 重挂；从术语浮层「搜全站屏幕 →」进来（#/search?q=）或按前进/后退时，
+  // 输入框要跟着地址里的 q 走，不能还停在挂载时那一版。
+  useEffect(() => {
+    const sync = () => setText(queryOf(window.location.hash))
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+
   useEffect(() => {
     let alive = true
     loadAllPacks()

@@ -7,6 +7,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { packHash, parseHash, parsePackQuery } from '../src/router.ts'
 
 test('空 hash 回首页', () => {
@@ -120,4 +121,23 @@ test('#/project 回 project，?id=comm 能解析出课包', () => {
   assert.equal(parseHash('#/project'), 'project')
   assert.equal(parseHash('#/project?id=signals'), 'project')
   assert.equal(parsePackQuery('#/project?id=signals').id, 'signals')
+})
+
+
+test('R716 跨页入口用 point= 也能定位到那一屏，且不把它当成滑块参数', () => {
+  const q = parsePackQuery('#/pack?id=signals&point=sig-sampling')
+  assert.equal(q.id, 'signals')
+  assert.equal(q.point, 'sig-sampling')
+  assert.deepEqual(q.params, {}, 'point 不能混进滑块参数')
+  // 两种写法同时出现时 kp 优先
+  assert.equal(parsePackQuery('#/pack?id=signals&kp=sig-rc&point=sig-sampling').point, 'sig-rc')
+  // 课堂模式共用同一套解析
+  assert.equal(parsePackQuery('#/lesson?id=comm&point=comm-shannon').point, 'comm-shannon')
+})
+
+
+test('R716 搜索页在地址里的 q 变化时同步输入框', () => {
+  const src = readFileSync(new URL('../src/labs/SearchPage.tsx', import.meta.url), 'utf8')
+  assert.match(src, /addEventListener\('hashchange', sync\)/)
+  assert.match(src, /setText\(queryOf\(window\.location\.hash\)\)/)
 })

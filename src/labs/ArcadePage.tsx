@@ -32,7 +32,8 @@ function readChapter(): string | null {
   try {
     const at = window.location.hash.indexOf('?')
     const value = new URLSearchParams(at === -1 ? '' : window.location.hash.slice(at + 1)).get('ch')
-    return value && /^ch\d\d$/.test(value) ? value : null
+    // R716：只认 ch01–ch13（旧正则放行 ch99，会带着不存在的章号进页面）。
+    return value && /^ch(0[1-9]|1[0-3])$/.test(value) ? value : null
   } catch {
     return null
   }
@@ -60,6 +61,18 @@ export function ArcadePage() {
           log = []
         }
         if (alive) setState({ kind: 'ready', chapters: gameChapters(packs), log })
+        // R716：`#/arcade?ch=ch08`（灯塔防线结算页「做本章闯关题」就是这条链接）以前只把章号存进
+        // active，回合仍停在选关地图；现在读完包若章号有效就直接开局这一章。
+        if (alive && initialChapter) {
+          const chapters = gameChapters(packs)
+          if (chapters.some((one) => one.topicId === initialChapter)) {
+            setRound(gameRound(chapters, initialChapter))
+            setActive(initialChapter)
+            setIndex(0)
+            setPicked(null)
+            setResults([])
+          }
+        }
         void failed
       } catch (error) {
         if (alive) setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
@@ -68,7 +81,7 @@ export function ArcadePage() {
     return () => {
       alive = false
     }
-  }, [])
+  }, [initialChapter])
 
   const summary = useMemo(
     () => (state.kind === 'ready' ? gameSummary(state.log) : gameSummary([])),
