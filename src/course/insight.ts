@@ -204,7 +204,7 @@ export const TOKEN_KINDS: Record<InsightTokenKind, { name: string; glyph: string
   pierce: { name: '破甲洞察', glyph: '◈', desc: '消耗后 8 秒全塔伤害 +25%' },
   slow: { name: '缓滞洞察', glyph: '❄', desc: '消耗后全场敌人减速 6 秒' },
   chain: { name: '连锁洞察', glyph: '≋', desc: '消耗后立刻对全场敌人造成一次连锁伤害' },
-  shield: { name: '护壳洞察', glyph: '▣', desc: '消耗后给全场知识塔补 12 护盾' },
+  shield: { name: '护壳洞察', glyph: '▣', desc: '消耗后把全场知识塔的护盾补到上限 12' },
   refund: { name: '回收洞察', glyph: '↻', desc: '消耗后立刻返还 14 带宽' },
   surge: { name: '相干洞察', glyph: '✦', desc: '消耗后 8 秒全塔伤害 ×1.6' },
 }

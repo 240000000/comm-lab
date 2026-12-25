@@ -490,7 +490,9 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
   const drawbackCore = (relics.includes('high-order-qam') ? 20 : 0) + (relics.includes('coherent-core') ? 15 : 0)
   // 篝火休整的补给要落进上限，否则开局 core 已满、+18 会被 min(coreMax, …) 直接吃掉。
   const coreMax = Math.max(50, 100 + bonus.coreMax + asc.coreMax - drawbackCore + supply.core + insight.coreMax)
+  // R714：精英防线节点承诺「敌方更凶」——补上 +12% 血量；其余节点不变。
   const enemyScale = 1 + asc.enemyHp + (relics.includes('max-likelihood') ? 0.15 : 0) + ((choice.enemyScale ?? 1) - 1)
+    + (nodeKind === 'elite' ? 0.12 : 0)
   const state: SiegeState = {
     topicId,
     seed,
@@ -538,7 +540,8 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     affinity: options.affinity ?? 0,
     relics,
     relic,
-    offer: [],
+    // R714：节点补给里的 relicOffer 以前只写在提示里、引擎从没兑现；现在精英/补给站/相干核心开局即出三选一。
+    offer: supply.relicOffer ? relicOffer(relics, seed, 0, true, options.bossPool ?? []).map((one) => one.id) : [],
     elite: nodeKind === 'elite' || nodeKind === 'boss',
     ascension: asc.level,
     bossRule: bossRuleOf(topicId),
@@ -1004,7 +1007,9 @@ export function launchWave(state: SiegeState): SiegeState {
 
 /** 三选一遗物：局内构筑的核心动作，选完立刻重算规则表并清掉本次 offer。 */
 export function canPickRelic(state: SiegeState, relicId: string): boolean {
-  return state.phase === 'battle' && state.betweenWaves && !state.pendingQuiz
+  // R714：布阵期（第 1 波开打前）也允许领节点开局遗物；波间照旧。
+  const opening = state.preparing && state.wave === 1
+  return state.phase === 'battle' && (state.betweenWaves || opening) && !state.pendingQuiz
     && state.offer.includes(relicId) && !!relicOf(relicId)
 }
 

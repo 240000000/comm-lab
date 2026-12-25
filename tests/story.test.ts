@@ -4,7 +4,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chapterBeat, chapterChoices, ENDINGS, endingOf, epilogueLines, interlude, resolveChoice, beatHeroHint, beatLine } from '../src/course/story.ts'
+import { chapterBeat, chapterChoices, choiceEffectText, ENDINGS, endingOf, epilogueLines, interlude, resolveChoice, beatHeroHint, beatLine } from '../src/course/story.ts'
 import { HEROES } from '../src/course/heroes.ts'
 import { TOPICS } from '../src/course/concepts.ts'
 import { chapterLore, enemyBandOf, TOWER_CLASSES } from '../src/course/lore.ts'
@@ -98,4 +98,27 @@ test('章间过场确定性且带出场人物', () => {
   assert.ok(one.title && one.text.length >= 10)
   assert.ok(HEROES.some((hero) => hero.id === one.heroId))
   assert.notEqual(interlude('ch01', 'ch02'), interlude('ch07', 'ch08'))
+})
+
+
+test('R714 抉择代价与效果透明：封的是哪类塔、敌方更凶、每波额度都写在明面上', () => {
+  for (const topic of TOPICS) {
+    for (const choice of chapterChoices(topic.topicId)) {
+      const eff = choice.effect
+      const text = choiceEffectText(eff)
+      assert.ok(text.length >= 2, `${choice.id} 缺实际效果摘要`)
+      if (eff.bannedTower) {
+        const short = TOWER_CLASSES.find((one) => one.id === eff.bannedTower)!.short
+        assert.ok(choice.cost.includes(short), `${choice.id} 的代价文案没写清封的是「${short}」塔`)
+        assert.ok(text.includes('禁用'), '实际效果摘要要写出禁用')
+      }
+      if ((eff.enemyScale ?? 1) > 1) assert.ok(choice.cost.includes('敌方'), `${choice.id} 敌方变凶没写进代价`)
+      if (eff.extraQuiz) assert.ok(choice.cost.includes('每波'), `${choice.id} 「多一次检定」应写清是每波答对额度 +1`)
+      if (eff.skillCdScale && eff.skillCdScale !== 1) assert.ok(choice.cost.includes('冷却'), `${choice.id} 冷却变化没写进代价`)
+      if (eff.towerBonus && choice.kind === '++-') assert.ok(choice.cost.includes('%'), `${choice.id} 增伤幅度没写进代价`)
+    }
+  }
+  assert.equal(choiceEffectText({ bandwidth: 14, bannedTower: 'amp' }), '带宽 +14 · 本章禁用「放大 · 直伤」')
+  assert.ok(choiceEffectText({ enemyScale: 1.08, extraQuiz: 1, skillCdScale: 0.5 }).includes('×1.08'))
+  assert.ok(choiceEffectText({ energy: 10, core: -6, tower: 'amp', towerBonus: 0.2 }).includes('放大塔伤害 +20%'))
 })

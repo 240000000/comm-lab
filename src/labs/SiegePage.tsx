@@ -15,16 +15,16 @@ import {
   FACTIONS, PROLOGUE, TOWER_CLASSES, towerClassOf, type DialogueLine,
 } from '../course/lore.ts'
 import {
-  answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
+  answerQuiz, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
   canFuse, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, upgradeCost, sellRefund, waveRecipe,
-  focusAtCell, placeBlocker, BLOCKER_COST, BLOCKER_MAX, canRedrawHand, redrawHand, REDRAW_COST,
-  siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
+  focusAtCell, placeBlocker, canPlaceBlocker, BLOCKER_COST, BLOCKER_MAX, canRedrawHand, redrawHand, REDRAW_COST,
+  siegePath, siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
 } from '../course/siege.ts'
 import { HEROES, heroImage, heroOf, portraitUri, teamBonus, type Hero } from '../course/heroes.ts'
 import { FUSION_RECIPES } from '../course/fusion.ts'
 import {
-  beatHeroHint, chapterBeat, endingOf, epilogueLines, interlude, resolveChoice,
+  beatHeroHint, chapterBeat, choiceEffectText, endingOf, epilogueLines, interlude, resolveChoice,
   type ChoiceEffect,
 } from '../course/story.ts'
 import { relicOf, UNLOCK_TIERS, unlockedRelics, unlockTier } from '../course/relics.ts'
@@ -453,13 +453,14 @@ export function SiegePage() {
   }, [storyIndex, currentLine, snap?.phase])
 
   /** 一局的开局选项：编队、抉择、倾向、难度词条与已解锁的 Boss 遗物池，全部从存档现读。 */
+  // R714：从远征路线带节点进来后，选抉择/换编队/调进阶都要保留原节点（否则补给与精英加成被悄悄重置成普通战役）。
   const runOptions = (extra: { team?: string[]; choice?: ChoiceEffect; nodeKind?: MapNodeKind } = {}) => ({
     team: extra.team ?? team,
     choice: extra.choice ?? choiceResolved?.effect ?? {},
     affinity: save.affinity,
     ascension: save.ascension,
     bossPool: unlockedRelics(save.unlockPoints),
-    nodeKind: extra.nodeKind ?? ('battle' as MapNodeKind),
+    nodeKind: extra.nodeKind ?? stateRef.current?.nodeKind ?? ('battle' as MapNodeKind),
     codexSeen: save.codexSeen,
   })
 
@@ -497,9 +498,21 @@ export function SiegePage() {
 
   /** 换编队：主将是第一位，最多三人；同样重建这一局让天赋立刻生效。 */
   const toggleMember = (id: string) => {
-    const next = team.includes(id) ? team.filter((one) => one !== id) : [...team, id].slice(-3)
-    if (next.length === 0) return
+    // R714：旧写法 `[...team, id].slice(-3)` 在三人满员时再点第四人会把第一位主将悄悄挤掉；
+    // 现在满员时换掉最后一位辅佐（主将始终保留），点已入队的人则下掉（不下掉最后一位）。
+    if (team.includes(id)) {
+      if (team.length <= 1) return
+      const next = team.filter((one) => one !== id)
+      setTeam(next)
+      persistTeam(next)
+      return
+    }
+    const next = team.length >= 3 ? [...team.slice(0, 2), id] : [...team, id]
     setTeam(next)
+    persistTeam(next)
+  }
+  const persistTeam = (next: string[]) => {
+    if (next.length === 0) return
     setSave((prev) => {
       const merged = { ...prev, team: next }
       try { window.localStorage.setItem(SIEGE_STORAGE_KEY, serializeSiegeSave(merged)) } catch { /* 隐私模式 */ }
@@ -522,12 +535,52 @@ export function SiegePage() {
     setSnap(fresh)
   }
 
+  // R714：点手牌（鼠标与数字键）走同一套判定；点不动时给原因，而不是默默选中后点空地被清掉。
+  const pickCard = (id: string) => {
+    const cur = stateRef.current
+    if (!cur) return
+    if (selectedCard === id) { setSelectedCard(null); setCardNote(''); return }
+    const card = cardById(codexRef.current, id)
+    if (!card) return
+    if (cur.towers.length >= cur.maxTowers) {
+      setSelectedCard(null); setSelectedTower(null)
+      setCardNote(`塔位已满 ${cur.towers.length}/${cur.maxTowers}：先升级、出售或融合腾位，不能再部署`)
+      return
+    }
+    if (cur.bandwidth < deployCost(cur, card)) {
+      setSelectedCard(null); setSelectedTower(null)
+      setCardNote(`带宽不足：这张卡要 ${deployCost(cur, card)} 带宽，现在只有 ${Math.floor(cur.bandwidth)}`)
+      return
+    }
+    setSelectedCard(id); setSelectedTower(null); setCardNote('')
+  }
+
+  /** 为什么这一格放不了：给具体原因，避免点了没反应。 */
+  const deployReason = (cell: number): string => {
+    const cur = stateRef.current
+    const card = selectedCard ? cardById(codexRef.current, selectedCard) : undefined
+    if (!cur || !card) return '这里不能部署'
+    if (cur.choice.bannedTower === card.tower) return `本章抉择禁用「${TOWER_CLASSES.find((one) => one.id === card.tower)?.name ?? card.tower}」，换一类塔或别的卡`
+    if (cur.bossRule.kind === 'banTower' && cur.wave === cur.waveTotal && cur.bossRule.tower === card.tower) return `Boss 波禁用「${towerClassOf(card.tower).name}」，不能再部署`
+    if (cur.towers.length >= cur.maxTowers) return `塔位已满 ${cur.towers.length}/${cur.maxTowers}`
+    if (cur.bandwidth < deployCost(cur, card)) return `带宽不足（要 ${deployCost(cur, card)}，现在 ${Math.floor(cur.bandwidth)}）`
+    if (cur.towers.some((one) => one.cell === cell)) return '这一格已经有塔了'
+    if (siegePath(cur.topicId).includes(cell)) return '路径格是敌人走的道，塔只能放在旁边的空地（点路径上的敌人可标集火）'
+    return '这里不能部署'
+  }
+
   // 鼠标点击和键盘 Enter 走同一条落子逻辑，画布不另算一份游戏状态。
   const activateCell = (cell: number) => {
-    // R701：拦截闸放置态——这次点击就落在路径格上放闸（非法格会被引擎拒掉）。
+    // R701：拦截闸放置态——落在路径空格上才放闸并退出；非法格保留放置态并说明原因。
     if (placingBlocker) {
-      apply((s) => placeBlocker(s, cell))
-      setPlacingBlocker(false)
+      const cur = stateRef.current
+      if (!cur) return
+      if (canPlaceBlocker(cur, cell)) {
+        apply((s) => placeBlocker(s, cell))
+        setPlacingBlocker(false)
+      } else {
+        setCardNote('拦截闸只能放在路径空格上（最多 2 座、4 带宽，且只在布阵期/波间）')
+      }
       return
     }
     const tower = stateRef.current?.towers.find((one) => one.cell === cell)
@@ -536,7 +589,12 @@ export function SiegePage() {
       setSelectedCard(null)
       return
     }
-    if (selectedCard) {
+    const cur = stateRef.current
+    if (selectedCard && cur) {
+      if (!canDeploy(cur, codexRef.current, selectedCard, cell)) {
+        setCardNote(deployReason(cell))
+        return // 保留选中的卡，玩家可以直接再点一格
+      }
       apply((s, c) => deployTower(s, c, selectedCard, cell))
       setSelectedCard(null)
     } else {
@@ -561,7 +619,7 @@ export function SiegePage() {
     else if (key === 'Escape') { setSelectedCard(null); setSelectedTower(null); setPlacingBlocker(false) }
     else if (/^[1-9]$/.test(key)) {
       const id = stateRef.current?.hand[Number(key) - 1]
-      if (id) { setSelectedCard(id); setSelectedTower(null) }
+      if (id) pickCard(id)
     } else return
     event.preventDefault()
     if (next !== null) { setCursorCell(next); setHoverCell(null) }
@@ -693,12 +751,14 @@ export function SiegePage() {
               ))}
             </div>
             {choiceResolved ? (
-              <p className="siege-choice-reply">{heroOf(beat.heroId).name}：{choiceResolved.reply} · 相干倾向 {choiceResolved.affinity >= 0 ? '+' : ''}{choiceResolved.affinity}</p>
+              <p className="siege-choice-reply">
+                {heroOf(beat.heroId).name}：{choiceResolved.reply} · 实际效果：{choiceEffectText(choiceResolved.effect) || '无'} · 相干倾向 {choiceResolved.affinity >= 0 ? '+' : ''}{choiceResolved.affinity}
+              </p>
             ) : null}
           </div>
 
           <div className="siege-team" role="group" aria-label="守望者编队">
-            <div className="siege-team-head">守望者编队 · 第一位是主将（专属技由主将决定，天赋 100%）· 辅佐位天赋按 60% 生效 · 当前 {teamBonus(team).bonds.length} 对羁绊</div>
+            <div className="siege-team-head">守望者编队 · 第一位是主将（专属技由主将决定，天赋 100%）· 辅佐位天赋按 60% 生效 · 满员时点新人会替换最后一位辅佐 · 当前 {teamBonus(team).bonds.length} 对羁绊</div>
             <div className="siege-team-list">
               {HEROES.map((hero) => (
                 <button type="button" key={hero.id}
@@ -891,7 +951,7 @@ export function SiegePage() {
                     )
                   })}
                 </div>
-                <p className="siege-route-hint">共 {routeNodes.length} 个节点 / {mapLayers(routeNodes).length} 段；精英与相干核心清完波必出 Boss 级遗物三选一，篝火回相干度、补给站换带宽。</p>
+                <p className="siege-route-hint">共 {routeNodes.length} 个节点 / {mapLayers(routeNodes).length} 段；精英/补给站/相干核心开局就送一次遗物三选一，精英敌方血量 +12%，篝火拔高相干度上限，补给站额外给 14 带宽。</p>
               </div>
             ) : null}
 
@@ -1007,9 +1067,13 @@ export function SiegePage() {
                 </div>
               ) : null}
             </div>
-            {state.betweenWaves && state.offer.length > 0 ? (
+            {state.offer.length > 0 && (state.betweenWaves || (state.preparing && state.wave === 1)) ? (
               <div className="siege-offer" role="group" aria-label="三选一战术遗物">
-                <div className="siege-offer-head">第 {state.wave} 波清空 · 三选一战术遗物（选一条永久改写规则 · 选定前有一道知识检定）</div>
+                <div className="siege-offer-head">
+                  {state.preparing && state.wave === 1
+                    ? `节点开局补给 · 三选一战术遗物（${NODE_KINDS[state.nodeKind].name}；选一条永久改写规则 · 选定前有一道知识检定）`
+                    : `第 ${state.wave} 波清空 · 三选一战术遗物（选一条永久改写规则 · 选定前有一道知识检定）`}
+                </div>
                 <div className="siege-offer-list">
                   {state.offer.map((id) => {
                     const one = relicOf(id)
@@ -1068,12 +1132,7 @@ export function SiegePage() {
                     type="button"
                     key={id}
                     className={`siege-card${selectedCard === id ? ' is-selected' : ''}${afford && room ? '' : ' is-poor'}`}
-                    onClick={() => {
-                      if (selectedCard === id) { setSelectedCard(null); setCardNote(''); return }
-                      if (!room) { setSelectedCard(null); setSelectedTower(null); setCardNote(`塔位已满 ${state.towers.length}/${state.maxTowers}：先升级、出售或融合腾位，不能再部署`); return }
-                      if (!afford) { setSelectedCard(null); setSelectedTower(null); setCardNote(`带宽不足：这张卡要 ${deployCost(state, card)} 带宽，现在只有 ${Math.floor(state.bandwidth)}`); return }
-                      setSelectedCard(id); setSelectedTower(null); setCardNote('')
-                    }}
+                    onClick={() => pickCard(id)}
                   >
                     <span className="siege-card-top"><i style={{ color: cls.color }}>{cls.glyph}</i>{cls.short}<em>{'★'.repeat(card.rarity)}</em></span>
                     <span className="siege-card-name">{card.title}</span>

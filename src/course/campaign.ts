@@ -25,7 +25,7 @@ export type BossRule = {
 
 /** 13 章各一条 Boss 机制，循环取五类；每条都写清「评委能复现的对策」。 */
 export const BOSS_RULES: BossRule[] = [
-  { id: 'silence', name: '静默令', desc: 'Boss 波禁用放大塔，改用滤波与连锁顶住', kind: 'banTower', tower: 'amp', value: 1 },
+  { id: 'silence', name: '静默令', desc: 'Boss 波不能再部署放大塔（已在场的仍开火），改用滤波与连锁顶住', kind: 'banTower', tower: 'amp', value: 1 },
   { id: 'drift', name: '频段漂移', desc: 'Boss 归一到多径衰落，阵列塔是它的天敌', kind: 'bandShift', band: 'fade', value: 1 },
   { id: 'shell', name: '相位护壳', desc: 'Boss 血量 ×1.8，靠克制与连击磨', kind: 'shield', value: 1.8 },
   { id: 'surge', name: '突发冲刺', desc: 'Boss 速度 ×1.5，先摆减速塔', kind: 'haste', value: 1.5 },
@@ -196,12 +196,12 @@ export function mapLayers(nodes: MapNode[]): number[] {
 /** 节点类型的玩法说明：分支不只是装饰，选哪条路影响本章开局补给。 */
 export const NODE_KINDS: Record<MapNodeKind, { name: string; glyph: string; desc: string }> = {
   battle: { name: '常规战役', glyph: '⚔', desc: '标准波次，清空后三选一遗物' },
-  elite: { name: '精英防线', glyph: '✦', desc: '敌方更凶，清空后必出 Boss 级遗物三选一' },
-  event: { name: '随机事件', glyph: '?', desc: '章间过场事件，给一段剧情与一次资源交换' },
+  elite: { name: '精英防线', glyph: '✦', desc: '敌方血量 +12%；开局就送一次遗物三选一，清空后已解锁的 Boss 遗物也可进池' },
+  event: { name: '随机事件', glyph: '?', desc: '开局带宽 +6、能量 +6，换一口气' },
   rest: { name: '篝火休整', glyph: '♨', desc: '提高相干度上限 18 并回满' },
-  shop: { name: '补给站', glyph: '⌂', desc: '用带宽换一次额外遗物挑选' },
-  quiz: { name: '检定挑战', glyph: '◎', desc: '多一次知识检定，答对给能量与连击' },
-  boss: { name: '相干核心', glyph: '✧', desc: '最终章，Boss 特殊规则生效' },
+  shop: { name: '补给站', glyph: '⌂', desc: '开局带宽 +14，并直接从三选一里挑一件遗物' },
+  quiz: { name: '检定挑战', glyph: '◎', desc: '开局能量 +12；本章答对检定照常叠连击与能量' },
+  boss: { name: '相干核心', glyph: '✧', desc: '最终章，Boss 特殊规则生效；开局能量 +8 并送一次遗物三选一' },
 }
 
 /** 节点开局补给：把「选哪条路」变成真实的资源差异。 */

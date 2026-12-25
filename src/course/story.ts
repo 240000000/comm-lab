@@ -131,12 +131,12 @@ const TEMPLATES: Array<{
     build: () => ({ bandwidth: 6, reply: '「慢一点，但每一格都算数。」' }),
   },
   {
-    id: 'risk', kind: '++-', text: '透支抢攻：抽干相干度，换一波爆发', cost: '−6 相干度 · +10 能量、主塔类 +20%',
+    id: 'risk', kind: '++-', text: '透支抢攻：抽干相干度，换一波爆发', cost: '−6 相干度 · +10 能量、主塔类 +20% · 敌方 +8%',
     affinity: -1,
     build: (ctx) => ({ energy: 10, core: -6, tower: ctx.tower, towerBonus: 0.2, enemyScale: 1.08, reply: '「借来的力气，迟早要还。」' }),
   },
   {
-    id: 'insight', kind: '+', text: '翻书求证：拿这一屏的结论换一次检定', cost: '−4 带宽 · 多一次知识检定',
+    id: 'insight', kind: '+', text: '翻书求证：拿这一屏的结论换一次检定', cost: '−4 带宽 · 每波答对奖励次数 +1',
     affinity: 1,
     build: () => ({ bandwidth: -4, extraQuiz: 1, reply: '「题答对了，比多摆一座塔划算。」' }),
   },
@@ -151,7 +151,7 @@ const TEMPLATES: Array<{
     },
   },
   {
-    id: 'bond', kind: '+', text: '托付同伴：让守望者替你扛这一波', cost: '本章病害更凶 · 主将技能冷却减半',
+    id: 'bond', kind: '+', text: '托付同伴：让守望者替你扛这一波', cost: '敌方强度 +12% · 主将技能冷却减半',
     affinity: 1,
     build: () => ({ skillCdScale: 0.5, enemyScale: 1.12, reply: '「交给我，你去把塔阵摆完。」' }),
   },
@@ -181,10 +181,13 @@ export function chapterChoices(topicId: string, seed = 20261219): StoryChoice[] 
   const third = pick(7)
   const chosen = [steady, risk, third].filter((one, i, arr) => arr.findIndex((x) => x.id === one.id) === i)
   if (chosen.length < 3) chosen.push(TEMPLATES.find((one) => !chosen.includes(one))!)
+  // R714：代价文案里写清「封的是哪一类塔」「多的是哪种额度」，不再用模糊的「一类塔 / 一次检定」。
+  const towerShort = TOWER_CLASSES.find((one) => one.id === tower)?.short ?? '主塔类'
   return chosen.slice(0, 3).map((tpl) => {
     const built = tpl.build(ctx)
     const { reply, ...effect } = built
-    return { id: `${topicId}-${tpl.id}`, kind: tpl.kind, text: tpl.text, cost: tpl.cost, effect, affinity: tpl.affinity, reply }
+    const cost = tpl.id === 'sacrifice' ? `本章禁用「${towerShort}」塔 · +14 带宽` : tpl.cost
+    return { id: `${topicId}-${tpl.id}`, kind: tpl.kind, text: tpl.text, cost, effect, affinity: tpl.affinity, reply }
   })
 }
 
@@ -210,6 +213,26 @@ export function resolveChoice(beat: StoryBeat, choiceId: string): {
   const choice = beat.choices.find((one) => one.id === choiceId)
   if (!choice) return null
   return { effect: choice.effect, affinity: choice.affinity, reply: choice.reply, choice }
+}
+
+/** 把抉择效果翻成一句人话：选完后在页面原样亮出来，别让玩家自己猜封了哪类塔、拿到了什么。 */
+export function choiceEffectText(effect: ChoiceEffect): string {
+  const parts: string[] = []
+  if (effect.bandwidth) parts.push(`带宽 ${effect.bandwidth > 0 ? '+' : ''}${effect.bandwidth}`)
+  if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`)
+  if (effect.core) parts.push(`相干度 ${effect.core > 0 ? '+' : ''}${effect.core}`)
+  if (effect.tower && effect.towerBonus) {
+    const short = TOWER_CLASSES.find((one) => one.id === effect.tower)?.short ?? effect.tower
+    parts.push(`${short}塔伤害 +${Math.round(effect.towerBonus * 100)}%`)
+  }
+  if (effect.bannedTower) {
+    const name = TOWER_CLASSES.find((one) => one.id === effect.bannedTower)?.name ?? effect.bannedTower
+    parts.push(`本章禁用「${name}」`)
+  }
+  if (effect.extraQuiz) parts.push(`每波答对奖励次数 ${effect.extraQuiz > 0 ? '+' : ''}${effect.extraQuiz}`)
+  if (effect.skillCdScale && effect.skillCdScale !== 1) parts.push(`主将技能冷却 ×${effect.skillCdScale}`)
+  if (effect.enemyScale && effect.enemyScale !== 1) parts.push(`敌方强度 ×${effect.enemyScale}`)
+  return parts.join(' · ')
 }
 
 /** 结局尾声：把三种结局翻成带人物的对话，供结算页播放。 */

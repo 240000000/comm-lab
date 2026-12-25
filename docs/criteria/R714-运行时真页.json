@@ -1,0 +1,232 @@
+{
+  "checked": 25,
+  "problems": [],
+  "rows": [
+    {
+      "route": "(首页)",
+      "bodyLen": 1348,
+      "mainLen": 1229,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/course",
+      "bodyLen": 1186,
+      "mainLen": 1032,
+      "canvases": 2,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/solve",
+      "bodyLen": 350,
+      "mainLen": 311,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/qam",
+      "bodyLen": 1096,
+      "mainLen": 1236,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/conv",
+      "bodyLen": 2407,
+      "mainLen": 2399,
+      "canvases": 2,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/ofdm",
+      "bodyLen": 1052,
+      "mainLen": 1346,
+      "canvases": 4,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/mission",
+      "bodyLen": 1213,
+      "mainLen": 1206,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/path",
+      "bodyLen": 682,
+      "mainLen": 613,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/calendar",
+      "bodyLen": 930,
+      "mainLen": 1120,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/counterexamples",
+      "bodyLen": 101144,
+      "mainLen": 93450,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/review",
+      "bodyLen": 1061,
+      "mainLen": 1005,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/search",
+      "bodyLen": 96,
+      "mainLen": 83,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/lesson",
+      "bodyLen": 381,
+      "mainLen": 827,
+      "canvases": 2,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/report",
+      "bodyLen": 1349,
+      "mainLen": 1225,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/project?id=comm",
+      "bodyLen": 2111,
+      "mainLen": 2014,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/arcade",
+      "bodyLen": 843,
+      "mainLen": 764,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/siege",
+      "bodyLen": 1077,
+      "mainLen": 991,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/limits",
+      "bodyLen": 3895,
+      "mainLen": 3802,
+      "canvases": 1,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=signals",
+      "bodyLen": 1065,
+      "mainLen": 3565,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=dsp",
+      "bodyLen": 1047,
+      "mainLen": 3769,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=dsp-downey",
+      "bodyLen": 1094,
+      "mainLen": 3550,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=comm",
+      "bodyLen": 970,
+      "mainLen": 3716,
+      "canvases": 2,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=circuit",
+      "bodyLen": 1112,
+      "mainLen": 3655,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=mit6003",
+      "bodyLen": 1043,
+      "mainLen": 3424,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    },
+    {
+      "route": "#/pack?id=image",
+      "bodyLen": 1037,
+      "mainLen": 3322,
+      "canvases": 3,
+      "blankCanvas": 0,
+      "events": [],
+      "issues": []
+    }
+  ],
+  "generated": "2026-12-25T14:52:23.836Z"
+}

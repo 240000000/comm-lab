@@ -1370,3 +1370,48 @@ test('R713 平衡基线：收掉无限回血后，熟练打法 12 章可守；�
   assert.ok(report.leaks >= 40 || casual.phase === 'lost', `随意打法应漏掉大量敌人：leaks=${report.leaks}`)
   assert.ok(casual.phase === 'lost' || report.stars <= 2, '漏一半的随意打法不该拿三星')
 })
+
+
+test('R714 远征节点补给兑现：精英/补给站/相干核心开局即出三选一遗物，布阵期就能领', () => {
+  const codexBase = codex
+  const battle = beginBattle(startSiege(codexBase, 'ch05', 7, { nodeKind: 'battle' }), true)
+  assert.deepEqual(battle.offer, [], '常规战役没有开局遗物')
+  const eliteStart = startSiege(codexBase, 'ch05', 7, { nodeKind: 'elite', bossPool: ['over-sampling'] })
+  assert.equal(eliteStart.offer.length, 3, '精英防线开局送三选一')
+  assert.ok(eliteStart.offer.every((id) => !!relicOf(id)), '开局遗物都是真遗物')
+  assert.equal(new Set(eliteStart.offer).size, 3, '三选一不重复')
+  const elite = beginBattle(eliteStart, true)
+  assert.equal(canPickRelic(elite, elite.offer[0]), true, '布阵期第 1 波就能领节点遗物')
+  const armed = pickRelic(elite, codexBase, elite.offer[0])
+  assert.ok(armed.pendingQuiz, '领遗物照旧要过知识检定')
+  const wrong = answerQuiz(armed, codexBase, (armed.pendingQuiz!.quiz.answer + 1) % armed.pendingQuiz!.quiz.options.length)
+  assert.deepEqual(wrong.relics, [], '答错不入账')
+  assert.equal(wrong.bandwidth, elite.bandwidth - WRONG_QUIZ_FINE)
+  assert.equal(wrong.offer.length, 3, '答错后选项还在')
+  const right = answerQuiz(armed, codexBase, armed.pendingQuiz!.quiz.answer)
+  assert.deepEqual(right.relics, [elite.offer[0]], '答对入账')
+  assert.equal(right.offer.length, 0, '领完清空选项')
+  // 没领就开打后，布阵期结束就不再能领
+  const launched = launchWave(elite)
+  assert.equal(canPickRelic(launched, elite.offer[0]), false, '开打后不能补领开局遗物')
+  for (const kind of ['shop', 'boss'] as const) {
+    const node = beginBattle(startSiege(codexBase, 'ch05', 7, { nodeKind: kind, bossPool: ['over-sampling'] }), true)
+    assert.equal(node.offer.length, 3, `${kind} 节点也应开局送三选一`)
+  }
+  // 精英防线「敌方更凶」真的落在血量系数上
+  assert.ok(eliteStart.enemyScale >= battle.enemyScale + 0.12 - 1e-9, '精英节点敌方血量 +12%')
+  assert.equal(startSiege(codexBase, 'ch05', 7, { nodeKind: 'rest' }).offer.length, 0, '篝火不送遗物')
+})
+
+test('R714 精英节点血量实测：同 seed 同波次精英怪比常规战役硬 12%', () => {
+  const hpAt = (nodeKind: 'battle' | 'elite') => {
+    let st = beginBattle(startSiege(codex, 'ch01', 7, { nodeKind }), true)
+    st = launchWave(st)
+    for (let i = 0; i < 120 && st.enemies.length === 0; i += 1) st = stepSiege(st)
+    return st.enemies[0]?.maxHp ?? 0
+  }
+  const base = hpAt('battle')
+  const elite = hpAt('elite')
+  assert.ok(base > 0 && elite > base, '精英怪应更硬')
+  assert.ok(Math.abs(elite / base - 1.12) < 0.03, `精英血量倍率应约 1.12，实际 ${(elite / base).toFixed(3)}`)
+})
