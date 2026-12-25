@@ -76,7 +76,7 @@ function beyondWhitelist(text: string): boolean {
   return DIAGRAM_OFF_LIMITS.test(text)
 }
 
-const IDLE_NOTE = '上传一张题目截图，或者直接点下面的内置样本——接了模型就让模型看图答，没接就走离线三题。'
+const IDLE_NOTE = '上传一张题目截图，或者直接点下面的内置样本——接了模型就让模型看图答，没接就走离线四题。'
 
 /**
  * 右栏 iframe 的地址。

@@ -695,7 +695,7 @@ export default function App() {
               <span className="path-body">
                 <span className="path-no">③</span>
                 <span className="path-title">拖滑块看它失效</span>
-                <span className="path-line">第 6 章把滚降系数拉大、采样点拖偏，黄色警示会告诉你眼图闭了。</span>
+                <span className="path-line">第 6 章把滚降系数压小、采样点拖偏，黄色警示会告诉你眼图闭了。</span>
               </span>
             </a>
           </li>

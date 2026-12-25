@@ -9,7 +9,7 @@
  * 端点地址不写死在代码里：运行时读 `public/answer-config.json`，
  * 里面只有 `{ "endpoint": "...", "model": "..." }` 这类不含密钥的配置；
  * key 放在同源的转发层（或本机代理）里，仓库里绝不能出现。
- * 没有配置端点时返回 `{ status: 'offline' }`，界面走离线三题。
+ * 没有配置端点时返回 `{ status: 'offline' }`，界面走离线样题。
  */
 
 import { parseDiagram, type DiagramSpec } from './diagram.ts'

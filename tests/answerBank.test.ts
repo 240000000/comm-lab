@@ -72,9 +72,10 @@ test('题面带宽与 S/N 都对得上时仍然命中对应那道', () => {
   assert.equal(pickProblem('带宽 4 kHz，S/N = 30 dB', 4), undefined)
 })
 
-test('无端点说「不在内置的三道示例里」，有端点时不出现这句', () => {
-  assert.match(noSampleHint(false), /不在内置的三道示例里/)
-  assert.doesNotMatch(noSampleHint(true), /不在内置的三道示例里/)
+test('无端点说「不在内置的示例里」，有端点时不出现这句；数量与 ANSWER_BANK 一致', () => {
+  assert.match(noSampleHint(false), /不在内置的四道示例里/)
+  assert.doesNotMatch(noSampleHint(true), /不在内置的四道示例里/)
+  assert.equal(ANSWER_BANK.length, 4, '样题数量变了要同步改这段文案断言')
 })
 
 test('右栏默认档提示只描述默认档，不冒充答案', () => {

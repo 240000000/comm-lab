@@ -20,6 +20,12 @@ export type CommandResult = {
   order?: number
   /** 回给用户的一句话，面板上原样显示。 */
   reply: string
+  /**
+   * R718：reject 时是否值得再交给模型规划一次。
+   * 只有「本地真没听懂」这一句才为 true；越界档位（256QAM）、追问目标档位、空输入
+   * 都已经有明确边界回话，面板直接显示，不再为它去联网问模型。
+   */
+  askModel?: boolean
 }
 
 export type CommandState = {
@@ -153,5 +159,6 @@ export function parseCommand(input: string, state: CommandState): CommandResult 
   return {
     action: 'reject',
     reply: '这句没听懂。现在认五条：换阶数、噪声调大、噪声调小、重跑、重置。',
+    askModel: true,
   }
 }

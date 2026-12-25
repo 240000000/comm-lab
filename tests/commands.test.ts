@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { SNR_MAX, SNR_MIN, parseCommand } from '../src/core/commands.ts'
 
 test('噪声调大：12 dB 上一档到 13 dB', () => {
@@ -134,4 +135,27 @@ test('换阶数也是纯函数：同样的输入与状态返回同样的目标�
   const first = parseCommand('换成 64', { snrDb: 5, order: 4 })
   const second = parseCommand('换成 64', { snrDb: 5, order: 4 })
   assert.deepEqual(first, second)
+})
+
+
+test('R718 边界回话不再转给模型：越界档位/缺目标/空句 askModel 不为 true，只有「没听懂」才 askModel', () => {
+  for (const input of ['换成 256QAM', '换成 256', '换阶数', '', '   ']) {
+    const r = parseCommand(input, { snrDb: 12, order: 16 })
+    assert.equal(r.action, 'reject', `${input} 应是 reject`)
+    assert.notEqual(r.askModel, true, `${input} 已有明确边界回话，不该再去问模型`)
+    assert.ok(r.reply.length > 0)
+  }
+  for (const input of ['今天天气不错', 'asdf', '!!!']) {
+    const r = parseCommand(input, { snrDb: 12, order: 16 })
+    assert.equal(r.action, 'reject')
+    assert.equal(r.askModel, true, `${input} 本地没听懂，才交给模型`)
+  }
+  // 真动作不携带 askModel（面板按 action 直接执行，不问模型）
+  assert.notEqual(parseCommand('换成 64QAM', { snrDb: 12, order: 16 }).askModel, true)
+})
+
+test('R718 指令面板在 reject 时先看 askModel，边界回话直接显示', () => {
+  const src = readFileSync(new URL('../src/labs/CommandPanel.tsx', import.meta.url), 'utf8')
+  assert.match(src, /if \(!result\.askModel\) \{\s*setReply\(result\.reply\)\s*return\s*\}/)
+  assert.ok(src.indexOf('if (!result.askModel)') < src.indexOf("setReply('本地规则没认出这句，正在问模型……')"), '边界回话判断要在问模型之前')
 })

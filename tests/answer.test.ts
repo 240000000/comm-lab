@@ -56,7 +56,7 @@ test('内置题：m 序列周期等于第 12 章实验台的读数', () => {
   assert.equal(printed, 2 ** stages - 1)
 })
 
-test('定位：三题的题面各自落到对应章节', () => {
+test('定位：四题的题面各自落到对应章节', () => {
   for (const problem of ANSWER_BANK) {
     const located = locateProblem(problem.prompt)
     assert.ok(located, `${problem.id} 没定位出结果`)

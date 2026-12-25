@@ -47,6 +47,12 @@ export function CommandPanel({ order, snrDb, onSnrChange, onOrderChange, onRerun
       return
     }
 
+    // R718：边界回话（越界档位、缺目标、空输入）已经有明确答复，直接显示，不联网；只有本地真没听懂才问模型。
+    if (!result.askModel) {
+      setReply(result.reply)
+      return
+    }
+
     setBusy(true)
     setReply('本地规则没认出这句，正在问模型……')
     const planned = await askPlanner(text, { order, snrDb })

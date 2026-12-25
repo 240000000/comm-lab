@@ -2,7 +2,7 @@ import type { AnswerResult } from './provider.ts'
 import { chapterByNo } from '../core/course.ts'
 
 /**
- * 内置题库：三题都能离线演示，答案与步骤是硬编码的，
+ * 内置题库：每道都能离线演示，答案与步骤是硬编码的，
  * 但每个数字都在 tests/answer.test.ts 里用 core 的既有函数复算过。
  */
 export type BankProblem = {
@@ -224,9 +224,12 @@ export function pickProblem(text: string, chapter: number): BankProblem | undefi
   })
 }
 
-/** 卡片 1 顶部的常驻提示：离线时只认内置三题，接上端点后才什么题都能解。 */
+/** 样题数量写成中文，加题时提示语自动跟着变（R718：原来写死「三道」，实际有四道）。 */
+const SAMPLE_COUNT_ZH = '零一二三四五六七八九十'[ANSWER_BANK.length] ?? String(ANSWER_BANK.length)
+
+/** 卡片 1 顶部的常驻提示：离线时只认内置样题，接上端点后才什么题都能解。 */
 export const OFFLINE_ONLY_HINT =
-  '离线模式只认内置的三道示例题；接上端点后可以解任意题，图直接交给模型看。'
+  `离线模式只认内置的${SAMPLE_COUNT_ZH}道示例题；接上端点后可以解任意题，图直接交给模型看。`
 
 /** 端点按来源白名单把请求挡回来（换端口打开就全体 403，浏览器预检时甚至只报 Failed to fetch）：这条路当前地址走不通，界面要标成演示。 */
 export const ORIGIN_BLOCKED_HINT =
@@ -238,7 +241,7 @@ export const NO_CHAPTER_HINT =
 
 /** B 态：定位到第 N 章，但题库里没有这道题。 */
 export const NO_SAMPLE_HINT_OFFLINE =
-  '这道题不在内置的三道示例里。离线模式只能演示这三道；配置端点后可用模型解任意题。'
+  `这道题不在内置的${SAMPLE_COUNT_ZH}道示例里。离线模式只能演示这${SAMPLE_COUNT_ZH}道；配置端点后可用模型解任意题。`
 
 export const NO_SAMPLE_HINT_WIRED =
   '这道题没匹配到内置示例。模型已经接上了，换一张更清楚的截图再让它看一次。'
@@ -248,7 +251,7 @@ export function noSampleHint(wired: boolean): string {
 }
 
 /** C 态：模型调用失败时的收尾建议。 */
-export const MODEL_ERROR_TAIL = '可以先用内置三道示例题。'
+export const MODEL_ERROR_TAIL = `可以先用内置${SAMPLE_COUNT_ZH}道示例题。`
 
 /** 右栏没有 preset 时的那行小字：说清右栏只是默认档，不是这道题的答案。 */
 export const DEFAULT_FRAME_HINT =
