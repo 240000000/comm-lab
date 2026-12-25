@@ -157,6 +157,10 @@ export type SiegeBlocker = {
 }
 
 export const BLOCKER_COST = 4
+/** 知识检定答错：这一步作废，并扣这么多带宽（R703）。 */
+export const WRONG_QUIZ_FINE = 2
+/** 初始塔位上限：每清 2 波 +1（R703）。 */
+export const TOWER_CAP_START = 3
 export const BLOCKER_MAX = 2
 export const BLOCKER_HP = 28
 /** 重抽手牌的花费（带宽）。 */
@@ -471,7 +475,7 @@ export function startSiege(codex: CodexCard[], topicId: string, seed = 20261219,
     preparing: true,
     quizCharges: Math.max(0, 2 + (choice.extraQuiz ?? 0) + relic.quizCharges + asc.quizCharges),
     lastQuizId: '',
-    maxTowers: 6,
+    maxTowers: TOWER_CAP_START,
     towers: [],
     enemies: [],
     projectiles: [],
@@ -580,7 +584,7 @@ function armQuiz(state: SiegeState, codex: CodexCard[], cardId: string, action: 
   const pick = pool[idx]
   state.lastQuizId = pick.id
   state.pendingQuiz = { quiz: pick.quiz, cardId: pick.id, action }
-  note(state, `知识检定 · ${pick.title.slice(0, 18)}：答对强化这一步`)
+  note(state, `知识检定 · ${pick.title.slice(0, 18)}：答对才放行，答错作废`)
   return true
 }
 
@@ -626,7 +630,7 @@ export function canDeploy(state: SiegeState, codex: CodexCard[], cardId: string,
 export function deployTower(state: SiegeState, codex: CodexCard[], cardId: string, cell: number): SiegeState {
   if (!canDeploy(state, codex, cardId, cell)) return state
   const next = cloneState(state)
-  // R698：部署必挂知识检定（不再受每波次数限制）；答对才拿本波奖励额度，答错照常落塔。
+  // R698 部署必挂知识检定；R703 答错不再照常落塔——作废并扣带宽。
   if (armQuiz(next, codex, cardId, { kind: 'deploy', cardId, cell })) return next
   return applyDeploy(next, codex, cardId, cell, false)
 }
@@ -883,14 +887,20 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
     }
   } else {
     next.combo = 0
-    note(next, `检定答错 · 正确答案：${pending.quiz.options[pending.quiz.answer]}`)
+    // R703：答错这一步作废（不落塔/不升级/不放技能/不选遗物），并扣一点带宽当试错成本。
+    const fine = Math.min(next.bandwidth, WRONG_QUIZ_FINE)
+    next.bandwidth -= fine
+    note(next, `检定答错 · 这一步作废${fine > 0 ? `（扣 ${Math.ceil(fine)} 带宽）` : ''} · 正确答案：${pending.quiz.options[pending.quiz.answer]}`)
   }
-  const action = pending.action
-  if (action.kind === 'deploy') next = applyDeploy(next, codex, action.cardId, action.cell, right)
-  else if (action.kind === 'upgrade') next = applyUpgrade(next, codex, action.uid, right)
-  else if (action.kind === 'relic') next = applyPickRelic(next, action.relicId)
-  else if (action.kind === 'hero') next = applyHeroSkill(next, codex)
-  else next = applySkill(next, action.skill, right)
+  if (right) {
+    // R703：答对 = 放行（不再额外送强化等级）；答错已在上面作废。
+    const action = pending.action
+    if (action.kind === 'deploy') next = applyDeploy(next, codex, action.cardId, action.cell, false)
+    else if (action.kind === 'upgrade') next = applyUpgrade(next, codex, action.uid, false)
+    else if (action.kind === 'relic') next = applyPickRelic(next, action.relicId)
+    else if (action.kind === 'hero') next = applyHeroSkill(next, codex)
+    else next = applySkill(next, action.skill, false)
+  }
   return next
 }
 
@@ -1201,6 +1211,8 @@ function waveStep(state: SiegeState): void {
     return
   }
   state.betweenWaves = true
+  // R703：每清 2 波，塔位上限 +1（初始 3 → 8 波内长到 6）。
+  if (state.wave % 2 === 0) state.maxTowers += 1
   const asc = ascensionRule(state.ascension)
   const gain = Math.max(2, 7 + Math.floor(state.wave * 0.6) + state.relic.waveBandwidth + asc.waveBandwidth
     - (state.relics.includes('wideband-array') ? 4 : 0))

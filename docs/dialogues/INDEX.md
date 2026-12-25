@@ -3931,3 +3931,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 用户（2026-12-22）：「逻辑上可以把图和文字分开，可以多放图」
 - `docs/works-intro.md` 补图 2 张（首页扩展模式、课程视图，共 3 张）并删去重复与悬空的「图注：」；`scripts/make-pdf.mjs` 改用 `gfm+implicit_figures`，PDF 上图题由 figcaption 真正显示。
 - 门禁：1217 测试，240 断言；报告 18 页 / 介绍 9 页；commit + tag R710，交付物重出。
+### R711 答错作废 · 初始塔削弱 · 塔位 3 起每 2 波 +1
+- 存档：docs/dialogues/session-556.md
+- 用户：① 答对答错都能部署有问题（要么答错部署不了要么有惩罚）；② 初始装置各方面能力太强；③ 部署上限初始 3、每 2 波 +1。
+- `siege.ts`：`answerQuiz` 答错 → 这一步作废（deploy/upgrade/relic/hero/skill 全不执行）+ 扣 `WRONG_QUIZ_FINE=2` 带宽 + 连击清零；答对不再送 boost（applyDeploy/applyUpgrade/applySkill 传 false）；`TOWER_CAP_START=3`，`waveStep` 每清偶数波 `maxTowers += 1`。
+- `codex.ts` `statsOf`：power 3+r+round(bonus×0.5)、range 1+floor(r/2)、cooldown max(8, 30−3r)。页面文案改成「答对才执行/答错作废扣 2 带宽」、塔位 title 写「初始 3 座，每清 2 波 +1」。
+- 测试：改 6 条旧断言 + 新增 2 条（答错作废/基线、场景 marker）；`spot-keyboard.mjs` 键盘布阵链路改「答错重新选卡再试」（首次 Tab 链、重试直焦点，30 次上限）。
+- 门禁：tsc 0 / lint 0/0 / 1219 测试 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过（R711 证据）。5 份文档 1217→1219；gzip 83.57→83.58 kB。commit + tag R711（R703–R710 已被文档/视频轮占用），交付物重出。

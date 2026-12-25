@@ -175,9 +175,10 @@ function statsOf(tower: TowerClass, rarity: number, reading: number) {
   const bonus = magnitudeBonus(reading)
   // R698：星级越高越贵——★3 / ★★4 / ★★★6 / ★★★★8 / ★★★★★10，配合塔数上限形成「少而精 vs 多而杂」的取舍。
   const cost = rarity <= 2 ? 2 + rarity : rarity * 2
-  let power = 6 + rarity * 2 + bonus
-  let range = 2 + Math.floor(rarity / 2)
-  let cooldown = Math.max(6, 26 - rarity * 3)
+  // R703：初始（1 级）装置整体削弱——威力、射程、攻速都压下来，让升级与合成更值。
+  let power = 3 + rarity + Math.round(bonus * 0.5)
+  let range = 1 + Math.floor(rarity / 2)
+  let cooldown = Math.max(8, 30 - rarity * 3)
   if (tower === 'amp') { power = Math.round(power * 1.35); range += 1 }
   if (tower === 'filter') { power = Math.round(power * 0.8); cooldown -= 3 }
   if (tower === 'mod') { power = Math.round(power * 0.95); cooldown += 4 }

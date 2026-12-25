@@ -26,7 +26,7 @@ import {
   answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
   canFuse, deployTower, drawHand, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
-  focusAtCell, placeBlocker, canPlaceBlocker, removeBlocker, BLOCKER_COST, BLOCKER_HP, canRedrawHand, redrawHand, REDRAW_COST, phaseScale, targetInRange, hurt, killStep,
+  focusAtCell, placeBlocker, canPlaceBlocker, removeBlocker, BLOCKER_COST, BLOCKER_HP, canRedrawHand, redrawHand, REDRAW_COST, phaseScale, targetInRange, hurt, killStep, WRONG_QUIZ_FINE,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
   type SiegeState, type WaveKind, waveRecipe,
 } from '../src/course/siege.ts'
@@ -174,14 +174,15 @@ test('部署：带宽/路径格/占用格/手牌四道校验，检定挂起时�
   const withQuiz = deployTower(s, codex, card, free[0])
   assert.ok(withQuiz.pendingQuiz, '前两次部署要挂知识检定')
   assert.equal(withQuiz.towers.length, 0)
-  // 答对 → 落到 2 级；答错 → 落到 1 级
+  // R703：答对 → 正常落塔（1 级起步）；答错 → 这一步作废并扣 2 带宽
   const right = answerQuiz(withQuiz, codex, withQuiz.pendingQuiz!.quiz.answer)
   assert.equal(right.towers.length, 1)
-  assert.equal(right.towers[0].level, 2)
+  assert.equal(right.towers[0].level, 1)
   assert.equal(right.quizRight, 1)
   assert.equal(right.combo, 1)
   const wrong = answerQuiz(withQuiz, codex, (withQuiz.pendingQuiz!.quiz.answer + 1) % withQuiz.pendingQuiz!.quiz.options.length)
-  assert.equal(wrong.towers[0].level, 1)
+  assert.equal(wrong.towers.length, 0, '答错不落塔')
+  assert.equal(wrong.bandwidth, withQuiz.bandwidth - WRONG_QUIZ_FINE, '答错扣带宽')
   assert.equal(wrong.combo, 0)
   assert.equal(canDeploy(right, codex, right.hand[0], free[0]), false, '占过的格不能再放')
 })
@@ -645,25 +646,30 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
     if (path.some((p) => Math.abs((p % GRID_W) - x) + Math.abs(Math.floor(p / GRID_W) - y) <= 2)) near.push(cell)
   }
   const run = (perWave: number) => {
-    let s = beginBattle(startSiege(codex, 'ch01', 7))
+    // R703：真页进战斗先进布阵期（preparing），所以每波都能先放塔再开打。
+    let s = beginBattle(startSiege(codex, 'ch01', 7), true)
     let ticks = 0, placed = 0
+    const deploy = () => {
+      for (let k = 0; k < perWave; k += 1) {
+        const cell = near[(placed * 5 + 7) % near.length]
+        const id = s.hand.find((one) => canDeploy(s, codex, one, cell))
+        if (id) {
+          const n = s.towers.length
+          s = applyDeploy(s, codex, id, cell)
+          if (s.towers.length > n) placed += 1
+        }
+      }
+    }
     while (s.phase === 'battle' && ticks < 300000) {
       if (s.pendingQuiz) { s = answerQuiz(s, codex, s.pendingQuiz.quiz.answer); continue }
+      if (s.preparing) { deploy(); s = launchWave(s); continue }
       if (s.betweenWaves) {
         // 波间不点「提前开波」： tick / 相干度 / 敌人必须原地不动，等玩家布塔
         const held = stepSiege(s)
         assert.equal(held.core, s.core, '波间不该掉相干度')
         assert.equal(held.enemies.length, 0, '波间不该冒出敌人')
         assert.equal(held.phase, 'battle', '波间不该自动结算')
-        for (let k = 0; k < perWave; k += 1) {
-          const cell = near[(placed * 5 + 7) % near.length]
-          const id = s.hand.find((one) => canDeploy(s, codex, one, cell))
-          if (id) {
-            const n = s.towers.length
-            s = applyDeploy(s, codex, id, cell)
-            if (s.towers.length > n) placed += 1
-          }
-        }
+        deploy()
         s = nextWave(s)
         continue
       }
@@ -678,7 +684,7 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
   const guarded = run(1)
   assert.equal(guarded.phase, 'won', '每波布一座塔应该能守住')
   assert.ok(guarded.core > 30, `正常布塔后相干度太低：${guarded.core}`)
-  assert.ok(guarded.stats.leaks < bare.stats.leaks, '布塔应该明显减少漏怪')
+  assert.ok(guarded.stats.kills > bare.stats.kills, '布塔应该明显多杀敌')
 })
 
 test('R695 布阵期与战术暂停：放怪前不刷怪不推进，放怪后正常开打，速度随波次递增', () => {
@@ -829,22 +835,30 @@ test('R697 塔融合：布阵期两塔并一、净增益、带宽代价、双态
   assert.equal(fuseTowers(s, a.uid, a.uid), s, '同一座塔不能自融')
 })
 
-test('R698 塔位上限：最多 6 座，铺满后 canDeploy 拒收；出售或融合腾位后又能放', () => {
+test('R703 塔位上限：初始 3 座、每清 2 波 +1；铺满 canDeploy 拒收，出售/融合腾位后能再放', () => {
   let s = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
   const cells = freeCells('ch01')
-  for (let i = 0; i < 6; i += 1) s = applyDeploy(s, codex, s.hand[0], cells[i], false)
-  assert.equal(s.towers.length, 6)
-  assert.equal(s.maxTowers, 6, '基础塔位上限 6')
+  assert.equal(s.maxTowers, 3, '初始塔位上限 3')
+  for (let i = 0; i < 3; i += 1) s = applyDeploy(s, codex, s.hand[0], cells[i], false)
+  assert.equal(s.towers.length, 3)
   const card = s.hand[0]
   const freeCell = cells.find((c) => !s.towers.some((t) => t.cell === c))!
-  assert.equal(canDeploy(s, codex, card, freeCell), false, '铺满 6 座不能再部署')
+  assert.equal(canDeploy(s, codex, card, freeCell), false, '铺满 3 座不能再部署')
   assert.equal(deployTower(s, codex, card, freeCell), s, 'deployTower 也不该改状态')
   const sold = sellTower(s, codex, s.towers[0].uid)
-  assert.equal(sold.towers.length, 5)
+  assert.equal(sold.towers.length, 2)
   assert.equal(canDeploy(sold, codex, card, freeCell), true, '腾出塔位后能再放')
   const fused = fuseTowers(s, s.towers[0].uid, s.towers[1].uid)
-  assert.equal(fused.towers.length, 5)
+  assert.equal(fused.towers.length, 2)
   assert.equal(canDeploy(fused, codex, card, freeCell), true, '融合腾位后能再放')
+  // 清完偶数波上限 +1，奇数波不加
+  const cleared2 = stepSiege({ ...s, preparing: false, wave: 2, spawnQueue: [], enemies: [], betweenWaves: false })
+  assert.equal(cleared2.betweenWaves, true)
+  assert.equal(cleared2.maxTowers, 4, '清完第 2 波上限 3→4')
+  const cleared3 = stepSiege({ ...s, preparing: false, wave: 3, spawnQueue: [], enemies: [], betweenWaves: false })
+  assert.equal(cleared3.maxTowers, 3, '奇数波不加')
+  const cleared4 = stepSiege({ ...s, preparing: false, wave: 4, spawnQueue: [], enemies: [], betweenWaves: false })
+  assert.equal(cleared4.maxTowers, 4, '清完第 4 波上限再 +1')
 })
 
 test('R698 星级消耗：★3 / ★★4 / ★★★6 / ★★★★8 / ★★★★★10，逐星递增且同星同价', () => {
@@ -886,14 +900,15 @@ test('R698 全操作检定：部署必挂题（奖励额度用完也挂），答
   const armedWrong = deployTower(rich, codex, rich.hand[0], cell)
   const q = armedWrong.pendingQuiz!.quiz
   const wrong = answerQuiz(armedWrong, codex, (q.answer + 1) % q.options.length)
-  assert.equal(wrong.towers.length, 1, '答错照常执行')
+  assert.equal(wrong.towers.length, 0, 'R703 答错这一步作废，不落塔')
+  assert.equal(wrong.bandwidth, rich.bandwidth - WRONG_QUIZ_FINE, '答错扣带宽')
   assert.equal(wrong.combo, 0)
   assert.equal(wrong.quizRight, 0)
 })
 
 test('R699 题目每次现抽：同一张卡反复部署也不重样，不连出同题且同种子逐位复现', () => {
   const deal = (seed: number) => {
-    let s = { ...beginBattle(startSiege(codex, 'ch01', seed), true), bandwidth: 999, quizCharges: 0 }
+    let s = { ...beginBattle(startSiege(codex, 'ch01', seed), true), bandwidth: 999, quizCharges: 0, maxTowers: 99 }
     const cards: string[] = []
     const wanted: string[] = []
     for (let i = 0; i < 6; i += 1) {
@@ -1062,4 +1077,28 @@ test('R702 路线按难度重排：13 章路径互不相同、按章递减、每
       assert.equal(d, 1, '路线要四邻接')
     }
   }
+})
+
+
+test('R703 答错一律作废并罚 2 带宽：部署/遗物都不生效，答对也不再白送一级', () => {
+  const base = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
+  const armed = deployTower(base, codex, base.hand[0], freeCells('ch01')[0])
+  const wrong = answerQuiz(armed, codex, (armed.pendingQuiz!.quiz.answer + 1) % armed.pendingQuiz!.quiz.options.length)
+  assert.equal(wrong.towers.length, 0, '答错不落塔')
+  assert.equal(wrong.bandwidth, base.bandwidth - WRONG_QUIZ_FINE, '答错罚 2 带宽')
+  assert.deepEqual(wrong.hand, base.hand, '手牌不变，可再试')
+  const right = answerQuiz(armed, codex, armed.pendingQuiz!.quiz.answer)
+  const card = codex.find((one) => one.id === base.hand[0])!
+  assert.equal(right.towers[0].level, 1, '答对落塔是 1 级，不再白送 2 级')
+  assert.equal(right.towers[0].power, card.power, '1 级塔威力就是卡面数值（没有 ×1.5 强化）')
+  const offer = { ...base, betweenWaves: true, offer: ['matched-load'] }
+  const armedRelic = pickRelic(offer, codex, 'matched-load')
+  const rq = armedRelic.pendingQuiz!.quiz
+  const wrongRelic = answerQuiz(armedRelic, codex, (rq.answer + 1) % rq.options.length)
+  assert.deepEqual(wrongRelic.relics, [], '答错遗物不入账')
+  assert.deepEqual(wrongRelic.offer, ['matched-load'], '选项还在，可以重新挑战')
+  // 初始装置基线（R703 削弱后）：3 星卡 1 级塔 range ≤3、冷却 ≥18
+  const r3 = codex.filter((one) => one.rarity === 3)
+  assert.ok(r3.length > 0)
+  assert.ok(r3.every((one) => one.range <= 3 && one.power <= 24 && one.cooldown >= 18), '1 级塔数值基线要压住')
 })

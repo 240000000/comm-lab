@@ -925,7 +925,7 @@ export function SiegePage() {
               <div className="siege-res siege-band"><span>带宽</span><b>{Math.floor(state.bandwidth)}</b></div>
               <div className="siege-res siege-energy"><span>能量</span><b>{Math.floor(state.energy)}</b></div>
               <div className="siege-wave">第 <b>{state.wave}</b> / {state.waveTotal} 波</div>
-              <div className="siege-tower-limit" title="场上知识塔上限：铺满后只能升级、出售或融合腾位">知识塔 <b>{state.towers.length}</b>/{state.maxTowers}</div>
+              <div className="siege-tower-limit" title="场上知识塔上限（初始 3 座，每清 2 波 +1）：铺满后只能升级、出售或融合腾位">知识塔 <b>{state.towers.length}</b>/{state.maxTowers}</div>
               <div className="siege-combo">连击 <b>{state.combo}</b> · 检定 {state.quizRight}/{state.quizCount} · 奖励 <b>{state.quizCharges}</b></div>
             </div>
             <div className="siege-team-bar" role="group" aria-label="出战守望者">
@@ -1110,7 +1110,7 @@ export function SiegePage() {
                 <span>{state.bonus.skill.glyph} {state.bonus.skill.name} · {heroOf(state.team[0]).name}</span>
                 <small>{state.bonus.skill.cost} 能量{state.heroCd > 0 ? ` · 冷却 ${Math.ceil(state.heroCd / 60)}s` : ''}</small>
               </button>
-              <span className="siege-skill-note">部署装置 / 选遗物 / 放技能都要过知识检定：答对强化这一步并叠连击，答错照常执行但不给加成</span>
+              <span className="siege-skill-note">部署装置 / 选遗物 / 放技能都要过知识检定：答对才放行并叠连击；答错这一步作废、扣 2 带宽</span>
             </div>
             {selectedTowerRow ? (
               <div className="siege-tower-actions" role="group" aria-label="塔操作">
@@ -1164,7 +1164,7 @@ export function SiegePage() {
       {state.pendingQuiz ? (
         <div className="siege-quiz-mask" role="dialog" aria-modal="true" aria-label="知识检定">
           <section className="siege-quiz">
-            <span className="eyebrow">知识检定 · 答对强化这一步 · 本波奖励剩余 {state.quizCharges}</span>
+            <span className="eyebrow">知识检定 · 答对才执行 · 本波奖励剩余 {state.quizCharges}</span>
             <h2>{state.pendingQuiz.quiz.prompt}</h2>
             <p className="siege-quiz-kind">
               {state.pendingQuiz.quiz.kind === 'hit' ? '数值命中' : state.pendingQuiz.quiz.kind === 'match' ? '定义配对' : '结论判断'}
@@ -1178,8 +1178,8 @@ export function SiegePage() {
               ))}
             </div>
             <p className="siege-quiz-hint">{state.quizCharges > 0
-              ? `答对：连击 +1、能量 +${10 + 2 * (state.combo + 1)}，本步强化；答错照常执行但不给加成。`
-              : '本波奖励额度已用完：答对只记 1 次答对，不再叠连击与能量；答错照常执行。'}</p>
+              ? `答对：这一步执行，连击 +1、能量 +${10 + 2 * (state.combo + 1)}；答错：这一步作废并扣 2 带宽。`
+              : '本波奖励额度已用完：答对只记 1 次答对，不再叠连击与能量；答错这一步作废并扣 2 带宽。'}</p>
             {(() => {
               const card = cardById(codex, state.pendingQuiz.cardId)
               if (!card) return null

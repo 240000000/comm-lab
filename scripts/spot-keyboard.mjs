@@ -380,23 +380,44 @@ else {
     await wait(120)
     const live1 = await liveOf()
     const before = await towersOf()
-    await page.enter()
-    await wait(400)
-    // 部署前会挂一次知识检定：键盘链路要一路走到「弹窗答题 → 落塔」，不能只按了 Enter 就算过。
-    siegeCheck.quizOpened = await page.eval("!!document.querySelector('.siege-quiz-mask')")
+    // 部署要过知识检定且「答对才落塔」（R711）：闸门不知道标准答案，答错就重新选卡再试。
     let quizAnswered = false
-    if (siegeCheck.quizOpened) {
-      await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
-      for (let i = 0; i < 15; i += 1) {
-        await page.tab()
-        await wait(60)
-        const one = await page.eval(FOCUS)
-        if (/siege-quiz-option/.test(one.cls || '')) { await page.enter(); quizAnswered = true; break }
+    let attempts = 0
+    let after = before
+    while (attempts < 30 && after <= before) {
+      attempts += 1
+      await page.enter()
+      await wait(350)
+      const opened = await page.eval("!!document.querySelector('.siege-quiz-mask')")
+      if (!opened) break
+      if (attempts === 1) {
+        // 第一次走真键盘 Tab 链（要验的是「能 Tab 到选项并 Enter 作答」）
+        await page.eval('document.activeElement && document.activeElement.blur && document.activeElement.blur()')
+        for (let i = 0; i < 15; i += 1) {
+          await page.tab()
+          await wait(60)
+          const one = await page.eval(FOCUS)
+          if (/siege-quiz-option/.test(one.cls || '')) { await page.enter(); quizAnswered = true; break }
+        }
+      } else {
+        // 重试：答错后焦点掉回 body，Tab 链够不到弹窗；直接把焦点放到选项上再 Enter
+        await page.eval("document.querySelector('.siege-quiz-option')?.focus()")
+        await page.enter()
+        quizAnswered = true
       }
-      await wait(500)
+      await wait(450)
+      after = await towersOf()
+      if (after > before) break
+      if ((await selectedOf()) === 0) {
+        await page.eval("document.querySelector('.siege-canvas')?.focus()")
+        await wait(80)
+        await page.key('1', 'Digit1', 49, '1')
+        await wait(120)
+      }
     }
+    siegeCheck.quizOpened = attempts > 0
     siegeCheck.quizAnswered = quizAnswered
-    const after = await towersOf()
+    siegeCheck.attempts = attempts
     siegeCheck.live = { before: live0, moved: live1 }
     siegeCheck.towers = { before, after }
     siegeCheck.cardCleared = (await selectedOf()) === 0

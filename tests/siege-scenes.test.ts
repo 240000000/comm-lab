@@ -353,7 +353,7 @@ test('R697 塔融合：配方模块、引擎、页面、样式与图鉴五层接
 test('R698 全操作检定 + 塔位上限 + 星级消耗：引擎、页面、样式三层都接上', () => {
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   for (const marker of [
-    'maxTowers: number', 'maxTowers: 6', 'state.towers.length >= state.maxTowers',
+    'maxTowers: number', 'maxTowers: TOWER_CAP_START', 'state.towers.length >= state.maxTowers',
     'function applyPickRelic', 'function applyHeroSkill',
     "{ kind: 'relic'; relicId: string }", "{ kind: 'hero' }",
     '本波奖励额度已用完',
@@ -418,4 +418,15 @@ test('R701 交互四件套：敌人特性 / 集火点 / 拦截闸 / 换手牌 �
     'blockers', 'board.blockers', 'enemy.focus', 'enemy.trait',
   ]) assert.ok(page.includes(marker), `页面少了：${marker}`)
   for (const rule of ['.siege-hand-tools', '.siege-blocker-toggle']) assert.ok(css.includes(rule), `样式少了：${rule}`)
+})
+
+test('R703 答错作废 + 塔位生长 + 初始塔削弱：引擎、页面文案都改到位', () => {
+  for (const marker of ['WRONG_QUIZ_FINE', 'TOWER_CAP_START', 'state.wave % 2 === 0', 'if (right) {']) {
+    assert.ok(siege.includes(marker), `siege 少了：${marker}`)
+  }
+  for (const marker of ['答对才执行', '答错：这一步作废并扣 2 带宽', '每清 2 波 +1']) {
+    assert.ok(page.includes(marker), `页面文案没改：${marker}`)
+  }
+  assert.ok(!page.includes('答错照常执行'), '旧的「答错照常执行」文案必须清掉')
+  assert.ok(!siege.includes('答错照常落塔'), '引擎旧注释要清掉')
 })
