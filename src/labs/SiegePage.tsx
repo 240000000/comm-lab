@@ -40,12 +40,16 @@ type LoadState =
   | { kind: 'failed'; message: string }
 
 const TOPIC_KEY = 'commlab.siege.topic.v1'
+// R715：只认 ch01–ch13（旧的 ^ch\d\d$ 会放过 ch00/ch99 这类不存在的章号，开局全落回第一章但界面显示歪）。
+const TOPIC_RE = /^ch(0[1-9]|1[0-3])$/
 
 function readTopic(): string {
   try {
     const at = window.location.hash.indexOf('?')
     const value = new URLSearchParams(at === -1 ? '' : window.location.hash.slice(at + 1)).get('ch')
-    return value && /^ch\d\d$/.test(value) ? value : (window.localStorage.getItem(TOPIC_KEY) ?? 'ch01')
+    if (value && TOPIC_RE.test(value)) return value
+    const stored = window.localStorage.getItem(TOPIC_KEY)
+    return stored && TOPIC_RE.test(stored) ? stored : 'ch01'
   } catch {
     return 'ch01'
   }
@@ -478,6 +482,9 @@ export function SiegePage() {
     setSelectedTower(null)
     setHoverCell(null)
     setCursorCell(null)
+    // R715：换章时把上一局的拦截闸放置态与提示语一起清掉，免得在新章布阵期第一下点击意外落闸。
+    setPlacingBlocker(false)
+    setCardNote('')
     try { window.localStorage.setItem(TOPIC_KEY, nextTopic) } catch { /* 隐私模式 */ }
     if (firstTime) setFilter((f) => ({ ...f, chapter: '' }))
   }

@@ -26,7 +26,7 @@ import {
   enemyBandOf, SIEGE_KEY, SIEGE_LIMIT, TOWER_CLASSES, waveCount, waveSize,
 } from './lore.ts'
 import { TOPICS } from './concepts.ts'
-import { DEFAULT_TEAM, teamBonus, type TeamBonus } from './heroes.ts'
+import { DEFAULT_TEAM, HEROES, teamBonus, type TeamBonus } from './heroes.ts'
 import type { ChoiceEffect } from './story.ts'
 import { relicBonus, relicOffer, relicOf, type RelicBonus } from './relics.ts'
 import { ascensionRule, bossRuleOf, nodeSupply, type BossRule, type MapNodeKind } from './campaign.ts'
@@ -838,7 +838,7 @@ export function applySkill(state: SiegeState, skill: Skill, boost: boolean): Sie
     // 现在真的把全塔冷却清零（下一帧立刻齐射），震伤全场并回 14 能量。
     for (const enemy of next.enemies) enemy.hp -= 14 * power
     for (const tower of next.towers) tower.cooldownLeft = 0
-    next.energy += 14
+    next.energy = Math.min(120, next.energy + 14)
     note(next, '能量过载：全塔立即再打一轮，回能 +14')
   } else {
     // R713：旧版 +18 相干度 + 8 盾 / 30 能量 / 6 秒冷却，漏 6 只都追得上，相干度失去张力。
@@ -887,7 +887,7 @@ function applyHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
       break
     }
     case 'insight': {
-      next.energy += 14
+      next.energy = Math.min(120, next.energy + 14)
       next.quizCharges += 1
       const nextNo = Math.min(next.waveTotal, next.wave + 1)
       const preview = waveQueue(next.topicId, nextNo, next.waveTotal, next.seed)[0]
@@ -916,7 +916,7 @@ function applyHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
         next.stats.upgrades += 1
         note(next, `${skill.name}：「${cardById(codex, target.cardId)?.title.slice(0, 14) ?? '一座塔'}」升到 ${target.level} 级`)
       } else {
-        next.energy += skill.cost
+        next.energy = Math.min(120, next.energy + skill.cost)
         note(next, `${skill.name}：没有未满级的塔可升，能量已退回`)
       }
       break
@@ -943,7 +943,8 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
       next.quizCharges -= 1
       next.combo += 1
       next.maxCombo = Math.max(next.maxCombo, next.combo)
-      next.energy += 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy + next.insight.quizEnergy
+      // R715：能量统一封顶 120（此前答对回能是唯一没封顶的入口，能涨到 140+）。
+      next.energy = Math.min(120, next.energy + 10 + 2 * next.combo + next.bonus.comboEnergy * next.combo + next.relic.quizEnergy + next.insight.quizEnergy)
       // 答对哪一屏的题，就拿到哪一屏对应的战术标记：知识点直接变战斗资源。
       const card = cardById(codex, pending.cardId)
       if (card && next.tokens.length < next.tokenCap) {
@@ -1038,6 +1039,8 @@ function applyPickRelic(state: SiegeState, relicId: string): SiegeState {
     next.core = Math.min(next.core, next.coreMax)
   }
   if (relic.id === 'max-likelihood') next.enemyScale += 0.15
+  // R715：射程是部署时烘进塔里的，旧版「全塔射程 +X」只对之后新放的塔生效；现在补到已在场的塔上。
+  if (relic.hook === 'range') for (const tower of next.towers) tower.range += relic.value
   note(next, `获得遗物「${relic.name}」：${relic.desc}${relic.drawback ? `（代价：${relic.drawback}）` : ''}`)
   return next
 }
@@ -1526,7 +1529,7 @@ function isRun(value: unknown): value is SiegeRun {
   const row = value as Record<string, unknown>
   const num = (key: string) => typeof row[key] === 'number' && Number.isFinite(row[key] as number) && (row[key] as number) >= 0
   return (
-    typeof row.chapter === 'string' && /^ch\d\d$/.test(row.chapter) &&
+    typeof row.chapter === 'string' && /^ch(0[1-9]|1[0-3])$/.test(row.chapter) &&
     typeof row.won === 'boolean' && num('at') && num('stars') && num('core') &&
     num('quizRight') && num('quizCount') && (row.stars as number) <= 3 &&
     Array.isArray(row.achievements) && (row.achievements as unknown[]).every((one) => typeof one === 'string')
@@ -1534,6 +1537,12 @@ function isRun(value: unknown): value is SiegeRun {
 }
 
 /** 读存档：坏 JSON / 坏字段一律当新档，绝不把页面带崩。 */
+/** 队伍白名单：只留真存在的守望者、去重、最多三人；一个都不剩就用默认队（防坏存档让编队变成空/幽灵位）。 */
+function sanitizeTeam(list: string[]): string[] {
+  const clean = [...new Set(list)].filter((id) => HEROES.some((one) => one.id === id)).slice(0, 3)
+  return clean.length ? clean : [...DEFAULT_TEAM]
+}
+
 export function parseSiegeSave(raw: string | null): SiegeSave {
   const empty: SiegeSave = {
     runs: [], achievements: [], codexSeen: [], affinity: 0,
@@ -1550,7 +1559,7 @@ export function parseSiegeSave(raw: string | null): SiegeSave {
       achievements: strList(row.achievements).filter((one) => ACHIEVEMENTS.some((a) => a.id === one)),
       codexSeen: strList(row.codexSeen),
       affinity: typeof row.affinity === 'number' && Number.isFinite(row.affinity) ? row.affinity : 0,
-      team: strList(row.team).length ? strList(row.team).slice(0, 3) : [...DEFAULT_TEAM],
+      team: strList(row.team).length ? sanitizeTeam(strList(row.team)) : [...DEFAULT_TEAM],
       endings: strList(row.endings),
       unlockPoints: typeof row.unlockPoints === 'number' && Number.isFinite(row.unlockPoints) ? row.unlockPoints : 0,
       ascension: typeof row.ascension === 'number' && Number.isFinite(row.ascension) ? Math.max(0, Math.min(9, row.ascension)) : 0,
@@ -1579,7 +1588,7 @@ export function mergeSiegeRun(save: SiegeSave, report: SiegeReport, seen: string
     achievements: [...new Set([...save.achievements, ...report.achievements])],
     codexSeen: [...new Set([...save.codexSeen, ...seen])].slice(-800),
     affinity: save.affinity + (extra.affinity ?? 0),
-    team: extra.team?.length ? extra.team.slice(0, 3) : save.team,
+    team: extra.team?.length ? sanitizeTeam(extra.team) : save.team,
     endings: extra.ending ? [...new Set([...save.endings, extra.ending])] : save.endings,
     unlockPoints: save.unlockPoints + (extra.score ?? 0),
     ascension: extra.ascension ?? save.ascension,

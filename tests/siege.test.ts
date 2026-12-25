@@ -1415,3 +1415,43 @@ test('R714 精英节点血量实测：同 seed 同波次精英怪比常规战役
   assert.ok(base > 0 && elite > base, '精英怪应更硬')
   assert.ok(Math.abs(elite / base - 1.12) < 0.03, `精英血量倍率应约 1.12，实际 ${(elite / base).toFixed(3)}`)
 })
+
+
+test('R715 射程遗物补到已在场的塔：中途拿「睁开的眼图」，老塔射程也 +0.5', () => {
+  const s0 = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
+  let s = applyDeploy(s0, codex, s0.hand[0], freeCells('ch01')[0])
+  const before = s.towers[0].range
+  s = { ...s, betweenWaves: true, offer: ['eye-diagram'] }
+  const armed = pickRelic(s, codex, 'eye-diagram')
+  assert.ok(armed.pendingQuiz)
+  const got = answerQuiz(armed, codex, armed.pendingQuiz!.quiz.answer)
+  assert.ok(Math.abs(got.towers[0].range - (before + 0.5)) < 1e-9, '已在场的塔射程也要 +0.5')
+  assert.ok(Math.abs(got.relic.range - 0.5) < 1e-9)
+  // 之后再放的塔同样按新射程算，且不会把老塔的加区二次叠加
+  const later = applyDeploy(got, codex, got.hand[0], freeCells('ch01')[1])
+  const card = codex.find((one) => one.id === got.hand[0])!
+  const want = card.range + (got.bonus.range[card.tower] ?? 0) + got.relic.range + got.insight.range
+  assert.ok(Math.abs(later.towers[1].range - want) < 1e-9, '新塔只吃一次遗物加区')
+  assert.ok(Math.abs(later.towers[0].range - (before + 0.5)) < 1e-9, '老塔不随新部署再涨')
+})
+
+test('R715 能量封顶 120：答对检定的回能不再把能量顶到 120 以上', () => {
+  const s0 = { ...beginBattle(startSiege(codex, 'ch01', 7), true), energy: 118, quizCharges: 1, bandwidth: 999 }
+  const armed = deployTower(s0, codex, s0.hand[0], freeCells('ch01')[0])
+  assert.ok(armed.pendingQuiz)
+  const done = answerQuiz(armed, codex, armed.pendingQuiz!.quiz.answer)
+  assert.equal(done.energy, 120, '答对回能应封顶 120')
+})
+
+test('R715 存档队伍白名单：坏 hero id 被清掉、重复去重、全坏回默认队', () => {
+  assert.deepEqual(parseSiegeSave(JSON.stringify({ team: ['signals', 'ghost', 'signals', 'dsp', 'comm', 'image'], runs: [] })).team, ['signals', 'dsp', 'comm'])
+  assert.deepEqual(parseSiegeSave(JSON.stringify({ team: ['ghost', 'nobody'] })).team, DEFAULT_TEAM)
+  assert.deepEqual(parseSiegeSave(JSON.stringify({ team: [] })).team, DEFAULT_TEAM)
+  const fresh = parseSiegeSave(null)
+  const report = siegeReport(play('ch01', 1))
+  assert.deepEqual(mergeSiegeRun(fresh, report, [], 1, { team: ['ghost', 'image', 'image'] }).team, ['image'])
+  assert.deepEqual(mergeSiegeRun(fresh, report, [], 1, { team: ['ghost'] }).team, DEFAULT_TEAM)
+  // 旧存档里 ch99 这类不存在的章号记录也不收
+  const badRun = { chapter: 'ch99', at: 1, won: true, stars: 3, core: 100, quizRight: 0, quizCount: 0, achievements: [] }
+  assert.equal(parseSiegeSave(JSON.stringify({ runs: [badRun] })).runs.length, 0)
+})

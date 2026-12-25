@@ -430,3 +430,14 @@ test('R703 答错作废 + 塔位生长 + 初始塔削弱：引擎、页面文案
   assert.ok(!page.includes('答错照常执行'), '旧的「答错照常执行」文案必须清掉')
   assert.ok(!siege.includes('答错照常落塔'), '引擎旧注释要清掉')
 })
+
+
+test('R715 补漏四件套的源码闸门：章节白名单、射程遗物回溯、队伍白名单、能量封顶', () => {
+  assert.ok(page.includes('TOPIC_RE = /^ch(0[1-9]|1[0-3])$/'), '页面章节参数只认 ch01–ch13')
+  assert.ok(page.includes('stored && TOPIC_RE.test(stored)'), '本地存的章号也要过白名单')
+  for (const marker of ["relic.hook === 'range'", 'function sanitizeTeam', 'next.energy = Math.min(120, next.energy + 10', 'ch(0[1-9]|1[0-3])']) {
+    assert.ok(siege.includes(marker), `siege 少了：${marker}`)
+  }
+  const enterBlock = page.slice(page.indexOf('const enterChapter'), page.indexOf('/** 选一个分支抉择'))
+  assert.ok(enterBlock.includes('setPlacingBlocker(false)') && enterBlock.includes('setCardNote('), '换章要清掉拦截闸放置态与旧提示')
+})

@@ -3960,3 +3960,13 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 抉择透明：risk 代价补「敌方 +8%」、insight 改「每波答对奖励次数 +1」、bond 写「敌方强度 +12%」、sacrifice 按天敌塔动态写「本章禁用「X」塔」；新增 `choiceEffectText` 并在页面回应旁显示「实际效果：…」；护壳洞察 desc 改为补到上限 12。
 - 布阵反馈：`pickCard` 统一鼠标与数字键（取消/塔位满/带宽不足提示）；选卡点非法格给 `deployReason` 具体原因并保留选卡；拦截闸非法格保留放置态并提示。
 - 测试：新增 4 条（故事代价/效果、开局三选一与领取、精英血量实测、其余全回归）→ 1234 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1231→1234；gzip 83.58 kB 不变。commit + tag R714，交付物重出。
+### R715 补漏：射程遗物回溯 · 能量封顶 · 存档/章节白名单 · 换章清放置态
+- 存档：docs/dialogues/session-560.md
+- 用户：「继续改，直到完全没有错误」
+- 射程遗物回溯：`eye-diagram / hamming-window / wideband-array` 写「全塔射程」但只对之后新放的塔生效；`applyPickRelic` 对 `hook==='range'` 给已在场塔补加 `relic.value`（新塔只加一次）。
+- 能量封顶：`answerQuiz` 答对回能（及 overload/insight/升级退款）未 `Math.min(120, …)`，能量可超 120；全部统一封顶。
+- 存档白名单：`parseSiegeSave`/`mergeSiegeRun` 的 team 只截前 3 个字符串，坏 id 会被 `heroOf` fallback 成首位守望者却占编队位；新增 `sanitizeTeam`（真 hero、去重、≤3、空则 DEFAULT_TEAM）；`isRun` 章号收紧为 ch01–ch13。
+- 章节参数：页面 `readTopic` 原 `/^ch\d\d$/` 放行 ch99/ch00 → 改为 `/^ch(0[1-9]|1[0-3])$/`，hash 与 localStorage 都校验。
+- 换章：`enterChapter` 清 `placingBlocker` 与 `cardNote`，避免上一章的拦截闸放置态带进新章。
+- 闸门补跑：smoke:pages 19/19、click-audit 12/12（首次因 `--base` 写成空格被忽略而跑 preview 报 OFDM 滑块没反应，正确参数与默认 preview 复跑均通过，CDP 确认非页面缺陷）、smoke:dock 全通。
+- 测试：新增 3 条 + 扩展 1 条源码闸门 → 1238 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1234→1238。commit + tag R715，交付物重出。
