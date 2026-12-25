@@ -89,7 +89,7 @@ export const HEROES: Hero[] = [
     quote: '听不见的那条谱线，往往才是答案。',
     bio: ['他不讲课，只放一段声音，让人自己猜里面藏了几个正弦。', '熵潮最会藏东西，他却总能听出多出来的那一声。'],
     passive: { id: 'code-is-ear', name: '代码即耳', desc: '检定连击每层额外 +2 能量，起始能量 +8', comboEnergy: 2, startEnergy: 8 },
-    skill: { id: 'spectrum', name: '频谱显影', glyph: '◎', cost: 20, cooldown: 300, desc: '显影下一波意图，并立刻挂一次知识检定', effect: 'insight' },
+    skill: { id: 'spectrum', name: '频谱显影', glyph: '◎', cost: 20, cooldown: 300, desc: '显影下一波主频段，能量 +14、本波答对额度 +1', effect: 'insight' },
     bonds: ['image', 'circuit'], bondLine: '「图也好、电路也好，都是能听的。」',
   },
   {
@@ -99,7 +99,7 @@ export const HEROES: Hero[] = [
     quote: '从容量到误码率，一步都不能跳。',
     bio: ['她守着香农给出的那道上限，也守着所有不肯服气的年轻人。', '第七次重传成功时，她第一次笑了。'],
     passive: { id: 'shannon', name: '香农之界', desc: '起始带宽 +8、相干度上限 +10', startBandwidth: 8, coreMax: 10 },
-    skill: { id: 'arq', name: '纠错重传', glyph: '⇄', cost: 30, cooldown: 420, desc: '回 14 相干度，并给全场塔上一层护盾', effect: 'core' },
+    skill: { id: 'arq', name: '纠错重传', glyph: '⇄', cost: 30, cooldown: 420, desc: '回 10 相干度，并给全塔 +3 护盾', effect: 'core' },
     bonds: ['dsp', 'circuit'], bondLine: '「容量是界，编码是桥。」',
   },
   {
@@ -109,7 +109,7 @@ export const HEROES: Hero[] = [
     quote: '一阶充电与谐振，都是时间的函数。',
     bio: ['灯塔的护盾发生器是他一台台手焊的，每台背面都刻了时间常数。', '他相信世上没有修不好的链路，只有没等够的时间。'],
     passive: { id: 'first-order', name: '一阶充电', desc: '每波开始 +6 能量，编码塔伤害 +10%', waveEnergy: 6, damage: { code: 0.1 } },
-    skill: { id: 'resonance', name: '谐振护盾', glyph: '⏚', cost: 24, cooldown: 360, desc: '给所有已部署的塔补满护盾并短暂免伤', effect: 'shield' },
+    skill: { id: 'resonance', name: '谐振护盾', glyph: '⏚', cost: 24, cooldown: 360, desc: '给所有已部署的塔补满护盾（每塔上限 12）', effect: 'shield' },
     bonds: ['dsp-downey', 'image'], bondLine: '「等一个时间常数，比换一台机器划算。」',
   },
   {
@@ -119,7 +119,7 @@ export const HEROES: Hero[] = [
     quote: '三条曲线讲清一个系统，讲不清就是没懂。',
     bio: ['她在黑板上画过成千上万组三条曲线，每组都能逼出一个学生没说出口的误解。', '熵潮讨厌她，因为她总把复杂东西拆得太明白。'],
     passive: { id: 'three-curves', name: '三条曲线', desc: '阵列塔光环 +0.08，同步塔射程 +1', aura: 0.08, range: { sync: 1 } },
-    skill: { id: 'identify', name: '系统辨识', glyph: '△', cost: 28, cooldown: 400, desc: '随机挑一座塔立刻升一级', effect: 'upgrade' },
+    skill: { id: 'identify', name: '系统辨识', glyph: '△', cost: 28, cooldown: 400, desc: '挑一座未满级的塔立刻升一级（没有可升的塔则退回能量）', effect: 'upgrade' },
     bonds: ['signals', 'comm'], bondLine: '「三条曲线，够把你的塔阵讲透了。」',
   },
   {

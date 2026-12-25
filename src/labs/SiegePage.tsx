@@ -698,7 +698,7 @@ export function SiegePage() {
           </div>
 
           <div className="siege-team" role="group" aria-label="守望者编队">
-            <div className="siege-team-head">守望者编队 · 第一位是主将（专属技由主将决定）· 当前 {teamBonus(team).bonds.length} 对羁绊</div>
+            <div className="siege-team-head">守望者编队 · 第一位是主将（专属技由主将决定，天赋 100%）· 辅佐位天赋按 60% 生效 · 当前 {teamBonus(team).bonds.length} 对羁绊</div>
             <div className="siege-team-list">
               {HEROES.map((hero) => (
                 <button type="button" key={hero.id}
@@ -897,7 +897,7 @@ export function SiegePage() {
 
             {panel === 'insight' ? (
               <div className="siege-insight" role="group" aria-label="知识天赋树">
-                <p className="siege-insight-intro">天赋不是点出来的，是**真看过** 767 屏知识点换来的：在图鉴里检视过一屏，对应塔类与幕的进度 +1，加成由该组代表屏的真实读数现算。</p>
+                <p className="siege-insight-intro">天赋不是点出来的，是<b>真看过</b> 767 屏知识点换来的：在图鉴里检视过一屏，对应塔类与幕的进度 +1，加成由该组代表屏的真实读数现算。</p>
                 <div className="siege-insight-summary">
                   已解锁 {insightTree.bonus.unlocked.length}/{insightNodes.length} 节点 · 起始带宽 +{Math.round(insightTree.bonus.startBandwidth)}
                   {' · '}相干度上限 +{Math.round(insightTree.bonus.coreMax)} · 每波能量 +{Math.round(insightTree.bonus.waveEnergy)}
@@ -1044,7 +1044,7 @@ export function SiegePage() {
                   ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
                   : cardNote
                     ? <b className="siege-tip-warn">{cardNote}</b>
-                    : '点手牌选卡（或按 1–9）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
+                    : '点手牌选卡（或按 1–9）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，2 格内同学派/同章/阵列塔有协同（上限 +90%）。'}
             </p>
             <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–9 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
             <div className="siege-hand-tools">

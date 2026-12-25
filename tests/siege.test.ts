@@ -20,7 +20,7 @@ import { FUSION_BANDWIDTH_COST } from '../src/course/fusion.ts'
 import { insightBonus, quizTactic, TOKEN_KINDS } from '../src/course/insight.ts'
 import {
   ACHIEVEMENTS, CHAPTER_LORE, ENEMY_BANDS, TOWER_CLASSES, chapterMissions,
-  counterMultiplier, waveCount,
+  counterMultiplier, waveCount, type TowerClass,
 } from '../src/course/lore.ts'
 import {
   answerQuiz, applyDeploy, applySkill, beginBattle, canDeploy, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, damageOf, deployCost, SKILLS,
@@ -28,6 +28,7 @@ import {
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   focusAtCell, placeBlocker, canPlaceBlocker, removeBlocker, BLOCKER_COST, BLOCKER_HP, canRedrawHand, redrawHand, REDRAW_COST, phaseScale, targetInRange, hurt, killStep, WRONG_QUIZ_FINE,
   startSiege, stepSiege, synergyOf, upgradeTower, waveQueue, refillCard, HAND_SIZE, upgradeCost, sellRefund,
+  starsOf, evaluateMissions, SHIELD_CAP,
   type SiegeState, type WaveKind, waveRecipe,
 } from '../src/course/siege.ts'
 
@@ -645,8 +646,10 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
     const x = cell % GRID_W, y = Math.floor(cell / GRID_W)
     if (path.some((p) => Math.abs((p % GRID_W) - x) + Math.abs(Math.floor(p / GRID_W) - y) <= 2)) near.push(cell)
   }
-  const run = (perWave: number) => {
+  const run = (perWave: number, useSkills = false) => {
     // R703：真页进战斗先进布阵期（preparing），所以每波都能先放塔再开打。
+    // R713：修复技能/护盾收紧后，「只放塔不放技能不升级」的新手打法在终局波会险胜或惜败；
+    // 合格基线改成「每波布一座塔 + 有能量就放技能」。
     let s = beginBattle(startSiege(codex, 'ch01', 7), true)
     let ticks = 0, placed = 0
     const deploy = () => {
@@ -673,6 +676,7 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
         s = nextWave(s)
         continue
       }
+      if (useSkills) for (const sk of SKILLS) if (canUseSkill(s, sk.id)) { s = castSkill(s, codex, sk.id); break }
       s = stepSiege(s)
       ticks += 1
     }
@@ -681,8 +685,8 @@ test('平衡回归：不布塔必败、按克制铺塔能守，波间不自动�
   const bare = run(0)
   assert.equal(bare.phase, 'lost', '一座塔都不放应该守不住')
   assert.ok(bare.stats.leaks >= 10, `不布塔漏怪太少，节奏可能失衡：${bare.stats.leaks}`)
-  const guarded = run(1)
-  assert.equal(guarded.phase, 'won', '每波布一座塔应该能守住')
+  const guarded = run(1, true)
+  assert.equal(guarded.phase, 'won', '每波布一座塔 + 有能量放技能应该能守住')
   assert.ok(guarded.core > 30, `正常布塔后相干度太低：${guarded.core}`)
   assert.ok(guarded.stats.kills > bare.stats.kills, '布塔应该明显多杀敌')
 })
@@ -1215,4 +1219,154 @@ test('R712 融合塔双态克制记账 + 融合等级封顶 3 级', () => {
   }
   const hit = stepSiege(live)
   assert.ok(hit.stats.counterHits >= 1, '放大+滤波打码间串扰：按滤波的 1.6 倍记账才算克制命中')
+})
+
+
+test('R713 技能口径对齐：能量过载真让全塔再打一轮、修复/护盾按新数值且封顶', () => {
+  const s0 = { ...beginBattle(startSiege(codex, 'ch01', 7), true), energy: 120 }
+  const ampId = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'amp')!
+  let s = applyDeploy(s0, codex, ampId, freeCells('ch01')[0])
+  s = { ...s, core: 40, towers: s.towers.map((t) => ({ ...t, cooldownLeft: 99, shield: 0 })) }
+  // 过载：旧版只扣 14 血 + 回能，塔一座也没开火；现在真的清零塔冷却
+  const over = applySkill(s, 'overload', false)
+  assert.equal(over.towers[0].cooldownLeft, 0, '过载应把全塔冷却清零（下一帧立刻齐射）')
+  assert.ok(SKILLS.find((sk) => sk.id === 'overload')!.desc.includes('再打一轮'))
+  // 修复：+10 相干度、每塔 +4 护盾、冷却拉到 10 秒
+  const rep = applySkill(s, 'repair', false)
+  assert.equal(rep.core, 50, '紧急修复回 10 相干度（旧版 18 太奶）')
+  assert.equal(rep.towers[0].shield, 4, '每塔 +4 护盾')
+  assert.equal(rep.cooldowns.repair, 600, '紧急修复冷却 10 秒')
+  assert.ok(SKILLS.find((sk) => sk.id === 'repair')!.desc.includes('10 相干度'))
+  // 连放不叠成第二条血条：护盾封顶 SHIELD_CAP
+  let stacked = { ...s }
+  for (let i = 0; i < 5; i += 1) stacked = applySkill({ ...stacked, cooldowns: { ...stacked.cooldowns, repair: 0 }, energy: 120 }, 'repair', false)
+  assert.equal(stacked.towers[0].shield, SHIELD_CAP, '护盾封顶 12')
+  assert.equal(stacked.core, 90)
+})
+
+test('R713 护盾按相干度点 1:1 吸收：一只普通漏怪扣 6 点，先吃盾再掉相干度', () => {
+  const s0 = beginBattle(startSiege(codex, 'ch01', 7), true)
+  let base = applyDeploy(s0, codex, s0.hand[0], freeCells('ch01')[0])
+  // spawnQueue 留一只（spawnTimer 很久）让 waveStep 不把这一波判成清空，免得波间冻结吞掉后两次 stepSiege。
+  base = { ...base, preparing: false, betweenWaves: false, core: 100, spawnQueue: ['noise' as const, 'noise' as const], spawnTimer: 999, enemies: [], towers: base.towers.map((t) => ({ ...t, shield: 12 })) }
+  const stepLeak = (st: SiegeState) => stepSiege({
+    ...st,
+    enemies: [{ uid: `x${st.tick}`, band: 'noise' as const, hp: 100, maxHp: 100, speed: 0.5, pos: siegePath('ch01').length - 0.3, slow: 0, boss: false }],
+  })
+  const a = stepLeak(base)
+  assert.equal(a.towers[0].shield, 6, '第一只漏怪吃掉 6 点护盾')
+  assert.equal(a.core, 100, '护盾够时不掉相干度')
+  const b = stepLeak(a)
+  assert.equal(b.towers[0].shield, 0, '第二只把剩余 6 点盾吃光')
+  assert.equal(b.core, 100)
+  const c = stepLeak(b)
+  assert.equal(c.core, 94, '盾空了才真扣 6 相干度')
+})
+
+test('R713 融合塔口径统一：含阵列即给光环，编队/遗物加成都按双塔类取最优', () => {
+  const base = beginBattle(startSiege(codex, 'ch01', 7), true)
+  const cell = freeCells('ch01')[0]
+  const fused = {
+    uid: 'fa', cardId: base.hand[0], tower: 'amp' as const, fused: ['amp', 'array'] as TowerClass[], fusion: 'amp+array',
+    faction: 'zz', chapter: 'ch99', cell, level: 2, cooldownLeft: 0, power: 30, range: 3, rate: 20, shield: 0,
+  }
+  const buddy = { ...fused, uid: 'fb', fused: ['amp'] as TowerClass[], fusion: null, faction: 'yy', chapter: 'ch98', cell: cell + 1 }
+  assert.ok(synergyOf({ ...base, towers: [fused, buddy] }, buddy) >= 0.2 + base.bonus.aura - 1e-9, '含阵列的融合塔照给相邻光环（不看合并顺序）')
+  // 同一配方两种合并顺序，编队加成后的伤害应一致
+  const A = { ...fused, tower: 'amp' as const, fused: ['amp', 'filter'] as TowerClass[], fusion: 'amp+filter', cell: 0 }
+  const B = { ...fused, uid: 'fb2', tower: 'filter' as const, fused: ['filter', 'amp'] as TowerClass[], fusion: 'amp+filter', cell: 0 }
+  const withTeam = { ...base, towers: [A], bonus: { ...base.bonus, damage: { amp: 0.3, filter: 0 } as Partial<Record<TowerClass, number>> } }
+  assert.equal(damageOf(withTeam, A, 'noise'), damageOf({ ...withTeam, towers: [B] }, B, 'noise'), '编队加成取双塔类最优，与合并顺序无关')
+})
+
+test('R713 任务判据与文案对齐：三星挑战不自指、连锁 4 目标可达、相干度按 coreMax 比例', () => {
+  const ch8 = beginBattle(startSiege(codex, 'ch08', 7), true)
+  const two = { ...ch8, phase: 'won' as const, core: 95, coreMax: 100, quizCount: 4, quizRight: 4, stats: { ...ch8.stats, factionsUsed: ['a', 'b', 'c'] } }
+  assert.equal(starsOf(two), 2, '支线未完成的 95% 相干度只到 2 星')
+  assert.equal(evaluateMissions(two).includes('ch08-challenge'), false, '「三星通关」不能拿挑战自己凑第 2 条任务')
+  const three = { ...two, stats: { ...two.stats, factionsUsed: ['a', 'b', 'c', 'd'] } }
+  assert.equal(starsOf(three), 3, '支线也完成才 3 星')
+  assert.ok(evaluateMissions(three).includes('ch08-challenge'), '真三星时挑战才勾上')
+  // 挑战「剩余相干度 ≥ 90%」按 coreMax 比例：coreMax 120 时 100 不算
+  const ch1 = beginBattle(startSiege(codex, 'ch01', 7), true)
+  const scaled = { ...ch1, phase: 'won' as const, wave: 2, core: 100, coreMax: 120 }
+  assert.equal(evaluateMissions(scaled).includes('ch01-challenge'), false, '100/120 不到 90%，不算挑战')
+  assert.ok(evaluateMissions({ ...scaled, core: 110 }).includes('ch01-challenge'), '110/120 ≥ 90% 才算')
+  // ch12 支线：连锁一次跳 4 个目标
+  const ch12 = beginBattle(startSiege(codex, 'ch12', 7), true)
+  assert.ok(evaluateMissions({ ...ch12, stats: { ...ch12.stats, chainMax: 4 } }).includes('ch12-side'), 'chainMax 4 时 ch12 支线成立')
+  assert.equal(evaluateMissions({ ...ch12, stats: { ...ch12.stats, chainMax: 3 } }).includes('ch12-side'), false, '3 个目标不算')
+})
+
+test('R713 连锁塔一次真能跳 4 个目标（旧版只打 3 个，ch12 支线永远做不完）', () => {
+  const s0 = beginBattle(startSiege(codex, 'ch12', 7), true)
+  const syncId = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'sync')!
+  const s = applyDeploy(s0, codex, syncId, freeCells('ch12')[0])
+  const tower = s.towers[0]
+  const path = siegePath('ch12')
+  const tx = tower.cell % GRID_W, ty = Math.floor(tower.cell / GRID_W)
+  let at = -1
+  for (let i = 0; i < path.length; i += 1) {
+    const p = pathPoint(path, i)
+    if (Math.hypot(p.x - tx, p.y - ty) <= tower.range - 0.2) { at = i; break }
+  }
+  assert.ok(at >= 0, '塔应罩住路径')
+  const enemies = [0, 1, 2, 3].map((i) => ({ uid: `e${i}`, band: 'offset' as const, hp: 500, maxHp: 500, speed: 0.0001, pos: at, slow: 0, boss: false }))
+  const hit = stepSiege({ ...s, preparing: false, betweenWaves: false, spawnQueue: [], spawnTimer: 999, enemies })
+  assert.equal(hit.stats.chainMax, 4, '同步塔一次连锁 4 个目标')
+})
+
+test('R713 守望者专属技：谐振护盾补到上限、没有可升级塔时全额退回能量', () => {
+  const cells = freeCells('ch01')
+  let s = beginBattle(startSiege(codex, 'ch01', 7, { team: ['circuit'] }), true)
+  s = applyDeploy(applyDeploy(s, codex, s.hand[0], cells[0]), codex, s.hand[0], cells[1])
+  s = { ...s, energy: 120 }
+  const armed = castHeroSkill(s, codex)
+  const sh = answerQuiz(armed, codex, armed.pendingQuiz!.quiz.answer)
+  assert.ok(sh.towers.length >= 2 && sh.towers.every((t) => t.shield === SHIELD_CAP), '谐振护盾把每座塔补到上限 12')
+  let m = beginBattle(startSiege(codex, 'ch01', 7, { team: ['mit6003'] }), true)
+  m = applyDeploy(m, codex, m.hand[0], cells[0])
+  m = { ...m, energy: 100, towers: m.towers.map((t) => ({ ...t, level: 3 })) }
+  const armed2 = castHeroSkill(m, codex)
+  assert.ok(armed2.pendingQuiz, '专属技同样要过知识检定')
+  const done = answerQuiz(armed2, codex, armed2.pendingQuiz!.quiz.answer)
+  assert.ok(done.log.some((line) => line.includes('退回')), '满级无塔可升时说明已退回')
+  // 扣 28 → 退回 28 → 答对 +12；若没退回只会是 84
+  assert.equal(done.energy, 100 + 10 + 2, '能量全额退回后再加答对检定的 12 点')
+})
+
+test('R713 平衡基线：收掉无限回血后，熟练打法 12 章可守；随意乱放（不加挑选/升级）漏得多且拿不到三星', () => {
+  const smart = play('ch12', 20261219, true, true)
+  assert.equal(smart.phase, 'won', '答对 + 按稀有度布塔 + 放技能的熟练打法应能守住第 12 章')
+  assert.ok(smart.stats.leaks < 40, `熟练打法漏怪不该过半：${smart.stats.leaks}`)
+  // 随意打法：手牌按顺序能放就放、不升级、有技能就放（全部答对）
+  const runCasual = (topicId: string) => {
+    let c = beginBattle(startSiege(codex, topicId, 20261219), true)
+    let ticks = 0
+    const cells = freeCells(topicId)
+    while (c.phase === 'battle' && ticks < 400000) {
+      if (c.pendingQuiz) { c = answerQuiz(c, codex, c.pendingQuiz.quiz.answer); continue }
+      if (c.preparing || c.betweenWaves) {
+        for (let guard = 0; guard < 12 && c.towers.length < c.maxTowers; guard += 1) {
+          let did = false
+          for (const id of c.hand) {
+            const cell = cells.find((one) => canDeploy(c, codex, id, one))
+            if (cell === undefined) continue
+            const next = applyDeploy(c, codex, id, cell)
+            if (next.towers.length > c.towers.length) { c = next; did = true; break }
+          }
+          if (!did) break
+        }
+        c = c.preparing ? launchWave(c) : nextWave(c)
+        continue
+      }
+      for (const sk of SKILLS) if (canUseSkill(c, sk.id)) { c = castSkill(c, codex, sk.id); break }
+      c = stepSiege(c); ticks += 1
+    }
+    return c
+  }
+  const casual = runCasual('ch09')
+  const report = siegeReport(casual)
+  assert.ok(report.leaks >= 40 || casual.phase === 'lost', `随意打法应漏掉大量敌人：leaks=${report.leaks}`)
+  assert.ok(casual.phase === 'lost' || report.stars <= 2, '漏一半的随意打法不该拿三星')
 })

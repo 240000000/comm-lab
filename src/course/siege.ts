@@ -167,6 +167,11 @@ export const BLOCKER_MAX = 2
 export const BLOCKER_HP = 28
 /** 重抽手牌的花费（带宽）。 */
 export const REDRAW_COST = 3
+/** 每座塔的护盾上限（R713）：护盾按相干度点 1:1 吸收漏怪伤害，但不能再无限叠成第二条血条。 */
+export const SHIELD_CAP = 12
+function addShield(tower: PlacedTower, amount: number): void {
+  tower.shield = Math.min(SHIELD_CAP, tower.shield + amount)
+}
 
 export type Projectile = { fromX: number; fromY: number; toX: number; toY: number; life: number; color: string; chain: number }
 export type Particle = { x: number; y: number; life: number; color: string; kind: 'hit' | 'boom' | 'heal' }
@@ -175,11 +180,12 @@ export type Skill = 'purge' | 'freeze' | 'overload' | 'repair'
 export const SKILLS: Array<{ id: Skill; name: string; glyph: string; cost: number; desc: string }> = [
   { id: 'purge', name: '净化脉冲', glyph: '✷', cost: 40, desc: '全场敌人受一次高额伤害' },
   { id: 'freeze', name: '相干冻结', glyph: '❄', cost: 35, desc: '全场敌人大幅减速' },
-  { id: 'overload', name: '能量过载', glyph: '⚡', cost: 45, desc: '所有塔立刻再打一轮并回能' },
-  { id: 'repair', name: '紧急修复', glyph: '✚', cost: 30, desc: '回复相干度并给全场上护盾' },
+  { id: 'overload', name: '能量过载', glyph: '⚡', cost: 45, desc: '全塔冷却清零立刻再打一轮，震伤全场并回 14 能量' },
+  { id: 'repair', name: '紧急修复', glyph: '✚', cost: 35, desc: '回复 10 相干度并给全塔 +4 护盾（每塔护盾上限 12）' },
 ]
-const SKILL_COST: Record<Skill, number> = { purge: 40, freeze: 35, overload: 45, repair: 30 }
-const SKILL_CD = 360
+const SKILL_COST: Record<Skill, number> = { purge: 40, freeze: 35, overload: 45, repair: 35 }
+// R713：冷却拆成每技能独立——旧版全 360（6 秒），修复技能 6 秒一次 + 能量充盈 = 无限回血。
+const SKILL_CD: Record<Skill, number> = { purge: 360, freeze: 420, overload: 420, repair: 600 }
 
 export type PendingAction =
   | { kind: 'deploy'; cardId: string; cell: number }
@@ -436,7 +442,9 @@ export function waveQueue(topicId: string, wave: number, waveTotal: number, seed
 function enemyOf(band: EnemyBand, wave: number, topicId: string, boss: boolean, uid: number): SiegeEnemy {
   const spec = enemyBandOf(band)
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === topicId))
-  const hp = Math.round(spec.hp * (16 + wave * 5 + index * 2) * (boss ? 3.2 : 1))
+  // R713：曲线从 16 + 5·波 + 2·章 调到 14 + 3.6·波 + 1.4·章——后期塔位封顶 6–8 座、塔面已被 R711 压低，
+  // 旧曲线到 9 波以后伤害缺口一倍，正常打法也漏一半，只能靠修复技能硬拖。
+  const hp = Math.round(spec.hp * (12 + wave * 3.2 + index * 2.0) * (boss ? 2.8 : 1))
   // 速度随波次递增：第一波留给玩家布阵的余裕，末波明显更急。血量本来就是线性增长。
   const speed = spec.speed * (0.04 + Math.min(wave, 12) * 0.0045)
   return {
@@ -576,7 +584,8 @@ export function synergyOf(state: SiegeState, tower: PlacedTower): number {
     if (Math.abs(here.x - there.x) + Math.abs(here.y - there.y) > 2) continue
     if (other.faction === tower.faction) bonus += 0.15
     if (other.chapter === tower.chapter) bonus += 0.1
-    if (other.tower === 'array') bonus += 0.2 + state.bonus.aura
+    // R713：融合塔只要含阵列（如「聚光阵列」），无论 a/b 谁是被保留的主塔，都给相邻光环。
+    if ((other.fused ?? [other.tower]).includes('array')) bonus += 0.2 + state.bonus.aura
   }
   return Math.min(0.9, bonus)
 }
@@ -588,10 +597,13 @@ export function damageOf(state: SiegeState, tower: PlacedTower, band: EnemyBand)
   const counter = raw + (state.relic.counter + state.insight.counter) * (raw > 1 ? 1 : 0.5)
   const synergy = 1 + synergyOf(state, tower)
   const combo = 1 + Math.min(6, state.combo) * (0.05 + state.relic.comboStep)
-  const team = 1 + (state.bonus.damage[tower.tower] ?? 0)
-  const relic = 1 + state.relic.damage + (state.relic.towerDamage[tower.tower] ?? 0)
-    + state.insight.damage + (state.insight.towerDamage[tower.tower] ?? 0)
-  const picked = state.choice.tower === tower.tower ? 1 + (state.choice.towerBonus ?? 0) : 1
+  // R713：融合塔的双塔类在编队/遗物/洞见/抉择加成里都取最优——否则同一配方换个合并顺序，加成就不同。
+  const classes = tower.fused ?? [tower.tower]
+  const best = (table: Partial<Record<TowerClass, number>>) => Math.max(0, ...classes.map((one) => table[one] ?? 0))
+  const team = 1 + best(state.bonus.damage)
+  const relic = 1 + state.relic.damage + best(state.relic.towerDamage)
+    + state.insight.damage + best(state.insight.towerDamage)
+  const picked = state.choice.tower && classes.includes(state.choice.tower) ? 1 + (state.choice.towerBonus ?? 0) : 1
   const surge = state.surge > 0 ? 1.6 : 1
   const pierce = state.pierce > 0 ? 1.25 : 1
   return tower.power * counter * synergy * combo * team * relic * picked * surge * pierce
@@ -762,7 +774,7 @@ export function fuseTowers(state: SiegeState, uidA: string, uidB: string): Siege
   kept.power = Math.round((a.power + b.power) * FUSION_MULTIPLIER / 2 * (1 + (level - Math.max(a.level, b.level)) * 0.2))
   kept.range = Math.max(a.range, b.range) + (recipe ? 1 : 0)
   kept.rate = Math.max(5, Math.min(a.rate, b.rate) - 1)
-  kept.shield = a.shield + b.shield
+  kept.shield = Math.min(SHIELD_CAP, a.shield + b.shield)
   kept.cooldownLeft = 0
   next.towers = next.towers.filter((one) => one.uid !== uidA && one.uid !== uidB).concat(kept)
   next.bandwidth -= FUSION_BANDWIDTH_COST
@@ -808,7 +820,7 @@ export function applySkill(state: SiegeState, skill: Skill, boost: boolean): Sie
   const next = cloneState(state)
   const power = boost ? 2 : 1
   next.energy -= SKILL_COST[skill]
-  next.cooldowns[skill] = SKILL_CD
+  next.cooldowns[skill] = SKILL_CD[skill]
   next.stats.skillsUsed += 1
   if (skill === 'purge') {
     const dmg = 26 * power
@@ -819,13 +831,17 @@ export function applySkill(state: SiegeState, skill: Skill, boost: boolean): Sie
     for (const enemy of next.enemies) enemy.slow = 120 * power
     note(next, '相干冻结：全场减速')
   } else if (skill === 'overload') {
+    // R713：旧版只扣 14 血 + 回能，塔一座也没开火（文案「全塔齐射」名不副实）。
+    // 现在真的把全塔冷却清零（下一帧立刻齐射），震伤全场并回 14 能量。
     for (const enemy of next.enemies) enemy.hp -= 14 * power
+    for (const tower of next.towers) tower.cooldownLeft = 0
     next.energy += 14
-    note(next, '能量过载：全塔齐射并回能')
+    note(next, '能量过载：全塔立即再打一轮，回能 +14')
   } else {
-    next.core = Math.min(next.coreMax, next.core + 18 * power)
-    for (const tower of next.towers) tower.shield += 8 * power
-    note(next, `紧急修复：相干度 +${18 * power}，全场上护盾`)
+    // R713：旧版 +18 相干度 + 8 盾 / 30 能量 / 6 秒冷却，漏 6 只都追得上，相干度失去张力。
+    next.core = Math.min(next.coreMax, next.core + 10 * power)
+    for (const tower of next.towers) addShield(tower, 4 * power)
+    note(next, `紧急修复：相干度 +${10 * power}，全塔护盾 +${4 * power}`)
   }
   return next
 }
@@ -876,23 +892,30 @@ function applyHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
       break
     }
     case 'core':
-      next.core = Math.min(next.coreMax, next.core + 14)
-      for (const tower of next.towers) tower.shield += 8
-      note(next, `${skill.name}：相干度 +14，全塔上护盾`)
+      next.core = Math.min(next.coreMax, next.core + 10)
+      for (const tower of next.towers) addShield(tower, 3)
+      note(next, `${skill.name}：相干度 +10，全塔护盾 +3`)
       break
     case 'shield':
-      for (const tower of next.towers) tower.shield += 24
-      note(next, `${skill.name}：全塔护盾补满`)
+      // R713：文案原写「补满护盾并短暂免伤」，实际只有护盾；现在按实际上限给满盾（12/塔）。
+      for (const tower of next.towers) addShield(tower, SHIELD_CAP)
+      note(next, `${skill.name}：全塔护盾补到上限 ${SHIELD_CAP}`)
       break
     case 'upgrade': {
-      const target = next.towers.length ? next.towers[next.uid % next.towers.length] : undefined
-      if (target && target.level < 3) {
+      // R713：旧版按 uid 轮转可能点到满级塔（只退 10 能量却花 28）；现在只在未满级塔里挑，
+      // 全满了就全额退能量并说明，不让技能白扣。
+      const candidates = next.towers.filter((one) => one.level < 3)
+      const target = candidates.length ? candidates[next.uid % candidates.length] : undefined
+      if (target) {
         target.level += 1
         target.power = Math.round(target.power * 1.35)
         target.range += 0.4
         next.stats.upgrades += 1
         note(next, `${skill.name}：「${cardById(codex, target.cardId)?.title.slice(0, 14) ?? '一座塔'}」升到 ${target.level} 级`)
-      } else next.energy += 10
+      } else {
+        next.energy += skill.cost
+        note(next, `${skill.name}：没有未满级的塔可升，能量已退回`)
+      }
       break
     }
     case 'surge':
@@ -1029,7 +1052,7 @@ export function spendToken(state: SiegeState, at: number): SiegeState {
     case 'pierce': next.pierce = 480; break
     case 'slow': next.slow = Math.max(next.slow, 360); break
     case 'surge': next.surge = Math.max(next.surge, 480); break
-    case 'shield': for (const tower of next.towers) tower.shield += 12; break
+    case 'shield': for (const tower of next.towers) addShield(tower, SHIELD_CAP); break
     case 'refund': next.bandwidth += 14; break
     case 'chain': {
       const hit = next.towers.reduce((sum, one) => sum + one.power, 0) / Math.max(1, next.towers.length)
@@ -1091,16 +1114,19 @@ function moveStep(state: SiegeState, path: number[]): void {
     if (enemy.pos >= path.length - 1) {
       if (state.focusUid === enemy.uid) state.focusUid = null
       // 漏过：先扣塔上护盾，再扣相干度
-      let leak = enemyBandOf(enemy.band).leak * (enemy.boss ? 3 : 1)
+      const leak = enemyBandOf(enemy.band).leak * (enemy.boss ? 2 : 1)
         * (enemy.boss && state.bossRule.kind === 'heavyLeak' ? state.bossRule.value : 1)
+      // R713：旧版护盾按“漏怪点数”1:1 吸收、每点抵 6 相干度，而修复技能一次给 7 座塔 +42 盾，
+      // 等于每 6 秒白挡 7 只漏怪——相干度永远掉不下去。现在护盾按相干度点 1:1 吸收。
+      let hurtCore = leak * 6
       for (const tower of state.towers) {
-        if (leak <= 0) break
+        if (hurtCore <= 0) break
         if (tower.shield <= 0) continue
-        const absorbed = Math.min(tower.shield, leak)
+        const absorbed = Math.min(tower.shield, hurtCore)
         tower.shield -= absorbed
-        leak -= absorbed
+        hurtCore -= absorbed
       }
-      state.core = Math.max(0, state.core - leak * 6)
+      state.core = Math.max(0, state.core - hurtCore)
       state.stats.leaks += 1
       {
         const wKey = String(state.wave)
@@ -1163,7 +1189,7 @@ function attackStep(state: SiegeState, path: number[]): void {
     if (Math.max(...tower.fused.map((one) => counterMultiplier(one, main.band))) > 1) state.stats.counterHits += 1
     const here = cellXY(tower.cell)
     const at = pathPoint(path, main.pos)
-    state.projectiles.push({ fromX: here.x, fromY: here.y, toX: at.x, toY: at.y, life: 8, color, chain: tower.tower === 'sync' ? 3 : 1 })
+    state.projectiles.push({ fromX: here.x, fromY: here.y, toX: at.x, toY: at.y, life: 8, color, chain: tower.tower === 'sync' ? 4 : 1 })
     if (tower.tower === 'amp') {
       hurt(state, main, dmg, path, color)
     } else if (tower.tower === 'filter') {
@@ -1177,12 +1203,14 @@ function attackStep(state: SiegeState, path: number[]): void {
       }
       state.particles.push({ x: at.x, y: at.y, life: 14, color, kind: 'boom' })
     } else if (tower.tower === 'code') {
-      state.core = Math.min(state.coreMax, state.core + dmg * 0.12)
-      for (const other of state.towers) other.shield += dmg * 0.08
+      // R713：旧版每发 dmg×0.12 回相干度、全塔 dmg×0.08 护盾，三座编码塔就能把漏怪全奶回来。
+      state.core = Math.min(state.coreMax, state.core + dmg * 0.02)
+      for (const other of state.towers) addShield(other, dmg * 0.015)
       state.particles.push({ x: here.x, y: here.y, life: 12, color, kind: 'heal' })
     } else if (tower.tower === 'sync') {
+      // R713：旧版只跳 3 个目标，而第 12 章支线要求「一次跳到 4 个目标」——永远无法完成。
       let chain = 0
-      for (const enemy of targets.slice(0, 3)) {
+      for (const enemy of targets.slice(0, 4)) {
         hurt(state, enemy, dmg * Math.pow(0.72, chain), path, color)
         chain += 1
       }
@@ -1204,12 +1232,12 @@ function attackStep(state: SiegeState, path: number[]): void {
         } else if (recipe.mechanic === 'slow') {
           for (const enemy of targets.slice(0, 3)) enemy.slow = Math.max(enemy.slow, 60)
         } else if (recipe.mechanic === 'repair') {
-          state.core = Math.min(state.coreMax, state.core + dmg * 0.1)
+          state.core = Math.min(state.coreMax, state.core + dmg * 0.04)
         } else if (recipe.mechanic === 'aura') {
           for (const other of state.towers) {
             if (other.uid === tower.uid) continue
             const a = cellXY(other.cell)
-            if (Math.hypot(a.x - here.x, a.y - here.y) <= 2) other.shield += dmg * 0.06
+            if (Math.hypot(a.x - here.x, a.y - here.y) <= 2) addShield(other, dmg * 0.02)
           }
         }
       }
@@ -1269,7 +1297,7 @@ function waveStep(state: SiegeState): void {
   state.bandwidth = Math.max(0, state.bandwidth + gain - upkeep)
   state.energy = Math.min(120, state.energy + 12 + state.bonus.waveEnergy + state.relic.waveEnergy + state.insight.waveEnergy)
   state.quizCharges = Math.max(0, 2 + (state.choice.extraQuiz ?? 0) + state.relic.quizCharges + asc.quizCharges)
-  if (state.relic.shieldOnWave > 0) for (const tower of state.towers) tower.shield += state.relic.shieldOnWave
+  if (state.relic.shieldOnWave > 0) for (const tower of state.towers) addShield(tower, state.relic.shieldOnWave)
   state.offer = relicOffer(state.relics, state.seed, state.wave, state.elite || state.wave + 1 >= state.waveTotal, state.bossPool)
     .map((one) => one.id)
   note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${gain} − 维护 ${upkeep}（${state.towers.length} 座塔）${state.offer.length ? ' · 三选一遗物' : ''}`)
@@ -1285,7 +1313,9 @@ export function stepSiege(state: SiegeState): SiegeState {
   const rng = createRng(next.rngState).next
   const path = siegePath(next.topicId)
   next.tick += 1
-  next.energy = Math.min(120, next.energy + 0.2 + next.relic.energyRegen)
+  // R713：自然回能从 0.2/tick 降到 0.08/tick——旧值 12 能量/秒让技能（30–45 能量、冷却 6 秒）几乎常驻，
+  // 能量不再稀缺、修复技能无限回血。现在能量更多要靠击杀与答对来挣。
+  next.energy = Math.min(120, next.energy + 0.08 + next.relic.energyRegen)
   for (const skill of Object.keys(next.cooldowns) as Skill[]) {
     if (next.cooldowns[skill] > 0) next.cooldowns[skill] -= 1
   }
@@ -1312,30 +1342,77 @@ export function stepSiege(state: SiegeState): SiegeState {
 // ---------------------------------------------------------------- 任务 / 成就 / 结算
 
 /** 13 条支线判据，与 lore.SIDE_POOL 同序；8 条挑战判据循环取。 */
+/** 两格以内（曼哈顿距离）——与协同光环的作用范围同一口径。 */
+function withinTwo(a: number, b: number): boolean {
+  const ax = a % GRID_W, ay = Math.floor(a / GRID_W), bx = b % GRID_W, by = Math.floor(b / GRID_W)
+  return Math.abs(ax - bx) + Math.abs(ay - by) <= 2
+}
+
+// R713：逐条与 lore 的文案对齐——旧判据里有 6 条与任务说明对不上（例如文案说“同一学派 3 张”，判据算的是
+// 3 个不同学派；「一次跳到 4 个目标」因连锁只打 3 个永远不可能完成；「三星通关」实际只看 core ≥ 95）。
 const SIDE_CHECKS: Array<(s: SiegeState) => boolean> = [
+  // 1. 部署覆盖三个不同学派的塔
   (s) => s.stats.factionsUsed.length >= 3,
-  (s) => s.quizRight >= 1,
-  (s) => s.wave >= 3 && !s.stats.towersUsed.includes('code'),
+  // 2. 检定答对过，并成功释放过至少一次主动技能（技能本身要过检定，答对即隐含）
+  (s) => s.quizRight >= 1 && s.stats.skillsUsed >= 1,
+  // 3. 全程不上编码塔并通关
+  (s) => s.phase === 'won' && !s.stats.towersUsed.includes('code'),
+  // 4. 把一张塔升到三级
   (s) => s.towers.some((one) => one.level >= 3),
-  (s) => s.towers.some((one) => one.tower === 'array') && s.towers.some((one) => one.tower === 'amp'),
+  // 5. 两格内同时有阵列塔与放大塔（含融合塔的双塔类）
+  (s) => s.towers.some((a) => (a.fused ?? [a.tower]).includes('array')
+    && s.towers.some((b) => b.uid !== a.uid && (b.fused ?? [b.tower]).includes('amp') && withinTwo(a.cell, b.cell))),
+  // 6. 天敌克制累计命中 6 次以上
   (s) => s.stats.counterHits >= 6,
-  (s) => s.core >= 80 && s.wave >= s.waveTotal - 1,
+  // 7. 进入最后一波（倒数第二波起）时相干度仍 ≥ 80%
+  (s) => s.core >= s.coreMax * 0.8 && s.wave >= s.waveTotal - 1,
+  // 8. 部署覆盖四个不同学派
   (s) => s.stats.factionsUsed.length >= 4,
+  // 9. 连续三次检定全对（连击到 3）
   (s) => s.maxCombo >= 3,
+  // 10. 出售过一座塔，并累计部署 2 张
   (s) => s.stats.sells >= 1 && s.stats.deploys >= 2,
+  // 11. 前三波零漏怪
   (s) => s.wave >= 3 && s.stats.leaks === 0,
+  // 12. 连锁塔一次跳到 4 个目标
   (s) => s.stats.chainMax >= 4,
+  // 13. 用过三种以上不同塔类
   (s) => s.stats.towersUsed.length >= 3,
 ]
+
+function sideIndex(state: SiegeState): number {
+  return Math.max(0, TOPICS.findIndex((one) => one.topicId === state.topicId)) % SIDE_CHECKS.length
+}
+function sideDone(state: SiegeState): boolean {
+  return SIDE_CHECKS[sideIndex(state)](state)
+}
+
+/** 星级：只看通关 + 相干度比例 + 支线 + 检定正确率，不把挑战任务算进来（否则「三星通关」会自指）。 */
+export function starsOf(state: SiegeState, sideOk = sideDone(state)): number {
+  if (state.phase !== 'won') return 0
+  const acc = state.quizCount === 0 || state.quizRight / state.quizCount >= 0.6
+  if (state.core >= state.coreMax * 0.9 && sideOk && acc) return 3
+  if (state.core >= state.coreMax * 0.7 || sideOk) return 2
+  return 1
+}
+
 const CHALLENGE_CHECKS: Array<(s: SiegeState) => boolean> = [
-  (s) => s.core >= 90,
+  // 1. 剩余相干度 ≥ 90%（按上限比例，coreMax 会随编队/洞见/进阶变化）
+  (s) => s.core >= s.coreMax * 0.9,
+  // 2. 检定正确率 100%（至少答过 2 题）
   (s) => s.quizCount >= 2 && s.quizRight === s.quizCount,
-  (s) => s.stats.leaks === 0,
+  // 3. 波次全清且零漏过
+  (s) => s.phase === 'won' && s.stats.leaks === 0,
+  // 4. 达成 5 连击
   (s) => s.maxCombo >= 5,
+  // 5. 全程不使用主动技能
   (s) => s.stats.skillsUsed === 0,
-  (s) => s.stats.deploys <= 6,
+  // 6. 用不超过 6 张塔通关
+  (s) => s.phase === 'won' && s.stats.deploys <= 6,
+  // 7. 天敌克制命中 ≥ 20 次
   (s) => s.stats.counterHits >= 20,
-  (s) => s.core >= 95,
+  // 8. 三星通关本章（不把这条挑战自身算进支线条件）
+  (s) => starsOf(s, sideDone(s)) >= 3,
 ]
 
 /** 当前已完成的任务 id：主线在通关时置位，支线/挑战随时按战报现算。 */
@@ -1344,8 +1421,7 @@ export function evaluateMissions(state: SiegeState): string[] {
   const index = Math.max(0, TOPICS.findIndex((one) => one.topicId === state.topicId))
   const done: string[] = []
   if (state.phase === 'won') done.push(missions[0].id)
-  const side = SIDE_CHECKS[index % SIDE_CHECKS.length]
-  if (side(state)) done.push(missions[1].id)
+  if (SIDE_CHECKS[index % SIDE_CHECKS.length](state)) done.push(missions[1].id)
   const challenge = CHALLENGE_CHECKS[index % CHALLENGE_CHECKS.length]
   if (challenge(state) && (state.phase === 'won' || state.wave >= 2)) done.push(missions[2].id)
   return done
@@ -1377,12 +1453,8 @@ export type SiegeReport = {
 export function siegeReport(state: SiegeState): SiegeReport {
   const missions = evaluateMissions(state)
   const all = chapterMissions(state.topicId)
-  let stars = 0
-  if (state.phase === 'won') {
-    stars = 1
-    if (state.core >= 70 || missions.length >= 2) stars = 2
-    if (state.core >= 90 && missions.length >= 2 && (state.quizCount === 0 || state.quizRight / state.quizCount >= 0.6)) stars = 3
-  }
+  // R713：星级由 starsOf 现算（与「三星通关」挑战同一口径）。
+  const stars = starsOf(state)
   const achievements: string[] = []
   const push = (id: string, ok: boolean) => { if (ok) achievements.push(id) }
   push('first-light', state.phase === 'won')

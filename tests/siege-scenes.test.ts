@@ -189,7 +189,7 @@ test('人物与分支叙事：英雄/故事/引擎/页面/样式五层都接上�
   for (const marker of [
     'export type StartOptions', 'export function canUseHeroSkill', 'export function castHeroSkill',
     'team: string[]', 'bonus: TeamBonus', 'choice: ChoiceEffect', 'heroCd: number',
-    'state.choice.bannedTower', 'state.bonus.damage[tower.tower]', 'state.bonus.waveEnergy',
+    'state.choice.bannedTower', 'best(state.bonus.damage)', 'state.bonus.waveEnergy',
   ]) assert.match(siege, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   for (const marker of [
     'siege-hero-portrait', 'siege-hero-meta', 'siege-narration', 'siege-story-choices',
