@@ -83,7 +83,7 @@ test('引擎层：六类塔机制、克制/协同/检定/波次/任务/成就/�
   // 六类塔的分支处理：前五类显式判断，array 走 else 分支
   for (const tower of ['amp', 'filter', 'mod', 'code', 'sync']) assert.match(siege, new RegExp(`tower\\.tower === '${tower}'`))
   assert.match(siege, /hurt\(state, main, dmg \* 0\.9, path, color\)/)
-  assert.match(siege, /counterMultiplier\(tower\.tower, main\.band\)/)
+  assert.match(siege, /counterMultiplier\(one, main\.band\)/)
   assert.match(siege, /const SIDE_CHECKS/)
   assert.match(siege, /const CHALLENGE_CHECKS/)
   assert.match(siege, /createRng\(next\.rngState\)\.next/)
@@ -292,7 +292,7 @@ test('R692 画布不空与 ComfyUI 立绘：渲染时机、像素判据、真图
 
 test('波间提示：banner 明确催促布塔，相干度低时警告，平衡回归判据在', () => {
   for (const marker of [
-    '趁现在选手牌点空地布塔，塔会留到下一波', 'siege-wave-warn',
+    '趁现在选手牌点空地布塔', 'siege-wave-warn',
     'state.core <= 40 ?', '先补一道防线再开波',
   ]) assert.match(page, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
   assert.match(css, /\.siege-wave-warn \{/)

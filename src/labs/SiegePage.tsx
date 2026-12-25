@@ -16,7 +16,7 @@ import {
 } from '../course/lore.ts'
 import {
   answerQuiz, beginBattle, canPickRelic, canSpendToken, canUseHeroSkill, canUseSkill, castHeroSkill, castSkill, deployCost, deployTower,
-  canFuse, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, waveRecipe,
+  canFuse, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, sellTower, serializeSiegeSave, spendToken, upgradeCost, sellRefund, waveRecipe,
   focusAtCell, placeBlocker, BLOCKER_COST, BLOCKER_MAX, canRedrawHand, redrawHand, REDRAW_COST,
   siegeReport, siegeSummary, SKILLS, SIEGE_STORAGE_KEY, startSiege, stepSiege, upgradeTower,
   type SiegeSave, type SiegeState,
@@ -613,6 +613,7 @@ export function SiegePage() {
   const missions = chapterMissions(state.topicId)
   const lore = chapterLore(state.topicId)
   const selectedTowerRow = state.towers.find((one) => one.uid === selectedTower)
+  const selectedTowerCard = selectedTowerRow ? cardById(codex, selectedTowerRow.cardId) : undefined
   const selectedCardRow = selectedCard ? cardById(codex, selectedCard) : undefined
 
   // 图鉴筛选：现算 767 卡里挑
@@ -1000,9 +1001,9 @@ export function SiegePage() {
               ) : null}
               {state.betweenWaves ? (
                 <div className="siege-wave-banner">
-                  <span>第 {state.wave} 波清空，补给已到 · 趁现在选手牌点空地布塔，塔会留到下一波</span>
+                  <span>第 {state.wave} 波清空，补给已到 · 趁现在选手牌点空地布塔（波间不刷怪、不回能，画面静止）</span>
                   {state.core <= 40 ? <span className="siege-wave-warn">相干度偏低，先补一道防线再开波</span> : null}
-                  <button type="button" className="course-btn" onClick={() => apply((s) => nextWave(s))}>提前开下一波（+6 带宽）</button>
+                  <button type="button" className="course-btn" onClick={() => apply((s) => nextWave(s))}>开始下一波（开波补给 +6 带宽，点完随即来袭）</button>
                 </div>
               ) : null}
             </div>
@@ -1043,9 +1044,9 @@ export function SiegePage() {
                   ? `已选场上塔 ${towerClassOf(selectedTowerRow.tower).name} · ${selectedTowerRow.level} 级 · 强度 ${selectedTowerRow.power}`
                   : cardNote
                     ? <b className="siege-tip-warn">{cardNote}</b>
-                    : '点手牌选卡（或按 1–4）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
+                    : '点手牌选卡（或按 1–9）→ 点画布空地部署；方向键移准星、Enter 落子。点场上塔可升级或出售。六类塔各有克制，相邻同学派/同章/阵列塔有协同。'}
             </p>
-            <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–4 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
+            <p className="siege-key-hint">键盘也能打完全场：Tab 到战场 → 方向键 / WASD 移准星 → 1–9 选手牌 → Enter / 空格部署或选塔 → Esc 取消选择。</p>
             <div className="siege-hand-tools">
               <button type="button" className="course-btn" disabled={!canRedrawHand(state)} onClick={() => apply((s, c) => redrawHand(s, c))}>重抽手牌（{REDRAW_COST} 带宽）</button>
               <button type="button" className={`course-btn siege-blocker-toggle${placingBlocker ? ' is-on' : ''}`}
@@ -1114,9 +1115,20 @@ export function SiegePage() {
             </div>
             {selectedTowerRow ? (
               <div className="siege-tower-actions" role="group" aria-label="塔操作">
-                <span>{towerClassOf(selectedTowerRow.tower).name} · {selectedTowerRow.level} 级 · 护盾 {Math.round(selectedTowerRow.shield)}</span>
-                <button type="button" className="course-btn" onClick={() => apply((s, c) => upgradeTower(s, c, selectedTowerRow.uid))}>升级</button>
-                <button type="button" className="course-btn" onClick={() => { apply((s, c) => sellTower(s, c, selectedTowerRow.uid)); setSelectedTower(null) }}>出售回收</button>
+                <span>{towerClassOf(selectedTowerRow.tower).name} · {selectedTowerRow.level} 级 · 护盾 {Math.round(selectedTowerRow.shield)}
+                  {selectedTowerCard ? ` · 升级需 ${upgradeCost(selectedTowerRow, selectedTowerCard)} 带宽` : ''}
+                </span>
+                <button type="button" className="course-btn"
+                  disabled={!selectedTowerCard || selectedTowerRow.level >= 3 || !!state.pendingQuiz || state.bandwidth < upgradeCost(selectedTowerRow, selectedTowerCard)}
+                  title={selectedTowerRow.level >= 3 ? '已满 3 级' : selectedTowerCard ? `花 ${upgradeCost(selectedTowerRow, selectedTowerCard)} 带宽升一级（挂一次知识检定）` : undefined}
+                  onClick={() => apply((s, c) => upgradeTower(s, c, selectedTowerRow.uid))}>
+                  {selectedTowerRow.level >= 3 ? '已满级' : selectedTowerCard ? `升级（${upgradeCost(selectedTowerRow, selectedTowerCard)} 带宽）` : '升级'}
+                </button>
+                <button type="button" className="course-btn" disabled={!!state.pendingQuiz}
+                  title={selectedTowerCard ? `退还该塔，回收 ${sellRefund(selectedTowerRow, selectedTowerCard)} 带宽，卡回手牌` : undefined}
+                  onClick={() => { apply((s, c) => sellTower(s, c, selectedTowerRow.uid)); setSelectedTower(null) }}>
+                  {selectedTowerCard ? `出售回收（+${sellRefund(selectedTowerRow, selectedTowerCard)} 带宽）` : '出售回收'}
+                </button>
                 <a className="course-btn" href={cardById(codex, selectedTowerRow.cardId)?.href ?? '#/pack'}>看这一屏 →</a>
               </div>
             ) : null}

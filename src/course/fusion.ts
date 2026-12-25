@@ -69,7 +69,7 @@ export function recipeOf(a: TowerClass, b: TowerClass): FusionRecipe | null {
 export const FUSION_MULTIPLIER = 1.85
 /** 融合带宽成本：两座塔已投入的成本之外再付这么多，作为时间窗口的机会成本。 */
 export const FUSION_BANDWIDTH_COST = 6
-/** 融合后可使用的最低塔等级（防止用两座 1 级塔就叠出满级战力）。 */
+/** 融合后塔等级（R712）：取较高者 +1，但封顶 3 级，与升级上限一致。 */
 export function fusionLevel(a: number, b: number): number {
-  return Math.max(a, b) + 1
+  return Math.min(3, Math.max(a, b) + 1)
 }

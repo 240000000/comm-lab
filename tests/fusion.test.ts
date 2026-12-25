@@ -34,6 +34,7 @@ test('融合定价：净增益 >1、<2（不无脑），等级与带宽代价写
   assert.ok(FUSION_MULTIPLIER > 1 && FUSION_MULTIPLIER < 2, '净增益必须 >1 且 <2')
   assert.ok(FUSION_BANDWIDTH_COST > 0, '融合要有带宽代价')
   assert.ok(fusionLevel(1, 1) === 2 && fusionLevel(2, 1) === 3, '融合等级 = 两者较高 +1')
+  assert.equal(fusionLevel(3, 3), 3, '融合等级封顶 3 级，不越过升级上限')
   const page = readFileSync(new URL('../src/labs/SiegePage.tsx', import.meta.url), 'utf8')
   const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
   for (const marker of ['FUSION_RECIPES', 'fusionPreview', 'canFuse', 'fuseTowers', 'siege-fusion-codex', '威力 ×1.85']) {

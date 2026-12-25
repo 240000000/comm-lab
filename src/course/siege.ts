@@ -159,6 +159,8 @@ export type SiegeBlocker = {
 export const BLOCKER_COST = 4
 /** 知识检定答错：这一步作废，并扣这么多带宽（R703）。 */
 export const WRONG_QUIZ_FINE = 2
+/** 手牌基准张数（R712）：补牌不重复、优先补齐手牌里最缺的塔类。 */
+export const HAND_SIZE = 12
 /** 初始塔位上限：每清 2 波 +1（R703）。 */
 export const TOWER_CAP_START = 3
 export const BLOCKER_MAX = 2
@@ -333,6 +335,7 @@ export function drawHand(codex: CodexCard[], topicId: string, seed: number, size
   }
   // 1. 六类塔各保底一张，优先从本章取，取不到从全局取
   for (const cls of TOWER_CLASSES) {
+    if (chosen.length >= size) break
     const local = chapter.filter((one) => one.tower === cls.id)
     const global = codex.filter((one) => one.tower === cls.id)
     const pool = local.length > 0 ? local : global
@@ -340,6 +343,7 @@ export function drawHand(codex: CodexCard[], topicId: string, seed: number, size
   }
   // 2. 尽量覆盖七个学派
   for (const faction of [...new Set(codex.map((one) => one.faction))]) {
+    if (chosen.length >= size) break
     if (chosen.some((one) => one.faction === faction)) continue
     const local = chapter.filter((one) => one.faction === faction)
     const pool = local.length > 0 ? local : codex.filter((one) => one.faction === faction)
@@ -351,6 +355,27 @@ export function drawHand(codex: CodexCard[], topicId: string, seed: number, size
   const premium = [...codex].filter((one) => one.rarity >= 4).sort((a, b) => hashId(b.id + seed) - hashId(a.id + seed))
   for (const card of premium) { if (chosen.length >= size) break; take(card) }
   return chosen.slice(0, size).map((one) => one.id)
+}
+
+/**
+ * 补一张手牌（R712）：部署/专属技回收后不再固定补成首类塔。
+ *
+ * 规则：排除手牌已有的与刚打出的 id（手牌不出现重复卡）；优先补「手牌里现存最少」的塔类，
+ * 让六类塔的配比不会越打越偏；同塔类里本章卡优先。同 seed 恒出同一张，便于复现。
+ */
+export function refillCard(codex: CodexCard[], topicId: string, seed: number, hand: string[], exclude: string[] = []): string | null {
+  const taken = new Set([...hand, ...exclude])
+  const avail = codex.filter((one) => !taken.has(one.id))
+  if (avail.length === 0) return null
+  const countOf = (cls: TowerClass) => hand.filter((id) => cardById(codex, id)?.tower === cls).length
+  const minCount = Math.min(...TOWER_CLASSES.map((one) => countOf(one.id)))
+  const scarce = TOWER_CLASSES.filter((one) => countOf(one.id) === minCount).map((one) => one.id)
+  const pool = avail.filter((one) => scarce.includes(one.tower))
+  const anyPool = pool.length > 0 ? pool : avail
+  const local = anyPool.filter((one) => one.chapter === topicId)
+  const from = local.length > 0 ? local : anyPool
+  const rng = createRng(hashId(`${topicId}:${seed}:refill:${hand.length}`))
+  return from[Math.floor(rng.next() * from.length)].id
 }
 
 /**
@@ -644,7 +669,9 @@ export function applyDeploy(state: SiegeState, codex: CodexCard[], cardId: strin
   next.uid += 1
   next.towers.push(tower)
   next.hand = next.hand.filter((one) => one !== cardId)
-  next.hand.push(drawHand(codex, next.topicId, next.seed + next.uid, 1)[0] ?? cardId)
+  // R712：补牌按「手牌里最缺的塔类」现抽，不再恒补第一类（放大）塔。
+  const refill = refillCard(codex, next.topicId, next.seed + next.uid * 17, next.hand, [cardId])
+  if (refill) next.hand.push(refill)
   next.stats.deploys += 1
   next.stats.factionsUsed = addUnique(next.stats.factionsUsed, card.faction)
   next.stats.towersUsed = addUnique(next.stats.towersUsed, card.tower)
@@ -652,11 +679,21 @@ export function applyDeploy(state: SiegeState, codex: CodexCard[], cardId: strin
   return next
 }
 
+/** 升级要花多少带宽（R712 抽成纯函数，页面与结算共用）。 */
+export function upgradeCost(tower: PlacedTower, card: CodexCard): number {
+  return card.cost * (tower.level + 1)
+}
+
+/** 出售回收多少带宽（R712 抽成纯函数，页面与结算共用）。 */
+export function sellRefund(tower: PlacedTower, card: CodexCard): number {
+  return Math.round(card.cost * (0.6 + 0.2 * (tower.level - 1)))
+}
+
 export function upgradeTower(state: SiegeState, codex: CodexCard[], uid: string): SiegeState {
   const tower = state.towers.find((one) => one.uid === uid)
   const card = tower ? cardById(codex, tower.cardId) : undefined
   if (!tower || !card || tower.level >= 3 || state.phase !== 'battle' || state.pendingQuiz) return state
-  const cost = card.cost * (tower.level + 1)
+  const cost = upgradeCost(tower, card)
   if (state.bandwidth < cost) return state
   const next = cloneState(state)
   if (armQuiz(next, codex, tower.cardId, { kind: 'upgrade', uid })) return next
@@ -669,7 +706,7 @@ export function applyUpgrade(state: SiegeState, codex: CodexCard[], uid: string,
   if (!tower || !card || tower.level >= 3) return state
   const next = cloneState(state)
   const live = next.towers.find((one) => one.uid === uid)!
-  next.bandwidth -= card.cost * (live.level + 1)
+  next.bandwidth -= upgradeCost(live, card)
   live.level += 1
   live.power = Math.round(live.power * (boost ? 1.8 : 1.5))
   if (live.level === 3) live.range += 1
@@ -740,15 +777,20 @@ export function sellTower(state: SiegeState, codex: CodexCard[], uid: string): S
   if (!tower || !card || state.phase !== 'battle' || state.pendingQuiz) return state
   const next = cloneState(state)
   next.towers = next.towers.filter((one) => one.uid !== uid)
-  next.bandwidth += Math.round(card.cost * (0.6 + 0.2 * (tower.level - 1)))
-  next.hand.push(card.id)
+  next.bandwidth += sellRefund(tower, card)
+  // R712：手牌已有同一张（重抽时抽回过）就不再叠一张，避免同 id 重复卡与删除时一次删两格。
+  if (!next.hand.includes(card.id)) next.hand.push(card.id)
   next.stats.sells += 1
-  note(next, `出售「${card.title.slice(0, 16)}」，回收带宽`)
+  note(next, `出售「${card.title.slice(0, 16)}」，回收 ${sellRefund(tower, card)} 带宽`)
   return next
 }
 
 export function canUseSkill(state: SiegeState, skill: Skill): boolean {
-  return state.phase === 'battle' && !state.pendingQuiz && state.energy >= SKILL_COST[skill] && state.cooldowns[skill] <= 0
+  if (state.phase !== 'battle' || state.pendingQuiz) return false
+  if (state.energy < SKILL_COST[skill] || state.cooldowns[skill] > 0) return false
+  // R712：伤害/控制类技能场上没有敌人时不可空放（布阵期、波间误点只会白扣能量还挂一道检定）。
+  if (skill !== 'repair' && state.enemies.length === 0) return false
+  return true
 }
 
 export function castSkill(state: SiegeState, codex: CodexCard[], skill: Skill): SiegeState {
@@ -818,16 +860,19 @@ function applyHeroSkill(state: SiegeState, codex: CodexCard[]): SiegeState {
       next.slow = 240
       note(next, `${skill.name}：全场病害减速 4 秒`)
       break
-    case 'bandwidth':
+    case 'bandwidth': {
       next.bandwidth += 12
-      next.hand.push(drawHand(codex, next.topicId, next.seed + next.uid, 1)[0] ?? next.hand[0])
+      const extra = refillCard(codex, next.topicId, next.seed + next.uid * 23, next.hand)
+      if (extra) next.hand.push(extra)
       note(next, `${skill.name}：回收 12 带宽并抽一张新卡`)
       break
+    }
     case 'insight': {
       next.energy += 14
       next.quizCharges += 1
-      const preview = waveQueue(next.topicId, Math.min(next.waveTotal, next.wave + 1), next.waveTotal, next.seed)[0]
-      note(next, `${skill.name}：显影下一波主频段「${enemyBandOf(preview).name}」，能量 +14`)
+      const nextNo = Math.min(next.waveTotal, next.wave + 1)
+      const preview = waveQueue(next.topicId, nextNo, next.waveTotal, next.seed)[0]
+      note(next, `${skill.name}：显影${nextNo === next.wave ? '终局' : '下一波'}主频段「${enemyBandOf(preview).name}」，能量 +14`)
       break
     }
     case 'core':
@@ -904,7 +949,7 @@ export function answerQuiz(state: SiegeState, codex: CodexCard[], choice: number
   return next
 }
 
-/** 过波奖励后提前开下一波（betweenWaves 时可用）。 */
+/** 波间点「开始下一波」（betweenWaves 时可用）：发开波补给并放行。 */
 export function nextWave(state: SiegeState): SiegeState {
   if (state.phase !== 'battle' || !state.betweenWaves || state.pendingQuiz) return state
   const next = cloneState(state)
@@ -912,11 +957,12 @@ export function nextWave(state: SiegeState): SiegeState {
   next.preparing = false
   // R698：每波答对奖励额度跟着遗物/进阶词条一起重置。
   next.quizCharges = Math.max(0, 2 + (next.choice.extraQuiz ?? 0) + next.relic.quizCharges + ascensionRule(next.ascension).quizCharges)
+  // R712：波间已冻结（挂机不再回能/转冷却），这 6 带宽是每波固定的开波补给，不再叫「提前开波奖励」。
   next.bandwidth += 6
   next.wave += 1
   next.spawnQueue = waveQueue(next.topicId, next.wave, next.waveTotal, next.seed)
-  next.spawnTimer = 24
-  note(next, `第 ${next.wave} 波 · 提前开波奖励 6 带宽`)
+  next.spawnTimer = 36
+  note(next, `第 ${next.wave} 波 · 开波补给 6 带宽，熵潮来袭`)
   return next
 }
 
@@ -1113,7 +1159,8 @@ function attackStep(state: SiegeState, path: number[]): void {
     const main = targets[0]
     const dmg = damageOf(state, tower, main.band)
     const color = TOWER_CLASSES.find((one) => one.id === tower.tower)!.color
-    if (counterMultiplier(tower.tower, main.band) > 1) state.stats.counterHits += 1
+    // R712：融合塔按两种塔类的最优克制记账（与 damageOf 同口径），否则双态塔的克制命中永远少算。
+    if (Math.max(...tower.fused.map((one) => counterMultiplier(one, main.band))) > 1) state.stats.counterHits += 1
     const here = cellXY(tower.cell)
     const at = pathPoint(path, main.pos)
     state.projectiles.push({ fromX: here.x, fromY: here.y, toX: at.x, toY: at.y, life: 8, color, chain: tower.tower === 'sync' ? 3 : 1 })
@@ -1228,9 +1275,12 @@ function waveStep(state: SiegeState): void {
   note(state, `第 ${state.wave} 波清空 · 补给 带宽 +${gain} − 维护 ${upkeep}（${state.towers.length} 座塔）${state.offer.length ? ' · 三选一遗物' : ''}`)
 }
 
-/** 推进一个 tick：纯函数，返回新 state；检定弹窗时战斗冻结。 */
+/**
+ * 推进一个 tick：纯函数，返回新 state；检定弹窗、布阵期与波间都冻结（画面静止、不刷怪、不回能）。
+ * 这样「挂机等回能/等冷却」不存在，布阵与波间整理都是无时间成本的纯决策。
+ */
 export function stepSiege(state: SiegeState): SiegeState {
-  if (state.phase !== 'battle' || state.pendingQuiz || state.preparing) return state
+  if (state.phase !== 'battle' || state.pendingQuiz || state.preparing || state.betweenWaves) return state
   const next = cloneState(state)
   const rng = createRng(next.rngState).next
   const path = siegePath(next.topicId)

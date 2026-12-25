@@ -27,7 +27,7 @@ import {
   canFuse, deployTower, drawHand, fuseTowers, fusionPreview, GRID_H, GRID_W, launchWave, mergeSiegeRun, nextWave, parseSiegeSave, pickRelic, spendToken,
   pathPoint, sellTower, serializeSiegeSave, siegePath, siegeReport, siegeSummary,
   focusAtCell, placeBlocker, canPlaceBlocker, removeBlocker, BLOCKER_COST, BLOCKER_HP, canRedrawHand, redrawHand, REDRAW_COST, phaseScale, targetInRange, hurt, killStep, WRONG_QUIZ_FINE,
-  startSiege, stepSiege, synergyOf, upgradeTower, waveQueue,
+  startSiege, stepSiege, synergyOf, upgradeTower, waveQueue, refillCard, HAND_SIZE, upgradeCost, sellRefund,
   type SiegeState, type WaveKind, waveRecipe,
 } from '../src/course/siege.ts'
 
@@ -1101,4 +1101,118 @@ test('R703 答错一律作废并罚 2 带宽：部署/遗物都不生效，答�
   const r3 = codex.filter((one) => one.rarity === 3)
   assert.ok(r3.length > 0)
   assert.ok(r3.every((one) => one.range <= 3 && one.power <= 24 && one.cooldown >= 18), '1 级塔数值基线要压住')
+})
+
+
+test('R712 补牌按最缺塔类现抽：不重复、不恒为放大塔、手牌配比不塌', () => {
+  // 1) 补牌不能和手牌/刚打出的卡重复，且不同 seed 下塔类要有分布（不能恒出放大塔）。
+  const hand = drawHand(codex, 'ch01', 7)
+  // 空位补牌：不同 seed 下塔类要有分布（旧实现恒出序列第一类「放大」塔）。
+  const towersSeen = new Set<string>()
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const id = refillCard(codex, 'ch05', seed, [])
+    assert.ok(id, '空手牌时应能补出卡')
+    towersSeen.add(codex.find((one) => one.id === id)!.tower)
+  }
+  assert.ok(towersSeen.size >= 4, `空位补牌应覆盖多类塔，实际只出了：${[...towersSeen].join(',')}`)
+  const single = refillCard(codex, 'ch01', 9, hand)
+  assert.ok(single && !hand.includes(single), '补牌必须不与手牌重复')
+  // 2) 手牌里某类塔被用光时，补牌优先补这一类（把配比拉回来）。
+  const noAmp = hand.filter((id) => codex.find((one) => one.id === id)?.tower !== 'amp')
+  const ampPool = codex.filter((one) => one.tower === 'amp' && !noAmp.includes(one.id))
+  assert.ok(ampPool.length > 0)
+  const picked = refillCard(codex, 'ch01', 5, noAmp)
+  assert.equal(codex.find((one) => one.id === picked)?.tower, 'amp', '缺得最多的塔类要优先补')
+  // 3) 连部署六类各一张：手牌恒 12 张、12 个不同 id、六类塔仍齐。
+  let s = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999, maxTowers: 99 }
+  const cells = freeCells('ch01')
+  for (let i = 0; i < 6; i += 1) {
+    const spec = ['amp', 'filter', 'mod', 'code', 'sync', 'array'][i]
+    const id = s.hand.find((one) => codex.find((c) => c.id === one)?.tower === spec)!
+    assert.ok(id, `手牌里应有 ${spec} 塔`)
+    const next = applyDeploy(s, codex, id, cells[i])
+    assert.equal(next.hand.length, HAND_SIZE, '部署后手牌保持 12 张')
+    assert.equal(new Set(next.hand).size, HAND_SIZE, '手牌不应有重复 id')
+    assert.equal(next.hand.includes(id), false, '刚打出的卡不能原样补回')
+    const classes = new Set(next.hand.map((one) => codex.find((c) => c.id === one)!.tower))
+    assert.ok(classes.size >= 5, `连续部署后手牌塔类不该塌：${[...classes].join(',')}`)
+    s = next
+  }
+})
+
+test('R712 波间冻结：空转不回复能量/冷却，开波补给固定 +6 且立刻来袭', () => {
+  const base = { ...beginBattle(startSiege(codex, 'ch01', 7), true), preparing: false, betweenWaves: true }
+  const idle = {
+    ...base, energy: 10, tick: 5, heroCd: 200,
+    cooldowns: { purge: 100, freeze: 0, overload: 0, repair: 0 },
+  }
+  for (let i = 0; i < 300; i += 1) assert.equal(stepSiege(idle), idle, '波间 stepSiege 必须原样返回')
+  assert.equal(idle.energy, 10, '波间挂机不回能')
+  assert.equal(idle.heroCd, 200, '波间挂机不转专属技冷却')
+  assert.equal(idle.cooldowns.purge, 100, '波间挂机不转技能冷却')
+  const started = nextWave(idle)
+  assert.equal(started.wave, idle.wave + 1)
+  assert.equal(started.betweenWaves, false)
+  assert.equal(started.bandwidth, idle.bandwidth + 6, '开波补给 +6 带宽')
+  assert.equal(started.spawnTimer, 36, '开波后留 0.6 秒缓冲')
+  assert.equal(nextWave(started), started, '不在波间不能重复开波')
+})
+
+test('R712 费用透明：升级/出售抽成纯函数，升级带宽不足被拒，升级后费用按等级递增', () => {
+  const s0 = { ...beginBattle(startSiege(codex, 'ch01', 7), true), bandwidth: 999 }
+  const card = codex.find((one) => one.id === s0.hand[0])!
+  const placed = applyDeploy(s0, codex, card.id, freeCells('ch01')[0])
+  const tower = placed.towers[0]
+  assert.equal(upgradeCost(tower, card), card.cost * 2, '1→2 级花 2 倍卡价')
+  assert.equal(sellRefund(tower, card), Math.round(card.cost * 0.6), '1 级出售回收 60%')
+  const poor = { ...placed, bandwidth: card.cost * 2 - 1 }
+  assert.equal(upgradeTower(poor, codex, tower.uid), poor, '带宽不够升级被拒且不改状态')
+  const armed = upgradeTower(placed, codex, tower.uid)
+  assert.ok(armed.pendingQuiz, '升级要过知识检定')
+  const done = answerQuiz(armed, codex, armed.pendingQuiz.quiz.answer)
+  assert.equal(done.bandwidth, placed.bandwidth - card.cost * 2, '升级扣费与 upgradeCost 一致')
+  assert.equal(upgradeCost(done.towers[0], card), card.cost * 3, '2→3 级花 3 倍卡价')
+  // 出售时若手牌已有同卡（重抽抽回过）不再叠一张重复 id，回收带宽仍与 sellRefund 一致。
+  const dupHand = { ...placed, hand: [card.id, ...placed.hand] }
+  const sold = sellTower(dupHand, codex, tower.uid)
+  assert.equal(sold.hand.filter((one) => one === card.id).length, 1, '手牌不出现重复卡')
+  const richSold = sellTower(placed, codex, tower.uid)
+  assert.equal(richSold.bandwidth, placed.bandwidth + sellRefund(tower, card), '出售入账与 sellRefund 一致')
+})
+
+test('R712 技能不空放：布阵期/波间只有紧急修复可放，伤害与控制要场上有敌', () => {
+  const prep = { ...beginBattle(startSiege(codex, 'ch01', 7), true), energy: 120 }
+  assert.equal(canUseSkill(prep, 'purge'), false, '布阵期没有敌人不能空放净化')
+  assert.equal(canUseSkill(prep, 'freeze'), false, '布阵期没有敌人不能空放冻结')
+  assert.equal(canUseSkill(prep, 'overload'), false, '布阵期没有敌人不能空放过载')
+  assert.equal(canUseSkill(prep, 'repair'), true, '紧急修复布阵期可先补盾')
+  const quiet = { ...prep, preparing: false, betweenWaves: true, enemies: [] }
+  assert.equal(canUseSkill(quiet, 'purge'), false, '波间也不空放')
+  let live = { ...prep, preparing: false, spawnQueue: [] as never[], spawnTimer: 0, enemies: [{ uid: 'e1', band: 'noise' as const, hp: 100, maxHp: 100, speed: 0.01, pos: 1, slow: 0, boss: false }] }
+  assert.equal(canUseSkill(live, 'purge'), true, '场上有敌即可放')
+  assert.ok(castSkill(live, codex, 'purge').pendingQuiz, '技能仍要过知识检定')
+})
+
+test('R712 融合塔双态克制记账 + 融合等级封顶 3 级', () => {
+  const s0 = beginBattle(startSiege(codex, 'ch01', 7), true)
+  const ampId = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'amp')!
+  const filterId = s0.hand.find((id) => codex.find((c) => c.id === id)?.tower === 'filter')!
+  const cells = freeCells('ch01')
+  let f = applyDeploy(applyDeploy(s0, codex, ampId, cells[0]), codex, filterId, cells[1])
+  f = fuseTowers(f, f.towers[0].uid, f.towers[1].uid)
+  const fusedTower = f.towers[0]
+  const path = siegePath('ch01')
+  const tx = fusedTower.cell % GRID_W, ty = Math.floor(fusedTower.cell / GRID_W)
+  let at = -1
+  for (let i = 0; i < path.length; i += 1) {
+    const p = pathPoint(path, i)
+    if (Math.hypot(p.x - tx, p.y - ty) <= fusedTower.range - 0.3) { at = i; break }
+  }
+  assert.ok(at >= 0, '融合塔应罩住路径')
+  const live = {
+    ...f, preparing: false, betweenWaves: false, spawnQueue: [], spawnTimer: 999,
+    enemies: [{ uid: 'eisi', band: 'isi' as const, hp: 1e6, maxHp: 1e6, speed: 0.02, pos: at + 0.01, slow: 0, boss: false }],
+  }
+  const hit = stepSiege(live)
+  assert.ok(hit.stats.counterHits >= 1, '放大+滤波打码间串扰：按滤波的 1.6 倍记账才算克制命中')
 })
