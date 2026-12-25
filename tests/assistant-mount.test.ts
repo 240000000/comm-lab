@@ -55,3 +55,11 @@ test('对话是多轮的：accepts history and reads the last point', async () =
   const blank = answerFor('再说细一点', [])
   assert.equal(blank.kind, 'miss', '没有上文时不该硬接')
 })
+
+
+test('R717 课程视图切章时地址栏的 no 跟着走（刷新/复制链接不会回到旧章）', () => {
+  const page = read('src/labs/CoursePage.tsx')
+  const pick = page.slice(page.indexOf('const pick = useCallback('), page.indexOf('const chooseTier = useCallback('))
+  assert.ok(pick.includes('writeTierToHash(next, "a")'), 'pick 里切完章没写回地址栏')
+  assert.ok(pick.includes('setNo(next)'), 'pick 应仍更新当前章')
+})

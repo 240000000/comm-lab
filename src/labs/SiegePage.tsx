@@ -486,6 +486,8 @@ export function SiegePage() {
     setPlacingBlocker(false)
     setCardNote('')
     try { window.localStorage.setItem(TOPIC_KEY, nextTopic) } catch { /* 隐私模式 */ }
+    // R717：地址栏的 ?ch= 也要换成当前这一章；否则从 ?ch=ch03 进来再换到别的章，刷新会跳回 ch03。
+    try { window.history.replaceState(null, '', `#/siege?ch=${encodeURIComponent(nextTopic)}`) } catch { /* 忽略 */ }
     if (firstTime) setFilter((f) => ({ ...f, chapter: '' }))
   }
 

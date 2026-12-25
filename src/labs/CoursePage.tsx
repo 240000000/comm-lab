@@ -1072,6 +1072,8 @@ export function CoursePage() {
       setParams(nextParams);
       paramsRef.current = nextParams;
       setCommitted(nextParams);
+      // R717：切章后地址栏要跟着走——之前停在上一章的 ?no=…，刷新或复制链接都会回到旧章。
+      writeTierToHash(next, "a");
     },
     [presetSpec],
   );

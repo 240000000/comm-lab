@@ -441,3 +441,12 @@ test('R715 补漏四件套的源码闸门：章节白名单、射程遗物回溯
   const enterBlock = page.slice(page.indexOf('const enterChapter'), page.indexOf('/** 选一个分支抉择'))
   assert.ok(enterBlock.includes('setPlacingBlocker(false)') && enterBlock.includes('setCardNote('), '换章要清掉拦截闸放置态与旧提示')
 })
+
+
+test('R717 换章与回选关时地址栏同步：?ch= 不再停在旧章', () => {
+  const enterBlock = page.slice(page.indexOf('const enterChapter'), page.indexOf('/** 选一个分支抉择'))
+  assert.ok(enterBlock.includes("replaceState(null, '', `#/siege?ch=${encodeURIComponent(nextTopic)}`)"), '灯塔防线换章没同步地址栏')
+  const arcade = read('src/labs/ArcadePage.tsx')
+  const leaveBlock = arcade.slice(arcade.indexOf('const leave ='), arcade.indexOf('const choose ='))
+  assert.ok(leaveBlock.includes("replaceState(null, '', '#/arcade')"), '闯关回选关地图没清掉 ?ch=')
+})

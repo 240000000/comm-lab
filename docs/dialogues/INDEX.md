@@ -3978,3 +3978,12 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `SearchPage.tsx`：搜索页不随 hash 重挂也无监听，已在页内时 `?q=` 变化不更新输入框；加 `hashchange` 同步 `queryOf(location.hash)`，实测 `#/search?q=眼图` 出「2 屏命中」。
 - 附带：全站内部链接爬取逐条核对参数名；`spot-mobile-points.mjs` 782 屏漫游横向溢出 0；CDP 探针三项全通过、控制台 0 异常。
 - 测试：新增 4 条（router 两条 + arcade-scenes 一条 + 原测试扩展）→ 1241 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1238→1241；体积句 js 224.61→224.63 kB、gzip 83.58→83.59 kB。commit + tag R716，交付物重出。
+### R717 地址栏与状态同步补漏 + README 文案纠偏
+- 存档：docs/dialogues/session-562.md
+- 用户：「继续扫其他交互路径，把剩下的错误也修掉」
+- ① `CoursePage.pick` 切章不写地址栏（停在上章 `?no=`，刷新/复制回旧章）→ 末尾 `writeTierToHash(next, "a")`（保留 embed），CDP 实测切第 10 章后 hash 变 `#/course?no=10&preset=a`。
+- ② `SiegePage.enterChapter` 换章只写 localStorage，旧 `?ch=` 仍在 → `replaceState` 改为 `#/siege?ch=<当前章>`。
+- ③ `ArcadePage.leave` 回选关不清 `?ch=`（刷新又跳回原章）→ `replaceState('#/arcade')`。
+- 文案：README `#/course` 默认停第 2 章（不是第 1 章）；限制页两栏实际是「现在能做什么 / 还在完善」，README 两处 + works-intro 一处改齐；「还原默认」只在带任务参数时出现在页顶来源条（不在右上角）。
+- 巡检（临时探针已删）：16 页 52 个按钮逐点 0 控制台异常；17 组非法 URL 优雅回落 0 异常；20 页破图/空链/重复 id/缺 alt 全 0。
+- 测试：新增 2 条源码判据 → 1243 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1241→1243；体积不变（224.63 kB / gzip 83.59 / CSS 131,311）。commit + tag R717，交付物重出。

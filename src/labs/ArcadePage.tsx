@@ -112,6 +112,12 @@ export function ArcadePage() {
     } catch {
       // 同上
     }
+    // R717：回选关地图时把地址栏里的 ?ch= 也去掉；否则刷新又会直接跳回刚才那一章。
+    try {
+      window.history.replaceState(null, '', '#/arcade')
+    } catch {
+      // 历史 API 不可用时只丢地址同步，不影响当前画面
+    }
   }
 
   const choose = (choice: number) => {
