@@ -124,8 +124,8 @@ export async function probeSpeechSupport(): Promise<boolean> {
 
 /** 云函数一问一答的上限：太长的句子不值得等网络，直接交给浏览器嗓子。 */
 const TTS_MAX_CHARS = 500
-/** 网关迟迟不回就放弃，别让助教一直「正在想」。 */
-const TTS_TIMEOUT_MS = 10_000
+/** 网关迟迟不回就放弃，别让助教一直「正在想」。中转函数 20 秒超时、上游最多等 15 秒，这里留出传输余量。 */
+const TTS_TIMEOUT_MS = 25_000
 /** 换了音色就改版本号，旧的缓存整批作废。 */
 const TTS_CACHE_NAME = 'comm-lab-tts-v1'
 
