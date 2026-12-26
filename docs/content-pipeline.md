@@ -303,6 +303,22 @@ npm run content:batch -- --dir docs/drafts-derived
 - 公式是真的，扫描区间、反例阈值与量纲是「派生草稿」默认值，字段里明写待人工确认；**这一步不写真包**，放行结果交给 `content:batch --write` 或把 `--exchange` 的 commlab-points JSON 拖进首页导入（导入即玩，且不改仓库 8 个包的 780 点口径）。
 - 演示：`docs/books/example-equations.md` 八条等式 → 8 份派生、8 份体检全过、`content:batch` 报「8 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 8 新增、`validatePack` 0 问题。设计取舍见 `docs/plan-content-derive.md`。
 
+### 4) 作者侧全自动：正文 → 模型 → 体检 → 草稿/交换文件
+
+`npm run content:llm` 把上面「人写整行等式」换成「模型读正文直接产整屏」：
+
+```bash
+export COMMLAB_LLM_ENDPOINT=https://你的转发层/v1/chat/completions
+export COMMLAB_LLM_KEY=...
+npm run content:llm -- --source docs/books/example-equations.md --pack digital-electronics \
+  --out docs/drafts-llm --exchange docs/books/example-equations.llm-points.json
+```
+
+- 系统提示逐字段讲清 `PackPoint` 与五项体检口径，限定 `expr.ts` 的白名单语法；回复必须是 commlab-points 交换文件，`parsePointsExchange` 校外壳、`checkPoint` 逐点体检，不放行的逐条给原因，不硬塞。
+- 端点与 key 走 `--endpoint` 或 `COMMLAB_LLM_ENDPOINT` / `COMMLAB_LLM_KEY`，仓库里绝不出现；**没配端点就明说离线并退出**，绝不拿内置内容冒充模型作答。`--fake <回复.json>` 只供演练，输出标注「注入回复，非真模型」。
+- 放行的每屏都写 `tradeoffs: ["模型生成，待人工复核", …]`。五项体检判的是形式（能拖 / 会红 / 滑块不死），**判不了公式是否等于教材、量纲与阈值是否合物理**；模型幻觉出的荒谬点照样能过体检，所以「全自动」止于可玩草稿，不等于作者审定。
+- 与 `content:derive` 一样不写真包，放行结果交给 `content:batch --write` 或首页导入。`docs/books/example-equations.llm-points.json` 是 `--fake` 注入回复生成的演练产物，不是真模型输出。设计取舍见 `docs/plan-content-llm.md`。
+
 ## 九、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |

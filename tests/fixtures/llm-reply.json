@@ -1,0 +1,221 @@
+{
+  "format": "commlab-points",
+  "version": 1,
+  "exportedAt": "2026-12-26T10:00:00.000Z",
+  "source": {
+    "packId": "digital-electronics",
+    "packTitle": "数字电子技术基础 · 从数制到 A/D",
+    "course": "数字电子技术基础",
+    "textbook": "侯建军《数字电子技术基础》（第三版）"
+  },
+  "points": [
+    {
+      "id": "digital-electronics-llm-1",
+      "no": 14,
+      "title": "N = m^n",
+      "question": "按 N = m^n，把 m 拨到不同档位，N 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "m",
+          "label": "m（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "m 的扫描值 x",
+        "yLabel": "N",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "N(x)",
+            "expr": "x^n"
+          }
+        ],
+        "markerX": "m",
+        "markerLabel": "当前 m"
+      },
+      "readouts": [
+        {
+          "label": "N",
+          "expr": "m^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "N（起点）",
+          "expr": "1^n",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 N = m^n 现算，当前是 {{N}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 m 从 1 拨到 8，看曲线和「N」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「N = m^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "N = m^n"
+      },
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "m > 6",
+        "note": "把 m 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-llm-2",
+      "no": 15,
+      "title": "L = 2^n",
+      "question": "按 L = 2^n，把 n 拨到不同档位，L 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "n 的扫描值 x",
+        "yLabel": "L",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "L(x)",
+            "expr": "2^x"
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前 n"
+      },
+      "readouts": [
+        {
+          "label": "L",
+          "expr": "2^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "L（起点）",
+          "expr": "2^1",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 L = 2^n 现算，当前是 {{L}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 n 从 1 拨到 8，看曲线和「L」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「L = 2^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "L = 2^n"
+      },
+      "fail": {
+        "params": {
+          "n": 8
+        },
+        "when": "n > 6",
+        "note": "把 n 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-llm-3",
+      "no": 16,
+      "title": "N = m^n",
+      "question": "这个点的题干忘了写问号",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "m",
+          "label": "m（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "m 的扫描值 x",
+        "yLabel": "N",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "N(x)",
+            "expr": "x^n"
+          }
+        ],
+        "markerX": "m",
+        "markerLabel": "当前 m"
+      },
+      "readouts": [
+        {
+          "label": "N",
+          "expr": "m^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "N（起点）",
+          "expr": "1^n",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 N = m^n 现算，当前是 {{N}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 m 从 1 拨到 8，看曲线和「N」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「N = m^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "N = m^n"
+      },
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "m > 6",
+        "note": "把 m 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    }
+  ]
+}

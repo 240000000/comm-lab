@@ -4068,3 +4068,12 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 诚实边界：公式是真的，扫描区间 1..8、反例阈值与量纲是「派生草稿」默认值，全部字段明写待人工确认；不把派生点并进仓库 8 个真包（避免改 780 点口径），交付形态是本机内容包草稿/交换文件，导入即玩。
 - 演示与验证：`docs/books/example-equations.md` 八条真实等式（m^n、c*v*v*f/1000、vref/(2^n - 1) 等）→ 8 条派生、8 份五项体检全过、`content:batch` dry-run 报「8 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 8 新增、`validatePack` 0 问题。
 - 验证：`tests/derive.test.ts` 9 条 → 1275 测试 / 166 文件；240 断言 0 不符；tsc/lint 0；build 229.93 kB、gzip 85.7 kB；R244 数字覆盖表随 README 行号重生成；README 命令表补 content:derive，README/works-intro/LimitsPage 边界句同步。
+### R729 作者侧全自动 · 模型产整屏，体检过滤 + 待复核标注
+- 存档：docs/dialogues/session-574.md；设计稿：docs/plan-content-llm.md
+- 用户追问「怎么才能做到全自动」，选「两个都要，先 L1 再 L2」：确认全自动能自动掉的是「生产」、自动不掉的是「正确性判定」；发现项目已有可选模型层范式 `src/answer/provider.ts`（OpenAI 兼容多模态、只回 JSON、配置驱动、无端点 offline、AnswerMeta 诚实标注）。
+- 新增 `src/content/llm-provider.ts`（可注入模型层）：`LLM_SYSTEM_PROMPT` 逐字段讲清 `PackPoint` 与五项体检、限定 `expr.ts` 白名单语法；`buildLlmBody` 纯函数带包上下文与教材正文；`askLlm` 构造请求 → 调 transport → `extractJson` 抠 JSON；`defaultLlmTransport` 走 fetch + 30 s AbortController，没端点返回 offline；`fakeLlmTransport` 供演练。端点/key 由 CLI 从 `--endpoint` 与 `COMMLAB_LLM_ENDPOINT` / `COMMLAB_LLM_KEY` 读，`src/` 不碰 process（浏览器 tsconfig 无 node types，这条被 tsc 抓到后改成纯参数）。
+- 新增 `src/content/llm-derive.ts`：`parseLlmBundle` 复用 `parsePointsExchange` 校外壳且不许模型换包；`reviewPoint` 给 `tradeoffs` 加「模型生成，待人工复核」并去重、不越过 3 条；`filterLlmPoints` 逐点跑同款 `checkPoint` 五项体检，放行才标注，不过的逐条给原因。
+- 新增 `scripts/content-llm.ts`（`npm run content:llm`）：教材正文 → 模型 → 体检 → `content:batch` 能吃的草稿目录（`--out`）与首页能导入的 commlab-points（`--exchange`）；`--fake` 注入回复只供演练并明标「注入回复，非真模型」；无端点明说离线并退出，0 放行不写空文件；不写真包。
+- 诚实边界：五项体检只判形式（能拖 / 会红 / 滑块不死），判不了公式是否等于教材、量纲与阈值是否合物理；模型幻觉出的荒谬点照样能过体检，故每屏标待复核、生成物不并进仓库 8 个真包（守住 780 点口径）。玩家侧仍纯前端、离线可用。
+- 演示与验证：`tests/fixtures/llm-reply.json`（2 合法 + 1 故意坏）→ 放行 2 拦 1（坏点 question 没问号），`content:batch` dry-run 报「2 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 2 新增、`validatePack` 0 问题。测试抓到并修掉 `buildLlmBody` 误写 `context.text` 导致教材正文根本没进请求的真 bug。
+- 验证：`tests/llm-derive.test.ts` 11 条 → 1286 测试 / 167 文件；240 断言 0 不符；tsc/lint 0；build 229.93 kB、gzip 85.69 kB；R244 随 README 行号重生成；README 命令表补 content:llm，README/works-intro/LimitsPage 边界句与 content-pipeline 流水线节同步。

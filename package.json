@@ -27,6 +27,7 @@
     "content:ingest": "node scripts/content-ingest.ts",
     "content:formulas": "node scripts/content-formulas.ts",
     "content:derive": "node scripts/content-derive.ts",
+    "content:llm": "node scripts/content-llm.ts",
     "spot:points": "node scripts/spot-mobile-points.mjs"
   },
   "dependencies": {
