@@ -1,0 +1,581 @@
+{
+  "format": "commlab-points",
+  "version": 1,
+  "exportedAt": "2026-12-26T09:38:16.473Z",
+  "source": {
+    "packId": "digital-electronics",
+    "packTitle": "数字电子技术基础 · 从数制到 A/D",
+    "course": "数字电子技术基础",
+    "textbook": "侯建军《数字电子技术基础》（第三版）"
+  },
+  "points": [
+    {
+      "id": "digital-electronics-eq-1",
+      "no": 14,
+      "title": "N = m^n",
+      "question": "按 N = m^n，把 m 拨到不同档位，N 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "m",
+          "label": "m（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "m 的扫描值 x",
+        "yLabel": "N",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "N(x)",
+            "expr": "x^n"
+          }
+        ],
+        "markerX": "m",
+        "markerLabel": "当前 m"
+      },
+      "readouts": [
+        {
+          "label": "N",
+          "expr": "m^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "N（起点）",
+          "expr": "1^n",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 N = m^n 现算，当前是 {{N}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 m 从 1 拨到 8，看曲线和「N」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「N = m^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "N = m^n"
+      },
+      "fail": {
+        "params": {
+          "m": 8
+        },
+        "when": "m > 6",
+        "note": "把 m 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-2",
+      "no": 15,
+      "title": "L = 2^n",
+      "question": "按 L = 2^n，把 n 拨到不同档位，L 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "n 的扫描值 x",
+        "yLabel": "L",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "L(x)",
+            "expr": "2^x"
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前 n"
+      },
+      "readouts": [
+        {
+          "label": "L",
+          "expr": "2^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "L（起点）",
+          "expr": "2^1",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 L = 2^n 现算，当前是 {{L}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 n 从 1 拨到 8，看曲线和「L」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「L = 2^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "L = 2^n"
+      },
+      "fail": {
+        "params": {
+          "n": 8
+        },
+        "when": "n > 6",
+        "note": "把 n 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-3",
+      "no": 16,
+      "title": "S = ceil(log2(n))",
+      "question": "按 S = ceil(log2(n))，把 n 拨到不同档位，S 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数制与编码"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "n 的扫描值 x",
+        "yLabel": "S",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "S(x)",
+            "expr": "ceil(log2(x))"
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前 n"
+      },
+      "readouts": [
+        {
+          "label": "S",
+          "expr": "ceil(log2(n))",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "S（起点）",
+          "expr": "ceil(log2(1))",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 S = ceil(log2(n)) 现算，当前是 {{S}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 n 从 1 拨到 8，看曲线和「S」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「S = ceil(log2(n))」，派生草稿；定义与量纲待人工确认",
+        "formula": "S = ceil(log2(n))"
+      },
+      "fail": {
+        "params": {
+          "n": 8
+        },
+        "when": "n > 6",
+        "note": "把 n 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-4",
+      "no": 17,
+      "title": "P = c*v*v*f/1000",
+      "question": "按 P = c*v*v*f/1000，把 c 拨到不同档位，P 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第二章 门电路与功耗"
+      },
+      "params": [
+        {
+          "key": "c",
+          "label": "c（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "v",
+          "label": "v（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "f",
+          "label": "f（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "c 的扫描值 x",
+        "yLabel": "P",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "P(x)",
+            "expr": "x*v*v*f/1000"
+          }
+        ],
+        "markerX": "c",
+        "markerLabel": "当前 c"
+      },
+      "readouts": [
+        {
+          "label": "P",
+          "expr": "c*v*v*f/1000",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "P（起点）",
+          "expr": "1*v*v*f/1000",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 P = c*v*v*f/1000 现算，当前是 {{P}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 c 从 1 拨到 8，看曲线和「P」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「P = c*v*v*f/1000」，派生草稿；定义与量纲待人工确认",
+        "formula": "P = c*v*v*f/1000"
+      },
+      "fail": {
+        "params": {
+          "c": 8
+        },
+        "when": "c > 6",
+        "note": "把 c 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-5",
+      "no": 18,
+      "title": "t = tclk - tsu - tpd",
+      "question": "按 t = tclk - tsu - tpd，把 tclk 拨到不同档位，t 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第二章 门电路与功耗"
+      },
+      "params": [
+        {
+          "key": "tclk",
+          "label": "tclk（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "tsu",
+          "label": "tsu（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "tpd",
+          "label": "tpd（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "tclk 的扫描值 x",
+        "yLabel": "t",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "t(x)",
+            "expr": "x - tsu - tpd"
+          }
+        ],
+        "markerX": "tclk",
+        "markerLabel": "当前 tclk"
+      },
+      "readouts": [
+        {
+          "label": "t",
+          "expr": "tclk - tsu - tpd",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "t（起点）",
+          "expr": "1 - tsu - tpd",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 t = tclk - tsu - tpd 现算，当前是 {{t}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 tclk 从 1 拨到 8，看曲线和「t」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「t = tclk - tsu - tpd」，派生草稿；定义与量纲待人工确认",
+        "formula": "t = tclk - tsu - tpd"
+      },
+      "fail": {
+        "params": {
+          "tclk": 8
+        },
+        "when": "tclk > 6",
+        "note": "把 tclk 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-6",
+      "no": 19,
+      "title": "V = vref/(2^n - 1)",
+      "question": "按 V = vref/(2^n - 1)，把 vref 拨到不同档位，V 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第三章 A/D 与 D/A"
+      },
+      "params": [
+        {
+          "key": "vref",
+          "label": "vref（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "vref 的扫描值 x",
+        "yLabel": "V",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "V(x)",
+            "expr": "x/(2^n - 1)"
+          }
+        ],
+        "markerX": "vref",
+        "markerLabel": "当前 vref"
+      },
+      "readouts": [
+        {
+          "label": "V",
+          "expr": "vref/(2^n - 1)",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "V（起点）",
+          "expr": "1/(2^n - 1)",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 V = vref/(2^n - 1) 现算，当前是 {{V}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 vref 从 1 拨到 8，看曲线和「V」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「V = vref/(2^n - 1)」，派生草稿；定义与量纲待人工确认",
+        "formula": "V = vref/(2^n - 1)"
+      },
+      "fail": {
+        "params": {
+          "vref": 8
+        },
+        "when": "vref > 6",
+        "note": "把 vref 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-7",
+      "no": 20,
+      "title": "q = 6.02*n + 1.76",
+      "question": "按 q = 6.02*n + 1.76，把 n 拨到不同档位，q 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第三章 A/D 与 D/A"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "n 的扫描值 x",
+        "yLabel": "q",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "q(x)",
+            "expr": "6.02*x + 1.76"
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前 n"
+      },
+      "readouts": [
+        {
+          "label": "q",
+          "expr": "6.02*n + 1.76",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "q（起点）",
+          "expr": "6.02*1 + 1.76",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 q = 6.02*n + 1.76 现算，当前是 {{q}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 n 从 1 拨到 8，看曲线和「q」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「q = 6.02*n + 1.76」，派生草稿；定义与量纲待人工确认",
+        "formula": "q = 6.02*n + 1.76"
+      },
+      "fail": {
+        "params": {
+          "n": 8
+        },
+        "when": "n > 6",
+        "note": "把 n 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    },
+    {
+      "id": "digital-electronics-eq-8",
+      "no": 21,
+      "title": "R = f/2^n",
+      "question": "按 R = f/2^n，把 f 拨到不同档位，R 会怎么变？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第三章 A/D 与 D/A"
+      },
+      "params": [
+        {
+          "key": "f",
+          "label": "f（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "n（扫描区间）",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "f 的扫描值 x",
+        "yLabel": "R",
+        "from": "1",
+        "to": "8",
+        "count": 141,
+        "curves": [
+          {
+            "label": "R(x)",
+            "expr": "x/2^n"
+          }
+        ],
+        "markerX": "f",
+        "markerLabel": "当前 f"
+      },
+      "readouts": [
+        {
+          "label": "R",
+          "expr": "f/2^n",
+          "digits": 2,
+          "answer": true,
+          "hint": "按教材等式现算"
+        },
+        {
+          "label": "R（起点）",
+          "expr": "1/2^n",
+          "digits": 2
+        }
+      ],
+      "conclusion": "按 R = f/2^n 现算，当前是 {{R}}；拖动滑块看关系怎么变。（派生草稿，扫描区间与量纲待人工确认）",
+      "handsOn": [
+        "把 f 从 1 拨到 8，看曲线和「R」怎么变"
+      ],
+      "theory": {
+        "definition": "由教材正文抽出的等式「R = f/2^n」，派生草稿；定义与量纲待人工确认",
+        "formula": "R = f/2^n"
+      },
+      "fail": {
+        "params": {
+          "f": 8
+        },
+        "when": "f > 6",
+        "note": "把 f 拨到扫描上界读数标红；判据是派生草稿的默认档位，需人工换成真实失效条件"
+      }
+    }
+  ]
+}

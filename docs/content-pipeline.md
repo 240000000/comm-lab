@@ -281,6 +281,28 @@ npm run content:ingest -- --pages D:/书/第3章.pages.json --book "信号与系
 - 没配对的 `\(` 直接停（不猜后半截）；`$...$` 与 `\[...\]` 不认，要先转成行内写法——宁可漏，不许猜错。
 - 结论里要引用读数时用 `{{读数标签}}` 模板（R428 起 `fillConclusion` 负责替换），别把数写死。
 
+### 等式派生：从正文到带真实公式的草稿（R728）
+
+`content:formulas` 只列清单、`content:book` 只给 TODO 骨架，两者之间还差一层「把等式变成能拖的一屏」，`npm run content:derive` 补的正是这一层：
+
+```bash
+# 1) 目录 → 章骨架（可省，给了 --outline 就能把书名与章数接上）
+npm run content:ingest -- --source docs/books/example-equations.md --pack digital-electronics --out docs/drafts
+
+# 2) 正文里的整行等式 → 派生草稿 + 首页能导入的交换文件
+npm run content:derive -- --source docs/books/example-equations.md --pack digital-electronics \
+  --outline docs/drafts/example-equations.outline.json \
+  --out docs/drafts-derived --exchange docs/books/example-equations.commlab-points.json
+
+# 3) 体检（默认 dry-run），确认后 --write 才落盘
+npm run content:batch -- --dir docs/drafts-derived
+```
+
+- 认「每行一个等式、左边符号名、右边只含 ASCII 数学字符」；`N = m^n`、`P = c*v*v*f/1000`、`V = vref/(2^n - 1)` 这类都行，LaTeX 环境、行内夹中文的公式不认。
+- 映射规则：自由变量 → 滑块（扫描区间 1..8）；等式 → 曲线（首个变量换成横轴 `x`）与主读数；扫描区间 → 反例判据。认不出的（含 `x`、变量超 3 个、非白名单语法）或五项体检不过的逐条给原因，不伪造公式。
+- 公式是真的，扫描区间、反例阈值与量纲是「派生草稿」默认值，字段里明写待人工确认；**这一步不写真包**，放行结果交给 `content:batch --write` 或把 `--exchange` 的 commlab-points JSON 拖进首页导入（导入即玩，且不改仓库 8 个包的 780 点口径）。
+- 演示：`docs/books/example-equations.md` 八条等式 → 8 份派生、8 份体检全过、`content:batch` 报「8 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 8 新增、`validatePack` 0 问题。设计取舍见 `docs/plan-content-derive.md`。
+
 ## 九、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |

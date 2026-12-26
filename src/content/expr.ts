@@ -61,6 +61,9 @@ const FUNCS: Record<string, Fn> = {
 
 const CONSTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
+/** 白名单里的函数名与常量名：导入映射层用它把「变量」与「已知标识符」分开。 */
+export const EXPR_IDENTIFIERS: ReadonlySet<string> = new Set([...Object.keys(FUNCS), ...Object.keys(CONSTS)]);
+
 const FUNC_NAMES = Object.keys(FUNCS).join("、");
 
 interface Token {

@@ -4060,3 +4060,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - `App.tsx` 在 PDF 导入成功后 `saveLocalPack(draft)` 并把「按 N 章生成 N 屏可拖草稿、公式与反例待填」并入存储提示；隐私模式存不下也如实说，不影响书进书架。`import-kind.ts` 教材 hint、LimitsPage、README、works-intro 边界段同步。
 - 诚实边界：公式、曲线、结论、理论要点与反例全部带 `TODO`，subtitle 写「公式与反例待填」；**草稿**不是假装读懂教材，真正的公式仍要作者或内容包流水线填。扫描件没有章级目录时依旧按 R725 的文案如实失败。
 - 验证：`tests/draft-from-book.test.ts` 8 条（id 规整、无章不生成、validatePack、一章一屏、origin/长标题截断、TODO 标记、同款 `checkPoint` 五项体检、接线文案）→ 1266 测试 / 165 文件；240 断言 0 不符；tsc/lint 0；build 229.89 kB、gzip 85.66 kB；交付物按 R727 重出。
+### R728 课本正文的等式派生 · 补上「正文→公式」那一层
+- 存档：docs/dialogues/session-573.md；设计稿：docs/plan-content-derive.md
+- 用户追问「我说的框架是把导入的课本直接做成可交互项目，这个能实现吗」，选「半自动流水线」：确认框架吃的是结构化课包 JSON 而非 PDF 原文，补上从课本正文到 PackPoint 的语义层。
+- 新映射层 `src/content/derive.ts`（纯函数）：`variablesOf` 用词法提自由变量并排除 expr.ts 白名单函数/常量；`replaceIdentifier` 只替完整 token；`equationSections` 按标题切段后逐段抽整行等式；`derivePoint` 把变量折成滑块、等式折成曲线（`x` 替换首个变量）与读数、扫描区间折成反例判据，`deriveDraftPoints` 按章批量派生并分配合法 id/no。
+- `scripts/content-derive.ts` 串起 content:ingest 的 `--outline` 章骨架、formulas.extractEquations、映射层、checkpoint.checkPoint 五项体检，输出 `content:batch` 能吃的草稿目录（`--out`）与首页能导入的 commlab-points 交换文件（`--exchange`）。认不出的（含 x / 变量超 3 个 / 非白名单语法）或体检不过的逐条给原因，不伪造公式；本命令不写真包。
+- 诚实边界：公式是真的，扫描区间 1..8、反例阈值与量纲是「派生草稿」默认值，全部字段明写待人工确认；不把派生点并进仓库 8 个真包（避免改 780 点口径），交付形态是本机内容包草稿/交换文件，导入即玩。
+- 演示与验证：`docs/books/example-equations.md` 八条真实等式（m^n、c*v*v*f/1000、vref/(2^n - 1) 等）→ 8 条派生、8 份五项体检全过、`content:batch` dry-run 报「8 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 8 新增、`validatePack` 0 问题。
+- 验证：`tests/derive.test.ts` 9 条 → 1275 测试 / 166 文件；240 断言 0 不符；tsc/lint 0；build 229.93 kB、gzip 85.7 kB；R244 数字覆盖表随 README 行号重生成；README 命令表补 content:derive，README/works-intro/LimitsPage 边界句同步。
