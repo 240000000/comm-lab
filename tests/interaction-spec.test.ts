@@ -47,7 +47,7 @@ test("全站 767 个知识点都有自己的交互规格", () => {
       }
     }
   }
-  assert.equal(total, 767, `全站应 767 个点，实际 ${total}`);
+  assert.equal(total, 780, `全站应 780 个点，实际 ${total}`);
   assert.ok(kinds.size >= 5, `交互类型只有 ${[...kinds].join("、")}`);
 });
 

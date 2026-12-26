@@ -32,7 +32,7 @@ test('内容包：fail 预设必须真的让画面失效（failed + 画面变化
     if (!broken.readouts.some((readout) => readout.warn)) problems.push(`${where} 失效了却没有任何读数报警`)
     if (String(broken.conclusion).includes('{{')) problems.push(`${where} 失效结论残留占位符`)
   }
-  assert.equal(points.length, 767)
+  assert.equal(points.length, 780)
   assert.deepEqual(problems, [])
 })
 

@@ -1,5 +1,5 @@
 /**
- * 《熵潮 · 灯塔防线》主页面：剧情 → 13 章战役 → 塔防战斗 → 结算，外加 767 卡图鉴与成就。
+ * 《熵潮 · 灯塔防线》主页面：剧情 → 13 章战役 → 塔防战斗 → 结算，外加 780 卡图鉴与成就。
  *
  * 页面只摆状态与收集点击：rAF 每帧调 `stepSiege` 拿新状态、用 `boardOf` 的图元画 canvas，
  * HUD 每 5 帧同步一次 React 树（画布 60fps、界面 12fps，互不拖累）。
@@ -349,13 +349,13 @@ export function SiegePage() {
     }
   }
 
-  // 加载内容包 → 现算 767 卡 → 开一局
+  // 加载内容包 → 现算 780 卡 → 开一局
   useEffect(() => {
     let alive = true
     ;(async () => {
       try {
         const { packs } = await loadAllPacks()
-        if (packs.length === 0) throw new Error('内容包一个都读不出来，767 张知识塔无从现算')
+        if (packs.length === 0) throw new Error('内容包一个都读不出来，780 张知识塔无从现算')
         const codex = codexOf(packs)
         const s = loadSave()
         if (!alive) return
@@ -654,7 +654,7 @@ export function SiegePage() {
   }
 
   if (load.kind === 'loading') {
-    return <div className="lab course siege-page"><div className="siege-loading">正在现算 767 张知识塔…</div></div>
+    return <div className="lab course siege-page"><div className="siege-loading">正在现算 780 张知识塔…</div></div>
   }
   if (load.kind === 'failed') {
     return <div className="lab course siege-page"><div className="siege-loading">读不到内容包：{load.message}</div></div>
@@ -683,7 +683,7 @@ export function SiegePage() {
   const selectedTowerCard = selectedTowerRow ? cardById(codex, selectedTowerRow.cardId) : undefined
   const selectedCardRow = selectedCard ? cardById(codex, selectedCard) : undefined
 
-  // 图鉴筛选：现算 767 卡里挑
+  // 图鉴筛选：现算 780 卡里挑
   let shown = codex
   if (filter.chapter) shown = shown.filter((one) => one.chapter === filter.chapter)
   if (filter.faction) shown = shown.filter((one) => one.faction === filter.faction)
@@ -699,7 +699,7 @@ export function SiegePage() {
       <header className="siege-head">
         <span className="eyebrow">策略塔防 · 剧情战役 · 知识检定</span>
         <h1>熵潮 · 灯塔防线</h1>
-        <p className="lede">七座灯塔、十三条信道链、767 张从内容现算的知识塔。把相干性，一寸一寸夺回来。</p>
+        <p className="lede">七座灯塔、十三条信道链、780 张从内容现算的知识塔。把相干性，一寸一寸夺回来。</p>
         <div className="siege-head-meta">
           <span>已光复 {summary.cleared}/13 章</span>
           <span>累计 {summary.totalStars} 星</span>
@@ -966,7 +966,7 @@ export function SiegePage() {
 
             {panel === 'insight' ? (
               <div className="siege-insight" role="group" aria-label="知识天赋树">
-                <p className="siege-insight-intro">天赋不是点出来的，是<b>真看过</b> 767 屏知识点换来的：在图鉴里检视过一屏，对应塔类与幕的进度 +1，加成由该组代表屏的真实读数现算。</p>
+                <p className="siege-insight-intro">天赋不是点出来的，是<b>真看过</b> 780 屏知识点换来的：在图鉴里检视过一屏，对应塔类与幕的进度 +1，加成由该组代表屏的真实读数现算。</p>
                 <div className="siege-insight-summary">
                   已解锁 {insightTree.bonus.unlocked.length}/{insightNodes.length} 节点 · 起始带宽 +{Math.round(insightTree.bonus.startBandwidth)}
                   {' · '}相干度上限 +{Math.round(insightTree.bonus.coreMax)} · 每波能量 +{Math.round(insightTree.bonus.waveEnergy)}
@@ -1099,7 +1099,7 @@ export function SiegePage() {
                         <span className="siege-offer-rarity">{one.rarity === 'boss' ? 'Boss 遗物' : one.rarity === 'rare' ? '稀有' : '普通'}</span>
                         <span className="siege-offer-desc">{one.desc}</span>
                         <span className="siege-offer-lore">{one.lore}</span>
-                        <span className="siege-offer-anchor" title="这一条规则锚定在 767 屏的哪一屏、哪一格真实读数上">↗ 教材锚点 · {anchor.title} {anchor.readingText}</span>
+                        <span className="siege-offer-anchor" title="这一条规则锚定在 780 屏的哪一屏、哪一格真实读数上">↗ 教材锚点 · {anchor.title} {anchor.readingText}</span>
                         {one.drawback ? <span className="siege-offer-drawback">代价 · {one.drawback}</span> : null}
                       </button>
                     )
@@ -1315,7 +1315,7 @@ export function SiegePage() {
       ) : null}
 
       <footer className="siege-foot">
-        <p>全部 767 张知识塔、767 道检定题、十三章剧情与六类克制，均由七本内容包现算；战斗引擎纯函数、同种子可复现，成绩只存本机。</p>
+        <p>全部 780 张知识塔、780 道检定题、十三章剧情与六类克制，均由八本内容包现算；战斗引擎纯函数、同种子可复现，成绩只存本机。</p>
         <a className="foot-limits" href="#/arcade">十三章闯关 · 查看</a>
         <a className="foot-limits" href="#/limits">已知限制 · 查看</a>
       </footer>

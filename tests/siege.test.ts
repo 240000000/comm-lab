@@ -135,9 +135,9 @@ test('克制环：天敌 1.6 倍、被抗 0.62 倍、其余 1 倍', () => {
 
 test('图鉴把 767 屏现算成 767 卡 767 题，7 学派 13 章 6 类塔齐', () => {
   const st = codexStats(codex)
-  assert.equal(st.cards, 767)
-  assert.equal(st.quizzes, 767)
-  assert.equal(st.factions, 7)
+  assert.equal(st.cards, 780)
+  assert.equal(st.quizzes, 780)
+  assert.equal(st.factions, 8)
   assert.equal(st.chapters, 13)
   assert.equal(Object.keys(st.towers).length, 6)
   assert.ok(Object.values(st.towers).every((n) => n > 0))

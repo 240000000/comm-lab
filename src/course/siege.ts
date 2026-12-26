@@ -1,7 +1,7 @@
 /**
  * 《熵潮 · 灯塔防线》战斗引擎：塔防 + 策略 + 知识检定，全部纯函数、可复现。
  *
- * 分层：`codex.ts` 把 767 屏现算成卡，`lore.ts` 给故事与任务，这里只管「这一仗怎么打」。
+ * 分层：`codex.ts` 把 780 屏现算成卡，`lore.ts` 给故事与任务，这里只管「这一仗怎么打」。
  * 页面（SiegePage）不自己算任何游戏数值：requestAnimationFrame 调 `stepSiege` 拿新状态，
  * 再照状态画 canvas、填 HUD。每一步都返回新 state，入参从不被改。
  *
@@ -11,7 +11,7 @@
  *  3. 协同：同学派相邻 +15%、同章相邻 +10%、阵列光环 +20%，可叠；
  *  4. 资源三角：带宽（部署）、能量（技能）、相干度（基地血），击杀与过波补给；
  *  5. 四种主动技能：净化脉冲 / 相干冻结 / 能量过载 / 紧急修复；
- *  6. 知识检定：767 道题挂接部署/升级/技能，答对强化、连击加成、答错不白给；
+ *  6. 知识检定：780 道题挂接部署/升级/技能，答对强化、连击加成、答错不白给；
  *  7. 波次：每章 8–12 波，敌方主频段加权，末波带 Boss；
  *  8. 每章三条任务 + 十项跨章成就，判据全从战报现算；
  *  9. 每章不同的现算路径（12×8 网格蜿蜒折线），塔落点要挑、要卖要升；
@@ -811,7 +811,7 @@ export function canUseSkill(state: SiegeState, skill: Skill): boolean {
 export function castSkill(state: SiegeState, codex: CodexCard[], skill: Skill): SiegeState {
   if (!canUseSkill(state, skill)) return state
   const next = cloneState(state)
-  // 技能恒定挂一次知识检定：题从场上/手牌里挑一张卡，767 题都能被抽到
+  // 技能恒定挂一次知识检定：题从场上/手牌里挑一张卡，780 题都能被抽到
   const source = next.towers.length > 0
     ? next.towers[next.uid % next.towers.length].cardId
     : next.hand[next.uid % Math.max(1, next.hand.length)]

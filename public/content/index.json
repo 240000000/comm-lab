@@ -70,6 +70,16 @@
       "textbook": "冈萨雷斯《数字图像处理》",
       "path": "image/course.json",
       "points": 100
+    },
+    {
+      "id": "digital-electronics",
+      "title": "数字电子技术基础 · 从数制到 A/D",
+      "subtitle": "换一门课，只要换一份 JSON",
+      "major": "通信工程",
+      "course": "数字电子技术基础",
+      "textbook": "侯建军《数字电子技术基础》（第三版）",
+      "path": "digital-electronics/course.json",
+      "points": 13
     }
   ]
 }

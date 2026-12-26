@@ -40,7 +40,7 @@ test('十三章归类：767 屏一分不剩、七本书都在、每章都有屏'
   assert.equal(chapters.reduce((sum, one) => sum + one.pointCount, 0), totalPoints)
   for (const one of chapters) assert.ok(one.pointCount > 0, `${one.topicId} 一屏都没归进来`)
   const books = new Set(chapters.flatMap((one) => one.bookIds))
-  assert.equal(books.size, 7)
+  assert.equal(books.size, 8)
   assert.deepEqual(chapters.map((one) => one.topicId), TOPICS.map((one) => one.topicId))
   // 每章覆盖多本书，不是某一本的私章
   for (const one of chapters) assert.ok(one.bookIds.length >= 4, `${one.topicId} 只覆盖 ${one.bookIds.length} 本书`)

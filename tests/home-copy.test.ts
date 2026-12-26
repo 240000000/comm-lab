@@ -27,12 +27,12 @@ function totals(): { books: number; courses: number; points: number } {
 
 test("首页 hero 的计数与内容包一致", () => {
   const { books, courses, points } = totals();
-  assert.equal(books, 7, "书架上的教材数变了，首页「七本教材」要跟着改");
-  assert.equal(courses, 5, "课程数变了，首页「五门课」要跟着改");
-  assert.equal(points, 767, "知识点总数变了，首页「767 个知识点」要跟着改");
+  assert.equal(books, 8, "书架上的教材数变了，首页「八本教材」要跟着改");
+  assert.equal(courses, 6, "课程数变了，首页「六门课」要跟着改");
+  assert.equal(points, 780, "知识点总数变了，首页「780 个知识点」要跟着改");
 
   const app = readFileSync(join(process.cwd(), "src", "App.tsx"), "utf8");
-  assert.ok(app.includes("七本教材、五门课、767 个知识点"), "首页 lede 的计数与内容包不一致");
+  assert.ok(app.includes("八本教材、六门课、780 个知识点"), "首页 lede 的计数与内容包不一致");
 });
 
 test("首页 hero-note 的分项数字与内容包一致", () => {

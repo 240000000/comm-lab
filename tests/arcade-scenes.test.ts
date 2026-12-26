@@ -37,7 +37,7 @@ test('闯关：13 章、七本书、三类题型与每章题数都写死在引�
   assert.match(engine, /function hitQuestion\(/)
   assert.match(engine, /function judgeQuestion\(/)
   assert.match(engine, /function matchQuestion\(/)
-  assert.equal(packIndex.packs.length, 7)
+  assert.equal(packIndex.packs.length, 8)
 })
 
 test('闯关：每章都从内容包现算一轮题（对着真包跑一遍）', async () => {
@@ -48,7 +48,7 @@ test('闯关：每章都从内容包现算一轮题（对着真包跑一遍）',
   const chapters = gameChapters(packs)
   assert.equal(chapters.length, 13)
   const books = new Set(chapters.flatMap((one: { bookIds: string[] }) => one.bookIds))
-  assert.equal(books.size, 7)
+  assert.equal(books.size, 8)
   for (const one of chapters) {
     const round = gameRound(chapters, one.topicId)
     assert.equal(round.questions.length, 6, `${one.topicId} 凑不出 6 题`)

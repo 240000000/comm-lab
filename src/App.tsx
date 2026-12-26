@@ -233,14 +233,14 @@ const modules = [
     id: 'arcade',
     tag: '十三章闯关',
     name: '十三章闯关小游戏',
-    desc: '词表把七本书 767 屏归到 13 章，每章 6 道从内容现算的混合题，连击计分、通关授星，答完直达那一屏',
+    desc: '词表把八本书 780 屏归到 13 章，每章 6 道从内容现算的混合题，连击计分、通关授星，答完直达那一屏',
     href: '#/arcade',
   },
   {
     id: 'siege',
     tag: '剧情塔防',
     name: '熵潮 · 灯塔防线',
-    desc: '三幕剧情 + 13 章战役：767 屏现算成六类知识塔，克制环、协同光环、四种技能与知识检定，守住相干核心',
+    desc: '三幕剧情 + 13 章战役：780 屏现算成六类知识塔，克制环、协同光环、四种技能与知识检定，守住相干核心',
     href: '#/siege',
   },
 ]
@@ -607,9 +607,9 @@ export default function App() {
       <main className="shell">
         <header className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">七本教材 · 交互实验室</p>
+          <p className="eyebrow">八本教材 · 交互实验室</p>
           <h1>把公式拖成能看见的波形</h1>
-          <p className="lede">七本教材、五门课、767 个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
+          <p className="lede">八本教材、六门课、780 个知识点：每个公式都能拖出波形，拖坏了它会告诉你为什么。</p>
           <div className="cta">
             <a className="cta-main" href="#/course">
               进课程视图

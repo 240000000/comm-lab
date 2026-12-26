@@ -1,11 +1,11 @@
 {
- "generatedAt": "2026-12-18T10:42:45.999Z",
- "total": 767,
- "uniqueHints": 767,
+ "generatedAt": "2026-12-26T08:43:29.517Z",
+ "total": 780,
+ "uniqueHints": 780,
  "kinds": {
-  "compare": 360,
+  "compare": 364,
   "sweep": 106,
-  "drag-marker": 280,
+  "drag-marker": 289,
   "bit-flip": 15,
   "matrix-probe": 6
  },
@@ -8446,6 +8446,149 @@
    "param": null,
    "compareDefault": true,
    "hint": "把「原图」和「处理坏了」的结果并排看：阈值高于 6 时会过度抹平真实信号细节。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-radix",
+   "no": 1,
+   "title": "基数与位数：多少位才够编下这些状态？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "n",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「位数 n」；看「基数与位数：多少位才够编下这些状态？」里的「可表示状态数」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-fanout",
+   "no": 2,
+   "title": "TTL 扇出：多带几个负载，高电平还站得住吗？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "n",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「扇出负载数 n」；看「TTL 扇出：多带几个负载，高电平还…」里的「当前 VOH」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-cmos-delay",
+   "no": 3,
+   "title": "CMOS 动态功耗：频率、电容、电压谁最狠？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "f",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「时钟频率 f」；看「CMOS 动态功耗：频率、电容、电压…」里的「动态功耗」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-hazard",
+   "no": 4,
+   "title": "竞争冒险：两路迟到多久，才会冒出毛刺？",
+   "kind": "compare",
+   "label": "并排对照",
+   "param": null,
+   "compareDefault": true,
+   "hint": "把默认档和「让它失效」档并排看：门延迟 10 ns、路径差 5 ns 时毛刺宽 5 ns，超过后级 4 ns 识别门…"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-decoder",
+   "no": 5,
+   "title": "译码器规模：输入多一位，输出线翻几倍？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "n",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「输入位数 n」；看「译码器规模：输入多一位，输出线翻几倍…」里的「输出线数」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-setup",
+   "no": 6,
+   "title": "建立时间：时钟还能再快多少？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "tpd",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「组合逻辑延迟 tpd」；看「建立时间：时钟还能再快多少？」里的「时序余量」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-state",
+   "no": 7,
+   "title": "状态编码：几个触发器才装得下这些状态？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "s",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「状态数 s」；看「状态编码：几个触发器才装得下这些状态…」里的「最少触发器」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-counter",
+   "no": 8,
+   "title": "计数器分频：级联到底还是反馈置数？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "n",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「计数器级数 n」；看「计数器分频：级联到底还是反馈置数？」里的「二进制分频输出」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-pld",
+   "no": 9,
+   "title": "PROM、PLA 与 FPGA：阵列规模差在哪？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "n",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「输入变量数 n」；看「PROM、PLA 与 FPGA：阵列…」里的「PROM 与阵列字数」怎么变。"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-dac",
+   "no": 10,
+   "title": "D/A 分辨率：一位之差，台阶差多少？",
+   "kind": "compare",
+   "label": "并排对照",
+   "param": null,
+   "compareDefault": true,
+   "hint": "把默认档和「让它失效」档并排看：4 位 DAC 配 10 V 参考，每级 0.667 V，连 0.5 V 以下的变化…"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-adc",
+   "no": 11,
+   "title": "A/D 量化与采样：位数高就万事大吉吗？",
+   "kind": "compare",
+   "label": "并排对照",
+   "param": null,
+   "compareDefault": true,
+   "hint": "把默认档和「让它失效」档并排看：1 kHz 采样率去采 20 kHz 信号，违反奈奎斯特，混叠成假低频；位数再高也救…"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-schmitt",
+   "no": 12,
+   "title": "施密特触发器：回差要多大才压得住噪声？",
+   "kind": "compare",
+   "label": "并排对照",
+   "param": null,
+   "compareDefault": true,
+   "hint": "把默认档和「让它失效」档并排看：回差只有 0.2 V、噪声却有 2 V，噪声反复穿越上下阈值，输出跟着乱抖，整形完全…"
+  },
+  {
+   "pack": "digital-electronics",
+   "id": "de-asm",
+   "no": 13,
+   "title": "ASM 图到状态寄存器：状态多了装不下怎么办？",
+   "kind": "drag-marker",
+   "label": "拖标记线",
+   "param": "s",
+   "compareDefault": false,
+   "hint": "在图上左右拖竖线，直接改「ASM 状态数 s」；看「ASM 图到状态寄存器：状态多了装不…」里的「最少编码位」怎么变。"
   }
  ]
 }

@@ -42,7 +42,7 @@ test('窄屏闸门：内容包从清单现读，七包一个不漏', () => {
     /const PACKS = JSON\.parse\(readFileSync\(resolve\(ROOT, 'public\/content\/index\.json'\), 'utf8'\)\)\.packs\.map/,
   )
   assert.match(script, /\.\.\.PACKS\.map\(/)
-  assert.equal(packIndex.packs.length, 7)
+  assert.equal(packIndex.packs.length, 8)
 })
 
 test('窄屏闸门：Route 里除 pack 之外的每个路由都有页面场景', () => {

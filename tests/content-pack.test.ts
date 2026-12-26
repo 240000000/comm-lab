@@ -528,7 +528,7 @@ test("内容包：硬件落点跟着这一屏走，没写的就不出现；约�
   assert.equal(matchPoints([{ ...point, hardware }], "抗混叠").length, 1);
 });
 
-test("内容包：767 屏都补了理论要点，定义、公式与量级都不超 120 字", () => {
+test("内容包：780 屏都补了理论要点，定义、公式与量级都不超 120 字", () => {
   let total = 0;
   let withFormula = 0;
   for (const entry of manifest.packs) {
@@ -548,7 +548,7 @@ test("内容包：767 屏都补了理论要点，定义、公式与量级都不�
       if (theory.formula) withFormula += 1;
     }
   }
-  assert.equal(total, 767);
+  assert.equal(total, 780);
   assert.ok(withFormula > 200, `带公式的屏只有 ${withFormula} 个`);
 });
 

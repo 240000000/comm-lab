@@ -160,7 +160,7 @@ export function ArcadePage() {
   if (state.kind === 'loading') {
     return (
       <main className="lab course arcade-page">
-        <p className="lede" role="status">正在从七本内容包现算闯关题…</p>
+        <p className="lede" role="status">正在从八本内容包现算闯关题…</p>
       </main>
     )
   }
@@ -181,8 +181,8 @@ export function ArcadePage() {
     return (
       <main className="lab course arcade-page">
         <header className="arcade-head">
-          <p className="eyebrow">十三章闯关 · 七本书合流</p>
-          <h1>把七本书，按十三章闯一遍</h1>
+          <p className="eyebrow">十三章闯关 · 八本书合流</p>
+          <h1>把八本书，按十三章闯一遍</h1>
           <p className="lede">
             词表把 {books} 本书的 {totalPoints} 屏归到 13 章；每章 6 道题（数值命中 / 结论判断 / 理论配对）
             全部从内容包现算，答完能直接去那一屏自己拖。已通关 {done} / 13 章，共玩 {summary.rounds} 轮。

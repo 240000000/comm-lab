@@ -43,8 +43,8 @@ function assertCleanText(brief: ProjectBrief) {
   assert.ok(!/undefined|NaN|null/.test(all), `${brief.id} 的卡面含坏字`)
 }
 
-test('全站 7 包每包 3 张项目卡，字段齐全且互不重复', () => {
-  assert.equal(packs.length, 7)
+test('全站 8 包每包 3 张项目卡，字段齐全且互不重复', () => {
+  assert.equal(packs.length, 8)
   let total = 0
   for (const pack of packs) {
     const briefs = projectBriefs(pack)
@@ -72,7 +72,7 @@ test('全站 7 包每包 3 张项目卡，字段齐全且互不重复', () => {
       assertCleanText(brief)
     }
   }
-  assert.equal(total, 21)
+  assert.equal(total, 24)
 })
 
 test('验收清单的读数与反例说明来自引擎现算', () => {

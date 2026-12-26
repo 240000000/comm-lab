@@ -681,6 +681,14 @@
       "course": "信号与系统",
       "pack": "mit6003",
       "def": "LTI 系统对复指数输入只乘一个复常数 H(s)——输出仍是同形状的复指数；H(s) 是特征值，正弦信号由此得「同频输出、幅度乘 |H|、相位加 arg H」。"
+    },
+    {
+      "term": "建立时间",
+      "en": "Setup time",
+      "symbol": "t_su",
+      "course": "数字电子技术基础",
+      "pack": "digital-electronics",
+      "def": "时钟有效沿到来前数据必须保持稳定的最短时间；同步时序须满足 T ≥ tco + tpd + tsu，否则触发器可能进入亚稳态。"
     }
   ]
 }

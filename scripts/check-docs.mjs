@@ -460,7 +460,7 @@ function cnToInt(text) {
 }
 add('README.md', '检索条目总数（助教检索）', /答案先在本地 (\d+) 条检索条目里检索/, [KNOWLEDGE_TOTAL], [EXACT]);
 add('README.md', '知识点总数（路由表）', /13 章 × 2 档 \+ (\d+) 个知识点/, [commPoints], [EXACT]);
-add('docs/评语对照.md', '全站知识点总数（评语对照）', /五门课、七个课程包、([零一二两三四五六七八九十百千万]+)个知识点/, [packPoints], [EXACT], cnToInt);
+add('docs/评语对照.md', '全站知识点总数（评语对照）', /六门课、八个课程包、([零一二两三四五六七八九十百千万]+)个知识点/, [packPoints], [EXACT], cnToInt);
 add('docs/评语对照.md', '反例屏数（评语对照）', /反例索引把([零一二两三四五六七八九十百千万]+)屏按「拆掉的前提」排列：其中([零一二两三四五六七八九十百千万]+)屏真的会让读数变红，另外([零一二两三四五六七八九十百千万]+)屏只让曲线变形/, [packPoints, packPoints - 7, 7], [EXACT, EXACT, EXACT], cnToInt);
 add('docs/评语对照.md', '单测条数（现场核对）', /`npm test`（(\d+) 条）/, [testCount], [EXACT]);
 

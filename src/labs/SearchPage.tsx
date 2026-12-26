@@ -54,7 +54,7 @@ export function SearchPage() {
       <header className="search-head">
         <h1>搜一屏</h1>
         <p className="search-lede">
-          输入一个词：屏名、题干里的说法、章名都行。搜的是七个课程包的全部实验台，结果直接跳到那一屏。
+          输入一个词：屏名、题干里的说法、章名都行。搜的是八个课程包的全部实验台，结果直接跳到那一屏。
         </p>
       </header>
       <form className="search-form" role="search" onSubmit={submit}>

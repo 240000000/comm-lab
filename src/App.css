@@ -5084,7 +5084,7 @@ video::-webkit-media-controls-overlay-play-button {
   cursor: pointer;
 }
 
-/* R493：首页「换一门课」。评委第一屏看到七本教材排开，才不会把作品当成
+/* R493：首页「换一门课」。评委第一屏看到八本教材排开，才不会把作品当成
    只解决作者一个问题的单课程工具。样式沿用 .card 的那套线框与按压位移，
    强调色只给通信原理那一本（它做得最全），其余保持安静。 */
 .pack-shelf {
@@ -7553,7 +7553,7 @@ video::-webkit-media-controls-overlay-play-button {
   }
 }
 
-/* ---- R687《熵潮 · 灯塔防线》：剧情战役 + 塔防战场 + 767 卡图鉴 ---- */
+/* ---- R687《熵潮 · 灯塔防线》：剧情战役 + 塔防战场 + 780 卡图鉴 ---- */
 .siege-page {
   padding-bottom: 40px;
 }

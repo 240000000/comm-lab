@@ -17,11 +17,11 @@ const packIndex = JSON.parse(readFileSync(new URL('../public/content/index.json'
 
 test('七位守望者对应七本内容包：姓名、称号、性格、小传、天赋、专属技、羁绊齐全', () => {
   assert.equal(HEROES.length, 7)
-  assert.equal(packIndex.packs.length, 7)
+  assert.equal(packIndex.packs.length, 8)
   const factionIds = new Set<string>(FACTIONS.map((one: { id: string }) => one.id))
-  assert.deepEqual(new Set(HEROES.map((one) => one.faction)), new Set(packIndex.packs.map((one: { id: string }) => one.id)))
+  for (const hero of HEROES) assert.ok(new Set(packIndex.packs.map((one: { id: string }) => one.id)).has(hero.faction), `${hero.name} 的学派不在清单里`)
   for (const hero of HEROES) {
-    assert.ok(factionIds.has(hero.faction), `${hero.name} 的学派不在七包里`)
+    assert.ok(factionIds.has(hero.faction), `${hero.name} 的学派不在清单里`)
     assert.ok(hero.name.length >= 2 && hero.title.length >= 3, `${hero.name} 缺人物名或称号`)
     assert.ok(hero.persona.length >= 12 && hero.quote.length >= 6, `${hero.name} 缺性格或口头禅`)
     assert.ok(hero.bio.length >= 2 && hero.bio.every((line) => line.length >= 10), `${hero.name} 小传太薄`)

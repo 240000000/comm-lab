@@ -7,13 +7,13 @@
  *
  * 世界观一句话：七座知识灯塔曾照亮信号大陆，十三条信道链把它们连成一张网。
  * 「熵潮」——噪声、失真、干扰、误码汇成的潮水——正在吞掉链路。你是最后的信号指挥官，
- * 手里唯一的武器，是七本书里那 767 个被讲清楚过的知识点：把它们部署成塔，一寸寸把相干性夺回来。
+ * 手里唯一的武器，是八本书里那 780 个被讲清楚过的知识点：把它们部署成塔，一寸寸把相干性夺回来。
  */
 
 import { TOPICS } from './concepts.ts'
 
 export const SIEGE_TITLE = '熵潮 · 灯塔防线'
-export const SIEGE_SUBTITLE = '用七本书的 767 个知识点，守住十三条信道链'
+export const SIEGE_SUBTITLE = '用八本书的 780 个知识点，守住十三条信道链'
 export const SIEGE_KEY = 'commlab.siege.v1'
 export const SIEGE_LIMIT = 80
 
@@ -25,7 +25,7 @@ export const ACTS: Act[] = [
   { id: 'act3', name: '第三幕 · 相干', epigraph: '当最后一条链路亮起，熵潮会记得相干的名字。' },
 ]
 
-/** 七学派 = 七本内容包。塔的协同按学派算，图鉴按学派分组。 */
+/** 七学派 = 八本内容包。塔的协同按学派算，图鉴按学派分组。 */
 export type Faction = {
   id: string
   name: string
@@ -42,6 +42,7 @@ export const FACTIONS: Faction[] = [
   { id: 'circuit', name: '邱关源学派', short: '电路', glyph: '⏚', color: '#4a7a3a', motto: '一阶充电与谐振，都是时间的函数' },
   { id: 'mit6003', name: 'MIT 6.003 学派', short: '讲义', glyph: '△', color: '#a83f5a', motto: '三条曲线讲清一个系统' },
   { id: 'image', name: '冈萨雷斯学派', short: '图像', glyph: '▦', color: '#8a7040', motto: '灰度、伽马与模糊核，也是一种信道' },
+  { id: 'digital-electronics', name: '侯建军学派', short: '数电', glyph: '⊞', color: '#4d6b8a', motto: '从数制到 A/D，一级一级把状态数算清' },
 ]
 
 /** 六种熵潮病害 = 六种敌人频段。每种有天敌塔类，构成策略克制环。 */
@@ -299,7 +300,7 @@ const LORE: ChapterLore[] = [
     intro: [
       '相干核心是十三条链路汇聚的地方，锁相环是它的心脏。',
       '载波同步、位同步、帧同步，三层一旦全对齐，整张网就会同时亮起。',
-      '最后一战：把七座灯塔、767 张知识卡，全部接到同一个时钟上。',
+      '最后一战：把七座灯塔、780 张知识卡，全部接到同一个时钟上。',
     ],
     victory: '捕捉、跟踪、锁定。相干核心亮起，熵潮退去。信号大陆，重归相干。',
     defeat: '失锁了。回到鉴相器，把相位差重新压回零。',
@@ -324,7 +325,7 @@ export type DialogueLine = { who: string; side: 'left' | 'right'; text: string }
 export const PROLOGUE: DialogueLine[] = [
   { who: '旁白', side: 'left', text: '信号大陆曾有七座知识灯塔，由十三条信道链连成一张网。' },
   { who: '旁白', side: 'left', text: '后来「熵潮」来了——噪声、失真、误码、失锁，把链路一寸寸吞掉。' },
-  { who: '灯塔守望者', side: 'right', text: '指挥官，七本书还在。767 个知识点，就是 767 座能重新点亮的塔。' },
+  { who: '灯塔守望者', side: 'right', text: '指挥官，八本书还在。780 个知识点，就是 780 座能重新点亮的塔。' },
   { who: '灯塔守望者', side: 'right', text: '从绪论灯塔开始，把相干性，一寸一寸夺回来。' },
 ]
 

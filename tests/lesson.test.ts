@@ -87,7 +87,7 @@ test('全站 7 包 767 屏都能派生非空课堂脚本，且无缺字或 NaN �
       assert.ok(lessonScript(point).split('\n').length === steps.length)
     }
   }
-  assert.equal(total, 767)
+  assert.equal(total, 780)
 })
 
 test('课堂地址：parseHash 认 #/lesson，查询串与 #/pack 同一套解析', () => {

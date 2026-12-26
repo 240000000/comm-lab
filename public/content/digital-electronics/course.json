@@ -1,0 +1,1380 @@
+{
+  "schema": 1,
+  "id": "digital-electronics",
+  "title": "数字电子技术基础 · 从数制到 A/D",
+  "subtitle": "换一门课，只要换一份 JSON",
+  "major": "数字电子技术基础",
+  "course": "数字电子技术基础",
+  "textbook": "侯建军《数字电子技术基础》（第三版）",
+  "points": [
+    {
+      "id": "de-radix",
+      "title": "基数与位数：多少位才够编下这些状态？",
+      "question": "每位有 m 种状态、写 n 位，一共能编多少个状态？想编下 100 个状态，2 位二进制够吗？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第一章 数字逻辑基础",
+        "section": "第一节 数制与编码"
+      },
+      "params": [
+        {
+          "key": "m",
+          "label": "每位状态数 m",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "",
+          "default": 2
+        },
+        {
+          "key": "n",
+          "label": "位数 n",
+          "min": 2,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        }
+      ],
+      "figure": {
+        "xLabel": "位数 x",
+        "yLabel": "可表示状态数",
+        "from": "1",
+        "to": "12",
+        "count": 89,
+        "curves": [
+          {
+            "label": "m^x",
+            "expr": "m^x"
+          },
+          {
+            "label": "当前位数的状态数",
+            "expr": "m^n",
+            "dashed": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前位数 n"
+      },
+      "readouts": [
+        {
+          "label": "可表示状态数",
+          "expr": "m^n",
+          "unit": "个",
+          "digits": 0,
+          "answer": true,
+          "hint": "N = mⁿ：2 位二进制只有 4 个状态"
+        },
+        {
+          "label": "最大无符号数",
+          "expr": "m^n - 1",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "每加一位多出",
+          "expr": "m^n - m^(n-1)",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "折合十进制位数",
+          "expr": "n*log10(m)",
+          "unit": "位",
+          "digits": 2
+        }
+      ],
+      "conclusion": "状态数按 mⁿ 指数增长：每多一位就多 m 倍；8 位二进制能编 256 个状态，折合十进制约 2.4 位。",
+      "handsOn": [
+        "把 n 从 8 拖到 12，看状态数从 256 跳到 4096",
+        "把 m 拖到 16，同样 8 位能编多少"
+      ],
+      "theory": {
+        "definition": "按位计数制：n 位、每位 m 种符号，可表示的不同状态共 mⁿ 个。",
+        "formula": "N = mⁿ，最大无符号数 mⁿ−1",
+        "magnitude": "8 位二进制 = 1 字节 = 256 个状态"
+      },
+      "hardware": {
+        "constraint": "寄存器位宽就是 n，位宽翻倍，状态数按平方涨。",
+        "figures": [
+          "8 位 MCU 的累加器：256 个状态",
+          "12 位 ADC 输出码：4096 个状态"
+        ]
+      },
+      "fail": {
+        "params": {
+          "m": 2,
+          "n": 2
+        },
+        "when": "m^n < 100",
+        "note": "2 位二进制只有 4 个状态，连 0–99 都编不下，必须加到 7 位（128 个状态）。"
+      },
+      "no": 1
+    },
+    {
+      "id": "de-fanout",
+      "title": "TTL 扇出：多带几个负载，高电平还站得住吗？",
+      "question": "标准 TTL 与非门输出高电平带 n 个负载，VIH(min)=2 V，噪声容限还剩多少？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第二章 逻辑门电路",
+        "section": "第一节 标准TTL与非门"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "扇出负载数 n",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "个",
+          "default": 4
+        },
+        {
+          "key": "v",
+          "label": "空载输出高电平",
+          "min": 2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "V",
+          "default": 3.5
+        }
+      ],
+      "figure": {
+        "xLabel": "负载数 x",
+        "yLabel": "输出高电平 / V",
+        "from": "1",
+        "to": "10",
+        "count": 91,
+        "curves": [
+          {
+            "label": "VOH = V − 0.1x",
+            "expr": "v - 0.1*x"
+          },
+          {
+            "label": "VIH(min) = 2 V",
+            "expr": "2",
+            "dashed": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前扇出 n"
+      },
+      "readouts": [
+        {
+          "label": "当前 VOH",
+          "expr": "v - 0.1*n",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "每个负载多拉 0.1 V，VOH = V − 0.1n"
+        },
+        {
+          "label": "高电平噪声容限",
+          "expr": "v - 0.1*n - 2",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "理论扇出上限",
+          "expr": "10*(v-2)",
+          "unit": "个",
+          "digits": 1
+        }
+      ],
+      "conclusion": "扇出越大输出高电平越低；噪声容限 VNH = VOH − VIH(min) 掉到 0 以下就会被后级读成低电平。",
+      "handsOn": [
+        "把 n 拖到 10，看 VOH 与 2 V 阈值线相交在哪",
+        "把空载电平拖回 5 V，看扇出上限怎么变"
+      ],
+      "theory": {
+        "definition": "扇出是一个门输出能驱动的同类门输入数，由输出电流能力与输入电流需求决定。",
+        "formula": "VNH = VOH(min) − VIH(min)",
+        "magnitude": "标准 TTL：VOH(min)=2.4 V，VIH(min)=2 V，VNH=0.4 V"
+      },
+      "hardware": {
+        "constraint": "74 系列 TTL 标准扇出为 10，超过就要加缓冲器。",
+        "figures": [
+          "74LS00 高电平输出 0.4 mA",
+          "74LS00 高电平输入 0.04 mA"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 10,
+          "v": 2
+        },
+        "when": "v - 0.1*n < 2",
+        "note": "空载电平只有 2 V、又带 10 个负载时，VOH 掉到 1 V，低于 VIH(min)=2 V，后级全读成 0。"
+      },
+      "no": 2
+    },
+    {
+      "id": "de-cmos-delay",
+      "title": "CMOS 动态功耗：频率、电容、电压谁最狠？",
+      "question": "负载电容 c、电源 v、时钟 f 一起变，CMOS 门的动态功耗和延迟各怎么走？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第二章 逻辑门电路",
+        "section": "第六节 CMOS逻辑门电路"
+      },
+      "params": [
+        {
+          "key": "c",
+          "label": "负载电容 c",
+          "min": 10,
+          "max": 100,
+          "step": 10,
+          "unit": "pF",
+          "default": 50
+        },
+        {
+          "key": "v",
+          "label": "电源电压 v",
+          "min": 1.5,
+          "max": 5,
+          "step": 0.5,
+          "unit": "V",
+          "default": 3.5
+        },
+        {
+          "key": "f",
+          "label": "时钟频率 f",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "频率 x / MHz",
+        "yLabel": "动态功耗 / mW",
+        "from": "1",
+        "to": "20",
+        "count": 96,
+        "curves": [
+          {
+            "label": "P = c·v²·x（mW）",
+            "expr": "c*v*v*x/1000"
+          },
+          {
+            "label": "延迟 ∝ c/v（ns）",
+            "expr": "c/(v*10)",
+            "dashed": true
+          }
+        ],
+        "markerX": "f",
+        "markerLabel": "当前频率 f"
+      },
+      "readouts": [
+        {
+          "label": "动态功耗",
+          "expr": "c*v*v*f/1000",
+          "unit": "mW",
+          "digits": 2,
+          "answer": true,
+          "hint": "P = C·V²·f，电压是平方项"
+        },
+        {
+          "label": "门延迟",
+          "expr": "c/(v*10)",
+          "unit": "ns",
+          "digits": 2
+        },
+        {
+          "label": "每周期能耗",
+          "expr": "c*v*v",
+          "unit": "pJ",
+          "digits": 1
+        }
+      ],
+      "conclusion": "动态功耗正比于 C·V²·f，压电压比降频率更划算；延迟近似 ∝ C/V，降压又会让门变慢。",
+      "handsOn": [
+        "把 v 从 3.5 拖到 5，看功耗是不是按平方涨",
+        "把 f 拖到 20 MHz，再拖 c 到 100 pF"
+      ],
+      "theory": {
+        "definition": "CMOS 静态功耗近零，主要功耗来自每次翻转给负载电容充放电。",
+        "formula": "P = α·C·V²·f（α 为翻转率）",
+        "magnitude": "50 pF、3.3 V、10 MHz 约 5.4 mW"
+      },
+      "hardware": {
+        "constraint": "降压能省功耗，但门延迟变长，最高工作频率跟着降。",
+        "figures": [
+          "74HC 系列 2–6 V 供电",
+          "FPGA I/O bank 常见 3.3 V / 1.8 V"
+        ]
+      },
+      "fail": {
+        "params": {
+          "c": 100,
+          "v": 5,
+          "f": 20
+        },
+        "when": "c*v*v*f/1000 > 20",
+        "note": "100 pF、5 V、20 MHz 时单门动态功耗到 50 mW，超出这一档的散热预算，得先降压或减负载电容。"
+      },
+      "no": 3
+    },
+    {
+      "id": "de-hazard",
+      "title": "竞争冒险：两路迟到多久，才会冒出毛刺？",
+      "question": "同一信号走两条路径，到达差 d、门延迟 t，输出上会不会出现能被后级看见的毛刺？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第三章 组合逻辑电路",
+        "section": "第二节 组合逻辑电路中的竞争与冒险"
+      },
+      "params": [
+        {
+          "key": "d",
+          "label": "路径延迟差 d",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "ns",
+          "default": 5
+        },
+        {
+          "key": "t",
+          "label": "门传输延迟 t",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "ns",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 x / ns",
+        "yLabel": "输出毛刺（归一化）",
+        "from": "0",
+        "to": "30",
+        "count": 151,
+        "curves": [
+          {
+            "label": "两路斜坡之差",
+            "expr": "max(0, min(1, x/d)) - max(0, min(1, (x-t)/d))"
+          },
+          {
+            "label": "后级识别阈值",
+            "expr": "0.5",
+            "dashed": true
+          }
+        ],
+        "markerX": "d+t",
+        "markerLabel": "到达差 + 门延迟"
+      },
+      "readouts": [
+        {
+          "label": "毛刺宽度",
+          "expr": "min(t,d)",
+          "unit": "ns",
+          "digits": 0,
+          "answer": true,
+          "hint": "毛刺宽度由 min(路径差, 门延迟) 决定"
+        },
+        {
+          "label": "两路到达差",
+          "expr": "d",
+          "unit": "ns",
+          "digits": 0
+        },
+        {
+          "label": "毛刺面积",
+          "expr": "min(t,d)*0.5",
+          "unit": "V·ns",
+          "digits": 2
+        }
+      ],
+      "conclusion": "两路信号到达差 d 与门延迟 t 共同决定毛刺：d ≥ t 才出完整宽度 t 的毛刺，宽度超过后级识别门槛就会被当成一次真跳变。",
+      "handsOn": [
+        "固定 t=3，把 d 从 5 拖到 20，看毛刺怎么长出来",
+        "把 t 拖到 10，看毛刺宽度封顶在哪"
+      ],
+      "theory": {
+        "definition": "竞争：同一输入经不同路径到达输出端有先后；冒险：由此产生的短暂错误输出（毛刺）。",
+        "formula": "毛刺宽度 ≈ min(d, tpd)",
+        "magnitude": "74LS 门延迟约 10 ns，毛刺常在几 ns 量级"
+      },
+      "hardware": {
+        "constraint": "加选通脉冲或输出端滤波电容，等毛刺过去再采样。",
+        "figures": [
+          "示波器上常见 2–5 ns 尖峰",
+          "同步设计用时钟沿躲开组合毛刺"
+        ]
+      },
+      "fail": {
+        "params": {
+          "d": 5,
+          "t": 10
+        },
+        "when": "min(t,d) > 4",
+        "note": "门延迟 10 ns、路径差 5 ns 时毛刺宽 5 ns，超过后级 4 ns 识别门槛，会被误当成一次有效跳变。"
+      },
+      "no": 4
+    },
+    {
+      "id": "de-decoder",
+      "title": "译码器规模：输入多一位，输出线翻几倍？",
+      "question": "n 位二进制译码器要多少条输出线？级联 m 级之后，单片 74LS138 还扛得住吗？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第三章 组合逻辑电路",
+        "section": "第四节 组合逻辑电路模块及其应用"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "输入位数 n",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "位",
+          "default": 3
+        },
+        {
+          "key": "m",
+          "label": "级联级数 m",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "级",
+          "default": 1
+        }
+      ],
+      "figure": {
+        "xLabel": "输入位数 x",
+        "yLabel": "输出线数 / 门数",
+        "from": "2",
+        "to": "6",
+        "count": 81,
+        "curves": [
+          {
+            "label": "输出线数 2^x",
+            "expr": "2^x"
+          },
+          {
+            "label": "m 级联后输出",
+            "expr": "m*2^x",
+            "dashed": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前位数 n"
+      },
+      "readouts": [
+        {
+          "label": "输出线数",
+          "expr": "2^n",
+          "unit": "条",
+          "digits": 0,
+          "answer": true,
+          "hint": "n 位译码器有 2ⁿ 条输出，同一时刻只有一条有效"
+        },
+        {
+          "label": "与门输入端总数",
+          "expr": "n*2^n",
+          "unit": "个",
+          "digits": 0
+        },
+        {
+          "label": "级联后总输出",
+          "expr": "m*2^n",
+          "unit": "条",
+          "digits": 0
+        }
+      ],
+      "conclusion": "译码输出按 2ⁿ 指数增长：3 线–8 线是单片规模，6 位再加 4 级级联要 256 条输出，只能改成分级译码。",
+      "handsOn": [
+        "把 n 从 3 拖到 6，看 8 → 64",
+        "再拖 m 到 4，看总输出冲破 100"
+      ],
+      "theory": {
+        "definition": "译码器把 n 位输入码映射成 2ⁿ 条互斥输出线，是最小项发生器。",
+        "formula": "Y_i = m_i（第 i 个最小项）",
+        "magnitude": "74LS138：3 线–8 线，带 3 个使能端"
+      },
+      "hardware": {
+        "constraint": "片选/使能端就是为级联留的，超过单片规模必须分级。",
+        "figures": [
+          "74LS138 传播延迟约 22 ns",
+          "两片 138 加一个使能位扩成 4 线–16 线"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 6,
+          "m": 4
+        },
+        "when": "m*2^n > 100",
+        "note": "6 位译码再级联 4 级要 256 条输出，远超单片 74LS138 的 8 条，必须改成分级译码或换 CPLD。"
+      },
+      "no": 5
+    },
+    {
+      "id": "de-setup",
+      "title": "建立时间：时钟还能再快多少？",
+      "question": "时钟周期 tclk、组合逻辑延迟 tpd、触发器建立时间 tsu，时序余量还剩多少？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第四章 时序逻辑电路",
+        "section": "第三节 同步时序逻辑电路的分析"
+      },
+      "params": [
+        {
+          "key": "tclk",
+          "label": "时钟周期 tclk",
+          "min": 5,
+          "max": 40,
+          "step": 1,
+          "unit": "ns",
+          "default": 20
+        },
+        {
+          "key": "tpd",
+          "label": "组合逻辑延迟 tpd",
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "unit": "ns",
+          "default": 8
+        },
+        {
+          "key": "tsu",
+          "label": "建立时间 tsu",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "unit": "ns",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "组合逻辑延迟 x / ns",
+        "yLabel": "时序余量 / ns",
+        "from": "1",
+        "to": "30",
+        "count": 116,
+        "curves": [
+          {
+            "label": "slack = tclk − tsu − x",
+            "expr": "tclk - tsu - x"
+          },
+          {
+            "label": "零线",
+            "expr": "0",
+            "dashed": true
+          }
+        ],
+        "markerX": "tpd",
+        "markerLabel": "当前组合延迟"
+      },
+      "readouts": [
+        {
+          "label": "时序余量",
+          "expr": "tclk - tsu - tpd",
+          "unit": "ns",
+          "digits": 1,
+          "answer": true,
+          "hint": "T ≥ tco + tpd + tsu，余量就是 slack"
+        },
+        {
+          "label": "最高时钟频率",
+          "expr": "1000/(tsu+tpd)",
+          "unit": "MHz",
+          "digits": 1
+        },
+        {
+          "label": "可串级数",
+          "expr": "(tclk-tsu)/tpd",
+          "unit": "级",
+          "digits": 2
+        }
+      ],
+      "conclusion": "同步时序的硬约束是 T ≥ tco + tpd + tsu；余量归零后再提频，数据来不及在时钟沿前稳定，触发器进入亚稳态。",
+      "handsOn": [
+        "把 tpd 拖到 17 ns，看 slack 刚好压到 0",
+        "把 tclk 拖回 5 ns，看余量直接变负"
+      ],
+      "theory": {
+        "definition": "建立时间是时钟沿到来前数据必须保持稳定的最短时间。",
+        "formula": "Tmin = tco + tpd,max + tsu",
+        "magnitude": "74HC 触发器 tsu 约 20 ns，FPGA 内可低至 1 ns 以下"
+      },
+      "hardware": {
+        "constraint": "静态时序分析（STA）逐路径查 slack，负余量必须拆组合逻辑或降频。",
+        "figures": [
+          "FPGA 综合报告里的 WNS/TNS",
+          "跨时钟域要加两级同步器防亚稳态"
+        ]
+      },
+      "fail": {
+        "params": {
+          "tclk": 5,
+          "tpd": 30,
+          "tsu": 8
+        },
+        "when": "tclk - tsu - tpd < 0",
+        "note": "5 ns 周期、30 ns 组合延迟、8 ns 建立时间，余量 −33 ns：数据在时钟沿前根本没稳定，触发器进亚稳态。"
+      },
+      "no": 6
+    },
+    {
+      "id": "de-state",
+      "title": "状态编码：几个触发器才装得下这些状态？",
+      "question": "同步时序机有 s 个状态、d 个输入条件，二进制编码最少要几位触发器？转移表有多大？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第四章 时序逻辑电路",
+        "section": "第四节 同步时序逻辑电路的设计"
+      },
+      "params": [
+        {
+          "key": "s",
+          "label": "状态数 s",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "个",
+          "default": 6
+        },
+        {
+          "key": "d",
+          "label": "输入条件数 d",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "个",
+          "default": 2
+        }
+      ],
+      "figure": {
+        "xLabel": "状态数 x",
+        "yLabel": "触发器数 / 表项数",
+        "from": "2",
+        "to": "16",
+        "count": 141,
+        "curves": [
+          {
+            "label": "最少触发器 ⌈log₂x⌉",
+            "expr": "ceil(log2(x))"
+          },
+          {
+            "label": "转移表项 x·2^d",
+            "expr": "x*2^d",
+            "dashed": true
+          }
+        ],
+        "markerX": "s",
+        "markerLabel": "当前状态数 s"
+      },
+      "readouts": [
+        {
+          "label": "最少触发器",
+          "expr": "ceil(log2(s))",
+          "unit": "位",
+          "digits": 0,
+          "answer": true,
+          "hint": "二进制编码：⌈log₂s⌉ 位触发器"
+        },
+        {
+          "label": "独热码触发器",
+          "expr": "s",
+          "unit": "位",
+          "digits": 0
+        },
+        {
+          "label": "状态转移表项",
+          "expr": "s*2^d",
+          "unit": "项",
+          "digits": 0
+        }
+      ],
+      "conclusion": "二进制编码把 s 个状态压进 ⌈log₂s⌉ 位触发器，但组合逻辑要译码；独热码一位一状态，触发器多、译码省，转移表规模都是 s·2ᵈ。",
+      "handsOn": [
+        "把 s 从 6 拖到 9，看最少触发器从 3 跳到 4",
+        "把 d 拖到 4，看转移表项翻几倍"
+      ],
+      "theory": {
+        "definition": "状态编码给每个状态分配一组触发器取值，决定状态寄存器位宽与次态逻辑复杂度。",
+        "formula": "二进制编码位数 = ⌈log₂s⌉",
+        "magnitude": "6 个状态：二进制 3 位，独热码 6 位"
+      },
+      "hardware": {
+        "constraint": "FPGA 触发器便宜、LUT 紧张，综合器常自动选独热码。",
+        "figures": [
+          "Xilinx 综合选项 fsm_encoding",
+          "独热码次态逻辑通常只需 2 输入"
+        ]
+      },
+      "fail": {
+        "params": {
+          "s": 16,
+          "d": 4
+        },
+        "when": "s*2^d > 100",
+        "note": "16 个状态配 4 个输入条件，状态转移表要 256 项，手写状态表已经不现实，得上 HDL 综合或 ASM 图。"
+      },
+      "no": 7
+    },
+    {
+      "id": "de-counter",
+      "title": "计数器分频：级联到底还是反馈置数？",
+      "question": "输入频率 f，用 n 级二进制级联分到多少？改用模 mod 的反馈置数法又能拿到多少？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第五章 常用时序集成电路模块及其应用",
+        "section": "第一节 计数器"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "计数器级数 n",
+          "min": 2,
+          "max": 12,
+          "step": 1,
+          "unit": "级",
+          "default": 8
+        },
+        {
+          "key": "f",
+          "label": "输入频率 f",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "MHz",
+          "default": 10
+        },
+        {
+          "key": "mod",
+          "label": "反馈置数模数 mod",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "",
+          "default": 10
+        }
+      ],
+      "figure": {
+        "xLabel": "级数 x",
+        "yLabel": "输出频率 / MHz",
+        "from": "2",
+        "to": "12",
+        "count": 101,
+        "curves": [
+          {
+            "label": "级联分频 f/2^x",
+            "expr": "f/2^x"
+          },
+          {
+            "label": "置数分频 f/mod",
+            "expr": "f/mod",
+            "dashed": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前级数 n"
+      },
+      "readouts": [
+        {
+          "label": "二进制分频输出",
+          "expr": "f/2^n",
+          "unit": "MHz",
+          "digits": 3,
+          "answer": true,
+          "hint": "n 级二进制计数器 = 2ⁿ 分频"
+        },
+        {
+          "label": "最大模数",
+          "expr": "2^n",
+          "unit": "",
+          "digits": 0
+        },
+        {
+          "label": "置数法输出",
+          "expr": "f/mod",
+          "unit": "MHz",
+          "digits": 3
+        }
+      ],
+      "conclusion": "级联分频只能给 2ⁿ 分频；要任意模数得用反馈置数/清零法，把状态数截成 mod。分得太低会掉出后级最低时钟。",
+      "handsOn": [
+        "把 n 拖到 12，看 10 MHz 掉到 2.4 kHz",
+        "把 mod 拖到 16，看置数法给的是 0.625 MHz"
+      ],
+      "theory": {
+        "definition": "计数器按时钟累加状态，n 位二进制计数器模为 2ⁿ，输出最高位即 2ⁿ 分频。",
+        "formula": "fout = fin / M（M 为模数）",
+        "magnitude": "74LS161 是 4 位同步二进制计数器，模 16"
+      },
+      "hardware": {
+        "constraint": "级联级数受进位链延迟限制，高速场合用同步级联而非异步行波。",
+        "figures": [
+          "74LS161 计数频率上限约 25 MHz",
+          "行波级联 12 级会积累近 200 ns 延迟"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 12,
+          "f": 1,
+          "mod": 16
+        },
+        "when": "f/2^n < 0.001",
+        "note": "1 MHz 经 12 级级联只剩 244 Hz，低于后级最低工作时钟，得改用反馈置数法把模数压到 16。"
+      },
+      "no": 8
+    },
+    {
+      "id": "de-pld",
+      "title": "PROM、PLA 与 FPGA：阵列规模差在哪？",
+      "question": "n 个输入变量、p 个乘积项、lut 输入的 LUT，三种可编程结构的规模各是多大？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第六章 可编程逻辑器件PLD",
+        "section": "第三节 PROM和PLA / 第六节 FPGA"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "输入变量数 n",
+          "min": 2,
+          "max": 10,
+          "step": 1,
+          "unit": "个",
+          "default": 6
+        },
+        {
+          "key": "p",
+          "label": "乘积项数 p",
+          "min": 2,
+          "max": 32,
+          "step": 2,
+          "unit": "项",
+          "default": 8
+        },
+        {
+          "key": "lut",
+          "label": "LUT 输入数 lut",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "位",
+          "default": 4
+        }
+      ],
+      "figure": {
+        "xLabel": "输入变量数 x",
+        "yLabel": "阵列规模（相对）",
+        "from": "2",
+        "to": "10",
+        "count": 81,
+        "curves": [
+          {
+            "label": "PROM 与阵列 2^x",
+            "expr": "2^x"
+          },
+          {
+            "label": "PLA 与阵列 p·x",
+            "expr": "p*x"
+          },
+          {
+            "label": "LUT 配置位 2^lut",
+            "expr": "2^lut",
+            "dashed": true
+          }
+        ],
+        "markerX": "n",
+        "markerLabel": "当前变量数 n"
+      },
+      "readouts": [
+        {
+          "label": "PROM 与阵列字数",
+          "expr": "2^n",
+          "unit": "字",
+          "digits": 0,
+          "answer": true,
+          "hint": "PROM 把全部 2ⁿ 个最小项都做进与阵列"
+        },
+        {
+          "label": "PLA 与阵列规模",
+          "expr": "2*p*n",
+          "unit": "点",
+          "digits": 0
+        },
+        {
+          "label": "LUT 配置位",
+          "expr": "2^lut",
+          "unit": "位",
+          "digits": 0
+        }
+      ],
+      "conclusion": "PROM 与阵列固定 2ⁿ 字、只编程或阵列；PLA 两边都能编、只列用到的 p 项；FPGA 干脆用 2ˡᵘᵗ 位查找表加寄存器，规模与函数复杂度脱钩。",
+      "handsOn": [
+        "把 n 拖到 10，看 PROM 冲到 1024 字",
+        "把 lut 拖到 6，看配置位从 16 涨到 64"
+      ],
+      "theory": {
+        "definition": "可编程逻辑器件用可配置的与/或阵列或查找表实现组合函数，配触发器实现时序。",
+        "formula": "PROM 与阵列 = 2ⁿ 字；LUT = 2ᵏ 位 SRAM",
+        "magnitude": "4 输入 LUT 需 16 位配置，6 输入需 64 位"
+      },
+      "hardware": {
+        "constraint": "输入变量每加一位，PROM 面积翻倍；FPGA 靠 LUT 级联避开指数爆炸。",
+        "figures": [
+          "经典 PAL 多为 8–16 输入",
+          "现代 FPGA 一个 CLB 含多个 6-LUT"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 10,
+          "p": 32,
+          "lut": 6
+        },
+        "when": "2^n > 500",
+        "note": "10 变量的 PROM 与阵列要 1024 字，规模爆炸；PLA 只列 32 个乘积项、FPGA 用 6-LUT 查表才做得下去。"
+      },
+      "no": 9
+    },
+    {
+      "id": "de-dac",
+      "title": "D/A 分辨率：一位之差，台阶差多少？",
+      "question": "n 位 DAC 在 vref 参考电压下，一个 LSB 对应多少伏？4 位够不够细？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第七章 D/A转换器和A/D转换器",
+        "section": "第二节 D/A转换器"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "DAC 位数 n",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        },
+        {
+          "key": "vref",
+          "label": "参考电压 vref",
+          "min": 1,
+          "max": 10,
+          "step": 0.5,
+          "unit": "V",
+          "default": 5
+        }
+      ],
+      "figure": {
+        "xLabel": "输入码 x",
+        "yLabel": "输出 / V",
+        "from": "0",
+        "to": "2^n - 1",
+        "count": 161,
+        "curves": [
+          {
+            "label": "理想转换 vref·x/(2ⁿ−1)",
+            "expr": "vref*x/(2^n - 1)"
+          },
+          {
+            "label": "半个 LSB 误差带",
+            "expr": "vref*x/(2^n - 1) + vref/(2^(n+1))",
+            "dashed": true
+          }
+        ],
+        "markerX": "2^(n-1)",
+        "markerLabel": "半量程码"
+      },
+      "readouts": [
+        {
+          "label": "LSB 步长",
+          "expr": "vref/(2^n - 1)",
+          "unit": "V",
+          "digits": 4,
+          "answer": true,
+          "hint": "Δ = Vref/(2ⁿ−1)"
+        },
+        {
+          "label": "满量程输出",
+          "expr": "vref",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "相对分辨率",
+          "expr": "1/(2^n - 1)",
+          "unit": "",
+          "digits": 5
+        }
+      ],
+      "conclusion": "{{LSB 步长}} 就是最小电压台阶：位数每加一位台阶减半，8 位 5 V 参考约 19.6 mV，4 位同参考却要 0.33 V。",
+      "handsOn": [
+        "把 n 从 8 拖到 12，看步长缩到 1.2 mV",
+        "把 vref 拖到 10 V，看台阶翻倍"
+      ],
+      "theory": {
+        "definition": "D/A 把数字码折算成与参考电压成比例的模拟量，最小变化单位称 LSB。",
+        "formula": "Vout = Vref · D /(2ⁿ−1)，Δ = Vref/(2ⁿ−1)",
+        "magnitude": "8 位 / 5 V：19.6 mV；12 位 / 5 V：1.22 mV"
+      },
+      "hardware": {
+        "constraint": "参考电压的温漂与运放建立时间会吃掉高位数的精度。",
+        "figures": [
+          "R-2R 梯形网络电阻比要匹配到 0.01%",
+          "12 位 DAC 建立时间常见 1–10 μs"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 4,
+          "vref": 10
+        },
+        "when": "vref/(2^n - 1) > 0.5",
+        "note": "4 位 DAC 配 10 V 参考，每级 0.667 V，连 0.5 V 以下的变化都分不出来，必须加位数或降参考。"
+      },
+      "no": 10
+    },
+    {
+      "id": "de-adc",
+      "title": "A/D 量化与采样：位数高就万事大吉吗？",
+      "question": "n 位 ADC 以 fs 采样 fin 的信号，量化台阶、理想 SNR 和每周期采样点各是多少？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第七章 D/A转换器和A/D转换器",
+        "section": "第三节 A/D转换器"
+      },
+      "params": [
+        {
+          "key": "n",
+          "label": "ADC 位数 n",
+          "min": 4,
+          "max": 12,
+          "step": 1,
+          "unit": "位",
+          "default": 8
+        },
+        {
+          "key": "fs",
+          "label": "采样率 fs",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 10
+        },
+        {
+          "key": "fin",
+          "label": "输入频率 fin",
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "unit": "kHz",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "时间 x / μs",
+        "yLabel": "归一化幅度",
+        "from": "0",
+        "to": "1000/fin",
+        "count": 161,
+        "curves": [
+          {
+            "label": "模拟输入",
+            "expr": "sin(2*pi*fin*x/1000)"
+          },
+          {
+            "label": "n 位量化",
+            "expr": "round(sin(2*pi*fin*x/1000)*(2^n-1))/(2^n-1)",
+            "dashed": true
+          }
+        ],
+        "markerX": "1000/(2*fs)",
+        "markerLabel": "半个采样周期"
+      },
+      "readouts": [
+        {
+          "label": "量化台阶",
+          "expr": "1/(2^n - 1)",
+          "unit": "",
+          "digits": 5,
+          "answer": true,
+          "hint": "归一化量化台阶 Δ = 1/(2ⁿ−1)"
+        },
+        {
+          "label": "峰值量化噪声",
+          "expr": "1/(2*(2^n - 1))",
+          "unit": "",
+          "digits": 5
+        },
+        {
+          "label": "理想 SNR",
+          "expr": "6.02*n + 1.76",
+          "unit": "dB",
+          "digits": 1
+        },
+        {
+          "label": "每周期采样点",
+          "expr": "fs/fin",
+          "unit": "点",
+          "digits": 1
+        }
+      ],
+      "conclusion": "位数决定量化噪声（每加一位 SNR 涨约 6 dB），采样率决定能不能守住奈奎斯特：采样不够，位数再高也是混叠出来的假信号。",
+      "handsOn": [
+        "把 n 从 8 拖到 12，看理想 SNR 从 50 dB 到 74 dB",
+        "把 fin 拖过 fs/2，看采样点掉到 2 以下"
+      ],
+      "theory": {
+        "definition": "A/D 把连续幅度与时间都离散化：前者称量化，后者称采样。",
+        "formula": "SNR ≈ 6.02n + 1.76 dB；fs ≥ 2·fin,max",
+        "magnitude": "8 位理想 SNR ≈ 49.9 dB；12 位 ≈ 74 dB"
+      },
+      "hardware": {
+        "constraint": "采样保持电路的孔径抖动会限制高频输入下的有效位数（ENOB）。",
+        "figures": [
+          "逐次逼近型 ADC 常见 8–16 位",
+          "采样前要加抗混叠低通滤波器"
+        ]
+      },
+      "fail": {
+        "params": {
+          "n": 4,
+          "fs": 1,
+          "fin": 20
+        },
+        "when": "fs < 2*fin",
+        "note": "1 kHz 采样率去采 20 kHz 信号，违反奈奎斯特，混叠成假低频；位数再高也救不回来，必须先把采样率提到 40 kHz 以上。"
+      },
+      "no": 11
+    },
+    {
+      "id": "de-schmitt",
+      "title": "施密特触发器：回差要多大才压得住噪声？",
+      "question": "上限阈值 vt、回差 h、噪声幅值 n，输出还会在阈值附近反复翻转吗？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第八章 脉冲产生与整形",
+        "section": "第三节 施密特触发器"
+      },
+      "params": [
+        {
+          "key": "vt",
+          "label": "上限阈值 VT+",
+          "min": 2,
+          "max": 5,
+          "step": 0.1,
+          "unit": "V",
+          "default": 3.5
+        },
+        {
+          "key": "h",
+          "label": "回差 h",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0.8
+        },
+        {
+          "key": "n",
+          "label": "噪声幅值 n",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.1,
+          "unit": "V",
+          "default": 0.3
+        }
+      ],
+      "figure": {
+        "xLabel": "输入电压 x / V",
+        "yLabel": "电平 / V",
+        "from": "0",
+        "to": "6",
+        "count": 121,
+        "curves": [
+          {
+            "label": "上限 VT+",
+            "expr": "vt",
+            "dashed": true
+          },
+          {
+            "label": "下限 VT− = VT+ − h",
+            "expr": "vt - h",
+            "dashed": true
+          },
+          {
+            "label": "带噪声的输入",
+            "expr": "vt - h + n*sin(6*x)"
+          }
+        ],
+        "markerX": "vt - h/2",
+        "markerLabel": "回差中心"
+      },
+      "readouts": [
+        {
+          "label": "回差电压",
+          "expr": "h",
+          "unit": "V",
+          "digits": 2,
+          "answer": true,
+          "hint": "ΔVT = VT+ − VT−"
+        },
+        {
+          "label": "噪声容限",
+          "expr": "h/2",
+          "unit": "V",
+          "digits": 2
+        },
+        {
+          "label": "抗噪余量",
+          "expr": "h/2 - n",
+          "unit": "V",
+          "digits": 2
+        }
+      ],
+      "conclusion": "回差把上升/下降阈值拉开：噪声幅值小于半个回差时，输入在两条阈值之间晃动也不会触发第二次翻转。",
+      "handsOn": [
+        "把 n 拖到 0.4 V 以上，看抗噪余量变负",
+        "把 h 拖到 2 V，看两条阈值线拉多开"
+      ],
+      "theory": {
+        "definition": "施密特触发器是有正反馈的双阈值比较器，上下阈值之差称回差（迟滞）。",
+        "formula": "ΔVT = VT+ − VT−；抗噪余量 ≈ ΔVT/2 − Vn",
+        "magnitude": "74HC14 在 4.5 V 供电下回差约 0.9 V"
+      },
+      "hardware": {
+        "constraint": "回差太大抬高翻转门槛、缩小可用摆幅，要在抗噪与灵敏度之间取舍。",
+        "figures": [
+          "74HC14 六反相施密特触发器",
+          "555 内部两个比较器天然构成回差"
+        ]
+      },
+      "fail": {
+        "params": {
+          "vt": 3.5,
+          "h": 0.2,
+          "n": 2
+        },
+        "when": "h/2 - n < 0",
+        "note": "回差只有 0.2 V、噪声却有 2 V，噪声反复穿越上下阈值，输出跟着乱抖，整形完全失效。"
+      },
+      "no": 12
+    },
+    {
+      "id": "de-asm",
+      "title": "ASM 图到状态寄存器：状态多了装不下怎么办？",
+      "question": "ASM 图有 s 个状态、d 个判定条件、q 位状态寄存器，编码位数够不够？分支有多少？",
+      "origin": {
+        "book": "侯建军《数字电子技术基础》（第三版）",
+        "chapter": "第九章 数字系统设计",
+        "section": "第二节 ASM图、MDS图以及转换"
+      },
+      "params": [
+        {
+          "key": "s",
+          "label": "ASM 状态数 s",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "unit": "个",
+          "default": 6
+        },
+        {
+          "key": "d",
+          "label": "判定条件数 d",
+          "min": 1,
+          "max": 4,
+          "step": 1,
+          "unit": "个",
+          "default": 2
+        },
+        {
+          "key": "q",
+          "label": "状态寄存器位数 q",
+          "min": 2,
+          "max": 6,
+          "step": 1,
+          "unit": "位",
+          "default": 3
+        }
+      ],
+      "figure": {
+        "xLabel": "状态数 x",
+        "yLabel": "编码位 / 分支数",
+        "from": "2",
+        "to": "16",
+        "count": 141,
+        "curves": [
+          {
+            "label": "最少编码位 ⌈log₂x⌉",
+            "expr": "ceil(log2(x))"
+          },
+          {
+            "label": "ASM 条件分支 x·2^d",
+            "expr": "x*2^d"
+          },
+          {
+            "label": "可容纳状态 2^q",
+            "expr": "2^q",
+            "dashed": true
+          }
+        ],
+        "markerX": "s",
+        "markerLabel": "当前状态数 s"
+      },
+      "readouts": [
+        {
+          "label": "最少编码位",
+          "expr": "ceil(log2(s))",
+          "unit": "位",
+          "digits": 0,
+          "answer": true,
+          "hint": "q ≥ ⌈log₂s⌉ 才装得下全部状态"
+        },
+        {
+          "label": "条件分支总数",
+          "expr": "s*2^d",
+          "unit": "条",
+          "digits": 0
+        },
+        {
+          "label": "编码利用率",
+          "expr": "s/2^q",
+          "unit": "",
+          "digits": 3
+        }
+      ],
+      "conclusion": "ASM 图把控制器写成状态盒、判定盒与条件输出盒；状态寄存器至少 ⌈log₂s⌉ 位，分支数按 s·2ᵈ 涨，编码不够就得补寄存器位。",
+      "handsOn": [
+        "把 s 拖到 16、q 拖到 2，看可容纳状态线被状态数穿过",
+        "把 d 拖到 4，看分支总数翻倍"
+      ],
+      "theory": {
+        "definition": "ASM 图是数字系统控制器的算法流程图，一个状态盒对应一个时钟周期。",
+        "formula": "q ≥ ⌈log₂s⌉；条件分支 ≤ s·2ᵈ",
+        "magnitude": "6 状态控制器常用 3 位状态寄存器，利用率 75%"
+      },
+      "hardware": {
+        "constraint": "状态编码方式影响次态 LUT 数，独热码在 FPGA 上常常更省组合逻辑。",
+        "figures": [
+          "ASM 图一个状态盒 = 一个时钟周期",
+          "MDS 图由 ASM 图化简而来"
+        ]
+      },
+      "fail": {
+        "params": {
+          "s": 16,
+          "d": 4,
+          "q": 2
+        },
+        "when": "s > 2^q",
+        "note": "ASM 图 16 个状态却只给 2 位状态寄存器，最多装 4 个状态，综合时状态编码被截断，控制器会跑飞。"
+      },
+      "no": 13
+    }
+  ]
+}
