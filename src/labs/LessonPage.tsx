@@ -1,8 +1,8 @@
 /**
  * 课堂模式页：按 `lessonSteps` 派生的节拍把一屏讲完（读题 → 动手 → 反例 → 结论 → 理论 → 同学一问）。
  *
- * 不接任何模型：脚本来自内容包字段，读数由 `viewOfPoint` 现算，语音只走浏览器自带的
- * `speechSynthesis`（没有中文嗓就静音，按钮旁会照实写）。地址形如
+ * 不接任何模型：脚本来自内容包字段，读数由 `viewOfPoint` 现算，语音默认走云端 D2 音色
+ * （见 `assistantSpeech.ts`，断网/失败回退浏览器自带 `speechSynthesis`；都没有就静音，按钮旁会照实写）。地址形如
  * `#/lesson?id=comm&kp=comm-shannon`，与 `#/pack` 用同一套查询串解析。
  */
 import { useEffect, useMemo, useRef, useState } from 'react'

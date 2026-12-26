@@ -108,7 +108,7 @@ function smalltalk(query: string): string | null {
     return `我知道 ${KNOWLEDGE_TOTAL} 个知识点，每条都是一个能拖的仿真屏。你问一句人话，我按标题、题干、反例里的词去对；对上了给你编号和链接，对不上我就直说找不到，不编。`;
   }
   if (VOICE.test(query)) {
-    return "声音是浏览器自带的合成，右上角能关；关掉之后我只张嘴不出声，字照旧打全。";
+    return "声音默认是云端 D2 音色（文本发给 TTS 端点合成、不存），端点不通或断网就回退浏览器自带合成；右上角能关，关掉之后我只张嘴不出声，字照旧打全。";
   }
   if (THANKS.test(query)) return "不客气。还有哪一屏想拆开看？";
   if (BYE.test(query)) return "回头见。下次接着从这一屏往下看就行。";
