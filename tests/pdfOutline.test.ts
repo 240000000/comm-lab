@@ -17,6 +17,8 @@ import {
   scanTextLayer,
   TEXT_SCAN_PAGES,
   isChapterTitle,
+  hasChapterEntries,
+  sectionEntriesFromOutline,
   toBook,
 } from '../src/course/pdfOutline.ts'
 
@@ -165,6 +167,63 @@ test('加密的 PDF 给一句人话，不把 PasswordException 弹出去', async
       return true
     },
   )
+})
+
+// 《数字电子技术基础》(侯建军) 这类书：354 条平铺书签，标题只是印刷页码「1」「2」……，
+// 一条「第N章」都没有。条数多不等于有目录，书架不该因此多出一本 0 章的书。
+test('平铺页码书签不算目录：hasChapterEntries 只认章级条目', () => {
+  const pageBookmarks = Array.from({ length: 354 }, (_, index) => ({
+    rawTitle: `${index + 1}\u0000`,
+    page: index + 9,
+    depth: 2 as const,
+    chapterNo: null,
+  }))
+  assert.equal(hasChapterEntries(pageBookmarks), false)
+  assert.equal(hasChapterEntries([]), false)
+  assert.equal(
+    hasChapterEntries([...pageBookmarks, { rawTitle: '第1章 数制和码制', page: 9, depth: 0, chapterNo: 1 }]),
+    true,
+  )
+  // 文字层兜底抠出来的条目不带 depth，按章处理。
+  assert.equal(hasChapterEntries([{ rawTitle: '第2章  确知信号' }]), true)
+})
+
+test('书签标题尾上的 \\0 要剔掉，不带进章名比对与界面', () => {
+  const tree = [
+    { title: '第1章  绪论\u0000', items: [{ title: '1.1 通信系统的组成\u0000' }] },
+  ]
+  assert.deepEqual(
+    sectionEntriesFromOutline(tree).map((entry) => entry.rawTitle),
+    ['第1章  绪论', '1.1 通信系统的组成'],
+  )
+})
+
+test('书签只有页码时退到文字层，不把几百条页码当目录', async () => {
+  const pages: string[] = Array.from({ length: 60 }, () => '')
+  pages[0] = '目录' + '文'.repeat(80)
+  pages[5] = '第2章  确知信号'
+  pages[10] = '第8章  新型数字带通调制技术'
+  // 顶层平铺、标题只有页码，且带 UTF-16 书签常见的尾 \0。
+  const tree = Array.from({ length: 354 }, (_, index) => ({ title: `${index + 1}\u0000`, dest: null }))
+  const doc = {
+    numPages: pages.length,
+    getOutline: async () => tree,
+    getDestination: async () => null,
+    getPageIndex: async () => 0,
+    getPage: async (pageNumber: number) => ({
+      getTextContent: async () => ({
+        items: (pages[pageNumber - 1] ?? '').split('').map((str) => ({ str })),
+      }),
+    }),
+  }
+  const loadPdfjs = async () => ({
+    getDocument: () => ({ promise: Promise.resolve(doc), destroy: async () => undefined }),
+  })
+  const entries = await parsePdfOutline(new ArrayBuffer(8), loadPdfjs as never)
+  assert.deepEqual(entries.map((entry) => entry.rawTitle), [
+    '第2章  确知信号',
+    '第8章  新型数字带通调制技术',
+  ])
 })
 
 test('坏文件同样翻成人话，不透出 TypeError', async () => {

@@ -119,7 +119,9 @@ function walkOutline(nodes: unknown, out: OutlineHit[], parentDepth: number, cha
   for (const node of nodes) {
     if (!node || typeof node !== 'object') continue
     const item = node as OutlineNode
-    const rawTitle = typeof item.title === 'string' ? item.title.trim() : ''
+    // 有些书（UTF-16BE 写的书签）标题尾上挂着一个 \0，pdf.js 会原样带出来。
+    // 不剔掉它，章名比对、界面显示都会带着这个看不见的字。
+    const rawTitle = typeof item.title === 'string' ? item.title.replaceAll('\u0000', '').trim() : ''
     const ownNo = rawTitle ? chapterNumberOf(rawTitle) : null
     // 章靠标题认（第N章 / Chapter N），节与小节靠嵌套层级定，不靠标题里有没有「4.3」。
     const depth: 0 | 1 | 2 = ownNo !== null ? 0 : parentDepth === 0 ? 1 : 2
@@ -176,6 +178,17 @@ export function sectionEntriesFromOutline(nodes: unknown): OutlineEntry[] {
 /** 只留章级条目——没改签名的那条老路要的还是这一份。 */
 export function chapterEntriesFromOutline(nodes: unknown): OutlineEntry[] {
   return sectionEntriesFromOutline(nodes).filter((entry) => (entry.depth ?? 0) === 0)
+}
+
+/**
+ * 这批条目里有没有「章」。
+ *
+ * 真书里有一类平铺书签：354 条顶层书签，标题只是印刷页码「1」「2」「3」……
+ * （《数字电子技术基础》(侯建军) 就是这样）。它们条数不少，却一条章级都没有：
+ * 书签可用 ≠ 目录可用。判据只认 depth === 0，纯函数，和两个调用方共用。
+ */
+export function hasChapterEntries(entries: Array<Pick<OutlineEntry, 'depth'>>): boolean {
+  return entries.some((entry) => (entry.depth ?? 0) === 0)
 }
 
 /**
@@ -355,7 +368,9 @@ async function readOutline(
     const hits: OutlineHit[] = []
     walkOutline(await doc.getOutline(), hits, -1, null)
     const ordered = normalizeHits(hits)
-    if (ordered.length > 0) {
+    // 只有页码书签（一条章级都没有）不算有目录：别把 354 条「1」「2」「3」当章名收下，
+    // 那样书架会多出一本 0 章的书，还显示「导入成功」。退到文字层兜底，认不出再说认不出。
+    if (hasChapterEntries(ordered)) {
       const entries: OutlineEntry[] = []
       for (const hit of ordered) {
         entries.push({
