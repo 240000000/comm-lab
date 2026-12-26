@@ -4053,3 +4053,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 目录取自高教社该书九章（数字逻辑基础 / 逻辑门电路 / 组合逻辑 / 时序逻辑 / 时序模块 / PLD / D·A 与 A·D / 脉冲整形 / 数字系统设计）。`content:scaffold --sync-docs` 起包，13 份草稿经 `content:batch --write` 五项体检 13/13 全过写入；每屏带 origin 教材出处、滑块、曲线、读数、结论、反例、theory、hardware、handsOn，公式全部是真实器件关系（mⁿ、VNH=VOH−VIH、P=C·V²·f、T≥tco+tpd+tsu、Δ=Vref/(2ⁿ−1)、fs≥2fin 等）。
 - 口径连锁：清单 8 本 / 6 门 / 780 点；FACTIONS 补第 8 学派（七位守望者设定不动）、glossary 补「建立时间」、R267 点名 13 个 id、R649 交互规格证据 767→780（对照 364 / 拖标记线 289 / 扫参 106 / 点比特 15 / 矩阵 6）、18 份测试与 8 份文档数字同步；视频脚本沿用 R722 成片口径未动。
 - 验证：1258 测试、240 断言、lint 0、tsc 0、build 227.77 kB / gzip 84.64 kB；R298 反例体检 0 不合格；R649 提示 780 条互不重复。
+### R727 导入即生成 · 课本按章长出可拖草稿
+- 存档：docs/dialogues/session-572.md
+- 用户要「上面的那些功能」全做，A（第八个内容包 R726）与 C（交付物）之后落 B：突破「导入课本只映射章名」的边界，让目录再往前走一步。
+- 新模块 `src/content/draftFromBook.ts`（纯函数）：`draftPackFromBook(book)` 把 `ShelfBook.chapters` 一章一屏折成 `CoursePack`，`draftPointOf` 生成合法 PackPoint（占位参数 k、曲线 y=kx、读数、结论、theory、fail、handsOn、origin 写回书名与章名）。包 id `draft-<bookId>`，写进既有 `localPacks` 的 IndexedDB 库，换课页/PackPage/课堂/项目卡的本地包链路一行不改就自动可见。
+- `App.tsx` 在 PDF 导入成功后 `saveLocalPack(draft)` 并把「按 N 章生成 N 屏可拖草稿、公式与反例待填」并入存储提示；隐私模式存不下也如实说，不影响书进书架。`import-kind.ts` 教材 hint、LimitsPage、README、works-intro 边界段同步。
+- 诚实边界：公式、曲线、结论、理论要点与反例全部带 `TODO`，subtitle 写「公式与反例待填」；**草稿**不是假装读懂教材，真正的公式仍要作者或内容包流水线填。扫描件没有章级目录时依旧按 R725 的文案如实失败。
+- 验证：`tests/draft-from-book.test.ts` 8 条（id 规整、无章不生成、validatePack、一章一屏、origin/长标题截断、TODO 标记、同款 `checkPoint` 五项体检、接线文案）→ 1266 测试 / 165 文件；240 断言 0 不符；tsc/lint 0；build 229.89 kB、gzip 85.66 kB；交付物按 R727 重出。

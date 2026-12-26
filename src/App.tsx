@@ -53,6 +53,7 @@ import { classifyImport } from './content/import-kind'
 import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
+import { draftPackFromBook } from './content/draftFromBook'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
 import { loadManifest, loadPack } from './content/packs'
 import { importPointsBundle, pointsBundleOf } from './content/pack-import'
@@ -434,16 +435,29 @@ export default function App() {
     importBook(result.book)
     setActive(result.book.id)
     setImportState({ status: 'idle' })
-    noteStorage(null)
+    // R727：目录认出章之后，顺手按章生成一份能拖的草稿，存进本机内容包。
+    // 公式与反例由作者后补，文案里明写「草稿」，不假装读懂了教材。
+    const draft = draftPackFromBook(result.book)
+    const draftSaved = draft ? await saveLocalPack(draft) : false
+    const messages: string[] = []
+    if (draftSaved && draft) {
+      messages.push(
+        `按 ${draft.points.length} 章生成了 ${draft.points.length} 屏可拖草稿（换一门课里叫「${draft.title}」），公式与反例待填`,
+      )
+    } else if (draft) {
+      messages.push('这台机器没让存草稿包（可能是隐私模式），书还是照常进了书架')
+    }
     if (!shelf.keepPdf) {
-      noteStorage('这次只存了目录（「导入时同时保存原文件」关着）')
+      messages.push('这次只存了目录（「导入时同时保存原文件」关着）')
+      noteStorage(messages.join('；') || null)
       return
     }
     setSavingName(file.name)
     const saved = await saveOriginalPdf(file, result.book.id)
     setSavingName(null)
     if (saved.status === 'saved') markPdfSaved(result.book.id, saved.bytes)
-    else noteStorage(saved.message)
+    else messages.push(saved.message)
+    noteStorage(messages.length > 0 ? messages.join('；') : null)
   }
 
   useEffect(() => {

@@ -47,7 +47,7 @@ export function importPlan(name: string): ImportPlan {
       return {
         kind: 'book',
         label: '教材',
-        hint: '识别目录，变成一本可读的书；扫描件请在课程视图右上角「导入」里跑本机 OCR 或手动粘目录。PPTX 请先用 npm run content:ingest 转',
+        hint: '识别目录，变成一本可读的书；认出章后还会按章生成一份能拖的交互草稿（公式与反例待填）。扫描件请在课程视图右上角「导入」里跑本机 OCR 或手动粘目录。PPTX 请先用 npm run content:ingest 转',
         accepted: true,
       }
     case 'text':
