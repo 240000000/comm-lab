@@ -4091,3 +4091,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - ① 真问题：`comm-lab-参评作品-R730.zip` 内 `docs/video-script.md` 首行仍是 v14 稿（7:57.7、16 段、无 sAI），v15 稿没进提交，`pack.mjs` 按 tag 的 git ls-tree 取文件打不进包，与清单「对照稿已同步为 v15」不符。② `tech-report.md`「第 4b 段（约 49 秒）」「2:36.1–3:25.3」与 `works-intro.md`「约 49 秒」停在 v14 口径，v15 的 s4b 是 34.5 秒 / 1:49.1–2:23.6。③ 轮次闭环缺行/缺存档/缺 tag，PDF 锚点须重出。
 - 收口：提交 v15 稿 + 4b 句改 v15 + 轮次表 R731 行 + 本分节 + 存档，打 annotated tag R731，重出两份 PDF 与 `comm-lab-参评作品-R731.zip`（包内核为 v15 稿），R730 PDF/zip 归档，交付清单更新为 R731。
 - 验证：纯文档改动，1293 测试 / 240 断言 / tsc 0 / lint 0 / check:docs 0 不符（轮次表行数与 tag 数一致）；构建沿用 231.41 kB、gzip 86.29 kB；新 zip 内对照稿首行核为 v15、PDF 锚点 R731。
+
+### R732 课本正文也走一键全自动 · 导入 PDF 直接让模型做成可拖屏
+- 存档：docs/dialogues/session-577.md
+- 承接：R730 玩家侧一键只认文字稿，R727 导入课本只出目录占位草稿；本轮把 R727 抽出的正文字层接进 R730 的 `generateFromText`，同一套五项体检、待复核标注、本机内容包。
+- 新增 `bookTextForModel(book, limit?)` + `LLM_BOOK_TEXT_LIMIT = 60_000`（`src/content/draftFromBook.ts`：逐章 `【标题】\n正文`，跳空章，超限截断标 truncated，无正文返回 null）；`App.tsx` 抽 `runLlm`（返回 `{ok,message}` 并统一写 `llmNote`）与 `llmBusy` 防重入，`importFile` 有正文字层时先送模型、没放行才 `saveDraft()` 退回目录草稿；`ShelfPanel` 勾选文案 / 说明 / 承诺句与 `llmBusy` 禁用入口；import-kind、LimitsPage、llm-browser 文案同步。
+- 诚实边界：默认不勾不外发；课本一次最多送 6 万字，超了明说只送前段；扫描版没正文字层只出目录草稿；模型没放行才退回草稿；生成屏仍标「模型生成，待人工复核」、只存本机内容包。
+- 验证：1298 测试 / 169 文件 / 240 断言，`tsc` 0 / `lint` 0 / `check:docs` 0，build `232.74 kB`（gzip `86.83 kB`）；新增 `tests/llm-book-text.test.ts` 5 条。

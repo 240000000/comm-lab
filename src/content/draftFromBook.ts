@@ -103,3 +103,56 @@ export function draftPackFromBook(book: ShelfBook): CoursePack | null {
     points: book.chapters.map((chapter, index) => draftPointOf(chapter, index + 1, id, book.title)),
   }
 }
+
+/** R732：一次送进模型的课本书正文上限（按字数算，不是字节）。 */
+export const LLM_BOOK_TEXT_LIMIT = 60_000
+
+export interface BookTextForModel {
+  /** 按章拼好的正文，每章前面带【章标题】。 */
+  text: string
+  /** 送出去的章名，给「已认出的章」提示用。 */
+  chapters: string[]
+  /** 送出去的字数（含章标题）。 */
+  chars: number
+  /** 全书有正文字层的章数。 */
+  totalChapters: number
+  /** 有章或章尾因上限没送。 */
+  truncated: boolean
+}
+
+/**
+ * 把课本抽出过的正文字层（chapter.body）拼成一份送模型的文字。
+ * 只认正文：扫描版没抽字就返回 null，调用方照旧退回目录草稿。
+ * 这里只拼字，不碰网络与端点配置。
+ */
+export function bookTextForModel(
+  book: Pick<ShelfBook, 'chapters'>,
+  limit: number = LLM_BOOK_TEXT_LIMIT,
+): BookTextForModel | null {
+  const blocks: string[] = []
+  const chapters: string[] = []
+  let used = 0
+  let totalChapters = 0
+  let truncated = false
+  for (const chapter of book.chapters) {
+    const body = chapter.body?.text.trim()
+    if (!body) continue
+    totalChapters += 1
+    const title = chapterTitleOf(chapter)
+    const head = `【${title}】\n`
+    const join = blocks.length > 0 ? 2 : 0
+    const room = limit - used - join - head.length
+    if (room <= 0) {
+      truncated = true
+      continue
+    }
+    const piece = body.length > room ? body.slice(0, room) : body
+    if (piece.length < body.length) truncated = true
+    blocks.push(head + piece)
+    chapters.push(title)
+    used += join + head.length + piece.length
+  }
+  if (blocks.length === 0) return null
+  const text = blocks.join('\n\n')
+  return { text, chapters, chars: text.length, totalChapters, truncated }
+}

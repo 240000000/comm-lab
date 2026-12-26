@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import './App.css'
 import { currentRoute, type Route } from './router'
 import { AssistantDock } from "./labs/AssistantDock.tsx";
@@ -53,7 +53,7 @@ import { classifyImport } from './content/import-kind'
 import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
-import { chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
+import { bookTextForModel, chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
 import { loadManifest, loadPack } from './content/packs'
 import { importPointsBundle, pointsBundleOf } from './content/pack-import'
@@ -298,6 +298,9 @@ export default function App() {
   // 勾上才把文字稿正文发到配置的端点；整条模型链动态加载，不进首屏包。
   const [llmAuto, setLlmAuto] = useState(false)
   const [llmNote, setLlmNote] = useState<string | null>(null)
+  // R732：模型还在答的时候挡住下一次导入；llmBusy 给书架面板禁用文件入口。
+  const [llmBusy, setLlmBusy] = useState(false)
+  const llmBusyRef = useRef(false)
 
   // 挂载时读一次本机书架。读完之前面板说「正在读取」，课程视图照旧用默认那本渲染。
   useEffect(() => {
@@ -398,6 +401,31 @@ export default function App() {
     }
   }
 
+  // R732：一键全自动的唯一入口——文字稿与带正文的课本都走这里。
+  // 同一时间只放一单；模型没答完时 llmBusy 为 true，书架面板的文件入口跟着禁用。
+  const runLlm = async (
+    args: { text: string; bookId: string; bookTitle: string; chapters: string[] },
+    waiting: string,
+  ): Promise<{ ok: boolean; message: string }> => {
+    if (llmBusyRef.current) return { ok: false, message: '上一份还在让模型读，等它答完再导入。' }
+    llmBusyRef.current = true
+    setLlmBusy(true)
+    setLlmNote(waiting)
+    try {
+      const { generateFromText } = await import('./content/llm-browser')
+      const result = await generateFromText(args)
+      setLlmNote(result.message)
+      return { ok: result.status === 'ok', message: result.message }
+    } catch (error) {
+      const message = `一键生成没成：${error instanceof Error ? error.message : String(error)}`
+      setLlmNote(message)
+      return { ok: false, message }
+    } finally {
+      llmBusyRef.current = false
+      setLlmBusy(false)
+    }
+  }
+
   // 文字稿与字幕走第三条路：切章、认主题、进书架，不存原文。
   const importTextFile = async (file: File) => {
     setImportState({ status: 'parsing', fileName: file.name })
@@ -424,25 +452,15 @@ export default function App() {
       return
     }
     // 勾了一键全自动：正文（与认出的章名）交给模型，体检放行的屏存进本机内容包。
-    setLlmNote('正在把这份文字稿交给模型生成可交互屏…（正文会发到你配置的端点）')
-    try {
-      const { generateFromText } = await import('./content/llm-browser')
-      const result = await generateFromText({
-        text,
-        bookId: book.id,
-        bookTitle: book.title,
-        chapters: book.chapters.map(chapterTitleOf),
-      })
-      setLlmNote(result.message)
-      noteStorage(result.message)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      setLlmNote(`一键生成没成：${message}`)
-      noteStorage(`一键生成没成：${message}`)
-    }
+    const run = await runLlm(
+      { text, bookId: book.id, bookTitle: book.title, chapters: book.chapters.map(chapterTitleOf) },
+      '正在把这份文字稿交给模型生成可交互屏…（正文会发到你配置的端点）',
+    )
+    noteStorage(run.message)
   }
 
   const importFile = async (file: File) => {
+    if (llmBusyRef.current) return
     const kind = classifyImport(file.name)
     if (kind === 'pack') {
       await importPackFile(file)
@@ -463,15 +481,36 @@ export default function App() {
     setImportState({ status: 'idle' })
     // R727：目录认出章之后，顺手按章生成一份能拖的草稿，存进本机内容包。
     // 公式与反例由作者后补，文案里明写「草稿」，不假装读懂了教材。
-    const draft = draftPackFromBook(result.book)
-    const draftSaved = draft ? await saveLocalPack(draft) : false
     const messages: string[] = []
-    if (draftSaved && draft) {
-      messages.push(
-        `按 ${draft.points.length} 章生成了 ${draft.points.length} 屏可拖草稿（换一门课里叫「${draft.title}」），公式与反例待填`,
+    const saveDraft = async () => {
+      const draft = draftPackFromBook(result.book)
+      const draftSaved = draft ? await saveLocalPack(draft) : false
+      if (draftSaved && draft) {
+        messages.push(
+          `按 ${draft.points.length} 章生成了 ${draft.points.length} 屏可拖草稿（换一门课里叫「${draft.title}」），公式与反例待填`,
+        )
+      } else if (draft) {
+        messages.push('这台机器没让存草稿包（可能是隐私模式），书还是照常进了书架')
+      }
+    }
+    // R732：勾了一键全自动、书里又抽出了正文字层，就先让模型读正文；
+    // 模型没给出屏（没配端点、超时、体检全不过）才退回目录草稿。
+    const bookText = llmAuto ? bookTextForModel(result.book) : null
+    if (bookText) {
+      const run = await runLlm(
+        { text: bookText.text, bookId: result.book.id, bookTitle: result.book.title, chapters: bookText.chapters },
+        `正在把这本书的正文交给模型生成可交互屏…（${bookText.chars} 字 / ${bookText.chapters.length} 章，会发到你配置的端点）`,
       )
-    } else if (draft) {
-      messages.push('这台机器没让存草稿包（可能是隐私模式），书还是照常进了书架')
+      messages.push(run.message)
+      if (bookText.truncated) {
+        messages.push(
+          `正文太长，只送了前 ${bookText.chars} 字（${bookText.chapters.length}/${bookText.totalChapters} 章）`,
+        )
+      }
+      if (!run.ok) await saveDraft()
+    } else {
+      if (llmAuto) messages.push('这本书没抽出正文字层（可能是扫描版），只按目录生成草稿')
+      await saveDraft()
     }
     if (!shelf.keepPdf) {
       messages.push('这次只存了目录（「导入时同时保存原文件」关着）')
@@ -784,6 +823,7 @@ export default function App() {
             onImport={importFile}
             onToggleKeepPdf={setKeepPdf}
             llmAuto={llmAuto}
+            llmBusy={llmBusy}
             llmNote={llmNote}
             onToggleLlmAuto={setLlmAuto}
           />

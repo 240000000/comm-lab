@@ -1,5 +1,5 @@
 /**
- * 玩家侧一键：文字稿 → 模型 → 五项体检 → 本机内容包（R730）。
+ * 玩家侧一键：文字稿 / 课本正文 → 模型 → 五项体检 → 本机内容包（R730，课本正文 R732）。
  *
  * 整条链由 App 在用户勾选后动态 import，不进主包：没配模型端点时项目仍是纯前端、离线可用。
  * 端点复用 `answer/provider.ts` 的 `resolveEndpoint()`（public/answer-config.json 或 VITE_ANSWER_ENDPOINT），
@@ -35,7 +35,7 @@ export function emptyPackFor(packId: string, bookTitle: string): CoursePack {
     textbook: bookTitle,
     title: `${bookTitle} · 模型生成的可交互草稿`,
     subtitle: `${LLM_REVIEW_MARK}`,
-    source: `由「${bookTitle}」的文字稿经模型生成，公式与量纲待人工确认`,
+    source: `由「${bookTitle}」的正文经模型生成，公式与量纲待人工确认`,
     points: [],
   };
 }
@@ -146,7 +146,7 @@ export interface LlmBrowserResult {
 export async function generateFromText(args: LlmBrowserArgs): Promise<LlmBrowserResult> {
   const resolved = await resolveEndpoint();
   if (!resolved) {
-    return { status: "offline", message: "这台机器没配模型端点（public/answer-config.json），文字稿只按标题切了章；要一键生成请先配端点" };
+    return { status: "offline", message: "这台机器没配模型端点（public/answer-config.json），正文没送模型、先照原样入库；要一键生成请先配端点" };
   }
   const packId = localPackIdOf(args.bookId);
   try {
@@ -162,7 +162,7 @@ export async function generateFromText(args: LlmBrowserArgs): Promise<LlmBrowser
       model: resolved.model,
     });
     const reply = await askLlm(browserLlmTransport(resolved.endpoint), request);
-    if (reply.status === "offline") return { status: "offline", message: "模型端点没接上，文字稿只按标题切了章" };
+    if (reply.status === "offline") return { status: "offline", message: "模型端点没接上，正文没送模型、先照原样入库" };
     if (reply.status === "error") return { status: "error", message: `模型调用失败（${reply.kind}）：${reply.message}` };
 
     const bundle = parseLlmBundle(reply.payload, packId);

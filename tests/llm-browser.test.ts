@@ -116,7 +116,7 @@ test("分流提示与接线：文字稿说明外发、面板有勾选与隐私�
   assert.match(app, /generateFromText\(/);
   assert.match(app, /llmAuto/);
   const panel = readText("src/labs/ShelfPanel.tsx");
-  assert.match(panel, /用模型把文字稿一键做成可交互屏/);
+  assert.match(panel, /用模型把文字稿 \/ 课本正文一键做成可交互屏/);
   assert.match(panel, /正文会发到/);
   assert.match(panel, /llmNote/);
   const limits = readText("docs/plan-content-llm.md");

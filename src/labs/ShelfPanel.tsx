@@ -32,6 +32,8 @@ type ShelfPanelProps = {
   /** R730：一键全自动开关，默认关；勾上才把正文发到配置的模型端点。 */
   llmAuto: boolean
   llmNote: string | null
+  /** R732：模型还在答，文件入口先禁用，免得一份没跑完又塞一份。 */
+  llmBusy?: boolean
   onToggleLlmAuto: (next: boolean) => void
 }
 
@@ -54,6 +56,7 @@ export function ShelfPanel({
   onToggleKeepPdf,
   llmAuto,
   llmNote,
+  llmBusy = false,
   onToggleLlmAuto,
 }: ShelfPanelProps) {
   const footprint = shelfFootprint(books, pdfBytes)
@@ -63,6 +66,7 @@ export function ShelfPanel({
   const [sampleNote, setSampleNote] = useState<string | null>(null)
   const loadSample = async () => {
     if (sampleNote === '正在取回示例教材…') return
+    if (llmBusy) return
     setSampleNote('正在取回示例教材…')
     try {
       const url = `${import.meta.env.BASE_URL}sample-textbook.pdf`
@@ -87,10 +91,10 @@ export function ShelfPanel({
       <header className="shelf-head">
         <h2 className="shelf-title">书架</h2>
         <label className="shelf-import">
-          <input className="shelf-file" type="file" accept={IMPORT_ACCEPT} onChange={pickFile} />
+          <input className="shelf-file" type="file" accept={IMPORT_ACCEPT} onChange={pickFile} disabled={llmBusy} />
           导入：一本书，或者一个课包
         </label>
-        <button className="shelf-sample" type="button" onClick={loadSample}>
+        <button className="shelf-sample" type="button" onClick={loadSample} disabled={llmBusy}>
           载入示例教材
         </button>
         <a className="limits-hint" href="#/limits?part=import">
@@ -113,10 +117,10 @@ export function ShelfPanel({
           checked={llmAuto}
           onChange={(event) => onToggleLlmAuto(event.target.checked)}
         />
-        用模型把文字稿一键做成可交互屏（需先配模型端点）
+        用模型把文字稿 / 课本正文一键做成可交互屏（需先配模型端点）
       </label>
       <p className="shelf-hint">
-        勾上后导入 Markdown / TXT 文字稿时，正文会发到 public/answer-config.json 配的端点；模型生成的屏要过五项体检，每屏标注「模型生成，待人工复核」，只存进这台机器的本机内容包。没配端点就明说离线，其余导入照旧不发正文。
+        勾上后导入 Markdown / TXT 文字稿，或带正文的课本 PDF 时，正文会发到 public/answer-config.json 配的端点；模型生成的屏要过五项体检，每屏标注「模型生成，待人工复核」，只存进这台机器的本机内容包。没配端点就明说离线，其余导入照旧不发正文。
       </p>
 
       <p className="shelf-hint">
@@ -230,7 +234,7 @@ export function ShelfPanel({
 
       {/* 这句话原来是首页扩展面板下方那行注脚，进课程视图改成点书之后挪进书架底部，一个字没改。 */}
       <p className="shelf-promise">
-        默认只读目录、不读正文；PDF 不上传，原文件只存在这台机器的浏览器里。勾了「用模型一键做成可交互屏」时，文字稿正文才会发到你配置的模型端点。
+        默认只读目录、不读正文；PDF 不上传，原文件只存在这台机器的浏览器里。勾了「用模型一键做成可交互屏」时，文字稿与课本的正文字层才会发到你配置的模型端点。
       </p>
     </section>
   )
