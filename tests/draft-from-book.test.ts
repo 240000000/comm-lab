@@ -106,7 +106,7 @@ test("草稿点过同一份五项体检：默认不红、反例红、滑块真�
 
 test("接线没丢：导入成功后写本机内容包，面板提示也说清生成了草稿", () => {
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-  assert.match(app, /draftPackFromBook\(result\.book\)/);
+  assert.match(app, /draftPackFromBook\(currentBook\)/);
   assert.match(app, /saveLocalPack\(draft\)/);
   assert.match(app, /可拖草稿/);
   const hint = readFileSync(new URL("../src/content/import-kind.ts", import.meta.url), "utf8");

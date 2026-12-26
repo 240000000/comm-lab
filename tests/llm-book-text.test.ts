@@ -58,10 +58,23 @@ test("上限默认值对得上面板文案里的 6 万", () => {
 
 test("接线：课本分支也走 bookSectionsForModel，导入期间挡并发", () => {
   const app = readFileSync(fileURLToPath(new URL("../src/App.tsx", import.meta.url)), "utf8");
-  assert.match(app, /bookSectionsForModel\(result\.book\)/);
+  assert.match(app, /bookSectionsForModel\(currentBook\)/);
   assert.match(app, /if \(llmBusyRef\.current\) return/);
   const panel = readFileSync(fileURLToPath(new URL("../src/labs/ShelfPanel.tsx", import.meta.url)), "utf8");
   assert.match(panel, /disabled=\{llmBusy\}/);
+});
+
+test("R735：扫描版先本机 OCR 再走模型；书架把模型屏计入可玩", () => {
+  const app = readFileSync(fileURLToPath(new URL("../src/App.tsx", import.meta.url)), "utf8");
+  assert.match(app, /bookNeedsOcr\(currentBook\) && bookSectionsForModel\(currentBook\) === null/);
+  assert.match(app, /ocrBookForModel\(currentBook, file/);
+  assert.match(app, /importBook\(currentBook\)/);
+  assert.match(app, /扫描版 OCR 没认出正文/);
+  const panel = readFileSync(fileURLToPath(new URL("../src/labs/ShelfPanel.tsx", import.meta.url)), "utf8");
+  assert.match(panel, /listLocalPacks\(\)/);
+  assert.match(panel, /bookLocalPackIds\(book\.id\)\[1\]/);
+  assert.match(panel, /bill\.playable \+ model/);
+  assert.match(panel, /看模型屏/);
 });
 
 test("R733：有正文的章抽成小节，空章跳过，超限截断并标 truncated", () => {

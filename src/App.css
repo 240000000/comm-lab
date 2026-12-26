@@ -2698,6 +2698,18 @@ a.card {
   white-space: nowrap;
 }
 
+.shelf-model-link {
+  flex: none;
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.shelf-model-link:hover {
+  text-decoration: underline;
+}
+
 .shelf-pick:hover .shelf-enter,
 .shelf-row.on .shelf-enter {
   color: var(--accent);

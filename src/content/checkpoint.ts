@@ -124,78 +124,89 @@ export function checkPoint(draft: PackPoint, packId: string, packs: CoursePack[]
     }
   });
 
-  // 3. 默认不标红
-  const normal = viewOfPoint(draft);
-  if (normal.failed) {
-    issues.push(error("normal", "默认参数下就标红了：反例要能红，但正例不能红"));
-  }
-
-  // 反例参数得是滑块真能拖到的档位：作者手写 3.7 而滑块步长 0.5 时，裁判永远见不到那一档。
-  if (draft.fail !== undefined) {
-    const defs = new Map(draft.params.map((one) => [one.key, one]));
-    for (const [key, value] of Object.entries(draft.fail.params ?? {})) {
-      const def = defs.get(key);
-      if (def === undefined) {
-        issues.push(error("fail", `反例参数「${key}」不是这一屏的滑块`));
-        continue;
-      }
-      if (!Number.isFinite(value) || value < def.min - 1e-9 || value > def.max + 1e-9) {
-        issues.push(error("fail", `反例参数「${key}」= ${value} 不在滑块范围 ${def.min}..${def.max} 里`));
-        continue;
-      }
-      const steps = (value - def.min) / def.step;
-      if (Math.abs(steps - Math.round(steps)) > 1e-6) {
-        issues.push(
-          error("fail", `反例参数「${key}」= ${value} 不在档位上（从 ${def.min} 起每 ${def.step} 一档）`),
-        );
-      }
-    }
-    if (!draft.fail.when.trim()) {
-      issues.push(error("fail", "反例的 `when` 是空的：至少写一句判据"));
-    }
-  }
-
-  // 4. 反例必须红，而且得有一条读数变红
+  let normalFailed = false;
   let failChecked = false;
   let failFailed = false;
   let failRed = 0;
-  if (draft.fail !== undefined) {
-    failChecked = true;
-    const failView = viewOfPoint(draft, failPresetOf(draft));
-    failFailed = failView.failed;
-    failRed = failView.readouts.filter((readout) => readout.warn === true).length;
-    if (!failFailed) {
-      issues.push(error("fail", "反例参数下没标红：判据 `when` 与反例参数对不上"));
+  const params: ParamMotion[] = [];
+  try {
+    // 3. 默认不标红
+    const normal = viewOfPoint(draft);
+    normalFailed = normal.failed;
+    if (normal.failed) {
+      issues.push(error("normal", "默认参数下就标红了：反例要能红，但正例不能红"));
     }
-    if (failRed === 0) {
-      issues.push(error("fail", "反例红了，但没有一条读数标红：给关键读数加 `warnWhen`，或把 `answer` 标上"));
-    }
-  }
 
-  // 5. 每个参数都要真的接进画布
-  const base = signatureOf(draft, {});
-  const params: ParamMotion[] = draft.params.map((param) => {
-    const atMin = { ...defaultsOf(draft), [param.key]: param.min };
-    const atMax = { ...defaultsOf(draft), [param.key]: param.max };
-    const movedAtMin = signatureOf(draft, atMin) !== base;
-    const movedAtMax = signatureOf(draft, atMax) !== base;
-    if (!movedAtMin && !movedAtMax) {
-      issues.push(
-        error(
-          "slider",
-          `参数「${param.key}」拨到 ${param.min} / ${param.max} 画布都没变：只进了读数，没进图`,
-        ),
-      );
+    // 反例参数得是滑块真能拖到的档位：作者手写 3.7 而滑块步长 0.5 时，裁判永远见不到那一档。
+    if (draft.fail !== undefined) {
+      const defs = new Map(draft.params.map((one) => [one.key, one]));
+      for (const [key, value] of Object.entries(draft.fail.params ?? {})) {
+        const def = defs.get(key);
+        if (def === undefined) {
+          issues.push(error("fail", `反例参数「${key}」不是这一屏的滑块`));
+          continue;
+        }
+        if (!Number.isFinite(value) || value < def.min - 1e-9 || value > def.max + 1e-9) {
+          issues.push(error("fail", `反例参数「${key}」= ${value} 不在滑块范围 ${def.min}..${def.max} 里`));
+          continue;
+        }
+        const steps = (value - def.min) / def.step;
+        if (Math.abs(steps - Math.round(steps)) > 1e-6) {
+          issues.push(
+            error("fail", `反例参数「${key}」= ${value} 不在档位上（从 ${def.min} 起每 ${def.step} 一档）`),
+          );
+        }
+      }
+      if (!draft.fail.when.trim()) {
+        issues.push(error("fail", "反例的 `when` 是空的：至少写一句判据"));
+      }
     }
-    return { key: param.key, atMin: param.min, atMax: param.max, movedAtMin, movedAtMax };
-  });
+
+    // 4. 反例必须红，而且得有一条读数变红
+    if (draft.fail !== undefined) {
+      failChecked = true;
+      const failView = viewOfPoint(draft, failPresetOf(draft));
+      failFailed = failView.failed;
+      failRed = failView.readouts.filter((readout) => readout.warn === true).length;
+      if (!failFailed) {
+        issues.push(error("fail", "反例参数下没标红：判据 `when` 与反例参数对不上"));
+      }
+      if (failRed === 0) {
+        issues.push(error("fail", "反例红了，但没有一条读数标红：给关键读数加 `warnWhen`，或把 `answer` 标上"));
+      }
+    }
+
+    // 5. 每个参数都要真的接进画布
+    const base = signatureOf(draft, {});
+    for (const param of draft.params) {
+      const atMin = { ...defaultsOf(draft), [param.key]: param.min };
+      const atMax = { ...defaultsOf(draft), [param.key]: param.max };
+      const movedAtMin = signatureOf(draft, atMin) !== base;
+      const movedAtMax = signatureOf(draft, atMax) !== base;
+      if (!movedAtMin && !movedAtMax) {
+        issues.push(
+          error(
+            "slider",
+            `参数「${param.key}」拨到 ${param.min} / ${param.max} 画布都没变：只进了读数，没进图`,
+          ),
+        );
+      }
+      params.push({ key: param.key, atMin: param.min, atMax: param.max, movedAtMin, movedAtMax });
+    }
+  } catch (err) {
+    // 结构合法不等于画得出来（比如模型把横轴起止写成同一个值）：
+    // 只判这一点不过，别让一屏坏点拖垮整批生成或体检 CLI。
+    issues.push(
+      error("schema", `这一屏算不出图：${err instanceof Error ? err.message : String(err)}`),
+    );
+  }
 
   return {
     packId,
     id: draft.id,
     issues,
     params,
-    defaultFailed: normal.failed,
+    defaultFailed: normalFailed,
     failChecked,
     failFailed,
     failRedReadouts: failRed,

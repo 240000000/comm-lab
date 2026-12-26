@@ -50,7 +50,7 @@
 L2 只覆盖了文字稿；R732 把它接到 R727 的课本正文字层上：
 
 - `bookTextForModel(book)` 逐章拼 `【章标题】\n正文`，空章跳过；默认上限 `LLM_BOOK_TEXT_LIMIT = 60_000` 字，超出如实截断并标 `truncated`，等待文案写明字数 / 章数与「会发到你配置的端点」。
-- 有正文字层才送模型；只有目录的扫描版照旧只出 R727 占位草稿，并明说「没抽出正文字层」。
+- R732 时有正文字层才送模型；只有目录的扫描版照旧只出 R727 占位草稿，并明说「没抽出正文字层」。R735 起扫描版在勾选后先在本机 OCR 各章开头几页再送（原 PDF 不上传），见 L5。
 - 模型返回没放行（offline / error / 0 点）才退回目录草稿；放行就与文字稿同路存本机内容包，待复核标注不变。
 - 同一时间只跑一单：`llmBusy` 挡住导入与「载入示例」入口。
 - 仍不碰仓库 8 个真包，不承诺「读懂教材」。
@@ -66,6 +66,16 @@ R732 落地后拿真实端点跑样例教材：整本 4,422 字一次送，模�
 - 体检探针：`checkExpr` 原先用全 1 变量试算，`1/(m-1)`、`ln(1)` 这类在 1 处为奇点却全程合法的式子会被误报；改为先 1 后 2 两次试算，两次都失败才判不是有限数。
 - 接线：`draftFromBook.bookSectionsForModel` 保留 60,000 字总上限并标 `truncated`，`bookTextForModel` 委托它；App 把 sections 交给 `generateFromText` 并把 `onProgress` 打到书架提示行。
 - 真实端点实测：`sample-textbook.pdf`（4,422 字）分两批（2,606 + 1,828 字），8 个点收下 6 个（首批 8.4 s 200 收 2、次批 8.4 s 200 收 4），`validatePack` 无错；2 个被拒的原因是 `warnWhen` 与 `fail` 不一致、一个滑块只进了读数。仍不承诺每点都过：未过者写进结果文案，待复核标注保留。
+## L5 扫描版课本也走一键（R735）
+
+真书《离散数学-电子版（仅供学习使用）》61 MB、270 页、10 章，扫描件没有文字层。R734 在书架勾选后走 `bookSectionsForModel` 拿不到字，只落 R727 目录占位草稿，书架还显示「可玩 0」，用户认为根本没把课本变成可交互点。R735 不碰真包与云端上传原 PDF，只补「扫描版课本 → 本机 OCR → 同一套一键模型链」：
+
+- 新增 `src/content/ocr-book.ts`：`bookNeedsOcr(book)` 判没有任何 `chapter.body.text.trim()` 且有页码的章；`ocrBookForModel(book, blob, onProgress)` 先读 `scanCache`，没有再调 `chapterOcr.recognizeChapterHeads`（同 CoursePage 的 tesseract，每章头/中/尾 ≤3 页、最多 13 章、走同源语言包，原 PDF 不上传）；`attachOcrBodies` 后 `importBook` 写回书架，再交给 `bookSectionsForModel` 分批送模型。OCR 失败或 0 章可用字就照目录草稿并在消息里说清。
+- `App.tsx` 课本分支：`currentBook` 可被 OCR 结果替换；OCR 阶段同样占 `llmBusy`/禁用导入入口，onProgress 写书架提示；扫描版走完 OCR 后不重复建草稿，只有模型失败/0 屏才退回 R727。
+- 书架口径（`ShelfPanel.tsx`）：读 `listLocalPacks()`，把该书的 `llm-<bookId>` 包屏数加进「可玩 N」（旁边显示「模型 M 屏 · 待复核」和 `#/pack?id=…` 的「看模型屏 →」直达链接）；内置课程映射的 `bill.playable` 仍单独算，不再让导入教材永远显示「可玩 0」。
+- `checkpoint.ts`：把默认/反例/接线的心算放 `try/catch`，坏点（如 `to <= from` 的「横轴区间不成立」或死滑块）记成单点体检问题，不让一个坏点抛崩整批 `filterLlmPoints`。
+- 真书实测：OCR 10/10 章、44,766 字（约 139 s，原文噪声大如「合十 间 疆」但主题可辨）；模型 20 批约 64 s，26 屏过体检、50 点没过、1 批失败，整链约 203 s。书架的「可玩」口径从 0 变为模型屏数，`llm-probe-discrete` 本机包页可直达。测试只钉行为与接线，不承诺 OCR 零误字或每点都对。
+
 ## 门禁顺序（不可反）
 
 `check-docs.mjs` 的「轮次表行数 == `git tag -l` 数」「轮次表 tag 必须在 tag 列表」与 `commit-format.test.ts` 的

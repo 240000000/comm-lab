@@ -54,6 +54,7 @@ import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/tex
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
 import { bookSectionsForModel, chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
+import { bookNeedsOcr, ocrBookForModel } from './content/ocr-book'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
 import { loadManifest, loadPack } from './content/packs'
 import { importPointsBundle, pointsBundleOf } from './content/pack-import'
@@ -488,8 +489,9 @@ export default function App() {
     // R727：目录认出章之后，顺手按章生成一份能拖的草稿，存进本机内容包。
     // 公式与反例由作者后补，文案里明写「草稿」，不假装读懂了教材。
     const messages: string[] = []
+    let currentBook = result.book
     const saveDraft = async () => {
-      const draft = draftPackFromBook(result.book)
+      const draft = draftPackFromBook(currentBook)
       const draftSaved = draft ? await saveLocalPack(draft) : false
       if (draftSaved && draft) {
         messages.push(
@@ -499,15 +501,33 @@ export default function App() {
         messages.push('这台机器没让存草稿包（可能是隐私模式），书还是照常进了书架')
       }
     }
-    // R733：勾了一键全自动、书里又抽出了正文字层，就按章分批让模型读；
+    // R735：勾了一键全自动、书又没有正文字层（扫描版），先在本机 OCR 各章开头几页再让模型读。
+    if (llmAuto && bookNeedsOcr(currentBook) && bookSectionsForModel(currentBook) === null) {
+      llmBusyRef.current = true
+      setLlmBusy(true)
+      try {
+        const ocr = await ocrBookForModel(currentBook, file, (note) => setLlmNote(note))
+        messages.push(ocr.message)
+        if (ocr.ok) {
+          currentBook = ocr.book
+          importBook(currentBook)
+        }
+      } catch (error) {
+        messages.push(`扫描版 OCR 没成：${error instanceof Error ? error.message : String(error)}`)
+      } finally {
+        llmBusyRef.current = false
+        setLlmBusy(false)
+      }
+    }
+    // R733：勾了一键全自动、书里又抽出了正文字层（或刚 OCR 出了字），就按章分批让模型读；
     // 模型没给出屏（没配端点、超时、体检全不过）才退回目录草稿。
-    const book = llmAuto ? bookSectionsForModel(result.book) : null
+    const book = llmAuto ? bookSectionsForModel(currentBook) : null
     if (book) {
       const run = await runLlm(
         {
           sections: book.sections,
-          bookId: result.book.id,
-          bookTitle: result.book.title,
+          bookId: currentBook.id,
+          bookTitle: currentBook.title,
           chapters: book.sections.map((section) => section.title),
         },
         `正在把这本书的正文分批交给模型生成可交互屏…（共 ${book.chars} 字 / ${book.sections.length} 章，会发到你配置的端点）`,
@@ -520,9 +540,16 @@ export default function App() {
       }
       if (!run.ok) await saveDraft()
     } else {
-      if (llmAuto) messages.push('这本书没抽出正文字层（可能是扫描版），只按目录生成草稿')
+      if (llmAuto) {
+        messages.push(
+          currentBook !== result.book
+            ? '扫描版 OCR 没认出正文，只按目录生成草稿'
+            : '这本书没抽出正文字层（可能是扫描版），只按目录生成草稿',
+        )
+      }
       await saveDraft()
     }
+
     if (!shelf.keepPdf) {
       messages.push('这次只存了目录（「导入时同时保存原文件」关着）')
       noteStorage(messages.join('；') || null)

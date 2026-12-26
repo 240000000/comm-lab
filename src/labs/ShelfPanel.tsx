@@ -4,12 +4,13 @@
  * 这一层只吃 props、不自己持状态：读盘、落盘、导入都在 shelfStore / shelfDb 里，
  * 面板负责的是把它看见的东西照实说——包括失败那一行原话。
  */
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { IMPORT_ACCEPT } from '../content/import-kind'
 
 import { DEFAULT_BOOK_ID, billOf, shelfFootprint, shelfSpaceHint, type ShelfBook } from '../course/shelf.ts'
 import { formatBytes } from '../course/shelfDb.ts'
 import { shelfStatusOf } from '../course/shelfStore.ts'
+import { bookLocalPackIds, listLocalPacks } from '../content/localPacks'
 import type { BookImportState } from './bookImport.ts'
 
 type ShelfPanelProps = {
@@ -64,6 +65,27 @@ export function ShelfPanel({
   // R136：示例教材走同一条导入链路——先取回随包发出去的 PDF，再当成用户选的文件交出去。
   // 这样「载入示例教材」不会绕过任何解析步骤，跑出来的覆盖报告与真书导入完全同源。
   const [sampleNote, setSampleNote] = useState<string | null>(null)
+  // R735：把这本书的本机模型屏数量读出来，书架行不再一律显示「可玩 0」。
+  const [modelScreens, setModelScreens] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    let live = true
+    const byPackId = new Map(books.map((book) => [bookLocalPackIds(book.id)[1], book.id]))
+    listLocalPacks()
+      .then((entries) => {
+        if (!live) return
+        const next: Record<string, number> = {}
+        for (const entry of entries) {
+          const bookId = byPackId.get(entry.id)
+          if (bookId && entry.points > 0) next[bookId] = entry.points
+        }
+        setModelScreens(next)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [books, llmNote, llmBusy])
   const loadSample = async () => {
     if (sampleNote === '正在取回示例教材…') return
     if (llmBusy) return
@@ -120,7 +142,7 @@ export function ShelfPanel({
         用模型把文字稿 / 课本正文一键做成可交互屏（需先配模型端点）
       </label>
       <p className="shelf-hint">
-        勾上后导入 Markdown / TXT 文字稿，或带正文的课本 PDF 时，正文会发到 public/answer-config.json 配的端点；模型生成的屏要过五项体检，每屏标注「模型生成，待人工复核」，只存进这台机器的本机内容包。没配端点就明说离线，其余导入照旧不发正文。
+        勾上后导入 Markdown / TXT 文字稿、带正文的课本 PDF，或扫描版课本时，正文会发到 public/answer-config.json 配的端点（扫描版先在本机 OCR 各章开头几页，原 PDF 不上传；认出的章首文字才发给模型）。模型生成的屏要过五项体检，每屏标注「模型生成，待人工复核」，只存进这台机器的本机内容包。没配端点就明说离线，其余导入照旧不发正文。
       </p>
 
       <p className="shelf-hint">
@@ -130,6 +152,7 @@ export function ShelfPanel({
       <ul className="shelf-list">
         {books.map((book) => {
           const bill = billOf(book)
+          const model = modelScreens[book.id] ?? 0
           const active = book.id === activeId
           const status = shelfStatusOf(book.id, { ready, storedIds, pdfBytes })
           return (
@@ -143,11 +166,17 @@ export function ShelfPanel({
               >
                 <span className="shelf-book">{book.title}</span>
                 <span className="shelf-counts">
-                  {bill.total} 章 · 可玩 {bill.playable} · 未覆盖 {bill.uncovered}
+                  {bill.total} 章 · 可玩 {bill.playable + model}
+                  {model > 0 ? `（模型 ${model} 屏待复核）` : ''} · 未覆盖 {bill.uncovered}
                 </span>
                 <span className="shelf-status">{status}</span>
                 <span className="shelf-enter">进入 →</span>
               </button>
+              {model > 0 && (
+                <a className="shelf-model-link" href={`#/pack?id=${encodeURIComponent(bookLocalPackIds(book.id)[1])}`}>
+                  看模型屏 →
+                </a>
+              )}
               <span className="shelf-actions">
                 {pdfBytes[book.id] ? (
                   <button
@@ -234,7 +263,7 @@ export function ShelfPanel({
 
       {/* 这句话原来是首页扩展面板下方那行注脚，进课程视图改成点书之后挪进书架底部，一个字没改。 */}
       <p className="shelf-promise">
-        默认只读目录、不读正文；PDF 不上传，原文件只存在这台机器的浏览器里。勾了「用模型一键做成可交互屏」时，文字稿与课本的正文字层才会发到你配置的模型端点。
+        默认只读目录、不读正文；PDF 不上传，原文件只存在这台机器的浏览器里（扫描版勾选一键生成时会先在本机 OCR 各章开头几页）。勾了「用模型一键做成可交互屏」时，文字稿、课本的正文字层或 OCR 认出的章节文字才会发到你配置的模型端点。
       </p>
     </section>
   )

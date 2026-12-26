@@ -230,3 +230,15 @@ test("R733：模型把 figure.from/to 写成数字时，转成表达式字符串
   const stillBad = filterLlmPoints({ ...housing, points: [bad] }, "digital-electronics", packs);
   assert.equal(stillBad.accepted.length, 0);
 });
+
+test("横轴区间算不出（to <= from）时只拒这一点，不抛错拖垮整批", () => {
+  const point = structuredClone(replyPayload.points[0]);
+  const figure = point.figure as unknown as Record<string, unknown>;
+  figure.from = "1";
+  figure.to = "1";
+  const housing = parseLlmBundle(replyPayload, "digital-electronics");
+  const filtered = filterLlmPoints({ ...housing, points: [point] }, "digital-electronics", packs);
+  assert.equal(filtered.accepted.length, 0);
+  assert.equal(filtered.problems.length, 1);
+  assert.match(filtered.problems[0], /横轴区间不成立/);
+});

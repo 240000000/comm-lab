@@ -4115,3 +4115,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 修复：`llm-provider` 默认 thinking disabled + 遇含 thinking 报错去字段重试 + 提示词护栏（字符串表达式、when 比较式且只引用 params 合法档位、参数至少进曲线或 markerX、定义域）；`llm-browser` 分批（`LLM_BATCH_CHARS=3_600`、`LLM_BATCH_POINTS=4`、buildLlmBatches、existingNos/startNo/maxPoints、onProgress、逐批累计统一 validatePack+saveLocalPack）；`llm-derive` coerceFigureNumbers 数字 from/to/markerX 宽容；`draftFromBook` bookSectionsForModel；`App` 接 sections 与进度；`expr.checkExpr` 双探针。
 - 验证：1306 测试（+6）/ 169 文件；tsc/lint 0；build 231.38 kB、gzip 86.32 kB；真端点 8 点过 6、validatePack 无错；check:docs 240 断言 0 不符；测试数 1300→1306（16 处）、体积句与 R244 重生。
 - 收口：提交 + 轮次表 R734 行 + 本分节 + 存档 + tag R734 + 交付物按 R734 重出（R733 归档）。
+
+### R735 扫描版课本也走一键：本机 OCR 章首页 → 模型分批 → 书架计入模型屏
+
+- 存档：docs/dialogues/session-580.md
+- 用户：R734 后重导《离散数学-电子版》仍是「可玩 0」——真书是 61 MB / 270 页扫描件，无文字层，R734 只落 R727 占位草稿，且书架「可玩」只数内置课程映射。
+- 修复：新增 src/content/ocr-book.ts（bookNeedsOcr / ocrBookForModel：查 scanCache→recognizeChapterHeads 本机 OCR 每章头/中/尾页→attachOcrBodies，原 PDF 不上传）；App.tsx importFile 先 OCR 再 bookSectionsForModel 分批送模型，OCR 阶段占 llmBusy 并回报进度，未成如实退回目录草稿；ShelfPanel 读 listLocalPacks 把 llm-<bookId> 屏数加进「可玩」并给「看模型屏 →」链接；checkpoint.ts 单点坏点 try/catch 转错项，不崩整批。
+- 验证：1313 测试 / 170 文件；tsc/lint 0；build 234.63 kB / gzip 87.48 kB / css 131,464 B；真书全流程探针 OCR 10/10 章 44,766 字（约 139 s），模型 20 批约 187 s，27 屏过五项体检、53 点没过，llm- 本机包读回 27 点。
+- 收口：docs（README/works-intro/tech-report/content-pipeline/plan-content-llm L5/LimitsPage）、R244 重生、archive 旧交付物、重出 PDF/zip 与交付清单（下一流程）。
