@@ -17,7 +17,7 @@ import {
   viewOfPoint,
 } from '../content/engine'
 import { groupPacks, loadManifest, loadPack, matchPoints, mergePackEntries } from '../content/packs'
-import { interactionOf, snapParam } from '../content/interactions'
+import { clampAlt, clampQueryParams, interactionOf, snapParam } from '../content/interactions'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks'
 import { pointsExchangeJson } from '../content/exchange-points'
 import { noteStorage } from '../course/shelfStore'
@@ -278,13 +278,28 @@ export function PackPage() {
 
   // 地址里带的参数（分享链接 / 刷新）只当首屏默认值：不必 setState 去「灌」，
   // 渲染期合并一次即可；用户一拖滑块，tuning 就接管，这几行不再起作用。
-  const altIndex = point && altPick && altPick.id === point.id ? altPick.index : 0
-  const seeded = point ? { ...defaultsOf(point), ...query.params } : {}
+  const altIndex = point && altPick && altPick.id === point.id ? clampAlt(point, altPick.index) : 0
+  // R719：地址里的数值只认本屏参数，且按 min/max/step 夹取；手敲 fs=999999 不再让读数与滑块对不上。
+  const seeded = point ? { ...defaultsOf(point), ...clampQueryParams(point, query.params) } : {}
   const params = point
     ? (tuning && tuning.point === point.id ? tuning.params : seeded)
     : {}
   const view = point ? viewOfPoint(point, params, altIndex) : null
   const firstReadout = view?.readouts[0] ?? null
+  // R719：坏地址进页面后先规范一次——参数夹到本屏规格、越界 alt 回主视图、
+  // 未知包 id 回到实际显示的那份包。用 replaceState 不新增历史，也不覆盖用户后来拖的滑块。
+  useEffect(() => {
+    if (status.kind !== 'ready' || !point) return
+    const current = parsePackQuery(window.location.hash)
+    const defaults = defaultsOf(point)
+    const values = { ...defaults, ...clampQueryParams(point, current.params) }
+    const changed: Record<string, number> = {}
+    for (const [key, value] of Object.entries(values)) {
+      if (value !== defaults[key]) changed[key] = value
+    }
+    const canonical = packHash(status.pack.id, point.id, changed, clampAlt(point, current.alt))
+    if (canonical !== window.location.hash) window.history.replaceState(null, '', canonical)
+  }, [status, point])
   // 押注还没揭晓时，读数和结论都先藏起来；揭晓后自动放出。
   const hidingReadouts = quizzing && pendingBefore !== null
   const review = reviews.find((item) => item.id === (point?.id ?? ''))
@@ -432,7 +447,7 @@ export function PackPage() {
         pack: pack.id,
         id: nextPoint,
         title: target.title,
-        at: Date.now(),
+        at: now(),
         params: changed,
         ...(alt > 0 ? { alt } : {}),
       })
@@ -457,9 +472,11 @@ export function PackPage() {
   }
   const openPoint = (id: string) => openWithAlt(id, 0)
   // 复习队列里可能是别的包：本包就直接换点，别的包就改地址让路由重新加载。
+  // R719：用 hash 赋值而不是 location.replace——后者会把当前这屏从历史里抹掉，
+  // 用户点完跨包链接按「后退」会跳过原来那本教材。
   const goTo = (packId: string, id: string, alt = 0, values: Record<string, number> = {}) => {
     if (packId === pack.id) openWithAlt(id, alt, values)
-    else window.location.replace(packHash(packId, id, values, alt))
+    else window.location.assign(packHash(packId, id, values, alt))
   }
   // 押一个方向：拿拖动前记下的读数与现在的读数比，揭晓后立刻放出读数。
   // 同时把这一题记进复习队列：押对拉长间隔，押错回到 10 分钟档。
@@ -579,7 +596,7 @@ export function PackPage() {
             {skipStack.length > 0 ? (
               <span className="study-plan-skips">
                 已换过 {skipStack.length} 把
-                {skipStack.length >= 2 ? '，都换完了？从最早跳过的开始看' : ''}
+                {skipStack.length >= 2 ? '，想从头看就点「回到最早那批」' : ''}
               </span>
             ) : null}
             {settle ? (
@@ -634,6 +651,27 @@ export function PackPage() {
               )
             })}
           </ol>
+        </section>
+      ) : skipStack.length > 0 ? (
+        // R719：全跳过时计划区会整个消失，以前连「换回来」按钮也一起没了，
+        // 用户当天被卡死（跳过批次还落了盘），空态却说「今天都押过一遍了」。
+        <section className="study-plan" aria-label="换一把的恢复">
+          <p className="study-plan-head">
+            <strong>这 {skipStack.length} 把都换完了</strong>
+            <span className="review-board-when">今天到点的屏是被换掉的，不是押过了</span>
+            <button type="button" className="review-board-sort" onClick={() => setSkipStack(popSkip)}>
+              换回来
+            </button>
+            <button
+              type="button"
+              className="review-board-sort"
+              onClick={() => setSkipStack(firstSkipOnly)}
+              disabled={skipStack.length < 2}
+            >
+              回到最早那批
+            </button>
+          </p>
+          <p className="study-plan-empty">换回来接着押，或者从下面的复习队列里随便挑一屏。</p>
         </section>
       ) : reviews.length > 0 ? (
         <p className="study-plan-empty">

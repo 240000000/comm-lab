@@ -1,4 +1,5 @@
 import type { PackParam, PackPoint } from "./schema.ts";
+import { paramsOf } from "./engine.ts";
 
 export type InteractionKind = "drag-marker" | "matrix-probe" | "bit-flip" | "compare" | "sweep";
 
@@ -19,6 +20,29 @@ export function snapParam(param: PackParam, value: number): number {
   const snapped = param.min + steps * param.step;
   const clamped = Math.min(param.max, Math.max(param.min, snapped));
   return Number(clamped.toFixed(6));
+}
+
+/**
+ * R719：地址栏手敲的滑块参数先按这一屏的规格收一道。
+ *
+ * 以前 `seeded = { ...defaultsOf(point), ...query.params }` 直接把地址里的数灌进读数，
+ * `fs=999999` 会显示 999999 kHz，而 `<input type=range>` 自己把滑块夹在 max 上，
+ * 于是「滑块位置」和「读数」对不上；`fs=-9999` 还会给出荒唐的负采样率。
+ * 现在只认本屏真有的参数键，逐个按 step 吸附并卡在 [min,max]，坏地址不再炸也不再骗人。
+ */
+export function clampQueryParams(point: PackPoint, values: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const param of paramsOf(point)) {
+    const value = values[param.key];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    out[param.key] = snapParam(param, value);
+  }
+  return out;
+}
+
+/** alt=n 超出这一屏实际讲法数时，按主视图（0）处理。 */
+export function clampAlt(point: PackPoint, alt: number): number {
+  return alt > 0 && alt <= (point.alternates?.length ?? 0) ? alt : 0;
 }
 
 function short(text: string, limit = 42): string {

@@ -3996,3 +3996,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 限制页：solve 小节样题章数改准；assistant 小节同义词组数改从 `SYNONYM_GROUPS.length` 现取（48）；study 小节补 PNG/SVG 图卡可下载并删掉「还没有 PNG 图卡导出」的过时待办；privacy 补助教发图与补讲解也走端点。
 - 首页三分钟路径③：第 6 章对照档实为滚降系数压小（0.35→0.05），改正「拉大」。
 - 测试：commands 新增 2 条、answerBank 改 1 条 + 断言 4 道、answer 测试名改四题 → 1245 测试。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站全过。5 份文档 1243→1245；体积 js 224.64 kB / gzip 83.59 kB / CSS 131,311 B。commit + tag R718，交付物重出。
+### R719 包页交互路径复扫 · 坏地址夹取 · 跨包历史 · 全跳过恢复
+- 存档：docs/dialogues/session-564.md
+- 用户：「请继续完成未完成的任务」（接 R719 中断点）
+- 巡检：起 `--base=/comm-lab/` 的 preview（Git Bash 需 `MSYS_NO_PATHCONV=1` 避免路径转换），三支 CDP 探针覆盖包页 7 个教材 pill / 100 个知识点 / 换讲法 / 失效与复位 / 对照档 / 自动扫 / 预测押注 / 复制链接 / 导出 / 学习计划与复习板全部按钮 / 学习报告柱条 / 地址栏手敲与刷新 / 坏地址边界，0 控制台异常。
+- ① 坏地址参数不夹取：`fs=999999` 显示 999999 kHz 而滑块被夹在 max、`fs=-9999` 出现负采样率、`alt=99` 不显示讲法。新增 `clampQueryParams`/`clampAlt` 纯函数 + `replaceState` 地址规范化，复验全部收敛成 `#/pack?id=signals&kp=sig-sampling`（`fs=40` / `fs=4`）。
+- ② `goTo` 跨包用 `location.replace` 抹掉当前历史项，点去别的包后按后退会跳过原教材；改 `location.assign`，复验后退回到 signals。
+- ③ 全跳过后 `.study-plan` 整个消失，「换回来」也没了（跳过批次还按天落盘），空态却说「今天都押过一遍了」；新增独立恢复条与「是被换掉的，不是押过了」文案，plan 非空时的跳过提示一并改准。
+- 测试：新增 `tests/pack-query-clamp.test.ts` 8 条 → 1253 测试（163 文件）。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站 / 782 屏 / smoke-pages、click-audit、smoke-dock 全过。5 份文档 1245→1253、162→163；体积 js 224.64→227.38 kB、gzip 83.59→84.49 kB；断言数口径 238→240。commit + tag R719，交付物重出。
