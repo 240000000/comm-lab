@@ -4020,3 +4020,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - ③ 交付物滞后 R719（zip 里 assistantSpeech 是旧版）→ 按 R721 重出两份 PDF、`comm-lab-参评作品-R721.zip` 与交付清单，R719 zip 归档。
 - ④ 小隐患：`_netlify/deploy.mjs` 的 zip 部署段不带函数，改走 `netlify-cli deploy --dir public --functions netlify/functions`；`answer.js` 明文 DeepSeek key 兜底是历史遗留，未动。
 - 验证：tsc 0 / lint 0 / 1253 测试 / 240 断言 / 构建 227.48 kB（gzip 84.55 kB）/ 线上探针仍显示「声音：D2 · 书卷气学姐」/ pack 自检通过。
+### R722 主视频对照稿换 v14 · 全项目口径核对 · 交付包补正
+- 存档：docs/dialogues/session-567.md
+- 用户：「我做了一些更改，你再检查检查」。唯一未提交改动是 `docs/video-script.md`（v13 → v14）；R720/R721 助教音色两轮与交付物已由并行会话落地，tag 到 R721。
+- 核对：v14 稿 16 段 / 7:57.7（477.7 秒），新增 `s4b · 2:36.1–3:25.3 · 49.2 s` 框架演示段，s5–s15 起止与屏幕动作时刻按 +49.2 秒重排；段表 16 行 = 16 个小节，标题起止、动作时刻不越段长、时长累加 477.6 对 477.7（0.1 秒舍入，在声明的 0.3 秒内）。成片 sha 与交付清单一致，tech-report 的「2:36.1–3:25.3」、works-intro 的「第 4b 段（约 49 秒）」、交付清单的「7:57.7，16 段」全部对得上。
+- ① 真问题：`comm-lab-参评作品-R721.zip` 内 `docs/video-script.md` 仍是 v13 稿（7:08.5、15 段、无 s4b），与包外 v14 成片不符——`pack.mjs` 按 tag 的 `git ls-tree` 取文件，改动没进提交就打不进包。② 轮次闭环缺行、缺存档、缺 tag，`check:docs` 与「一轮一提交」断言都要求按轮收口。③ PDF 锚点用 HEAD sha，提交后须重出。
+- 门禁：纯文档轮，tsc 0 / lint 0 警告 0 错误（374 文件）/ 1253 测试 / check:docs 240 断言 0 不符；R721 已跑的运行时 25 站、窄屏 50/50、键盘 25 站、三组冒烟与真页探针结论继续有效。
+- 收口：提交 v14 稿 + 轮次表 + INDEX + 存档，打 annotated tag R722，重出两份 PDF 与 `comm-lab-参评作品-R722.zip`（包内核为 v14 稿），R721 zip 归档，交付清单更新为 R722。
