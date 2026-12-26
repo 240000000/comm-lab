@@ -55,6 +55,17 @@ L2 只覆盖了文字稿；R732 把它接到 R727 的课本正文字层上：
 - 同一时间只跑一单：`llmBusy` 挡住导入与「载入示例」入口。
 - 仍不碰仓库 8 个真包，不承诺「读懂教材」。
 
+## L4 真模型实测后的加固（R734）
+
+R732 落地后拿真实端点跑样例教材：整本 4,422 字一次送，模型默认开思考，约 31 秒无输出被网关 504、客户端 30 秒超时，界面退回 R727 目录草稿（用户看到的「10 个空知识点」）。R734 不改产品入口，只修这条真模型链路：
+
+- 默认关思考：`buildLlmBody` 带 `thinking: { type: "disabled" }`，`askLlm` 遇到含 `thinking` 的错误（如 400）去掉该字段重试一次；真实端点整本从超时降到十余秒。
+- 分批送：`LLM_BATCH_CHARS = 3_600`、`LLM_BATCH_POINTS = 4`；`buildLlmBatches` 按章切正文（长章在换行处切、带【标题】、短章合批、跳过空章），`generateFromText` 逐批调用并把已收下的 id / 读数名 / 起始编号带到下一批，逐批 `onProgress` 回报「正在让模型读第 i/M 批…」；单批失败记下继续，全部失败才报错，0 屏放行不存空包。
+- 提示词护栏：`from`/`to`、`markerX`、`readouts.expr`、`warnWhen`、`fail.when` 必须是表达式字符串；`fail.when` 只能引用 `fail.params`、写比较式（默认参数算 0、反例非 0，如 `m > 16`，不写 `fs - 2*fm` 这种残差）；`fail.params` 从滑块 min 起按 step 取合法档位；每个参数至少进一条曲线或 markerX；`ln`/`log10` 自变量须为正、开方内非负、除数不为 0。
+- 模型数字宽容：`coerceFigureNumbers` 在体检前把 `from`/`to`/`markerX` 的数字转成字符串（图表区间本身就允许数字；5 项体检的判据不变）。
+- 体检探针：`checkExpr` 原先用全 1 变量试算，`1/(m-1)`、`ln(1)` 这类在 1 处为奇点却全程合法的式子会被误报；改为先 1 后 2 两次试算，两次都失败才判不是有限数。
+- 接线：`draftFromBook.bookSectionsForModel` 保留 60,000 字总上限并标 `truncated`，`bookTextForModel` 委托它；App 把 sections 交给 `generateFromText` 并把 `onProgress` 打到书架提示行。
+- 真实端点实测：`sample-textbook.pdf`（4,422 字）分两批（2,606 + 1,828 字），8 个点收下 6 个（首批 8.4 s 200 收 2、次批 8.4 s 200 收 4），`validatePack` 无错；2 个被拒的原因是 `warnWhen` 与 `fail` 不一致、一个滑块只进了读数。仍不承诺每点都过：未过者写进结果文案，待复核标注保留。
 ## 门禁顺序（不可反）
 
 `check-docs.mjs` 的「轮次表行数 == `git tag -l` 数」「轮次表 tag 必须在 tag 列表」与 `commit-format.test.ts` 的

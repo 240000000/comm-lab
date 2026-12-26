@@ -53,7 +53,7 @@ import { classifyImport } from './content/import-kind'
 import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
-import { bookTextForModel, chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
+import { bookSectionsForModel, chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
 import { loadManifest, loadPack } from './content/packs'
 import { importPointsBundle, pointsBundleOf } from './content/pack-import'
@@ -404,7 +404,13 @@ export default function App() {
   // R732：一键全自动的唯一入口——文字稿与带正文的课本都走这里。
   // 同一时间只放一单；模型没答完时 llmBusy 为 true，书架面板的文件入口跟着禁用。
   const runLlm = async (
-    args: { text: string; bookId: string; bookTitle: string; chapters: string[] },
+    args: {
+      text?: string
+      sections?: { title: string; text: string }[]
+      bookId: string
+      bookTitle: string
+      chapters: string[]
+    },
     waiting: string,
   ): Promise<{ ok: boolean; message: string }> => {
     if (llmBusyRef.current) return { ok: false, message: '上一份还在让模型读，等它答完再导入。' }
@@ -413,7 +419,7 @@ export default function App() {
     setLlmNote(waiting)
     try {
       const { generateFromText } = await import('./content/llm-browser')
-      const result = await generateFromText(args)
+      const result = await generateFromText({ ...args, text: args.text ?? '', onProgress: (note) => setLlmNote(note) })
       setLlmNote(result.message)
       return { ok: result.status === 'ok', message: result.message }
     } catch (error) {
@@ -493,18 +499,23 @@ export default function App() {
         messages.push('这台机器没让存草稿包（可能是隐私模式），书还是照常进了书架')
       }
     }
-    // R732：勾了一键全自动、书里又抽出了正文字层，就先让模型读正文；
+    // R733：勾了一键全自动、书里又抽出了正文字层，就按章分批让模型读；
     // 模型没给出屏（没配端点、超时、体检全不过）才退回目录草稿。
-    const bookText = llmAuto ? bookTextForModel(result.book) : null
-    if (bookText) {
+    const book = llmAuto ? bookSectionsForModel(result.book) : null
+    if (book) {
       const run = await runLlm(
-        { text: bookText.text, bookId: result.book.id, bookTitle: result.book.title, chapters: bookText.chapters },
-        `正在把这本书的正文交给模型生成可交互屏…（${bookText.chars} 字 / ${bookText.chapters.length} 章，会发到你配置的端点）`,
+        {
+          sections: book.sections,
+          bookId: result.book.id,
+          bookTitle: result.book.title,
+          chapters: book.sections.map((section) => section.title),
+        },
+        `正在把这本书的正文分批交给模型生成可交互屏…（共 ${book.chars} 字 / ${book.sections.length} 章，会发到你配置的端点）`,
       )
       messages.push(run.message)
-      if (bookText.truncated) {
+      if (book.truncated) {
         messages.push(
-          `正文太长，只送了前 ${bookText.chars} 字（${bookText.chapters.length}/${bookText.totalChapters} 章）`,
+          `正文太长，只送了前 ${book.chars} 字（${book.sections.length}/${book.totalChapters} 章）`,
         )
       }
       if (!run.ok) await saveDraft()

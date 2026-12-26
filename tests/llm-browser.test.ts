@@ -5,8 +5,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
+  LLM_BATCH_CHARS,
+  LLM_BATCH_POINTS,
   browserLlmTransport,
   buildBrowserRequest,
+  buildLlmBatches,
   emptyPackFor,
   generateFromText,
   localPackIdOf,
@@ -121,4 +124,42 @@ test("分流提示与接线：文字稿说明外发、面板有勾选与隐私�
   assert.match(panel, /llmNote/);
   const limits = readText("docs/plan-content-llm.md");
   assert.match(limits, /L2 玩家侧一键/);
+});
+
+test("R733：分批把长章切块、短章合批，不丢正文且每批不超过上限", () => {
+  assert.equal(LLM_BATCH_CHARS, 3_600);
+  assert.equal(LLM_BATCH_POINTS, 4);
+  const long = "字".repeat(LLM_BATCH_CHARS * 2 + 10);
+  const batches = buildLlmBatches([
+    { title: "第一章", text: long },
+    { title: "第二章", text: "短路" },
+    { title: "空章", text: "   " },
+  ]);
+  assert.equal(batches.length, 3);
+  for (const batch of batches) assert.ok(batch.text.length <= LLM_BATCH_CHARS);
+  assert.ok(batches[0].text.startsWith("【第一章】\n"));
+  assert.equal(batches.map((batch) => batch.text).join("").split("字").length - 1, long.length);
+  assert.ok(batches.some((batch) => batch.titles.includes("第二章")));
+  assert.ok(!batches.some((batch) => batch.titles.includes("空章")));
+  assert.deepEqual(
+    buildLlmBatches([{ title: "", text: "纯文字稿" }]).map((batch) => batch.titles),
+    [[]],
+  );
+});
+
+test("R733：请求体带上已用 no、起始编号与每批点数上限", () => {
+  const request = buildBrowserRequest({
+    text: "x",
+    packId: "llm-b",
+    bookTitle: "B",
+    existingIds: ["a"],
+    existingNos: [14, 20],
+    startNo: 21,
+    chapters: ["第一章"],
+    model: "m",
+    maxPoints: 4,
+  });
+  assert.deepEqual(request.context.existingNos, [14, 20]);
+  assert.equal(request.context.startNo, 21);
+  assert.equal(request.maxPoints, 4);
 });

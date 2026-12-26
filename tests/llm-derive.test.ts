@@ -188,3 +188,45 @@ test("CLI 接线：package.json 有 content:llm，演练交换文件进得起首
   assert.ok(bundle.points.every((point) => point.tradeoffs?.includes(LLM_REVIEW_MARK)));
   assert.deepEqual(validatePack(importPointsBundle(bundle, target).pack), []);
 });
+
+test("R733：默认关思考、本批点数写进指令，端点不认 thinking 就整段去掉重试一次", async () => {
+  const body = buildLlmBody({ ...request, maxPoints: 4 });
+  assert.deepEqual(body.thinking, { type: "disabled" });
+  const messages = body.messages as { content: string }[];
+  assert.match(messages[1].content, /本批最多生成 4 个点/);
+  assert.match(messages[0].content, /from\/to 也是表达式字符串/);
+  const bodies: Record<string, unknown>[] = [];
+  let calls = 0;
+  const reply = await askLlm(async (sent) => {
+    bodies.push(sent);
+    calls += 1;
+    if (calls === 1) {
+      return {
+        status: "error" as const,
+        kind: "http" as const,
+        message: "模型端点返回 400：unknown parameter: thinking",
+      };
+    }
+    return { status: "ok" as const, content: JSON.stringify({ points: [] }), model: "fake-model" };
+  }, request);
+  assert.equal(reply.status, "ok");
+  assert.deepEqual(bodies[0].thinking, { type: "disabled" });
+  assert.equal("thinking" in bodies[1], false);
+  assert.match(String((bodies[1].messages as { content: string }[])[0].content), /from\/to 也是表达式字符串/);
+});
+
+test("R733：模型把 figure.from/to 写成数字时，转成表达式字符串再过五项体检", () => {
+  const point = structuredClone(replyPayload.points[0]);
+  const figure = point.figure as unknown as Record<string, unknown>;
+  figure.from = 1;
+  figure.to = 8;
+  const housing = parseLlmBundle(replyPayload, "digital-electronics");
+  const filtered = filterLlmPoints({ ...housing, points: [point] }, "digital-electronics", packs);
+  assert.equal(filtered.accepted.length, 1);
+  assert.equal(filtered.accepted[0].figure.from, "1");
+  assert.equal(filtered.accepted[0].figure.to, "8");
+  const bad = structuredClone(replyPayload.points[0]);
+  (bad.figure as unknown as Record<string, unknown>).from = "not an expression ???";
+  const stillBad = filterLlmPoints({ ...housing, points: [bad] }, "digital-electronics", packs);
+  assert.equal(stillBad.accepted.length, 0);
+});

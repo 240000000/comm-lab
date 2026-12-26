@@ -57,3 +57,11 @@ test("checkExpr：能拿允许名单提前查错", () => {
   assert.match(checkExpr("a + c", allowed) ?? "", /c/);
   assert.match(checkExpr("a +", allowed) ?? "", /表达式|结束/);
 });
+
+test("R733：checkExpr 探针不把 1/(m-1)、log(1) 这类正常公式当错，真正的病式仍报", () => {
+  assert.equal(checkExpr("sqrt(6/(m-1))", new Set(["m"])), null);
+  assert.equal(checkExpr("10*log10(ln(x))", new Set(["x"])), null);
+  assert.match(checkExpr("sqrt(-1)", new Set(["x"])) ?? "", /有限/);
+  assert.match(checkExpr("1 / (m - 1) + 1 / (m - 2)", new Set(["m"])) ?? "", /有限/);
+  assert.match(checkExpr("m + nope", new Set(["m"])) ?? "", /nope/);
+});

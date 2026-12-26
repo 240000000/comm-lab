@@ -354,8 +354,17 @@ export function checkExpr(source: string, allowed: Set<string>): string | null {
   probe.x = 1;
   try {
     evaluateExpr(source, probe);
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+  } catch {
+    // 探针值取 1 会撞上公式自己的奇点（1/(m-1)、log(1) 都是正常公式）。换一个探针 2 再算：
+    // 两次都算不出有限数（或名字不在允许集合）才算表达式有问题。
+    const retry: Scope = {};
+    for (const name of allowed) retry[name] = 2;
+    retry.x = 2;
+    try {
+      evaluateExpr(source, retry);
+    } catch (retryError) {
+      return retryError instanceof Error ? retryError.message : String(retryError);
+    }
   }
   return null;
 }

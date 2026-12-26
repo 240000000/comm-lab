@@ -40,34 +40,79 @@ export function emptyPackFor(packId: string, bookTitle: string): CoursePack {
   };
 }
 
-export interface BrowserRequestArgs {
-  text: string;
-  packId: string;
-  bookTitle: string;
-  existingIds: string[];
-  chapters: string[];
-  model?: string;
+/** R733：一批最多送多少字。实测 4,400 字 + 6 点，关掉思考约 12 秒；端点空闲 30 秒就 504，分批留余量。 */
+export const LLM_BATCH_CHARS = 3_600
+/** R733：一批最多要几个点，少要一点，输出短，单批才稳。 */
+export const LLM_BATCH_POINTS = 4
+
+export interface LlmSection {
+  title: string
+  text: string
 }
 
-/** 纯函数：把文字稿与本机包上下文拼成一次模型请求，测试直接断言。 */
+export interface LlmBatch {
+  text: string
+  titles: string[]
+}
+
+/** R733：长章按字切成带【章标题】的块（尽量切在换行），短章拼到同一批，每批不超过 limit 字。 */
+export function buildLlmBatches(sections: LlmSection[], limit: number = LLM_BATCH_CHARS): LlmBatch[] {
+  const batches: LlmBatch[] = []
+  for (const section of sections) {
+    const title = section.title.trim()
+    const body = section.text.trim()
+    if (!body) continue
+    const head = title ? `【${title}】\n` : ''
+    const room = Math.max(1, limit - head.length)
+    for (let offset = 0; offset < body.length; ) {
+      let end = Math.min(offset + room, body.length)
+      if (end < body.length) {
+        const nl = body.lastIndexOf('\n', end - 1)
+        if (nl > offset + Math.floor(room * 0.6)) end = nl + 1
+      }
+      const piece = `${head}${body.slice(offset, end)}`
+      const last = batches[batches.length - 1]
+      if (last && last.text.length + 2 + piece.length <= limit) {
+        last.text = `${last.text}\n\n${piece}`
+        if (title && !last.titles.includes(title)) last.titles.push(title)
+      } else {
+        batches.push({ text: piece, titles: title ? [title] : [] })
+      }
+      offset = end
+    }
+  }
+  return batches
+}
+
+export interface BrowserRequestArgs {
+  text: string
+  packId: string
+  bookTitle: string
+  existingIds: string[]
+  existingNos?: number[]
+  startNo?: number
+  chapters: string[]
+  model?: string
+  maxPoints?: number
+}
+
 export function buildBrowserRequest(args: BrowserRequestArgs): LlmRequest {
-  const chapters = args.chapters.length > 0 ? `；已认出的章：${args.chapters.join("、")}` : "";
   return {
     context: {
       packId: args.packId,
       packTitle: `${args.bookTitle} · 模型生成的可交互草稿`,
-      course: args.bookTitle,
+      course: '通信原理',
       textbook: args.bookTitle,
       existingIds: args.existingIds,
-      existingNos: [],
-      startNo: 1,
+      existingNos: args.existingNos ?? [],
+      startNo: args.startNo ?? 1,
     },
-    text: `${args.text}${chapters}`,
+    text: `${args.text}${args.chapters.length > 0 ? `；已认出的章：${args.chapters.join('、')}` : ''}`,
     model: args.model,
-  };
+    maxPoints: args.maxPoints,
+  }
 }
 
-/** 浏览器侧 transport：POST 到配置的端点，超时/403/http 分门别类，绝不冒充离线样题。 */
 export function browserLlmTransport(endpoint: string, timeoutMs = MODEL_TIMEOUT_MS): LlmTransport {
   return async (body) => {
     const controller = new AbortController();
@@ -124,76 +169,124 @@ export function packOfAccepted(empty: CoursePack, points: PackPoint[]): CoursePa
 }
 
 export interface LlmBrowserArgs {
-  text: string;
-  bookId: string;
-  bookTitle: string;
-  chapters: string[];
+  text: string
+  /** R733：有课本小节时按小节分批；没有就按 text 直接切批（文字稿）。 */
+  sections?: LlmSection[]
+  bookId: string
+  bookTitle: string
+  chapters: string[]
+  /** R733：每批开跑前回报一句进度，App 用它更新面板上的提示。 */
+  onProgress?: (note: string) => void
 }
 
 export interface LlmBrowserResult {
-  status: "ok" | "offline" | "error" | "empty";
-  message: string;
-  packId?: string;
-  points?: number;
-  model?: string;
-  ms?: number;
+  status: 'ok' | 'offline' | 'error' | 'empty'
+  message: string
+  packId?: string
+  points?: number
+  model?: string
+  ms?: number
 }
 
-/**
- * 编排：查端点 → 读全站包（体检要查 id 全站唯一）→ 问模型 → 外壳校验 → 五项体检 → 存本机包。
- * 任何一步失败都给一句人话，不拿内置内容冒充模型作答，也不静默降级。
- */
+/** R733：一键生成的入口：按批问模型、逐批过五项体检，攒够再一次存进本机内容包。 */
 export async function generateFromText(args: LlmBrowserArgs): Promise<LlmBrowserResult> {
-  const resolved = await resolveEndpoint();
+  const started = Date.now()
+  const resolved = await resolveEndpoint()
   if (!resolved) {
-    return { status: "offline", message: "这台机器没配模型端点（public/answer-config.json），正文没送模型、先照原样入库；要一键生成请先配端点" };
-  }
-  const packId = localPackIdOf(args.bookId);
-  try {
-    const entries = await loadManifest();
-    const packs = await Promise.all(entries.map((entry) => loadPack(entry)));
-    const empty = emptyPackFor(packId, args.bookTitle);
-    const request = buildBrowserRequest({
-      text: args.text,
-      packId,
-      bookTitle: args.bookTitle,
-      chapters: args.chapters,
-      existingIds: packs.flatMap((pack) => pack.points.map((point) => point.id)),
-      model: resolved.model,
-    });
-    const reply = await askLlm(browserLlmTransport(resolved.endpoint), request);
-    if (reply.status === "offline") return { status: "offline", message: "模型端点没接上，正文没送模型、先照原样入库" };
-    if (reply.status === "error") return { status: "error", message: `模型调用失败（${reply.kind}）：${reply.message}` };
-
-    const bundle = parseLlmBundle(reply.payload, packId);
-    const { accepted, problems } = filterLlmPoints(bundle, packId, [...packs, empty]);
-    if (accepted.length === 0) {
-      return {
-        status: "empty",
-        message: `模型给的 ${bundle.points.length} 个点都没过五项体检（${problems[0] ?? "结构不合法"}），没有生成任何屏`,
-        model: reply.meta.model,
-        ms: reply.meta.ms,
-      };
-    }
-    const pack = packOfAccepted(empty, accepted);
-    const packProblems = validatePack(pack);
-    if (packProblems.length > 0) {
-      return { status: "error", message: `生成的课包没过校验：${packProblems[0]}` };
-    }
-    const saved = await saveLocalPack(pack);
-    if (!saved) {
-      return { status: "error", message: "这台机器的浏览器没让存生成的课包（可能是隐私模式）" };
-    }
-    const skipped = problems.length > 0 ? `，另有 ${problems.length} 个没过体检` : "";
     return {
-      status: "ok",
-      message: `模型生成了 ${accepted.length} 屏可拖内容（换一门课里叫「${pack.title}」），${LLM_REVIEW_MARK}${skipped}`,
+      status: 'offline',
+      message: '这台机器没配模型端点（public/answer-config.json），正文没送模型、先照原样入库；要一键生成请先配端点',
+    }
+  }
+  const sections: LlmSection[] = args.sections?.length ? args.sections : [{ title: '', text: args.text }]
+  const batches = buildLlmBatches(sections)
+  if (batches.length === 0) {
+    return { status: 'empty', message: '这份稿子没抽出可送给模型的正文，没有生成任何屏' }
+  }
+  const packId = localPackIdOf(args.bookId)
+  let model: string | undefined = resolved.model
+  try {
+    const manifest = await loadManifest()
+    const packs: CoursePack[] = []
+    for (const ref of manifest) packs.push(await loadPack(ref))
+    const empty = emptyPackFor(packId, args.bookTitle)
+    const baseIds = packs.flatMap((pack) => pack.points.map((point) => point.id))
+    const accepted: PackPoint[] = []
+    const problems: string[] = []
+    const failed: string[] = []
+    let offered = 0
+    for (let i = 0; i < batches.length; i += 1) {
+      const batch = batches[i]
+      args.onProgress?.(
+        `正在让模型读第 ${i + 1}/${batches.length} 批正文…（已有 ${accepted.length} 屏过了体检）`,
+      )
+      const existingNos = accepted.map((point) => point.no)
+      const request = buildBrowserRequest({
+        text: batch.text,
+        packId,
+        bookTitle: args.bookTitle,
+        existingIds: [...baseIds, ...accepted.map((point) => point.id)],
+        existingNos,
+        startNo: existingNos.length > 0 ? Math.max(...existingNos) + 1 : 1,
+        chapters: batch.titles.length > 0 ? batch.titles : args.chapters,
+        model: resolved.model,
+        maxPoints: LLM_BATCH_POINTS,
+      })
+      const reply = await askLlm(browserLlmTransport(resolved.endpoint), request)
+      if (reply.status === 'offline') {
+        return { status: 'offline', message: '模型端点没接上，正文没送模型、先照原样入库' }
+      }
+      if (reply.status === 'error') {
+        failed.push(`第 ${i + 1}/${batches.length} 批：${reply.message}`)
+        continue
+      }
+      if (reply.meta.model) model = reply.meta.model
+      let bundle
+      try {
+        bundle = parseLlmBundle(reply.payload, packId)
+      } catch (error) {
+        failed.push(`第 ${i + 1}/${batches.length} 批：${error instanceof Error ? error.message : String(error)}`)
+        continue
+      }
+      offered += bundle.points.length
+      const current = { ...empty, points: accepted }
+      const filtered = filterLlmPoints(bundle, packId, [...packs, current])
+      accepted.push(...filtered.accepted)
+      for (const problem of filtered.problems) problems.push(`第 ${i + 1} 批：${problem}`)
+    }
+    const ms = Date.now() - started
+    if (accepted.length === 0) {
+      if (offered === 0 && failed.length > 0) {
+        return { status: 'error', message: `模型调用失败（${failed[0]}）`, model, ms }
+      }
+      return {
+        status: 'empty',
+        message: `模型给了 ${offered} 个点，但都没过五项体检（${problems[0] ?? failed[0] ?? '结构不合法'}），没有生成任何屏`,
+        model,
+        ms,
+      }
+    }
+    const pack = packOfAccepted(empty, accepted)
+    const packProblems = validatePack(pack)
+    if (packProblems.length > 0) {
+      return { status: 'error', message: `生成的课包没过校验：${packProblems[0]}`, model, ms }
+    }
+    const saved = await saveLocalPack(pack)
+    if (!saved) {
+      return { status: 'error', message: '这台机器的浏览器没让存生成的课包（可能是隐私模式）', model, ms }
+    }
+    const notes: string[] = []
+    if (problems.length > 0) notes.push(`另有 ${problems.length} 个点没过体检`)
+    if (failed.length > 0) notes.push(`${failed.length} 批没答成`)
+    return {
+      status: 'ok',
+      message: `模型生成了 ${accepted.length} 屏可拖内容（分 ${batches.length} 批读完，换一门课里叫「${pack.title}」），${LLM_REVIEW_MARK}${notes.length > 0 ? `，${notes.join('，')}` : ''}`,
       packId,
       points: accepted.length,
-      model: reply.meta.model,
-      ms: reply.meta.ms,
-    };
+      model,
+      ms,
+    }
   } catch (error) {
-    return { status: "error", message: error instanceof Error ? error.message : String(error) };
+    return { status: 'error', message: `一键生成没成：${error instanceof Error ? error.message : String(error)}` }
   }
 }

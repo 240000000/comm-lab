@@ -4107,3 +4107,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 测试：`tests/local-pack.test.ts` 加 2 条（id 规则逐一对齐且不含独立包；静态接线两处删除入口都调用）→ 1300 测试 / 169 文件；240 断言 0 不符；tsc/lint 0；build 231.31 kB、gzip 86.31 kB（localPacks 拆成 1,855 B 公共 chunk，主包比 R732 小 1.43 kB）；测试数 1298→1300（16 处）、体积句与 R244 重生。
 - 真页复验（preview）：删示例教材后 `dbKeys=[]`、`#/pack` 无草稿/书名；导入 `example-equations.commlab-points.json`（`digital-electronics` 本机包）再载入示例教材 →「清空导入的书」→ `dbKeys=['digital-electronics']` 独立课包保留、派生包清掉。
 - 收口：提交 + 轮次表 R733 行 + 本分节 + 存档 + tag R733 + 交付物按 R733 重出（R732 归档）。
+
+### R734 课本正文一键生成修复 · 关思考 / 分批 / 提示词护栏 / 数字宽容 / 体检双探针
+- 存档：docs/dialogues/session-579.md
+- 用户：「那个"课本正文也能一键做成可交互屏"有问题啊，它现在也就只能是识别到内容，并不能做出可交互知识点」；等了一会儿得到 10 个知识点但内容很空（实为 R727 目录占位草稿）。
+- 根因：deepseek-flash 默认开思考 + 整本 4,422 字一次送 → 约 31 秒无输出被 Netlify 504、客户端 30 秒超时 → App `saveDraft()` 存 R727 占位草稿；另有 from/to 写数字被体检当空表达式、`fail.when` 写残差式默认就非零、`checkExpr` 全 1 探针在 `1/(m-1)`/`ln(1)` 奇点误报。
+- 修复：`llm-provider` 默认 thinking disabled + 遇含 thinking 报错去字段重试 + 提示词护栏（字符串表达式、when 比较式且只引用 params 合法档位、参数至少进曲线或 markerX、定义域）；`llm-browser` 分批（`LLM_BATCH_CHARS=3_600`、`LLM_BATCH_POINTS=4`、buildLlmBatches、existingNos/startNo/maxPoints、onProgress、逐批累计统一 validatePack+saveLocalPack）；`llm-derive` coerceFigureNumbers 数字 from/to/markerX 宽容；`draftFromBook` bookSectionsForModel；`App` 接 sections 与进度；`expr.checkExpr` 双探针。
+- 验证：1306 测试（+6）/ 169 文件；tsc/lint 0；build 231.38 kB、gzip 86.32 kB；真端点 8 点过 6、validatePack 无错；check:docs 240 断言 0 不符；测试数 1300→1306（16 处）、体积句与 R244 重生。
+- 收口：提交 + 轮次表 R734 行 + 本分节 + 存档 + tag R734 + 交付物按 R734 重出（R733 归档）。

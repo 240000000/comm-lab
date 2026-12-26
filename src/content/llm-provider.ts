@@ -53,9 +53,10 @@ export interface LlmPackContext {
 
 export interface LlmRequest {
   context: LlmPackContext;
-  /** 教材正文（PDF 文字层 / 讲义 Markdown 均可）。 */
   text: string;
   model?: string;
+  /** 这一批最多生成几个点；不传就按系统提示的 30 个上限。 */
+  maxPoints?: number;
 }
 
 /** 只回一个 commlab-points JSON；逐字段把 validatePack 与五项体检的口径讲清。 */
@@ -76,12 +77,16 @@ export const LLM_SYSTEM_PROMPT = [
   "  params: 至少一个滑块 { key, label, min, max, step, default }；key 是英文短名，不能是函数名/常量名/x；",
   "    label 里写清单位或含义；default 必须落在 min..max 且是从 min 起每 step 一档的档位；",
   "  figure: { xLabel, yLabel, from, to, count, curves: [{ label, expr }], markerX?, markerLabel? }；",
-  "    curves 的 expr 用横轴 x 加参数变量；from/to/count 是画曲线的区间与采样数；",
+  "    curves 的 expr 用横轴 x 加参数变量；from/to 也是表达式字符串（写 \"0\"、\"20\" 或带参数，不要写数字）；count 是采样数；",
+  "    markerX、readouts 的 expr 与 warnWhen、fail 的 when 都必须是字符串表达式，不能写数字或空串；",
+  "    曲线的 expr、from/to 与所有读数在默认参数和参数边界下都要算出有限数（ln/log10 的自变量 > 0，开方内不能为负，别除以可能为 0 的式子）。",
   "  readouts: 至少一条 { label, expr, digits, answer?, warnWhen?, hint? }，expr 只用参数变量；",
   "    结论里引用读数写 {{读数标签}}；至少一条读数要在反例下标红（answer: true 或给 warnWhen）；",
+  "  每个参数至少要出现在一条曲线或 markerX 里，保证把它拨到 min/max 时画布会变；",
   "  conclusion: 一句话结论，拖对了应该看到什么；",
-  "  fail: { params, when, note }；params 的键必须是这一屏的滑块、值必须是能拖到的档位；",
-  "    when 是非零即「坏了」的判据表达式；note 说人话：为什么坏了、坏在哪。",
+  "  fail: { params, when, note }；params 的键必须是这一屏的滑块、值必须是该滑块从 min 起、每 step 的合法档位；",
+  "    when 是判据表达式：只引用 fail.params 里的键，必须写成比较/逻辑式（如 m > 16、fs < 2*fm、eb/n0 < 2），默认参数下算得 0（不红）、把 fail.params 代进去必须非 0（红）；",
+  "    别把 when 写成 fs - 2*fm 这种算术差：默认参数下也会非零，体检会按「默认就红」拒掉。note 说人话：为什么坏了、坏在哪。",
   "可选字段：origin: { book, chapter, section?, page? }（写回教材与章名）、handsOn（≤4 条）、",
   "  tradeoffs（≤3 条）、theory: { definition, formula?, magnitude? }、hardware: { constraint, figures? }。",
   "表达式语法（求值器绝不 eval，只认这些）：",
@@ -103,6 +108,7 @@ export function buildLlmBody(request: LlmRequest): Record<string, unknown> {
     context.textbook ? `教材：${context.textbook}` : `教材：以正文标题为准，写进 origin.book`,
     `已有 id（不许重复）：${context.existingIds.join("、") || "（无）"}`,
     `已用 no（不许撞）：${context.existingNos.join("、") || "（无）"}；建议从 ${context.startNo} 起编号`,
+    ...(request.maxPoints === undefined ? [] : [`本批最多生成 ${request.maxPoints} 个点。`]),
     "",
     "教材正文：",
     request.text,
@@ -113,6 +119,7 @@ export function buildLlmBody(request: LlmRequest): Record<string, unknown> {
     model: request.model ?? LLM_DEFAULT_MODEL,
     temperature: 0.2,
     response_format: { type: "json_object" },
+    thinking: { type: "disabled" },
     messages: [
       { role: "system", content: LLM_SYSTEM_PROMPT },
       { role: "user", content: instruction },
@@ -137,7 +144,13 @@ export type LlmTransport = (body: Record<string, unknown>) => Promise<LlmTranspo
 /** 构造请求 → 调模型 → 抠 JSON。任何一步失败都如实返回，不伪造内容。 */
 export async function askLlm(transport: LlmTransport, request: LlmRequest): Promise<LlmReply> {
   const started = Date.now();
-  const reply = await transport(buildLlmBody(request));
+  const body = buildLlmBody(request);
+  let reply = await transport(body);
+  if (reply.status === "error" && /thinking/i.test(reply.message)) {
+    const rest = { ...body };
+    delete rest.thinking;
+    reply = await transport(rest);
+  }
   if (reply.status === "offline") return { status: "offline" };
   if (reply.status === "error") return reply;
   const payload = extractJson(reply.content);

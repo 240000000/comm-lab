@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { bookTextForModel, LLM_BOOK_TEXT_LIMIT } from "../src/content/draftFromBook.ts";
+import { bookSectionsForModel, bookTextForModel, LLM_BOOK_TEXT_LIMIT } from "../src/content/draftFromBook.ts";
 import type { ShelfBook, ShelfChapter } from "../src/course/shelf.ts";
 
 function chapter(no: number, rawTitle: string, text?: string): ShelfChapter {
@@ -56,10 +56,24 @@ test("上限默认值对得上面板文案里的 6 万", () => {
   assert.equal(LLM_BOOK_TEXT_LIMIT, 60_000);
 });
 
-test("接线：课本分支也走 bookTextForModel，导入期间挡并发", () => {
+test("接线：课本分支也走 bookSectionsForModel，导入期间挡并发", () => {
   const app = readFileSync(fileURLToPath(new URL("../src/App.tsx", import.meta.url)), "utf8");
-  assert.match(app, /bookTextForModel\(result\.book\)/);
+  assert.match(app, /bookSectionsForModel\(result\.book\)/);
   assert.match(app, /if \(llmBusyRef\.current\) return/);
   const panel = readFileSync(fileURLToPath(new URL("../src/labs/ShelfPanel.tsx", import.meta.url)), "utf8");
   assert.match(panel, /disabled=\{llmBusy\}/);
+});
+
+test("R733：有正文的章抽成小节，空章跳过，超限截断并标 truncated", () => {
+  const got = bookSectionsForModel(
+    book(chapter(1, "绪论", "信道容量"), chapter(2, "空章"), chapter(3, "调制", "甲".repeat(80))),
+    40,
+  );
+  assert.ok(got);
+  assert.deepEqual(got.sections.map((section) => section.title), ["绪论", "调制"]);
+  assert.equal(got.sections[0].text, "信道容量");
+  assert.equal(got.sections[1].text.length, 26);
+  assert.equal(got.truncated, true);
+  assert.equal(got.totalChapters, 2);
+  assert.equal(bookSectionsForModel(book(chapter(1, "空章"))), null);
 });
