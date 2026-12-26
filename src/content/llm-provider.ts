@@ -163,7 +163,8 @@ export interface LlmEndpointOptions {
   timeoutMs?: number;
 }
 
-function contentText(content: unknown): string {
+/** 内容块可能是字符串，也可能是 [{ type: 'text', text }]，统一取文本。 */
+export function contentText(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
     return content

@@ -319,6 +319,14 @@ npm run content:llm -- --source docs/books/example-equations.md --pack digital-e
 - 放行的每屏都写 `tradeoffs: ["模型生成，待人工复核", …]`。五项体检判的是形式（能拖 / 会红 / 滑块不死），**判不了公式是否等于教材、量纲与阈值是否合物理**；模型幻觉出的荒谬点照样能过体检，所以「全自动」止于可玩草稿，不等于作者审定。
 - 与 `content:derive` 一样不写真包，放行结果交给 `content:batch --write` 或首页导入。`docs/books/example-equations.llm-points.json` 是 `--fake` 注入回复生成的演练产物，不是真模型输出。设计取舍见 `docs/plan-content-llm.md`。
 
+### 5) 玩家侧一键：书架勾选后导入文字稿
+
+`src/content/llm-browser.ts` 把同一条链搬进浏览器，由 `App.tsx` 在勾选后动态 import（不进首屏包）。端点复用 `answer/provider.ts` 的 `resolveEndpoint()`（`public/answer-config.json` 或 `VITE_ANSWER_ENDPOINT`，key 在同源转发层），`browserLlmTransport` 处理 30 s 超时、403 不允许的来源、非 2xx 与无 JSON；`parseLlmBundle` 校外壳，`filterLlmPoints` 拿全站 8 个包跑五项体检（查 id 全站唯一），放行的点组成 `llm-<bookId>` 本机内容包存进 `saveLocalPack`，在「换一门课」里直接可拖。
+
+- 默认不勾，项目照旧离线可用；勾了才把文字稿正文发到配置的端点，书架面板写明「正文会发到 public/answer-config.json 配的端点」，不偷偷上传。
+- 没配端点返回 offline 并说人话，不拿内置内容冒充；0 放行不生成空包；每屏带「模型生成，待人工复核」，生成物只进本机内容包，不碰仓库 8 个真包。
+- 与作者侧共用 `llm-provider.ts` / `llm-derive.ts`，判定口径一处管，没有第二套体检。这也是「全自动」在玩家侧与作者侧表现一致的原因。
+
 ## 九、常见坑（都是真实踩过的）
 
 | 坑 | 现象 | 修法 |

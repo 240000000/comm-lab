@@ -53,7 +53,7 @@ import { classifyImport } from './content/import-kind'
 import { MAX_TEXT_BYTES, TOO_LARGE_TEXT_MESSAGE, bookFromText } from './labs/textBookImport'
 import { parseExchange } from './content/exchange'
 import { validatePack } from './content/schema'
-import { draftPackFromBook } from './content/draftFromBook'
+import { chapterTitleOf, draftPackFromBook } from './content/draftFromBook'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks, saveLocalPack } from './content/localPacks'
 import { loadManifest, loadPack } from './content/packs'
 import { importPointsBundle, pointsBundleOf } from './content/pack-import'
@@ -294,6 +294,10 @@ export default function App() {
   const [importState, setImportState] = useState<BookImportState>({ status: 'idle' })
   // 正在往本机存原文件的文件名；存的过程可能几秒，面板要显示出来。
   const [savingName, setSavingName] = useState<string | null>(null)
+  // R730：一键全自动是可选增强，默认关——没配模型端点时项目照旧离线可用。
+  // 勾上才把文字稿正文发到配置的端点；整条模型链动态加载，不进首屏包。
+  const [llmAuto, setLlmAuto] = useState(false)
+  const [llmNote, setLlmNote] = useState<string | null>(null)
 
   // 挂载时读一次本机书架。读完之前面板说「正在读取」，课程视图照旧用默认那本渲染。
   useEffect(() => {
@@ -401,7 +405,8 @@ export default function App() {
       setImportState({ status: 'failed', fileName: file.name, message: TOO_LARGE_TEXT_MESSAGE })
       return
     }
-    const book = bookFromText(file.name, await file.text(), nextBookId(getShelf().books))
+    const text = await file.text()
+    const book = bookFromText(file.name, text, nextBookId(getShelf().books))
     if (!book) {
       setImportState({
         status: 'failed',
@@ -413,7 +418,28 @@ export default function App() {
     importBook(book)
     setActive(book.id)
     setImportState({ status: 'idle' })
-    noteStorage('文字稿只存目录与章节标题，原文没有留在本机')
+    if (!llmAuto) {
+      setLlmNote(null)
+      noteStorage('文字稿只存目录与章节标题，原文没有留在本机')
+      return
+    }
+    // 勾了一键全自动：正文（与认出的章名）交给模型，体检放行的屏存进本机内容包。
+    setLlmNote('正在把这份文字稿交给模型生成可交互屏…（正文会发到你配置的端点）')
+    try {
+      const { generateFromText } = await import('./content/llm-browser')
+      const result = await generateFromText({
+        text,
+        bookId: book.id,
+        bookTitle: book.title,
+        chapters: book.chapters.map(chapterTitleOf),
+      })
+      setLlmNote(result.message)
+      noteStorage(result.message)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      setLlmNote(`一键生成没成：${message}`)
+      noteStorage(`一键生成没成：${message}`)
+    }
   }
 
   const importFile = async (file: File) => {
@@ -757,6 +783,9 @@ export default function App() {
             onRemoveImported={removeImportedBooks}
             onImport={importFile}
             onToggleKeepPdf={setKeepPdf}
+            llmAuto={llmAuto}
+            llmNote={llmNote}
+            onToggleLlmAuto={setLlmAuto}
           />
 
           <ModulePanel book={activeBook} />

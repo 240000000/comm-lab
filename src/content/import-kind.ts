@@ -54,7 +54,7 @@ export function importPlan(name: string): ImportPlan {
       return {
         kind: 'text',
         label: '文字稿',
-        hint: '按标题切章节，变成一本可读的书',
+        hint: '按标题切章节，变成一本可读的书；勾了书架上的「用模型一键做成可交互屏」且配了模型端点时，正文还会交给模型生成过五项体检的可拖屏（待人工复核）',
         accepted: true,
       }
     case 'media':

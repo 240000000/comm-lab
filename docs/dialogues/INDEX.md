@@ -4077,3 +4077,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 诚实边界：五项体检只判形式（能拖 / 会红 / 滑块不死），判不了公式是否等于教材、量纲与阈值是否合物理；模型幻觉出的荒谬点照样能过体检，故每屏标待复核、生成物不并进仓库 8 个真包（守住 780 点口径）。玩家侧仍纯前端、离线可用。
 - 演示与验证：`tests/fixtures/llm-reply.json`（2 合法 + 1 故意坏）→ 放行 2 拦 1（坏点 question 没问号），`content:batch` dry-run 报「2 份可写 0 份要改」；交换文件 `parsePointsExchange` 0 warnings、`importPointsBundle` 2 新增、`validatePack` 0 问题。测试抓到并修掉 `buildLlmBody` 误写 `context.text` 导致教材正文根本没进请求的真 bug。
 - 验证：`tests/llm-derive.test.ts` 11 条 → 1286 测试 / 167 文件；240 断言 0 不符；tsc/lint 0；build 229.93 kB、gzip 85.69 kB；R244 随 README 行号重生成；README 命令表补 content:llm，README/works-intro/LimitsPage 边界句与 content-pipeline 流水线节同步。
+### R730 玩家侧一键全自动 · 勾一下就能把文字稿做成可拖屏
+- 存档：docs/dialogues/session-575.md；设计稿：docs/plan-content-llm.md（L1+L2 一起定）
+- 承接「两个都要，先 L1 再 L2」：R729 做完作者侧全自动后，把同一条链搬进浏览器。
+- 新增 `src/content/llm-browser.ts`：`localPackIdOf` / `emptyPackFor` / `buildBrowserRequest` / `browserLlmTransport` / `packOfAccepted` 纯函数 + `generateFromText` 编排。端点复用 `answer/provider.ts` 的 `resolveEndpoint()`（`public/answer-config.json` 或 `VITE_ANSWER_ENDPOINT`，key 在同源转发层）；`browserLlmTransport` 分 30 s 超时 / 403 不允许的来源 / 非 2xx / 无 JSON 四类；`parseLlmBundle` 校外壳，`filterLlmPoints` 拿全站 8 个包跑同款五项体检（查 id 全站唯一），放行的点组成 `llm-<bookId>` 本机内容包存进 `saveLocalPack`。
+- `App.tsx` 在 `importTextFile` 成功后按勾选**动态 import** `llm-browser`（不进首屏包），`ShelfPanel` 加「用模型把文字稿一键做成可交互屏」勾选、隐私说明与 `llmNote` 状态回显；`import-kind.ts` 的文字稿 hint 补一句；「只读你的目录，不读正文」那句改成「默认只读目录、不读正文」，勾选时才外发正文。
+- 诚实边界：默认不勾、照旧离线可用；勾了才把文字稿正文发到配置的端点，面板写明外发；没配端点返回 offline 说人话，不拿内置内容冒充；0 放行不生成空包；每屏带「模型生成，待人工复核」，生成物只进本机内容包，不碰仓库 8 个真包。与作者侧共用 `llm-provider.ts` / `llm-derive.ts`，判定口径一处管。
+- 验证：`tests/llm-browser.test.ts` 7 条（本机包 id、空壳包与请求体、放行点组包过 validatePack、transport 正常/403/502/超时四类、没端点如实离线、分流提示与接线）→ 1293 测试 / 168 文件；240 断言 0 不符；tsc/lint 0；build 231.41 kB、gzip 86.29 kB；R244 随体积句重生成；README/works-intro/LimitsPage 边界句与 content-pipeline 第 5 步同步。

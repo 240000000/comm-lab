@@ -29,6 +29,10 @@ type ShelfPanelProps = {
   onRemoveImported: () => void
   onImport: (file: File) => void
   onToggleKeepPdf: (next: boolean) => void
+  /** R730：一键全自动开关，默认关；勾上才把正文发到配置的模型端点。 */
+  llmAuto: boolean
+  llmNote: string | null
+  onToggleLlmAuto: (next: boolean) => void
 }
 
 export function ShelfPanel({
@@ -48,6 +52,9 @@ export function ShelfPanel({
   onRemoveImported,
   onImport,
   onToggleKeepPdf,
+  llmAuto,
+  llmNote,
+  onToggleLlmAuto,
 }: ShelfPanelProps) {
   const footprint = shelfFootprint(books, pdfBytes)
   const spaceHint = shelfSpaceHint(footprint)
@@ -99,6 +106,18 @@ export function ShelfPanel({
         />
         导入时同时保存原文件
       </label>
+
+      <label className="shelf-keep">
+        <input
+          type="checkbox"
+          checked={llmAuto}
+          onChange={(event) => onToggleLlmAuto(event.target.checked)}
+        />
+        用模型把文字稿一键做成可交互屏（需先配模型端点）
+      </label>
+      <p className="shelf-hint">
+        勾上后导入 Markdown / TXT 文字稿时，正文会发到 public/answer-config.json 配的端点；模型生成的屏要过五项体检，每屏标注「模型生成，待人工复核」，只存进这台机器的本机内容包。没配端点就明说离线，其余导入照旧不发正文。
+      </p>
 
       <p className="shelf-hint">
         PDF / PPTX / 文字稿变成一本可读的书；别人导出的课包 JSON 逐条校验后存在本机，打开就能拖。
@@ -198,6 +217,11 @@ export function ShelfPanel({
           {persistNote}
         </p>
       ) : null}
+      {llmNote ? (
+        <p className="shelf-note" role="status">
+          {llmNote}
+        </p>
+      ) : null}
 
       {sampleNote ? <p className="shelf-note">{sampleNote}</p> : null}
       <p className="shelf-memory">
@@ -206,7 +230,7 @@ export function ShelfPanel({
 
       {/* 这句话原来是首页扩展面板下方那行注脚，进课程视图改成点书之后挪进书架底部，一个字没改。 */}
       <p className="shelf-promise">
-        只读你的目录，不读正文；PDF 不上传，原文件只存在这台机器的浏览器里。
+        默认只读目录、不读正文；PDF 不上传，原文件只存在这台机器的浏览器里。勾了「用模型一键做成可交互屏」时，文字稿正文才会发到你配置的模型端点。
       </p>
     </section>
   )
