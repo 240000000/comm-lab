@@ -1,9 +1,13 @@
 /**
  * 助教说话这一层。
  *
- * 只有浏览器自带的 `speechSynthesis`，不连任何服务、不花一分额度：离线能用，
- * 断网也是同一个声音。没有这个接口（或系统里一个中文嗓都没有）时，上层退回
- * 「只做口型不出声」，界面上会写清楚为什么没声音——不假装自己在说话。
+ * 两层嗓子：
+ * 1. 云函数 TTS（`public/tts-config.json` 配了 endpoint 才启用）：把文本 POST 过去，
+ *    拿回 D2 音色的 mp3，用 <audio> 播；同一句在 Cache Storage 里存一份，第二遍直接放。
+ * 2. 浏览器自带的 `speechSynthesis`：没配端点、断网、网关报错时的兜底，离线能用。
+ *
+ * 两层都没有时，上层退回「只做口型不出声」，界面上会写清楚为什么没声音——
+ * 不假装自己在说话。
  */
 
 /** 只用到 lang 与 name 两个字段，测试里直接塞普通对象就行。 */
@@ -63,7 +67,7 @@ export type SpeakHandlers = {
   onEnd?: () => void
   /** 引擎迟迟不开口、直接报错：这台设备大概是没装中文嗓，或者被浏览器拦了。 */
   onUnavailable?: () => void
-  /** 挑到了哪副嗓子：界面上写「声音：瑶瑶」，用户能判断是不是自己想要的。 */
+  /** 挑到了哪副嗓子：界面上写「声音：D2 · 书卷气学姐」，用户能判断是不是自己想要的。 */
   onVoice?: (label: string) => void
 }
 
@@ -74,19 +78,182 @@ const VOICES_WAIT_MS = 1200
 /** Chrome 在同一拍里 cancel 再 speak 会吞掉新的一句，隔一小段再开口。 */
 const RESTART_GAP_MS = 60
 
+/** 云函数 TTS 的配置：端点与界面上的音色名。文件放在 public/ 下，与页面同源。 */
+export const TTS_CONFIG_FILE = 'tts-config.json'
+
+type TtsConfig = { endpoint?: string; label?: string }
+type TtsEndpoint = { endpoint: string; label: string }
+
+let ttsConfigPromise: Promise<TtsEndpoint | null> | null = null
+
+function envTtsEndpoint(): string {
+  const env = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+  return (env?.VITE_TTS_ENDPOINT ?? '').trim()
+}
+
+/** 读一次配置就记住；读不到（404、JSON 坏了、没网络）就当没配，照旧走浏览器嗓子。 */
+export function resolveTtsConfig(): Promise<TtsEndpoint | null> {
+  if (ttsConfigPromise) return ttsConfigPromise
+  ttsConfigPromise = (async () => {
+    let config: TtsConfig | null = null
+    if (typeof document !== 'undefined') {
+      try {
+        const url = new URL(TTS_CONFIG_FILE, document.baseURI).href
+        const response = await fetch(url, { cache: 'no-store' })
+        if (response.ok) {
+          const raw = (await response.json()) as TtsConfig
+          if (raw && typeof raw === 'object') config = raw
+        }
+      } catch {
+        // 配置文件读不到：只当没配。
+      }
+    }
+    const endpoint = envTtsEndpoint() || (config?.endpoint ?? '').trim()
+    if (!endpoint) return null
+    const label = (config?.label ?? '').trim() || '助教音色'
+    return { endpoint, label }
+  })()
+  return ttsConfigPromise
+}
+
+/** 这台设备现在能不能出声：配了云函数音色，或者有浏览器合成接口。 */
+export async function probeSpeechSupport(): Promise<boolean> {
+  const config = await resolveTtsConfig()
+  return config !== null || speechSupported()
+}
+
+/** 云函数一问一答的上限：太长的句子不值得等网络，直接交给浏览器嗓子。 */
+const TTS_MAX_CHARS = 500
+/** 网关迟迟不回就放弃，别让助教一直「正在想」。 */
+const TTS_TIMEOUT_MS = 10_000
+/** 换了音色就改版本号，旧的缓存整批作废。 */
+const TTS_CACHE_NAME = 'comm-lab-tts-v1'
+
+const ttsMemory = new Map<string, Blob>()
+
+function cacheKey(text: string): string {
+  return `https://comm-lab-tts.invalid/${TTS_CACHE_NAME}/${encodeURIComponent(text)}`
+}
+
+async function readTtsCache(text: string): Promise<Blob | null> {
+  const hit = ttsMemory.get(text)
+  if (hit) return hit
+  if (typeof caches === 'undefined') return null
+  try {
+    const cache = await caches.open(TTS_CACHE_NAME)
+    const response = await cache.match(cacheKey(text))
+    if (!response) return null
+    const blob = await response.blob()
+    ttsMemory.set(text, blob)
+    return blob
+  } catch {
+    return null
+  }
+}
+
+function writeTtsCache(text: string, blob: Blob): void {
+  ttsMemory.set(text, blob)
+  if (typeof caches === 'undefined') return
+  void caches
+    .open(TTS_CACHE_NAME)
+    .then((cache) =>
+      cache.put(cacheKey(text), new Response(blob, { headers: { 'content-type': blob.type || 'audio/mpeg' } })),
+    )
+    .catch(() => {
+      // 存不进缓存不影响这次播放，下一句再请求一次而已。
+    })
+}
+
+async function fetchTtsAudio(text: string, config: TtsEndpoint, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch(config.endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (!response.ok) throw new Error(`tts ${response.status}`)
+  const type = response.headers.get('content-type') ?? ''
+  if (!type.startsWith('audio/')) throw new Error('tts 回执不是音频')
+  const blob = await response.blob()
+  if (blob.size === 0) throw new Error('tts 回执是空的')
+  writeTtsCache(text, blob)
+  return blob
+}
+
 /**
- * 把一段话念出来，返回「立刻闭嘴」的函数。
+ * 播一段已经拿到的音频。
  *
- * `onWord` 是用 `boundary` 事件推出来的：每到一个词就吐一个随时间衰减的幅度，
- * 于是口型跟着字走，而不是整段匀速开合。没有 `boundary` 事件的嗓子（部分平台
- * 只给 start/end）就按字数估一个时长自己打拍子。
- *
- * 两个已知坑在这层兜住：一是首帧 `getVoices()` 为空、紧接着 `speak()` 会被
- * 引擎忽略，所以先等一次 `voiceschanged`；二是「上一句刚停就念下一句」时
- * Chrome 会把新语音吞掉，所以 cancel 与 speak 之间留一帧。
+ * 音频没有 `boundary` 事件，口型按字数估一个节拍跟着走；`onFailed` 交给上层切回浏览器嗓子。
  */
-export function speakText(text: string, handlers: SpeakHandlers = {}): () => void {
+function playTtsAudio(
+  blob: Blob,
+  text: string,
+  label: string,
+  handlers: SpeakHandlers,
+  onFailed: () => void,
+): () => void {
+  const url = URL.createObjectURL(blob)
+  const audio = new Audio(url)
+  audio.preload = 'auto'
+  let stopped = false
+  let beat: number | null = null
+
+  const stopBeat = () => {
+    if (beat !== null) {
+      window.clearInterval(beat)
+      beat = null
+    }
+  }
+  const release = () => {
+    stopBeat()
+    audio.onplaying = null
+    audio.onended = null
+    audio.onerror = null
+    audio.pause()
+    audio.src = ''
+    URL.revokeObjectURL(url)
+  }
+  const finish = () => {
+    if (stopped) return
+    stopped = true
+    release()
+    handlers.onWord?.(0)
+    handlers.onEnd?.()
+  }
+  const fail = () => {
+    if (stopped) return
+    stopped = true
+    release()
+    onFailed()
+  }
+
+  audio.onplaying = () => {
+    if (stopped) return
+    handlers.onVoice?.(label)
+    handlers.onStart?.()
+    let phase = 0
+    stopBeat()
+    beat = window.setInterval(() => {
+      phase += 1
+      handlers.onWord?.(phase % 2 === 0 ? 0.9 : 0.45)
+    }, Math.max(110, Math.round(2600 / Math.max(4, text.length))))
+  }
+  audio.onended = finish
+  audio.onerror = fail
+  audio.play().catch(fail)
+
+  return () => {
+    if (stopped) return
+    stopped = true
+    release()
+    handlers.onEnd?.()
+  }
+}
+
+/** 浏览器自带的合成：没配云端音色、断网或网关失败时的兜底。 */
+function speakWithSynthesis(text: string, handlers: SpeakHandlers): () => void {
   if (!speechSupported() || !text.trim()) {
+    if (text.trim()) handlers.onUnavailable?.()
     handlers.onEnd?.()
     return () => {}
   }
@@ -207,5 +374,76 @@ export function speakText(text: string, handlers: SpeakHandlers = {}): () => voi
     stopBeat()
     synth.cancel()
     handlers.onEnd?.()
+  }
+}
+
+/**
+ * 把一段话念出来，返回「立刻闭嘴」的函数。
+ *
+ * 顺序：缓存过的云函数音频 → 现请求云函数 → 浏览器合成。任何一步失败都往下退，
+ * `onEnd` 只交一次，取消也会交一次（和原来的合成路径一致）。
+ */
+export function speakText(text: string, handlers: SpeakHandlers = {}): () => void {
+  const spoken = text.trim()
+  if (!spoken) {
+    handlers.onEnd?.()
+    return () => {}
+  }
+
+  let cancelled = false
+  let ended = false
+  let stopCurrent: (() => void) | null = null
+  const controller = new AbortController()
+
+  const finish = () => {
+    if (ended) return
+    ended = true
+    handlers.onEnd?.()
+  }
+  const safe: SpeakHandlers = {
+    onStart: handlers.onStart,
+    onWord: handlers.onWord,
+    onUnavailable: handlers.onUnavailable,
+    onVoice: handlers.onVoice,
+    onEnd: finish,
+  }
+
+  const fallbackToSynthesis = () => {
+    if (cancelled) return
+    stopCurrent = speakWithSynthesis(spoken, safe)
+  }
+
+  void (async () => {
+    const config = await resolveTtsConfig()
+    if (cancelled) return
+    if (!config || spoken.length > TTS_MAX_CHARS) {
+      fallbackToSynthesis()
+      return
+    }
+    try {
+      const cached = await readTtsCache(spoken)
+      if (cancelled) return
+      let blob = cached
+      if (!blob) {
+        const timer = window.setTimeout(() => controller.abort(), TTS_TIMEOUT_MS)
+        try {
+          blob = await fetchTtsAudio(spoken, config, controller.signal)
+        } finally {
+          window.clearTimeout(timer)
+        }
+      }
+      if (cancelled) return
+      stopCurrent = playTtsAudio(blob, spoken, config.label, safe, fallbackToSynthesis)
+    } catch {
+      fallbackToSynthesis()
+    }
+  })()
+
+  return () => {
+    if (cancelled) return
+    cancelled = true
+    controller.abort()
+    if (stopCurrent) stopCurrent()
+    else finish()
   }
 }

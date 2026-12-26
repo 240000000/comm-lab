@@ -1,0 +1,5 @@
+{
+  "endpoint": "https://comm-lab-answer.netlify.app/.netlify/functions/tts",
+  "label": "D2 · 书卷气学姐",
+  "note": "助教音色的云函数端点。读不到、超时、回执不是音频，都会退回浏览器自带的 speechSynthesis。"
+}

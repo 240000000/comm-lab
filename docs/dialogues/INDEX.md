@@ -4004,3 +4004,10 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - ② `goTo` 跨包用 `location.replace` 抹掉当前历史项，点去别的包后按后退会跳过原教材；改 `location.assign`，复验后退回到 signals。
 - ③ 全跳过后 `.study-plan` 整个消失，「换回来」也没了（跳过批次还按天落盘），空态却说「今天都押过一遍了」；新增独立恢复条与「是被换掉的，不是押过了」文案，plan 非空时的跳过提示一并改准。
 - 测试：新增 `tests/pack-query-clamp.test.ts` 8 条 → 1253 测试（163 文件）。门禁 tsc 0 / lint 0 / 240 断言 / 运行时 25 站 / 窄屏 50/50 / 键盘 25 站 / 782 屏 / smoke-pages、click-audit、smoke-dock 全过。5 份文档 1245→1253、162→163；体积 js 224.64→227.38 kB、gzip 83.59→84.49 kB；断言数口径 238→240。commit + tag R719，交付物重出。
+### R720 助教音色换 D2 · 云函数 TTS · 缓存与浏览器嗓子兜底
+- 存档：docs/dialogues/session-565.md
+- 用户：「用 D2，另外我想全量替换」
+- 选音：13 个候选试听（3 个 VoxCPM2 音色设计 + 10 个 AISHELL-3 真人女声，IndexTTS 克隆），定 D2 · 书卷气学姐；全量预生成要 50 小时 GPU / 150–200MB 音频，改走运行时 TTS。
+- 云函数：`_netlify/netlify/functions/tts.js`（限流 40 次/分/IP、500 字上限、来源白名单）→ 硅基流动 CosyVoice2 + 上传的 D2 自定义音色；`deploy.mjs` 设环境变量并用 `netlify-cli deploy` 部署（zip 上传不带函数）。
+- 前端：`assistantSpeech.ts` 先读 `public/tts-config.json`，Cache Storage 按文本缓存，`<audio>` 播放接口型；失败退回 `speechSynthesis`；`AssistantDock` / `LessonPage` 改走 `probeSpeechSupport()`；音色标签「声音：D2 · 书卷气学姐」。
+- 验证：本地 mock 探针（缓存命中、同句再问不请求、断开回退「晓晓」）；真函数两句 200 `audio/mpeg`（4.16s / 4.93s），ASR 逐字一致；门禁 tsc 0 / lint 0/0 / 1253 测试（163 文件）/ 240 断言 / 构建 js 227.38 kB、gzip 84.49 kB。

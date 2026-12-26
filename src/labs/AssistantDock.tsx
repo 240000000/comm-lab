@@ -6,7 +6,7 @@ import { getScreenContext } from '../course/screen.ts'
 import { answerLines } from '../answer/answerLines.ts'
 import { defaultProvider } from '../answer/provider.ts'
 import { KNOWLEDGE_TOTAL, knowledgeById } from '../course/knowledge.ts'
-import { speakText, speechSupported } from '../course/assistantSpeech.ts'
+import { probeSpeechSupport, speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { AssistantAvatar, type AssistantState } from './AssistantAvatar.tsx'
 import {
   clampSpot,
@@ -60,6 +60,8 @@ export function AssistantDock() {
   const [view, setView] = useState(() => viewport())
   // 声音默认开着；关掉只影响之后说的，已经在念的会立刻停。
   const [voiceOn, setVoiceOn] = useState(true)
+  // 有没有嗓：先按浏览器合成探一次，再等 tts-config.json 回来——配了云函数音色也算有。
+  const [voiceReady, setVoiceReady] = useState(() => speechSupported())
   // 引擎开不了口时把原因写在标题下面，省得用户以为是开关坏了。
   const [voiceHint, setVoiceHint] = useState<string | null>(null)
   const [mouth, setMouth] = useState(0)
@@ -73,6 +75,17 @@ export function AssistantDock() {
     linesRef.current = lines
   }, [lines])
   useEffect(() => () => stopSpeak.current(), [])
+
+  // tts-config.json 是异步读的：配了云函数音色之后，没装中文嗓的浏览器也能开口。
+  useEffect(() => {
+    let alive = true
+    void probeSpeechSupport().then((ready) => {
+      if (alive) setVoiceReady(ready)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // 键盘用户也得能把它关掉：展开时按 Esc 收起，和点那个 × 一样。
   useEffect(() => {
@@ -157,7 +170,7 @@ export function AssistantDock() {
   const talkSeq = useRef(0)
 
   const speak = (text: string, done: () => void) => {
-    if (voiceOn && speechSupported()) {
+    if (voiceOn && voiceReady) {
       setVoiceHint(null)
       stopSpeak.current = speakText(text, {
         onStart: () => {
@@ -326,7 +339,7 @@ export function AssistantDock() {
           type="button"
           className={`assistant-voice${voiceOn ? ' is-on' : ''}`}
           aria-pressed={voiceOn}
-          title={speechSupported() ? '开关助教的声音（浏览器本地合成，不联网）' : '这台设备没有语音合成，只能看字'}
+          title={voiceReady ? '开关助教的声音（云端音色；断网回退浏览器本地合成）' : '这台设备没有语音合成，只能看字'}
           onClick={() => {
             const next = !voiceOn
             setVoiceOn(next)
@@ -338,7 +351,7 @@ export function AssistantDock() {
               return
             }
             setVoiceHint(null)
-            if (!speechSupported()) {
+            if (!voiceReady) {
               setVoiceHint('这台设备没有语音合成，只能看字')
               return
             }

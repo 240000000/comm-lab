@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CourseChart } from './CourseChart'
 import { lessonSteps, lessonScript, type LessonStep } from '../course/lesson.ts'
-import { speakText, speechSupported } from '../course/assistantSpeech.ts'
+import { probeSpeechSupport, speakText, speechSupported } from '../course/assistantSpeech.ts'
 import { viewOfPoint } from '../content/engine.ts'
 import { mergePackEntries, loadManifest, loadPack } from '../content/packs.ts'
 import { LOCAL_PACK_PATH, getLocalPack, listLocalPacks } from '../content/localPacks.ts'
@@ -27,8 +27,20 @@ export function LessonPage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [index, setIndex] = useState(0)
   const [autoSpeak, setAutoSpeak] = useState(false)
+  // 先按浏览器合成探一次，再等 tts-config.json：配了云函数音色也算能开口。
+  const [canSpeak, setCanSpeak] = useState(() => speechSupported())
   const [picked, setPicked] = useState<number | null>(null)
   const cancelRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void probeSpeechSupport().then((ready) => {
+      if (alive) setCanSpeak(ready)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -61,13 +73,13 @@ export function LessonPage() {
   useEffect(() => {
     cancelRef.current?.()
     cancelRef.current = null
-    if (!step || !autoSpeak || !speechSupported()) return
+    if (!step || !autoSpeak || !canSpeak) return
     cancelRef.current = speakText(step.speech)
     return () => {
       cancelRef.current?.()
       cancelRef.current = null
     }
-  }, [step, autoSpeak])
+  }, [step, autoSpeak, canSpeak])
 
   const goTo = (next: number) => {
     setPicked(null)
@@ -216,7 +228,7 @@ export function LessonPage() {
                 下一步 →
               </button>
             ) : null}
-            {speechSupported() ? (
+            {canSpeak ? (
               <button type="button" className="course-preset" onClick={speakNow}>
                 朗读这一步
               </button>
