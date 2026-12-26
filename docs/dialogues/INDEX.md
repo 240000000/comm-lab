@@ -4098,3 +4098,12 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 新增 `bookTextForModel(book, limit?)` + `LLM_BOOK_TEXT_LIMIT = 60_000`（`src/content/draftFromBook.ts`：逐章 `【标题】\n正文`，跳空章，超限截断标 truncated，无正文返回 null）；`App.tsx` 抽 `runLlm`（返回 `{ok,message}` 并统一写 `llmNote`）与 `llmBusy` 防重入，`importFile` 有正文字层时先送模型、没放行才 `saveDraft()` 退回目录草稿；`ShelfPanel` 勾选文案 / 说明 / 承诺句与 `llmBusy` 禁用入口；import-kind、LimitsPage、llm-browser 文案同步。
 - 诚实边界：默认不勾不外发；课本一次最多送 6 万字，超了明说只送前段；扫描版没正文字层只出目录草稿；模型没放行才退回草稿；生成屏仍标「模型生成，待人工复核」、只存本机内容包。
 - 验证：1298 测试 / 169 文件 / 240 断言，`tsc` 0 / `lint` 0 / `check:docs` 0，build `232.74 kB`（gzip `86.83 kB`）；新增 `tests/llm-book-text.test.ts` 5 条。
+### R733 删书连带清本机派生包 · 修掉换一门课里的残留草稿
+- 存档：docs/dialogues/session-578.md
+- 用户：「导入了一本《离散数学》课本，我在扩展模式里把它清除了，但在换一门课这个视图里却仍然存在」。
+- 复现：preview 真页 → 首页扩展模式 → 载入示例教材（书架 2 本、IndexedDB `draft-imported-1`）→ 点「删除本机副本」→ 书架 1 本、`#/pack` 换课切换器仍列「通信原理示例教材 · 按章生成的交互草稿 13 个知识点」。
+- 根因：R727 起导入课本会派生本机包（`draft-imported-N`，R730/R732 还会 `llm-imported-N`）；`removeBookById` / `removeImportedBooks` 只删书架（books / PDF），`removeLocalPack` 全仓 0 调用、清单缓存未作废；首页 `PackShelf` 与包页 `PackSwitcher` 从 `listLocalPacks()` 读，残留草稿包继续出现。
+- 修复：`localPacks.ts` 新增 `bookLocalPackIds(bookId)`（与 `draftPackId` / `localPackIdOf` 同规则给出 `draft-<slug>`、`llm-<slug>`）与 `removeBookLocalPacks(bookId)`（先作废缓存再逐个 `removeLocalPack`）；`shelfStore.removeBookById` 与 `removeImportedBooks` 各自 `void removeBookLocalPacks(...)`，书架删书、课程页删书、清空导入的书一起生效；独立导入的课包不动；`clearPdf`/`clearAllPdfs` 只删原件不改。
+- 测试：`tests/local-pack.test.ts` 加 2 条（id 规则逐一对齐且不含独立包；静态接线两处删除入口都调用）→ 1300 测试 / 169 文件；240 断言 0 不符；tsc/lint 0；build 231.31 kB、gzip 86.31 kB（localPacks 拆成 1,855 B 公共 chunk，主包比 R732 小 1.43 kB）；测试数 1298→1300（16 处）、体积句与 R244 重生。
+- 真页复验（preview）：删示例教材后 `dbKeys=[]`、`#/pack` 无草稿/书名；导入 `example-equations.commlab-points.json`（`digital-electronics` 本机包）再载入示例教材 →「清空导入的书」→ `dbKeys=['digital-electronics']` 独立课包保留、派生包清掉。
+- 收口：提交 + 轮次表 R733 行 + 本分节 + 存档 + tag R733 + 交付物按 R733 重出（R732 归档）。

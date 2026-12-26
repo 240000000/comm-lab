@@ -137,3 +137,17 @@ export async function removeLocalPack(id: string): Promise<void> {
   await withStore<undefined>('readwrite', (store) => store.delete(id))
   invalidateLocalPacks()
 }
+
+/** 一本书派生的两个本机包 id：按章草稿（draft-）与模型生成（llm-）；规则与 draftPackId / localPackIdOf 一致。 */
+export function bookLocalPackIds(bookId: string): string[] {
+  const base = (bookId ?? '').toLowerCase()
+  const draft = base.replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
+  const llm = base.replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '')
+  return [`draft-${draft || 'imported'}`, `llm-${llm || 'book'}`]
+}
+
+/** 书从书架删掉/清空后，连带删掉按它生成的草稿包与模型包；用户独立导入的课包不动。 */
+export async function removeBookLocalPacks(bookId: string): Promise<void> {
+  invalidateLocalPacks()
+  for (const id of bookLocalPackIds(bookId)) await removeLocalPack(id)
+}

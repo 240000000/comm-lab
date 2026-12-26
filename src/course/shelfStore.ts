@@ -14,6 +14,7 @@ import { useSyncExternalStore } from 'react'
 import { DEFAULT_BOOK_ID, addBook, defaultShelfBook, removeBook, type ShelfBook } from './shelf.ts'
 import { deleteBook, deletePdf, formatBytes, loadAll, saveActive, saveBook, savePdf, type PdfMeta } from './shelfDb.ts'
 import { closeBook } from './pdfSource.ts'
+import { removeBookLocalPacks } from '../content/localPacks.ts'
 
 export type ShelfSnapshot = {
   books: ShelfBook[]
@@ -166,6 +167,7 @@ export function removeBookById(id: string): void {
     storedIds: snapshot.storedIds.filter((stored) => stored !== id),
     pdfBytes,
   })
+  void removeBookLocalPacks(id)
   void persist(async () => {
     await deleteBook(id)
     if (activeId !== snapshot.activeId) await saveActive(activeId)
@@ -237,6 +239,7 @@ export function removeImportedBooks(): void {
     storedIds: [],
     pdfBytes,
   })
+  for (const book of imported) void removeBookLocalPacks(book.id)
   void persist(async () => {
     for (const book of imported) await deleteBook(book.id)
     await saveActive(DEFAULT_BOOK_ID)
