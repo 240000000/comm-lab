@@ -240,3 +240,70 @@ test('坏文件同样翻成人话，不透出 TypeError', async () => {
     },
   )
 })
+
+test('无书签的 OCR 教材按 hasEOL 逐行抓正文章标题：跳过目录点线，去掉页眉页码前缀', async () => {
+  const pages: string[][] = [
+    ['目 录', '第一章  函数与极限 . . . . . . 1', '第二章  导数与微分 20'],
+    ['第一章  函数与极限', '第一节  映射与函数'],
+    ['12 第一章  函数与极限', '第一节  映射与函数'],
+    ['第二章  导数与微分', '第一节  导数概念'],
+    ['12 第七章  微分方程', '第一节  微分方程的基本概念'],
+  ]
+  const doc = {
+    numPages: pages.length,
+    getOutline: async () => null,
+    getDestination: async () => null,
+    getPageIndex: async () => 0,
+    getPage: async (pageNumber: number) => ({
+      getTextContent: async () => ({
+        items: pages[pageNumber - 1].flatMap((line) => {
+          const chars = line.split('').map((str) => ({ str }))
+          const last = chars.pop()!
+          return [...chars, { ...last, hasEOL: true }]
+        }),
+      }),
+    }),
+  }
+  const loadPdfjs = async () => ({
+    getDocument: () => ({ promise: Promise.resolve(doc), destroy: async () => undefined }),
+  })
+  const entries = await parsePdfOutline(new ArrayBuffer(8), loadPdfjs as never)
+  assert.deepEqual(
+    entries.map((entry) => [entry.rawTitle, entry.page]),
+    [
+      ['第一章  函数与极限', 2],
+      ['第二章  导数与微分', 4],
+      ['第七章  微分方程', 5],
+    ],
+  )
+})
+
+test('文字层兜底要等逐页扫描跑完再销毁 loadingTask', async () => {
+  let destroyed = false
+  const doc = {
+    numPages: 1,
+    getOutline: async () => null,
+    getPage: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      if (destroyed) throw new Error('Transport destroyed')
+      return {
+        getTextContent: async () => ({
+          items: '第一章 绪论'.split('').map((str) => ({ str })),
+        }),
+      }
+    },
+  }
+  const loadPdfjs = async () => ({
+    getDocument: () => ({
+      promise: Promise.resolve(doc),
+      destroy: async () => {
+        destroyed = true
+      },
+    }),
+  })
+  const entries = await parsePdfOutline(new ArrayBuffer(8), loadPdfjs as never)
+  assert.deepEqual(
+    entries.map((entry) => [entry.rawTitle, entry.page]),
+    [['第一章 绪论', 1]],
+  )
+})

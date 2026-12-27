@@ -4131,3 +4131,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 修复：提示词加 count 120~600、when 默认 0 与反例真坏档、滑块真正影响画面、ASCII 运算符/禁三元式与量词、输出前自查；llm-browser 对被拒点组「修错单」同批补修一次（保留 id/no，已过点不重问），仍不过才丢。
 - 验证：1314 测试 / 170 文件；tsc/lint 0；build 234.63 kB / gzip 87.48 kB；真书 20 批 53 屏过（R735 同书 31 屏）、23 点未过、1 批没答成，254 s，补修 17 轮。
 - 收口：docs（README/works-intro/tech-report/content-pipeline/plan-content-llm L6）、轮次表与 INDEX、commit/tag R736、交付物重出。
+
+### R737 无书签文字层教材的章节识别
+
+- 存档：docs/dialogues/session-582.md
+- 用户：下载其他课本只用来测试、不要放进项目；要求持续换书测试、修问题再复测，到 13:30 停。
+- 修复：无书签 PDF 有文字层时按 hasEOL 逐行认正文章标题（跳目录点线与页眉页码、按章去重取首现页）；书签仍优先；修正 `return chaptersFromTextPages` 未 await 被 finally 销毁的竞态。
+- 验证：1316 测试 / 170 文件；tsc/lint 0；build 234.63 kB、gzip 87.47 kB；两本外部 OCR 教材浏览器导入成功（概率论 427 页 14 章 9.9 s、高数上 442 页 7 章 8.5 s）；高数上 UI 一键 353 s、47 屏过、21 点未过、1 批没答成，书架 7 章 · 可玩 47。
+- 收口：docs（README/works-intro/tech-report/content-pipeline/plan-content-llm L7）、轮次表与 INDEX、commit/tag R737、两本测试书留在仓库外。

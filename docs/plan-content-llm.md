@@ -83,6 +83,13 @@ R732 落地后拿真实端点跑样例教材：整本 4,422 字一次送，模�
 - 流程（`src/content/llm-browser.ts`）：每批过完体检后，把被拒的点带着具体原因（`- id：原因`）和原稿 JSON 拼成「修错单」，同一批再问模型一次（保留 id/no，不带已过点）；补修过了体检就并入本批，仍不过才丢；已过的点只增不减，补修回复解析失败也不拖垮别批；`existingIds` 排除已过点防重复。
 - 实测（`离散数学-电子版`，OCR 缓存命中，44,766 字，20 批）：这轮 53 屏过五项体检、23 个点最终未过、1 批没答成，总耗时约 254 秒（20 批 + 17 轮补修）；同书 R735 的 UI 端到端为 31 屏。体检只判形式、不判物理正确；全部仍带「模型生成，待人工复核」。
 
+## L7 无书签文字层教材的章节识别（R737）
+
+- 问题：两本外部 OCR 教材（《概率论与数理统计》427 页、《高等数学上册》442 页，均无可用章书签）走文字层兜底时，`pageText` 把一页逐段拼成一行，`chaptersFromTextLines` 只命中开头的章名，后面的章全丢（整页正文被当成章名，page=null）；同时 `readOutline` 的 `return chaptersFromTextPages(doc)` 没 await，finally 先销毁 loadingTask，浏览器里第 1 页报 `Transport destroyed`、第 2 页挂起。
+- 修复（`src/course/pdfOutline.ts`）：`pageLines` 按 item `hasEOL` 重建行（没有 hasEOL 的测试桩仍整页一行）；`isTocLine` 跳过点线与行尾页码；`chapterFromBodyLine` 去页眉页码前缀后认「第N章 / Chapter N」；`chaptersFromTextPages` 扫全书、按章号去重取首次页；书签仍优先；`return await chaptersFromTextPages(doc)` 让 finally 等扫描跑完。
+- 验证：`tests/pdfOutline.test.ts` 15/15（新增无书签逐行识别、延迟销毁两个用例），全量 1316 测试 / 170 文件，tsc/lint 0；build `index-ZqnTfGs9.js` 234.63 kB / gzip 87.47 kB、css 131,464 B。浏览器导入：概率论 427 页 14 章约 9.9 s，高数上 442 页 7 章约 8.5 s（整本文字层，needsOcr=false）；高数上真 UI E2E：勾选一键→6 万字（前 2/7 章）18 批 + 补修，47 屏过体检、21 点未过、1 批没答成，353 s，书架 7 章 · 可玩 47（待复核）。
+- 边界：只抓正文/页眉里的章标题行，不保证坏 OCR 的章号（如 `$二章`）能认出；目录页个别 OCR 噪声行可能漏过过滤，靠「按章号去重取首次出现」兜底；扫描版无文字层仍走 OCR。
+
 ## 门禁顺序（不可反）
 
 `check-docs.mjs` 的「轮次表行数 == `git tag -l` 数」「轮次表 tag 必须在 tag 列表」与 `commit-format.test.ts` 的

@@ -3,7 +3,7 @@
  *
  * 三件事分开做，每件都能单独喂假数据测：
  * 1. 书签树里挑「章级」条目（第N章 / Chapter N），把 4.3、13.2.1 这类节级滤掉；
- * 2. 书签坏了或不认时，退到文字层，只扫前 40 页拼行抓章名；
+ * 2. 书签坏了或不认时，退到文字层：逐页按行找正文里单独成行的章标题，跳过目录行；
  * 3. 把抓到的条目对到课程视图的主题上——对不上就是 null，不猜。
  *
  * 调用方注意：pdf.js 会把传进去的 ArrayBuffer 转移走，返回后那份 buffer 就废了；
@@ -267,7 +267,7 @@ type PdfjsModule = {
 
 /** 一页的文字层。文本挂在 page 上，doc 上没有按页取文本的捷径。 */
 type PdfPage = {
-  getTextContent: () => Promise<{ items: Array<{ str?: unknown }> }>
+  getTextContent: () => Promise<{ items: Array<{ str?: unknown; hasEOL?: unknown }> }>
 }
 
 type PdfDocument = {
@@ -320,6 +320,62 @@ export async function scanTextLayer(
 export function chaptersFromTextLayer(result: { lines: string[]; chars: number }): OutlineEntry[] {
   if (result.chars < MIN_TEXT_CHARS) return []
   return chaptersFromTextLines(result.lines)
+}
+
+/** 把一页的文本项还原成行：pdf.js 用 hasEOL 标行尾；没有这个标记就整页当成一行。 */
+function pageLines(items: Array<{ str?: unknown; hasEOL?: unknown }>): string[] {
+  if (!items.some((item) => item.hasEOL === true)) {
+    const joined = items.map((item) => (typeof item.str === 'string' ? item.str : '')).join('')
+    return joined ? [joined] : []
+  }
+  const lines: string[] = []
+  let line = ''
+  for (const item of items) {
+    if (typeof item.str === 'string') line += item.str
+    if (item.hasEOL === true) {
+      lines.push(line)
+      line = ''
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+/** 目录行的特征：点线引导，或行尾单独的数字页码。 */
+function isTocLine(line: string): boolean {
+  return /[.…·](?:\s*[.…·]){1,}/.test(line) || /\s\d{1,4}\s*$/.test(line) || /[.…·]\s*\d{1,4}\s*$/.test(line)
+}
+
+/** 正文里单独成行的章标题：跳过目录行，去掉偶数页页眉的页码前缀。 */
+function chapterFromBodyLine(raw: string): { title: string; no: number } | null {
+  const text = raw.trim()
+  if (!text || isTocLine(text)) return null
+  const title = text.replace(/^\d{1,4}\s+(?=第|Chapter\b)/i, '')
+  const no = chapterNumberOf(title)
+  return no === null ? null : { title, no }
+}
+
+/** 文字层兜底：逐页按行找正文里的章标题，不光看前 40 页，也不依赖目录。 */
+async function chaptersFromTextPages(doc: PdfDocument): Promise<OutlineEntry[]> {
+  const entries: OutlineEntry[] = []
+  const seen = new Set<number>()
+  for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
+    let items: Array<{ str?: unknown; hasEOL?: unknown }>
+    try {
+      const page = await doc.getPage(pageNumber)
+      const content = await page.getTextContent()
+      items = content.items
+    } catch {
+      continue
+    }
+    for (const raw of pageLines(items)) {
+      const chapter = chapterFromBodyLine(raw)
+      if (!chapter || seen.has(chapter.no)) continue
+      seen.add(chapter.no)
+      entries.push({ rawTitle: chapter.title, page: pageNumber })
+    }
+  }
+  return entries
 }
 
 /** 把 pdf.js 的 worker 指到 Vite 打出来的那个文件；设不上就返回 false 让调用方退主线程。 */
@@ -382,7 +438,10 @@ async function readOutline(
       }
       return entries
     }
-    // 扫描件：书签没有、文字层也抠不出东西。这里认怂，返回空数组让界面走手输。
+    // 默认取数器只拼字、丢掉换行；文字层兜底改走全书逐行扫描（认不出就返回空数组）。
+    // 测试/探针注入取数器时保留旧的「前 40 页、每页一行」语义。
+    // 这里的 await 不能省：try 的 finally 会立刻 destroy，把还没跑完的逐页扫描连书一起关掉。
+    if (loadPageText === pageText) return await chaptersFromTextPages(doc)
     return chaptersFromTextLayer(await scanTextLayer(doc, loadPageText))
   } finally {
     // 解析完立刻释放：doc 不留在闭包里，工作线程也一起关掉。
