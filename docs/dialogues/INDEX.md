@@ -4123,3 +4123,11 @@ README 首屏「打开就能做的五件事」改为「六件事」，新增第 
 - 修复：新增 src/content/ocr-book.ts（bookNeedsOcr / ocrBookForModel：查 scanCache→recognizeChapterHeads 本机 OCR 每章头/中/尾页→attachOcrBodies，原 PDF 不上传）；App.tsx importFile 先 OCR 再 bookSectionsForModel 分批送模型，OCR 阶段占 llmBusy 并回报进度，未成如实退回目录草稿；ShelfPanel 读 listLocalPacks 把 llm-<bookId> 屏数加进「可玩」并给「看模型屏 →」链接；checkpoint.ts 单点坏点 try/catch 转错项，不崩整批。
 - 验证：1313 测试 / 170 文件；tsc/lint 0；build 234.63 kB / gzip 87.48 kB / css 131,464 B；真书全流程探针 OCR 10/10 章 44,766 字（约 139 s），模型 20 批约 187 s，27 屏过五项体检、53 点没过，llm- 本机包读回 27 点。
 - 收口：docs（README/works-intro/tech-report/content-pipeline/plan-content-llm L5/LimitsPage）、R244 重生、archive 旧交付物、重出 PDF/zip 与交付清单（下一流程）。
+
+### R736 一键生成通过率：提示词护栏 + 没过体检的点带原因补修
+
+- 存档：docs/dialogues/session-581.md
+- 用户：R735 之后只说「继续优化」；希望能从真书生成更多过体检的可交互屏。
+- 修复：提示词加 count 120~600、when 默认 0 与反例真坏档、滑块真正影响画面、ASCII 运算符/禁三元式与量词、输出前自查；llm-browser 对被拒点组「修错单」同批补修一次（保留 id/no，已过点不重问），仍不过才丢。
+- 验证：1314 测试 / 170 文件；tsc/lint 0；build 234.63 kB / gzip 87.48 kB；真书 20 批 53 屏过（R735 同书 31 屏）、23 点未过、1 批没答成，254 s，补修 17 轮。
+- 收口：docs（README/works-intro/tech-report/content-pipeline/plan-content-llm L6）、轮次表与 INDEX、commit/tag R736、交付物重出。

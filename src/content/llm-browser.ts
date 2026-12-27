@@ -9,6 +9,7 @@
  * 五项体检只判形式、判不了物理正确性；生成物只进本机内容包，不碰仓库 8 个真包。
  */
 import { MODEL_TIMEOUT_MS, resolveEndpoint } from "../answer/provider.ts";
+import { checkPassed } from "./checkpoint.ts";
 import { LLM_REVIEW_MARK, filterLlmPoints, parseLlmBundle } from "./llm-derive.ts";
 import { askLlm, contentText, type LlmRequest, type LlmTransport } from "./llm-provider.ts";
 import { loadManifest, loadPack } from "./packs.ts";
@@ -250,9 +251,60 @@ export async function generateFromText(args: LlmBrowserArgs): Promise<LlmBrowser
       }
       offered += bundle.points.length
       const current = { ...empty, points: accepted }
-      const filtered = filterLlmPoints(bundle, packId, [...packs, current])
+      let filtered = filterLlmPoints(bundle, packId, [...packs, current])
       accepted.push(...filtered.accepted)
-      for (const problem of filtered.problems) problems.push(`第 ${i + 1} 批：${problem}`)
+      let batchProblems = filtered.problems
+
+      // 没过体检的点带着具体原因补考一次；仍不过就丢掉，已过的点和其它批不受影响。
+      const rejected = bundle.points.filter((_, index) => {
+        const check = filtered.checks[index]
+        return check ? !checkPassed(check) : false
+      })
+      if (rejected.length > 0) {
+        args.onProgress?.(
+          `第 ${i + 1}/${batches.length} 批有 ${rejected.length} 个点没过体检，让模型照着原因改一次…（已有 ${accepted.length} 屏）`,
+        )
+        const reasons = rejected.map((point) => {
+          const index = bundle.points.indexOf(point)
+          const why = filtered.checks[index].issues
+            .filter((issue) => issue.kind === 'error')
+            .map((issue) => issue.text)
+          return `- ${point.id}：${why.join('；')}`
+        })
+        const repairText = [
+          `【修错单】下面 ${rejected.length} 个点没过五项体检，请只重写这些点，保留每个点的 id 与 no，不要重复已通过的点。`,
+          '若某个知识点在滑块范围内没有真正的坏档，就换成同章里带明确阈值/越界条件的数值题；仍做不到就少输出。',
+          `没过体检的原因：${reasons.join('\n')}`,
+          `原稿：${JSON.stringify(rejected)}`,
+        ].join('\n')
+        const retry = await askLlm(
+          browserLlmTransport(resolved.endpoint),
+          buildBrowserRequest({
+            text: repairText,
+            packId,
+            bookTitle: args.bookTitle,
+            existingIds: [...baseIds, ...accepted.map((point) => point.id)],
+            existingNos: accepted.map((point) => point.no),
+            startNo: Math.min(...rejected.map((point) => point.no)),
+            chapters: batch.titles.length > 0 ? batch.titles : args.chapters,
+            model: resolved.model,
+            maxPoints: rejected.length,
+          }),
+        )
+        if (retry.status === 'ok') {
+          if (retry.meta.model) model = retry.meta.model
+          try {
+            const repaired = parseLlmBundle(retry.payload, packId)
+            offered += repaired.points.length
+            filtered = filterLlmPoints(repaired, packId, [...packs, { ...empty, points: accepted }])
+            accepted.push(...filtered.accepted)
+            batchProblems = filtered.problems
+          } catch {
+            // 补考回复解析失败：保留首轮结果，不算整批失败
+          }
+        }
+      }
+      for (const problem of batchProblems) problems.push(`第 ${i + 1} 批：${problem}`)
     }
     const ms = Date.now() - started
     if (accepted.length === 0) {

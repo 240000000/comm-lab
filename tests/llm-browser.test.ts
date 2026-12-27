@@ -163,3 +163,16 @@ test("R733：请求体带上已用 no、起始编号与每批点数上限", () =
   assert.equal(request.context.startNo, 21);
   assert.equal(request.maxPoints, 4);
 });
+
+test("R736：没过体检的点带原因补考一次，提示词补上 count、滑块与反例护栏", () => {
+  const browser = readText("src/content/llm-browser.ts");
+  assert.match(browser, /【修错单】/);
+  assert.match(browser, /checkPassed\(check\)/);
+  assert.match(browser, /batchProblems = filtered\.problems/);
+  assert.match(browser, /maxPoints: rejected\.length/);
+  const provider = readText("src/content/llm-provider.ts");
+  assert.match(provider, /必须写 120~600 之间的整数/);
+  assert.match(provider, /三元式 a \? b : c/);
+  assert.match(provider, /滑块「有变化」不是看参数出现在表达式里就行/);
+  assert.match(provider, /恒真式本身没有错例/);
+});
