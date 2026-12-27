@@ -21,6 +21,8 @@ import {
   sectionEntriesFromOutline,
   toBook,
 } from '../src/course/pdfOutline.ts'
+import { attachTextLayer } from '../src/course/chapterBody.ts'
+import { bookFromSections } from '../src/course/shelf.ts'
 
 test('书签树里只挑章级：两位数第10章要认，4.3 与 13.2.1 这类节级要滤掉', () => {
   const tree = [
@@ -306,4 +308,44 @@ test('文字层兜底要等逐页扫描跑完再销毁 loadingTask', async () =>
     entries.map((entry) => [entry.rawTitle, entry.page]),
     [['第一章 绪论', 1]],
   )
+})
+
+test('无书签文字层认出的章带章号，每章正文只切自己的页', async () => {
+  const pages = [
+    ['第一章 函数与极限', '函数页甲'.repeat(20)],
+    ['第二章 导数与微分', '导数页乙'.repeat(20)],
+    ['第三章 微分中值定理', '中值页丙'.repeat(20)],
+  ]
+  const doc = {
+    numPages: pages.length,
+    getOutline: async () => null,
+    getDestination: async () => null,
+    getPageIndex: async () => 0,
+    getPage: async (pageNumber: number) => ({
+      getTextContent: async () => ({
+        items: pages[pageNumber - 1].flatMap((line) => {
+          const chars = line.split('').map((str) => ({ str }))
+          const last = chars.pop()!
+          return [...chars, { ...last, hasEOL: true }]
+        }),
+      }),
+    }),
+  }
+  const loadPdfjs = async () => ({
+    getDocument: () => ({ promise: Promise.resolve(doc), destroy: async () => undefined }),
+  })
+  const entries = await parsePdfOutline(new ArrayBuffer(8), loadPdfjs as never)
+  assert.deepEqual(entries.map((entry) => [entry.chapterNo, entry.depth]), [
+    [1, 0],
+    [2, 0],
+    [3, 0],
+  ])
+  const book = attachTextLayer(
+    bookFromSections('测试教材', entries, 'test-book'),
+    pages.map((lines) => lines.join('\n')),
+  )
+  assert.deepEqual(book.chapters.map((chapter) => chapter.no), [1, 2, 3])
+  assert.match(book.chapters[0].body?.text ?? '', /函数页甲/)
+  assert.match(book.chapters[1].body?.text ?? '', /导数页乙/)
+  assert.match(book.chapters[2].body?.text ?? '', /中值页丙/)
 })

@@ -127,3 +127,17 @@ test('R127 正文取样太薄：命中总次数不到 10 就降级成标题，�
   assert.equal(row.basis, 'title', '总次数不够时不许按正文认下')
   assert.ok(row.title.startsWith('正文取样不足，仅按标题'), row.title)
 })
+
+test('章号为空也不互相覆盖正文：每章仍切自己那几页', () => {
+  const entries: Section[] = [
+    { rawTitle: '第一章 函数与极限', page: 1, depth: 0, chapterNo: null as never },
+    { rawTitle: '第二章 导数与微分', page: 2, depth: 0, chapterNo: null as never },
+  ]
+  const book = attachTextLayer(bookFromSections('测试教材', entries, 'test-book'), [
+    `函数页甲${'甲'.repeat(60)}`,
+    `导数页乙${'乙'.repeat(60)}`,
+  ])
+  assert.match(book.chapters[0].body?.text ?? '', /函数页甲/)
+  assert.match(book.chapters[1].body?.text ?? '', /导数页乙/)
+  assert.doesNotMatch(book.chapters[0].body?.text ?? '', /导数页乙/)
+})

@@ -87,8 +87,18 @@ R732 落地后拿真实端点跑样例教材：整本 4,422 字一次送，模�
 
 - 问题：两本外部 OCR 教材（《概率论与数理统计》427 页、《高等数学上册》442 页，均无可用章书签）走文字层兜底时，`pageText` 把一页逐段拼成一行，`chaptersFromTextLines` 只命中开头的章名，后面的章全丢（整页正文被当成章名，page=null）；同时 `readOutline` 的 `return chaptersFromTextPages(doc)` 没 await，finally 先销毁 loadingTask，浏览器里第 1 页报 `Transport destroyed`、第 2 页挂起。
 - 修复（`src/course/pdfOutline.ts`）：`pageLines` 按 item `hasEOL` 重建行（没有 hasEOL 的测试桩仍整页一行）；`isTocLine` 跳过点线与行尾页码；`chapterFromBodyLine` 去页眉页码前缀后认「第N章 / Chapter N」；`chaptersFromTextPages` 扫全书、按章号去重取首次页；书签仍优先；`return await chaptersFromTextPages(doc)` 让 finally 等扫描跑完。
-- 验证：`tests/pdfOutline.test.ts` 15/15（新增无书签逐行识别、延迟销毁两个用例），全量 1316 测试 / 170 文件，tsc/lint 0；build `index-ZqnTfGs9.js` 234.63 kB / gzip 87.47 kB、css 131,464 B。浏览器导入：概率论 427 页 14 章约 9.9 s，高数上 442 页 7 章约 8.5 s（整本文字层，needsOcr=false）；高数上真 UI E2E：勾选一键→6 万字（前 2/7 章）18 批 + 补修，47 屏过体检、21 点未过、1 批没答成，353 s，书架 7 章 · 可玩 47（待复核）。
+- 验证：`tests/pdfOutline.test.ts` 15/15（新增无书签逐行识别、延迟销毁两个用例），全量 1316 测试 / 170 文件，tsc/lint 0；build `index-ZqnTfGs9.js` 234.63 kB / gzip 87.47 kB、css 131,464 B。浏览器导入：概率论 427 页 14 章约 9.9 s，高数上 442 页 7 章约 8.5 s（整本文字层，needsOcr=false）；高数上真 UI E2E：勾选一键→6 万字（前 2/7 章）18 批 + 补修，47 屏过体检、21 点未过、1 批没答成，353 s，书架 7 章 · 可玩 47（待复核）。（R738 更正：这次 47 屏的正文错配到第七章，不能当验证数据，见 L8。）
 - 边界：只抓正文/页眉里的章标题行，不保证坏 OCR 的章号（如 `$二章`）能认出；目录页个别 OCR 噪声行可能漏过过滤，靠「按章号去重取首次出现」兜底；扫描版无文字层仍走 OCR。
+
+## L8 正文切页要和章对上（R738）
+
+- 现象：R737 高数上 UI 生成 47 屏，所有点 `origin.chapter` 都是「第七章 微分方程」，但 `bookSectionsForModel` 只送前 2 章（60,000 字）。先怀疑模型幻觉；抓 `b.chapters` 与正文才发现 7 章正文全是第七章（p310–442）的 30,000 字。
+- 根因：`chaptersFromTextPages` 构造的条目只有 `rawTitle` / `page`，漏了 `chapterNo`（解析时 `chapterFromBodyLine` 已经认出章号但没带出去）；`chapterBody.pageRanges` 用 `chapter.no ?? -1` 作 Map 键，7 章撞到同一个 `-1`，最后写入的第七章区间覆盖全部。
+- 修复：`chaptersFromTextPages` 写回 `depth: 0, chapterNo: no`；`chapterBody.pageRanges` 改为按章在 `book.chapters` 里的下标返回数组（仍按起始页排序算范围），`attachTextLayer` 用同一个下标取页段，不再依赖章号唯一。
+- 回归：`tests/pdfOutline.test.ts` 增用例检查三章各有自己的正文、`chapterNo` 1/2/3、`depth` 0；`tests/coverage-body.test.ts` 增「章号全为 null 也按列表顺序切页、不互串」；定向 21/21，全量 1318/1318。
+- 验证：`tsc` / lint 为 0；build `index-CtIuQ3Rg.js` 234.63 kB / gzip 87.49 kB、css 131,464 B；高数上重跑 UI 约 6 分钟（18 批 + 补修）：48 屏过体检、12 点未过、3 批没答成，书架 7 章 · 可玩 48；48 个点 `origin.chapter` 全落所送前两章（第一章 20 / 第二章 28）。
+- 高数下新书首测（5 章，18 批）：39 屏、29 点未过、1 批没答成，书架 5 章 · 可玩 39（待复核），出处尚未再核对。
+- 更正：R737 的 47 屏 / 353 s 是正文错配产物，作废；R737 的解析器与 await 修复仍有效。
 
 ## 门禁顺序（不可反）
 

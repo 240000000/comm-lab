@@ -34,3 +34,7 @@
 - docs（README / works-intro / tech-report / content-pipeline / plan-content-llm L7 / rounds / INDEX / 本存档）更新、commit/tag R737、push 与交付物待做。
 - 模型包出现「第七章 微分方程」出处，但本次只送了前 2/7 章，疑似越界/幻觉引用；21 点未过体检、1 批失败也待下一轮测试归因。
 - 60,000 字上限下只送前两章，导致高数上后半本没内容覆盖；换书复测时继续观察。
+
+## 后续更正（R738）
+
+- 上文 UI 的 47 屏是正文错配产物：新解析的章条目漏带 `chapterNo`，`pageRanges` 又按 `chapter.no ?? -1` 作键，7 章全取到第七章的页。R738 已修（条目带 `chapterNo` / `depth`，切页按章列表下标），高数上重跑 UI 为 48 屏、12 点未过、3 批没答成；详见 `session-583.md`。

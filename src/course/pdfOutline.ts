@@ -372,7 +372,7 @@ async function chaptersFromTextPages(doc: PdfDocument): Promise<OutlineEntry[]> 
       const chapter = chapterFromBodyLine(raw)
       if (!chapter || seen.has(chapter.no)) continue
       seen.add(chapter.no)
-      entries.push({ rawTitle: chapter.title, page: pageNumber })
+      entries.push({ rawTitle: chapter.title, page: pageNumber, depth: 0, chapterNo: chapter.no })
     }
   }
   return entries

@@ -28,16 +28,16 @@ function tidy(text: string): string {
 }
 
 /** 章与下一页的边界：页码排序后，下一章的起始页减一就是本章末页。 */
-function pageRanges(chapters: ShelfChapter[], pageCount: number): Map<number, { from: number; to: number }> {
+function pageRanges(chapters: ShelfChapter[], pageCount: number): Array<{ from: number; to: number } | undefined> {
   const starts = chapters
-    .filter((chapter) => typeof chapter.page === 'number' && chapter.page >= 1)
-    .map((chapter) => ({ key: chapter.no ?? -1, page: chapter.page as number }))
+    .map((chapter, index) => ({ index, page: chapter.page }))
+    .filter((chapter): chapter is { index: number; page: number } => typeof chapter.page === 'number' && chapter.page >= 1)
     .sort((a, b) => a.page - b.page)
-  const ranges = new Map<number, { from: number; to: number }>()
+  const ranges: Array<{ from: number; to: number } | undefined> = []
   starts.forEach((start, index) => {
     const next = starts[index + 1]
     const to = next ? next.page - 1 : pageCount
-    ranges.set(start.key, { from: start.page, to: Math.max(start.page, to) })
+    ranges[start.index] = { from: start.page, to: Math.max(start.page, to) }
   })
   return ranges
 }
@@ -50,9 +50,8 @@ export function attachTextLayer(book: ShelfBook, pages: string[]): ShelfBook {
   const ranges = pageRanges(book.chapters, pages.length)
   return {
     ...book,
-    chapters: book.chapters.map((chapter) => {
-      const key = chapter.no ?? -1
-      const range = ranges.get(key)
+    chapters: book.chapters.map((chapter, index) => {
+      const range = ranges[index]
       if (!range) return chapter
       const text = tidy(pages.slice(range.from - 1, range.to).join('\n'))
       if (text.length < 40) return chapter
